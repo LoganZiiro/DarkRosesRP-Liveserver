@@ -1,0 +1,142 @@
+-- Set the FX version and game type
+fx_version("cerulean")
+game("gta5")
+lua54("yes")
+
+client_scripts({
+	"NativeUILua/Wrapper/Utility.lua",
+	"NativeUILua/UIElements/UIVisual.lua",
+	"NativeUILua/UIElements/UIResRectangle.lua",
+	"NativeUILua/UIElements/UIResText.lua",
+	"NativeUILua/UIElements/Sprite.lua",
+	"NativeUILua/UIMenu/elements/Badge.lua",
+	"NativeUILua/UIMenu/elements/Colours.lua",
+	"NativeUILua/UIMenu/elements/ColoursPanel.lua",
+	"NativeUILua/UIMenu/elements/StringMeasurer.lua",
+	"NativeUILua/UIMenu/items/UIMenuItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuCheckboxItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuListItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuSliderItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuSliderHeritageItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuColouredItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuProgressItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuSliderProgressItem.lua",
+	"NativeUILua/UIMenu/windows/UIMenuHeritageWindow.lua",
+	"NativeUILua/UIMenu/panels/UIMenuGridPanel.lua",
+	"NativeUILua/UIMenu/panels/UIMenuHorizontalOneLineGridPanel.lua",
+	"NativeUILua/UIMenu/panels/UIMenuVerticalOneLineGridPanel.lua",
+	"NativeUILua/UIMenu/panels/UIMenuColourPanel.lua",
+	"NativeUILua/UIMenu/panels/UIMenuPercentagePanel.lua",
+	"NativeUILua/UIMenu/panels/UIMenuStatisticsPanel.lua",
+	"NativeUILua/UIMenu/UIMenu.lua",
+	"NativeUILua/UIMenu/MenuPool.lua",
+	"NativeUILua/UITimerBar/UITimerBarPool.lua",
+	"NativeUILua/UITimerBar/items/UITimerBarItem.lua",
+	"NativeUILua/UITimerBar/items/UITimerBarProgressItem.lua",
+	"NativeUILua/UITimerBar/items/UITimerBarProgressWithIconItem.lua",
+	"NativeUILua/UIProgressBar/UIProgressBarPool.lua",
+	"NativeUILua/UIProgressBar/items/UIProgressBarItem.lua",
+	"NativeUILua/NativeUI.lua",
+	"client/closed/check.lua",
+	-- '@NativeUILua_Reloaded/src/NativeUIReloaded.lua',
+	"client/closed/functions.lua",
+	"client/open/*.lua",
+	"client/open/menus/*.lua",
+	"client/exports.lua",
+	"client/open/relog/relog.lua",
+})
+
+server_scripts({
+	"@oxmysql/lib/MySQL.lua",
+	"webhook.lua",
+	"server/closed/framework.lua",
+	"server/closed/functions.lua",
+	"server/closed/sql.lua",
+	"server/closed/callbacks.lua",
+	"server/closed/multicharcheck.lua",
+	"server/open/*.lua",
+	"server/versionchecker.lua",
+	"server/exports.lua",
+})
+
+shared_scripts({
+	"@es_extended/imports.lua",
+	"config/*.lua",
+	--'@ox_lib/init.lua',
+})
+
+files({
+	"html/*",
+	"html/assets/*",
+	"html/img/*",
+	"html/index.html",
+})
+
+ui_page("html/index.html")
+
+provide("esx_multicharacter")
+
+escrow_ignore({
+	"config.lua",
+	"webhook.lua",
+	"addtheselinestoconfig.lua",
+	"client/open/camera.lua",
+	"client/open/spawn.lua",
+	"client/open/menus/nativeui.lua",
+	"client/open/menus/nui.lua",
+	"server/open/debug.lua",
+	"server/open/commands.lua",
+	"server/open/multicharfunctions.lua",
+	"server/open/BUCKETS.lua",
+	"client/open/**/*",
+	"client/open/relog/relog.lua",
+	"client/open/*.lua",
+	"server/open/*.lua",
+	"client/open/menus/*.lua",
+	"NativeUILua/*.lua",
+	"NativeUILua/Wrapper/Utility.lua",
+	"NativeUILua/UIElements/UIVisual.lua",
+	"NativeUILua/UIElements/UIResRectangle.lua",
+	"NativeUILua/UIElements/UIResText.lua",
+	"NativeUILua/UIElements/Sprite.lua",
+	"NativeUILua/UIMenu/elements/Badge.lua",
+	"NativeUILua/UIMenu/elements/Colours.lua",
+	"NativeUILua/UIMenu/elements/ColoursPanel.lua",
+	"NativeUILua/UIMenu/elements/StringMeasurer.lua",
+	"NativeUILua/UIMenu/items/UIMenuItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuCheckboxItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuListItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuSliderItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuSliderHeritageItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuColouredItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuProgressItem.lua",
+	"NativeUILua/UIMenu/items/UIMenuSliderProgressItem.lua",
+	"NativeUILua/UIMenu/windows/UIMenuHeritageWindow.lua",
+	"NativeUILua/UIMenu/panels/UIMenuGridPanel.lua",
+	"NativeUILua/UIMenu/panels/UIMenuHorizontalOneLineGridPanel.lua",
+	"NativeUILua/UIMenu/panels/UIMenuVerticalOneLineGridPanel.lua",
+	"NativeUILua/UIMenu/panels/UIMenuColourPanel.lua",
+	"NativeUILua/UIMenu/panels/UIMenuPercentagePanel.lua",
+	"NativeUILua/UIMenu/panels/UIMenuStatisticsPanel.lua",
+	"NativeUILua/UIMenu/UIMenu.lua",
+	"NativeUILua/UIMenu/MenuPool.lua",
+	"NativeUILua/UITimerBar/UITimerBarPool.lua",
+	"NativeUILua/UITimerBar/items/UITimerBarItem.lua",
+	"NativeUILua/UITimerBar/items/UITimerBarProgressItem.lua",
+	"NativeUILua/UITimerBar/items/UITimerBarProgressWithIconItem.lua",
+	"NativeUILua/UIProgressBar/UIProgressBarPool.lua",
+	"NativeUILua/UIProgressBar/items/UIProgressBarItem.lua",
+	"NativeUILua/NativeUI.lua",
+	"client/open/menus/*.lua",
+	"config/*.lua",
+	"client/exports.lua",
+	"server/exports.lua",
+})
+dependencies({
+	"/assetpacks",
+	"es_extended",
+})
+
+
+
+dependency '/assetpacks'

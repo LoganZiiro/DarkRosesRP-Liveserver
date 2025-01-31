@@ -1,0 +1,9 @@
+{
+  "uniqueServerId": "f8FQfmVMT1BQ7db+l9hr2GPWgWs=",
+  "ingameChannelId": 4,
+  "ingameChannelPassword": "jG5zENsYbnCHXCL@GfNFEvxzx2&Et63pHX!6y1gtZcTD^HM7URzk#DTBNsWFUd2T",
+  "defaultChannelId": 3,
+  "useWhisper": true,
+  "excludeChannels": [],
+  "userNamePattern": "[{serverid}] {guid}"
+}

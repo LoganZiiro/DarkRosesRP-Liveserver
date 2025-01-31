@@ -1,0 +1,53 @@
+<html>
+    <head>
+    	<meta charset="utf-8">
+    	<meta name="viewport" content="width=device-width">
+        <link href="style.css" rel="stylesheet" type="text/css" />
+        <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.0.10/css/all.css" integrity="sha384-+d0P83n9kaQMCwj8F4RJB66tzIwOKmrdb46+porD/OvrJ+37WqIM7UoBtwHO6Nlg" crossorigin="anonymous">
+	</head>
+    <body>
+        <div id="dutyApp">
+            <div class="cont-content" style="opacity:0">
+                <div class="flex">
+                    <div style="color: white;"class="btn btn-oranges banniere">
+                        <p style="color: white;">List of activity of employes</p>
+                    </div>
+                </div>
+                <div class="divider"></div>
+                <div class="tbl-header">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Identifier</th>
+                            <th>Name</th>
+                            <th>Job</th>
+                            <th>Last seen on duty</th>
+                            <th>Time spent on duty</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                    </table>
+                </div>
+                <div class="tbl-content">
+                    <table id="mainTable">
+                        <tr v-for="value in employesList" id="mainTable">
+                            <td id="identifier">{{value.identifier}}</td>
+                            <td>{{value.name}}</td>
+                            <td>{{value.job}}</td>
+                            <td>{{value.lastDuty}}</td>
+                            <td>{{value.dutyTime}}</td>
+                            <td><button class="resetTime">Rest time</button></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <script
+            src = "https://code.jquery.com/jquery-3.3.1.min.js"
+            integrity = "sha256-FgpCb/KJQlLNfOu91ta32o/NMZxltwRo8QtmkMRdAu8="
+            crossorigin = "anonymous">
+        </script>
+		<script src="vue.min.js"></script>
+		<script src="app.js"></script>
+    </body>
+  </html>

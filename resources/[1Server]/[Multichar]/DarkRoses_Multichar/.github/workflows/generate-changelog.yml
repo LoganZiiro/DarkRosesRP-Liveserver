@@ -1,0 +1,34 @@
+name: Track File Changes
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  track_changes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+        
+      - name: Create changes.md if not exists
+        run: touch changes.md
+
+      - name: Get changed files and messages
+        id: changed_files
+        run: |
+          changed_files=$(git diff --cached --name-only)
+          commit_message="${{ github.event.head_commit.message }}"
+          for file in $changed_files; do
+            echo "- $file: $commit_message" >> changes.md
+          done
+
+      - name: Commit and Push Changes
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add changes.md
+          git commit -m "Update changes.md with file locations and commit messages"
+          git push

@@ -1,0 +1,751 @@
+ESX = exports["es_extended"]:getSharedObject()
+
+
+
+ESX.RegisterServerCallback('my247:getPlayerInventory', function(source, cb)
+    local xPlayer = ESX.GetPlayerFromId(source) 
+    cb(xPlayer.getInventory(false))
+
+end)
+
+ESX.RegisterServerCallback('my247:isSomewhereEmployee', function(source, cb)
+    local xPlayer = ESX.GetPlayerFromId(source)
+
+    if xPlayer ~= nil then
+        MySQL.Async.fetchAll('SELECT playername FROM my247_employees WHERE (identifier = @identifier) LIMIT 1', {
+            ['@identifier'] = xPlayer.identifier
+        }, function(result)
+            if result ~= nil and #result > 0 then
+                cb(true)
+            else
+                cb(false)
+            end
+        end)
+    end
+
+end)
+
+
+RegisterServerEvent('my247:setadmin')
+AddEventHandler('my247:setadmin', function(shopid, coords)
+
+    MySQL.Async.execute('UPDATE my247_stores SET admin_posX = @posX, admin_posY = @posY, admin_posZ = @posZ WHERE id = @id', {
+        ['@id'] = shopid,
+        ['@posX'] = coords.x,
+        ['@posY'] = coords.y,
+        ['@posZ'] = coords.z,
+
+    })
+end)
+
+RegisterServerEvent('my247:addshop')
+AddEventHandler('my247:addshop', function(coords)
+
+    MySQL.Async.execute('INSERT INTO my247_stores (posX, posY, posZ) VALUES (@posX, @posY, @posZ)', {
+        ['@posX'] = coords.x,
+        ['@posY'] = coords.y,
+        ['@posZ'] = coords.z,
+
+    })
+end)
+
+RegisterServerEvent('my247:buyItemSystemShop')
+AddEventHandler('my247:buyItemSystemShop', function(itemlist, moneyType, price_res)
+    if moneyType == 'cash' then -- only for ESX
+        moneyType = 'money'
+    end
+    local price = tonumber(price_res)
+
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if xPlayer.getAccount(moneyType).money >= price then
+        payMoney(source, moneyType, price)
+
+        for k, v in pairs(itemlist) do
+            for k2, v2 in pairs(Config.defaultItems) do
+                if v.id == v2.id then
+                    xPlayer.addInventoryItem(v2.Item, v.quantity)
+                    v.name = v2.label
+                    break
+                end
+            end 
+        end
+        Citizen.Wait(50)
+        TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['buy_item'] .. price .. Translations[Config.Locale]['buy_item2'])
+    else
+        TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['not_enough_money'])
+    end
+end)
+
+-- buy item
+RegisterServerEvent('my247:buyItem')
+AddEventHandler('my247:buyItem', function(shopID, itemlist, moneyType, price_res)
+
+    -- print(json.encode(shopID))
+    -- print(itemlist)
+    -- print(json.encode(moneyType))
+    -- print(price_res)
+    local shouldAbort = false
+    if moneyType == 'cash' then -- only for ESX
+        moneyType = 'money'
+    end
+    local price = tonumber(price_res)
+
+    -- print(priceString)
+    -- print(price)
+
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if xPlayer.getAccount(moneyType).money >= price then
+        -- print('try this')
+        -- print(json.encode(itemlist))
+        for k, v in pairs(itemlist) do
+            MySQL.Async.fetchAll('SELECT amount, Item, label FROM my247_shopitems WHERE (id = @id) LIMIT 1', {
+                ['@id'] = v.id -- unique item id from my247_shopitems is required here
+            }, function(result)
+                local oldamount = result[1].amount
+                local newamount = oldamount - v.quantity
+                -- print(oldamount)
+                -- print(newamount)
+
+                if oldamount >= v.quantity then
+                    -- xPlayer.removeMoney(price)
+                    xPlayer.addInventoryItem(result[1].Item, v.quantity)
+
+                    MySQL.Async.execute('UPDATE my247_shopitems SET amount = @newamount WHERE id = @id', {
+                        ['@newamount'] = newamount,
+                        ['@id'] = v.id -- unique item id from my247_shopitems is required here
+                    })
+
+                    -- edit data for the log
+                    v.name = result[1].label
+                    -- print('set name to ' .. v.name)
+                else
+                    shouldAbort = true
+                    -- abort -> bug protection
+                    -- print('no minus values allowed!')
+                end
+            end)
+        end
+
+        Citizen.Wait(300)
+
+        if not shouldAbort then
+            -- print('added log: ' .. itemlist[1].name)
+            payMoney(xPlayer.source, moneyType, price)
+            addRevenue(shopID, price)
+
+            addLogEntry(shopID, itemlist, price, xPlayer.identifier)
+            TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['buy_item'] .. price .. Translations[Config.Locale]['buy_item2'])
+        end
+    else
+        TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['not_enough_money'])
+    end
+end)
+
+-- fetch stores
+ESX.RegisterServerCallback('my247:fetchAllStores', function(source, cb)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    local allStores = {}
+    if xPlayer ~= nil then
+        MySQL.Async.fetchAll('SELECT * FROM my247_stores', {}, 
+        function(result)
+            
+            for k, v in pairs(result) do
+                if v.owner ~= nil and v.owner == xPlayer.identifier then
+                    -- print(v.owner)
+                    -- print(xPlayer.identifier)
+                    v.isOwner = true
+                    table.insert(allStores, v)
+                else
+                    table.insert(allStores, v)
+                end
+            end
+
+            cb(allStores)
+
+        end)
+    end
+
+
+end)
+
+-- fetch current store data
+ESX.RegisterServerCallback('my247:fetchItemsFromShop_Customer', function(source, cb, shopID)
+    local xPlayer = ESX.GetPlayerFromId(source)
+
+    MySQL.Async.fetchAll('SELECT * FROM my247_shopitems WHERE shopID = @shopID', {
+        ['@shopID'] = shopID,
+    }, function(result)
+        
+        cb(result)
+    
+    end)
+
+end)
+
+
+-- function sortByKey()
+--     return function(a, b)
+--         return a > b
+--     end
+-- end
+
+--  currently unused
+-- ESX.RegisterServerCallback('my247:fetchRevenueData', function(source, cb, shopID)
+--     local xPlayer = ESX.GetPlayerFromId(source)
+
+--     local _currentRevenue = 0
+--     local _totalRevenue = 0
+--     MySQL.Async.fetchAll('SELECT currentRevenue, totalRevenue FROM my247_stores WHERE id = @shopID', {
+--         ['@shopID'] = shopID,
+--     }, function(result)
+        
+--         _currentRevenue = result[1].currentRevenue
+--         _totalRevenue = result[1].totalRevenue
+--         cb(_currentRevenue, _totalRevenue)
+
+--     end)
+
+-- end)
+
+ESX.RegisterServerCallback('my247:fetchStoreData', function(source, cb, shopID)
+
+    local xPlayer = ESX.GetPlayerFromId(source)
+
+    local _currentRevenue = 0
+    local _totalRevenue = 0
+    local receivedRevenue = false
+    MySQL.Async.fetchAll('SELECT currentRevenue, totalRevenue FROM my247_stores WHERE id = @shopID', {
+        ['@shopID'] = shopID,
+    }, function(result)
+        
+        _currentRevenue = result[1].currentRevenue
+        -- print(_currentRevenue)
+        _totalRevenue = result[1].totalRevenue
+        receivedRevenue = true
+
+    end)
+
+    local shopItems = {}
+    local receivedShopItems = false
+    MySQL.Async.fetchAll('SELECT * FROM my247_shopitems WHERE shopID = @shopID', {
+        ['@shopID'] = shopID,
+    }, function(result)
+        
+        shopItems = result
+        receivedShopItems = true
+    
+    end)
+
+    local employees = {}
+    local receivedEmployees = false
+    MySQL.Async.fetchAll('SELECT * FROM my247_employees WHERE shopID = @shopID', {
+        ['@shopID'] = shopID,
+    }, function(result)
+        for k, v in pairs(result) do
+            -- print('check p from id')
+            -- print(ESX.GetPlayerFromIdentifier(v.identifier))
+            if ESX.GetPlayerFromIdentifier(v.identifier) ~= '' then
+                v.status = 'Online'
+            else
+                v.status = 'Offline'
+            end
+        end
+
+        employees = result
+        receivedEmployees = true
+    
+    end)
+
+    local logEntries = {}
+    local receivedLog = false
+    MySQL.Async.fetchAll('SELECT * FROM my247_log WHERE shopID = @shopID ORDER BY id DESC LIMIT 20', {
+        ['@shopID'] = shopID,
+    }, function(result)
+        for k, v in pairs(result) do
+            local decodedItems = json.decode(v.itemsPurchased)
+            v.itemsPurchased = decodedItems
+        end
+        logEntries = result
+        receivedLog = true
+    end)
+
+    local receivedTopProducts = false
+    local popularItemsTop3 = {}
+    local lastPurchases = {}
+    MySQL.Async.fetchAll('SELECT * FROM my247_log WHERE shopID = @shopID ORDER BY id DESC LIMIT 20', {
+        ['@shopID'] = shopID
+    }, function(result)
+        
+        if result ~= nil and #result > 0 then
+            local totalItems = 0
+            local popularItems = {}
+
+
+            for k, v in pairs(result) do
+                local itemList = json.decode(v.itemsPurchased)
+                for k2, v2 in pairs(itemList) do
+                    totalItems = totalItems + v2.quantity
+                    if popularItems[v2.name] == nil then
+
+                        popularItems[v2.name] = v2.quantity
+                    else
+
+                        popularItems[v2.name] = popularItems[v2.name] + v2.quantity
+                    end
+                    
+                end
+                table.insert(lastPurchases, v)
+            end
+
+            local keys = {}
+            for key in pairs(popularItems) do
+                table.insert(keys, key)
+            end
+
+            table.sort(keys, function(a, b)
+                return popularItems[a] > popularItems[b]
+            end)
+
+            local finalList = {}
+            -- print('prepare final list')
+            -- print(#popularItems)
+            for i=1, 3, 1 do
+                if keys[i] ~= nil and popularItems[keys[i]] ~= nil then
+                    finalList[keys[i]] = popularItems[keys[i]]
+                -- else
+                --     finalList[1] = nil
+                --     finalList[2] = nil
+                --     finalList[3] = nil
+                end
+            end
+            -- if #popularItems >= 3 then
+            --     print('case 1')
+            --     for i=1, 3, 1 do
+            --         finalList[keys[i]] = popularItems[keys[i]]
+            --     end
+            -- else
+            --     print('case 2')
+            --     for i=1, #popularItems, 1 do
+            --         finalList[keys[i]] = popularItems[keys[i]]
+            --     end  
+            -- end
+
+            for k, v in pairs(finalList) do
+                local percentage = (v/totalItems) * 100
+                local percentageRound = math.round(percentage, 2)
+                table.insert(popularItemsTop3, {itemName = k, popularity = percentageRound})
+                -- print(k ..' ' .. v)
+            end
+
+            local lastPopularity
+            for k, v in pairs(popularItemsTop3) do
+                if lastPopularity == nil or v.popularity > lastPopularity then
+                    -- bigger one
+                end
+            end
+
+
+            -- for i=1, 3, 1 do
+            --     table.insert(popularItemsTop3, {itemName = v2.name, popularity = math.floor(po)})
+            -- end
+            -- table.sort(popularItemsTop3, sortByKey())
+            Citizen.Wait(50)
+            -- print(json.encode(popularItemsTop3))
+            -- print(#popularItemsTop3)
+            -- print('total: ' .. totalItems)
+        end
+        receivedTopProducts = true
+    end)
+
+
+    local availablePlayers = {}
+    local xPlayers = ESX.GetPlayers()
+    for i=1, #xPlayers, 1 do
+        local xPlayerTarget = ESX.GetPlayerFromId(xPlayers[i])
+
+       if xPlayerTarget ~= nil and xPlayerTarget.source ~= xPlayer.source then  
+            table.insert(availablePlayers, {
+                source = xPlayerTarget.source,
+                -- name = xPlayerTarget.firstname .. ' ' .. xPlayerTarget.lastname,
+                name = xPlayerTarget.name,
+                identifier = xPlayerTarget.identifier,
+            })
+       end
+   end
+
+    while not receivedShopItems or not receivedEmployees or not receivedLog or not receivedRevenue or not receivedTopProducts do
+        Wait(15)
+    end
+    local inventoryRes = {}
+    if Config.useOxInventory then
+        local oxInv = exports.ox_inventory:GetInventoryItems(source)
+        -- print(inventoryRes)
+        -- print(json.encode(inventoryRes))
+        for k, v in pairs(oxInv) do
+            table.insert(inventoryRes, {
+                name = v.name,
+                label = v.label,
+                count = v.count,
+            })
+            -- print(k .. '  ' .. v.name) 
+
+        end
+    else
+        inventoryRes = xPlayer.getInventory(false)
+    end
+
+    cb(shopItems, employees, logEntries, _currentRevenue, _totalRevenue, inventoryRes, availablePlayers, popularItemsTop3, xPlayer.name)
+
+
+end)
+
+
+RegisterServerEvent('my247:buyStore')
+AddEventHandler('my247:buyStore', function(shopID, price)
+    local xPlayer = ESX.GetPlayerFromId(source)
+
+    if xPlayer.getMoney() >= price then
+
+        payMoney(source, 'cash', price)
+
+        MySQL.Async.execute('UPDATE my247_stores SET owner = @owner, ownerName = @ownerName WHERE id = @id', {
+            ['@owner'] = xPlayer.identifier,
+            ['@ownerName'] = xPlayer.name,
+            ['@id'] = shopID,
+        })
+
+        MySQL.Async.execute('INSERT INTO my247_employees (shopID, identifier, playername, rank, rankOrder) VALUES (@shopID, @identifier, @playername, @rank, @rankOrder) ', {
+            ['@shopID'] = shopID,
+            ['@identifier'] = xPlayer.identifier,
+            ['@playername'] = xPlayer.name,
+            ['@rank'] = 'Owner',
+            ['@rankOrder'] = 1,
+        })
+        
+        TriggerClientEvent('my247:refresh', -1)
+        TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['shop_purchased'] .. price .. Translations[Config.Locale]['shop_purchased2'])
+    else
+        TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['not_enough_money'])
+    end
+end)
+
+
+
+RegisterServerEvent('my247:sellStore')
+AddEventHandler('my247:sellStore', function(shopID, price)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    xPlayer.addMoney(price)
+
+    MySQL.Async.execute('UPDATE my247_stores SET owner = @owner, ownerName = @ownerName WHERE id = @id', {
+        ['@owner'] = '',
+        ['@ownerName'] = '',
+        ['@id'] = shopID,
+    })
+
+    -- do full cleanup
+    cleanUpDelete(shopID)
+    TriggerClientEvent('my247:refresh', -1)
+    TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['shop_sold'] .. price .. Translations[Config.Locale]['shop_sold2'])
+
+end)
+
+
+-- employee management
+ESX.RegisterServerCallback('my247:isEmployee', function(source, cb, shopID)
+    local xPlayer = ESX.GetPlayerFromId(source)
+
+    MySQL.Async.fetchAll('SELECT playername FROM my247_employees WHERE (shopID = @shopID AND identifier = @identifier) LIMIT 1', {
+        ['@shopID'] = shopID, 
+        ['@identifier'] = xPlayer.identifier
+    }, function(result)
+        print(json.encode(result))
+        if result ~= nil and #result > 0 then
+            cb(true)
+        else
+            cb(false)
+        end
+    end)
+
+end)
+
+RegisterServerEvent('my247:hireEmployee')
+AddEventHandler('my247:hireEmployee', function(shopID, targetSource, rank)
+    local targetPlayer = ESX.GetPlayerFromId(targetSource)
+    local targetPlayerName = targetPlayer.name
+    
+    MySQL.Async.execute('INSERT INTO my247_employees (shopID, identifier, playername, rank) VALUES (@shopID, @identifier, @playername, @rank)', {
+        ['@shopID'] = shopID,
+        ['@identifier'] = targetPlayer.identifier,
+        ['@playername'] = targetPlayerName,
+        ['@rank'] = 'Starter', -- default rank here
+    })
+
+    TriggerClientEvent('my247:msg', targetPlayer.source, Translations[Config.Locale]['hired'])
+end)
+
+RegisterServerEvent('my247:fireEmployee')
+AddEventHandler('my247:fireEmployee', function(shopID, targetIdentifier)
+    MySQL.Async.execute('DELETE FROM my247_employees WHERE (shopID = @shopID AND identifier = @identifier) LIMIT 1', {
+        ['@shopID'] = shopID,
+        ['@identifier'] = targetIdentifier,
+    })
+
+end)
+
+RegisterServerEvent('my247:editEmployee')
+AddEventHandler('my247:editEmployee', function(shopID, targetIdentifier, newRank, newRankID)
+    MySQL.Async.execute('UPDATE my247_employees SET rank = @rank, rankOrder = @rankOrder WHERE shopID = @shopID AND identifier = @identifier LIMIT 1', {
+        ['@shopID'] = shopID,
+        ['@identifier'] = targetIdentifier,
+        ['@rank'] = newRank,
+        ['@rankOrder'] = newRankID,
+    })
+end)
+-- employee management end
+
+
+--deposit/withdraw
+RegisterNetEvent('my247:deposit')
+AddEventHandler('my247:deposit', function(shopID, amount)
+    local xPlayer = ESX.GetPlayerFromId(source)
+
+    if xPlayer.getMoney() >= amount then
+        MySQL.Async.fetchAll('SELECT currentRevenue FROM my247_stores WHERE id = @shopID LIMIT 1', {
+            ['@shopID'] = shopID,
+        },
+        function(result)
+            local currentAmount = result[1].currentRevenue
+            local newAmount = currentAmount + amount
+
+            xPlayer.removeMoney(amount)
+
+            -- print('should change to ' .. newAmount)
+            MySQL.Async.execute('UPDATE my247_stores SET currentRevenue = @newRevenue WHERE id = @shopID', {
+                ['@shopID'] = shopID,
+                ['@newRevenue'] = newAmount,
+            })
+        end)
+    else
+        TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['not_enough_money'])
+    end
+
+end)
+
+function addRevenue(shopID, amount)
+    MySQL.Async.fetchAll('SELECT currentRevenue, totalRevenue FROM my247_stores WHERE id = @shopID LIMIT 1', {
+        ['@shopID'] = shopID,
+    },
+    function(result)
+        local currentAmount = result[1].currentRevenue
+        local totalAmount = result[1].totalRevenue
+        local newAmount = currentAmount + amount
+        local newTotalAmount = totalAmount + amount
+
+
+        MySQL.Async.execute('UPDATE my247_stores SET currentRevenue = @newRevenue, totalRevenue = @newTotal WHERE id = @shopID', {
+            ['@shopID'] = shopID,
+            ['@newRevenue'] = newAmount,
+            ['@newTotal'] = newTotalAmount,
+        })
+    end)
+
+end
+
+RegisterNetEvent('my247:withdraw')
+AddEventHandler('my247:withdraw', function(shopID, amount)
+    local xPlayer = ESX.GetPlayerFromId(source)
+
+    MySQL.Async.fetchAll('SELECT currentRevenue FROM my247_stores WHERE id = @shopID LIMIT 1', {
+        ['@shopID'] = shopID,
+    },
+    function(result)
+        local currentAmount = result[1].currentRevenue
+        if currentAmount >= amount then -- double check to avoid bug-abuse
+            local newAmount = currentAmount - amount
+
+            print('should change to ' .. newAmount)
+            MySQL.Async.execute('UPDATE my247_stores SET currentRevenue = @newRevenue WHERE id = @shopID', {
+                ['@shopID'] = shopID,
+                ['@newRevenue'] = newAmount,
+            })
+
+            xPlayer.addMoney(amount)
+        end
+    end)
+
+end)
+
+-- deposit/withdraw end
+
+-- store items
+RegisterServerEvent('my247:addStoreItem')
+AddEventHandler('my247:addStoreItem', function(shopID, itemName, itemLabel, itemDescription, itemCategory, itemsInStock, itemPrice)
+
+
+    local xPlayer = ESX.GetPlayerFromId(source)
+
+    -- xPlayer.removeInventoryItem(itemname, itemsInStock)
+    -- print('TRIGGERED EVENT')
+
+    -- print(shopID)
+    -- print(itemName)
+    -- print(itemLabel)
+    -- print(itemsInStock)
+    -- print(itemPrice)
+
+    if xPlayer.getInventoryItem(itemName) ~= nil and xPlayer.getInventoryItem(itemName).count >= itemsInStock then
+
+        MySQL.Async.fetchAll('SELECT * FROM my247_shopitems WHERE shopID = @shopID', {
+            ['@shopID'] = shopID
+        }, function(result)
+            if result ~= nil and #result > 0 then
+                for k, v in pairs(result) do
+                    -- print(v.Item .. ' c to ' .. itemName)
+                    if tostring(v.Item) == tostring(itemName) then
+                        -- print('change amount')
+                        -- change amount
+                        local newAmount = v.amount + itemsInStock
+                        MySQL.Async.execute('UPDATE my247_shopitems SET amount = @newamount WHERE (shopID = @shopID AND item = @itemname)', {
+                            ['@shopID'] = shopID,
+                            ['@itemname'] = itemName,
+                            ['@newamount'] = newAmount,
+                        })
+                    elseif k == #result then
+                        -- print('creare new #2')
+                        -- create new
+                        MySQL.Async.execute('INSERT INTO my247_shopitems (shopID, item, label, amount, price, description, category) VALUES (@shopID, @item, @label, @amount, @price, @description, @category)', {
+                            ['@shopID'] = shopID,
+                            ['@item'] = itemName,
+                            ['@label'] = itemLabel,
+                            ['@amount'] = itemsInStock,
+                            ['@price'] = itemPrice,
+                            ['@description'] = itemDescription,
+                            ['@category'] = itemCategory,
+                        })
+                    end
+                end
+            else
+                -- print('try to create new')
+                -- create new
+                MySQL.Async.execute('INSERT INTO my247_shopitems (shopID, item, label, amount, price, description, category) VALUES (@shopID, @item, @label, @amount, @price, @description, @category)', {
+                    ['@shopID'] = shopID,
+                    ['@item'] = itemName,
+                    ['@label'] = itemLabel,
+                    ['@amount'] = itemsInStock,
+                    ['@price'] = itemPrice,
+                    ['@description'] = itemDescription,
+                    ['@category'] = itemCategory,
+                })
+            end
+        end)
+        xPlayer.removeInventoryItem(itemName, itemsInStock)
+        TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['item_stored'])
+    else
+        TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['item_notenough'])
+    end
+
+end)
+
+RegisterServerEvent('my247:changeItemPrice')
+AddEventHandler('my247:changeItemPrice', function(shopID, itemname, newprice)
+    MySQL.Async.execute('UPDATE my247_shopitems SET price = @newprice WHERE (shopID = @shopID AND item = @itemname)', {
+        ['@shopID'] = shopID,
+        ['@itemname'] = itemname,
+        ['@newprice'] = newprice,
+    })
+    -- print('price changed.')
+end)
+
+RegisterServerEvent('my247:updateItem')
+AddEventHandler('my247:updateItem', function(shopID, itemName, itemLabel, itemDescription, itemPrice, itemsInStock)
+    local xPlayer = ESX.GetPlayerFromId(source)
+
+    MySQL.Async.fetchAll('SELECT amount FROM my247_shopitems WHERE (shopID = @shopID AND item = @itemname) LIMIT 1', {
+        ['@shopID'] = shopID,
+        ['@itemname'] = itemName,
+    }, function(result)
+        if result ~= nil and result[1].amount ~= nil then
+            if result[1].amount == itemsInStock then
+                MySQL.Async.execute('UPDATE my247_shopitems SET label = @newlabel, description = @newdescription, price = @newprice, amount = @newiteminstock WHERE (shopID = @shopID AND item = @itemname)', {
+                    ['@shopID'] = shopID,
+                    ['@itemname'] = itemName,
+                    ['@newlabel'] = itemLabel,
+                    ['@newdescription'] = itemDescription,
+                    ['@newprice'] = itemPrice,
+                    ['@newiteminstock'] = itemsInStock,
+                })
+            elseif itemsInStock > result[1].amount then
+                local missingItemCount = itemsInStock - result[1].amount
+                if xPlayer.getInventoryItem(itemName) ~= nil and xPlayer.getInventoryItem(itemName).count >= missingItemCount then
+                    xPlayer.removeInventoryItem(itemName, missingItemCount)
+                    MySQL.Async.execute('UPDATE my247_shopitems SET label = @newlabel, description = @newdescription, price = @newprice, amount = @newiteminstock WHERE (shopID = @shopID AND item = @itemname)', {
+                        ['@shopID'] = shopID,
+                        ['@itemname'] = itemName,
+                        ['@newlabel'] = itemLabel,
+                        ['@newdescription'] = itemDescription,
+                        ['@newprice'] = itemPrice,
+                        ['@newiteminstock'] = itemsInStock,
+                    })
+                else
+                    TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['item_notenough'])
+                end
+            elseif itemsInStock < result[1].amount then
+                local toomuchItemCount = result[1].amount - itemsInStock
+                xPlayer.addInventoryItem(itemName, toomuchItemCount)
+                MySQL.Async.execute('UPDATE my247_shopitems SET label = @newlabel, description = @newdescription, price = @newprice, amount = @newiteminstock WHERE (shopID = @shopID AND item = @itemname)', {
+                    ['@shopID'] = shopID,
+                    ['@itemname'] = itemName,
+                    ['@newlabel'] = itemLabel,
+                    ['@newdescription'] = itemDescription,
+                    ['@newprice'] = itemPrice,
+                    ['@newiteminstock'] = itemsInStock,
+                })
+            end
+
+
+        end
+    
+    end)
+
+end)
+
+RegisterServerEvent('my247:removeItemFromShop')
+AddEventHandler('my247:removeItemFromShop', function(shopID, itemName, amountLeft)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    print('remove ' .. itemName)
+    MySQL.Async.execute('DELETE FROM my247_shopitems WHERE (shopID = @shopID AND label = @itemname)', {
+        ['@shopID'] = shopID,
+        ['@itemname'] = itemName,
+    })
+    xPlayer.addInventoryItem(itemName, amountLeft)
+    TriggerClientEvent('my247:msg', xPlayer.source, '~g~Item removed from shop and you got your items back!')
+end)
+
+--
+
+-- log
+ESX.RegisterServerCallback('my247:fetchLastLogEntries', function(source, cb, shopID)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    MySQL.Async.fetchAll('SELECT * FROM my247_log WHERE shopID = @shopID LIMIT 20', {
+        ['@shopID'] = shopID,
+    }, function(result)
+        cb(result)
+    end)
+
+end)
+
+
+-- log end
+
+
+function payMoney(_source, account, amount)
+    local xPlayer = ESX.GetPlayerFromId(_source)
+    if account == 'money' then
+        xPlayer.removeMoney(amount)
+    elseif account == 'bank' then
+        xPlayer.removeAccountMoney('bank', amount)
+    elseif account == 'black_money' then
+        xPlayer.removeAccountMoney('black_money', amount)
+    end
+
+end 

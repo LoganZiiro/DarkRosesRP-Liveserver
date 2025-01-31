@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@500&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:ital@1&amp;display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Borel&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/all.min.css">
+    <style>
+        main {
+            transform: scale(0.75);
+            transform-origin: 0 0;
+        }
+    </style>
+    <script src="https://code.jquery.com/jquery-3.1.1.min.js"></script>
+	<script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+</head>
+<body>
+    <main>
+        <div style="height: auto; width: 250px; margin-right: 3px;" id="hud">
+            <div style="width: 100%; height: 35px; background: #000000a6; display: flex; align-items: center;" id="microphone-range">
+                <i style="margin-left: 8px;" class="fas fa-microphone-lines"></i>
+                <div style="width: 75%; background: #000; height: 9px; margin-left: 15px; border-radius: 20px; overflow: hidden;" id="slider">
+                    <div style="width: 50%; height: 100%; background: #fff; transition: 150ms;" id="filler_range"></div>
+                </div>
+            </div>
+            <div style="width: 100%; height: 35px; background: #000000a6; display: flex; align-items: center; margin-top: 3px;" id="money-con">
+                <i style="margin-left: 8px;" class="fas fa-money-bill"></i>
+                <p style="margin-left: 10px; color: #fff;">$</p>
+                <p id="money" style="margin-left: 5px; color: #fff;"></p>
+            </div>
+            <div style="width: 100%; height: 35px; background: #000000a6; display: flex; align-items: center; margin-top: 3px;" id="food">
+                <i style="margin-left: 8px;" class="fas fa-utensils"></i>
+                <div style="width: 75%; background: #000; height: 9px; margin-left: 15px; border-radius: 20px; overflow: hidden;" id="slider">
+                    <div style="width: 50%; height: 100%; background: #fff; transition: 150ms;" id="filler_food">
+                        <div style="width: 100%; height: 100%; background: #cf1111; transition: 150ms; opacity: 1;" id="filler_food_low"></div>
+                    </div>
+                </div>
+            </div>
+            <div style="width: 100%; height: 35px; background: #000000a6; display: flex; align-items: center; margin-top: 3px;" id="thirst">
+                <i style="margin-left: 8px;" class="fas fa-martini-glass"></i>
+                <div style="width: 75%; background: #000; height: 9px; margin-left: 15px; border-radius: 20px; overflow: hidden;" id="slider">
+                    <div style="height: 100%; background: #fff; transition: 150ms;" id="filler_thirst">
+                        <div style="width: 100%; height: 100%; background: #cf1111; transition: 150ms; opacity: 1;" id="filler_thirst_low"></div>
+                    </div>
+                </div>
+            </div>
+            <div style="width: 100%; height: 35px; background: #000000a6; display: none; align-items: center; margin-top: 3px;" id="drunk">
+                <i style="margin-left: 8px;" class="fas fa-beer-mug-empty"></i>
+                <div style="width: 75%; background: #000; height: 9px; margin-left: 15px; border-radius: 20px; overflow: hidden;" id="slider">
+                    <div style="width: 100%; height: 100%; background: #fff; transition: 150ms;" id="filler_drunk">
+                        <div style="width: 100%; height: 100%; background: #cf1111; transition: 150ms; opacity: 1;" id="filler_drunk_low"></div>
+                    </div>
+                </div>
+            </div>
+            <div style="width: 100%; height: 35px; background: #000000a6; display: flex; align-items: center; margin-top: 3px;" id="health">
+                <i style="margin-left: 8px;" class="fas fa-heart"></i>
+                <div style="width: 75%; background: #000; height: 9px; margin-left: 15px; border-radius: 20px; overflow: hidden;" id="slider">
+                    <div style="width: 100%; height: 100%; background: #ffffff; transition: 150ms; opacity: 1;" id="filler_health">
+                        <div style="width: 100%; height: 100%; background: #cf1111; transition: 150ms; opacity: 1;" id="filler_health_low"></div>
+                    </div>
+    
+                </div>
+            </div>
+            <div style="display: none;" id="car">
+                <div style="width: 100%; height: 35px; background: #000000a6; display: flex; align-items: center; margin-top: 3px;" id="fuel">
+                    <i style="margin-left: 8px;" class="fas fa-gas-pump"></i>
+                    <div style="width: 75%; background: #000; height: 9px; margin-left: 15px; border-radius: 20px; overflow: hidden;" id="slider">
+                        <div style="width: 100%; height: 100%; background: #fff; transition: 150ms;" id="filler_fuel">
+                            <div style="width: 100%; height: 100%; background: #cf1111; transition: 150ms; opacity: 1;" id="filler_fuel_low"></div>
+                        </div>
+                    </div>
+                </div>
+                <div style="width: 100%; height: 35px; background: #000000a6; display: flex; align-items: center; margin-top: 3px;" id="tacho">
+                    <i style="margin-left: 8px;" class="fas fa-tachometer-alt"></i>
+                    <p style="margin-left: 15px; color: #fff;"><f id="speed">0</f> km/h</p>
+                </div>
+                <div style="width: 100%; height: 35px; background: #000000a6; display: flex; align-items: center; margin-top: 3px;" id="range">
+                    <i style="margin-left: 8px;" class="fas fa-road"></i>
+                    <p style="margin-left: 15px; color: #fff;"><f id="rangekm">0</f> KM</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+<script src="js/index.js"></script>
+</html>

@@ -1,0 +1,23 @@
+body {
+    margin: 0;
+    padding: 0;
+    max-width: 100%;
+    user-select: none;
+}
+
+main {
+    width: 133%;
+    height: 133%;
+    position: absolute;
+    display: flex; 
+    justify-content: right;
+    align-items: center;
+}
+
+i {
+    color: #fff;
+}
+
+p {
+    font-family: 'Source Sans Pro', sans-serif;
+}

@@ -1,0 +1,390 @@
+@import url('./assets/akrobat/font.css');
+@import url('./assets/Gilroy/font.css');
+
+:root {
+    --piv: 0.09259259259259259vh;
+}
+
+* {
+    user-select: none;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+
+    font-family: 'Gilroy', sans-serif;
+    color: white;
+}
+
+html,
+body {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    mix-blend-mode: normal;
+    overflow: hidden;
+}
+
+body {
+    background: url('./assets/img/bg.png'), radial-gradient(50% 50% at 50% 50%, #000101 0%, rgba(0, 0, 0, 0.96) 100%);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.dot__top,
+.dot__bottom {
+    position: absolute;
+    width: calc(var(--piv) * 2);
+    height: calc(var(--piv) * 2);
+    background: #FFFFFF;
+    box-shadow: 0 0 calc(var(--piv) * 14) rgba(255, 255, 255, 0.55);
+}
+
+.dot__bottom {
+    bottom: 0;
+}
+
+.salty {
+    position: absolute;
+    width: 100vw;
+    height: 100vh;
+    left: 0;
+    top: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--piv) * 136);
+}
+
+.discordLink {
+    cursor: pointer;
+}
+
+.salty__logo {
+    position: absolute;
+    top: calc(var(--piv) * -45);
+    width: calc(var(--piv) * 450);
+    height: calc(var(--piv) * 450);
+    vertical-align: middle;
+}
+
+.salty__middle {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--piv) * 100);
+    margin-top: calc(var(--piv) * 386);
+}
+
+.salty__middle_text {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.salty__middle_text:before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(36, 242, 165, 0.25);
+    width: calc(var(--piv) * 563);
+    height: calc(var(--piv) * 563);
+    border-radius: 50%;
+    filter: blur(346.5px);
+}
+
+.salty__middle_text-logo {
+    width: calc(var(--piv) * 436);
+    height: calc(var(--piv) * 185);
+    vertical-align: middle;
+    filter: drop-shadow(0 0 calc(var(--piv) * 250) rgba(36, 242, 165, 0.55));
+}
+
+.salty__middle_text h1 {
+    font-family: 'Akrobat';
+    font-weight: 600;
+    font-size: calc(var(--piv) * 24);
+    margin-top: calc(var(--piv) * 10);
+}
+
+.salty__middle_text-line {
+    position: absolute;
+    width: calc(var(--piv) * 51);
+    height: calc(var(--piv) * 40);
+    vertical-align: middle;
+}
+
+.salty__middle_text-line.first {
+    top: calc(var(--piv) * -25);
+    left: calc(var(--piv) * -20);
+    transform: scaleX(-1);
+}
+
+.salty__middle_text-line.second {
+    bottom: 0;
+    right: 0;
+}
+
+.salty__bottom {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+}
+
+.salty__bottom_icon {
+    width: calc(var(--piv) * 115);
+    height: calc(var(--piv) * 115);
+    vertical-align: middle;
+}
+
+.salty__bottom_info {
+    position: relative;
+    margin-top: calc(var(--piv) * 16);
+    width: calc(var(--piv) * 330);
+    min-height: calc(var(--piv) * 90);
+    padding: calc(var(--piv) * 11) calc(var(--piv) * 40);
+    background: rgba(255, 255, 255, 0.05);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.salty__bottom_info h1 {
+    font-family: 'Akrobat';
+    font-weight: 700;
+    font-size: calc(var(--piv) * 20);
+}
+
+.salty__bottom_info h2 {
+    text-align: center;
+    font-family: 'Akrobat';
+    font-weight: 500;
+    font-size: calc(var(--piv) * 15);
+    width: calc(var(--piv) * 230);
+}
+
+.salty__bottom_info-other {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: calc(100% + calc(var(--piv) * 44));
+    height: calc(100% + calc(var(--piv) * 44));
+    border-left: calc(var(--piv) * 1) solid rgba(255, 255, 255, 0.25);
+    border-right: calc(var(--piv) * 1) solid rgba(255, 255, 255, 0.25);
+}
+
+.salty__bottom_info-other_right::after,
+.salty__bottom_info-other_left::before {
+    content: '';
+    position: absolute;
+
+    width: calc(var(--piv) * 12);
+    height: calc(var(--piv) * 1);
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.salty__bottom_info-other_right::after {
+    right: 0;
+    bottom: 0;
+}
+
+.salty__bottom_info-other_left::before {
+    left: 0;
+    top: 0;
+}
+
+.salty__bottom_info-other_right::before,
+.salty__bottom_info-other_left::after {
+    content: '';
+    position: absolute;
+
+    width: calc(var(--piv) * 51);
+    height: calc(var(--piv) * 1);
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.salty__bottom_info-other_right::before {
+    right: 0;
+    top: 0;
+}
+
+.salty__bottom_info-other_left::after {
+    left: 0;
+    bottom: 0;
+}
+
+.salty__bottom_info-other_left .dot__top {
+    left: calc(var(--piv) * 12);
+}
+
+.salty__bottom_info-other_left .dot__bottom {
+    left: calc(var(--piv) * 51);
+}
+
+.salty__bottom_info-other_right .dot__top {
+    right: calc(var(--piv) * 51);
+}
+
+.salty__bottom_info-other_right .dot__bottom {
+    right: calc(var(--piv) * 12);
+}
+
+.salty__middle_discord {
+    position: relative;
+}
+
+.salty__middle_discord-other {
+    position: relative;
+    width: calc(var(--piv) * 561);
+    height: calc(var(--piv) * 44);
+}
+
+.salty__middle_discord-other img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    vertical-align: middle;
+}
+
+.salty__middle_discord-other .dot__top.first {
+    left: calc(var(--piv) * 2);
+    top: 0;
+}
+
+.salty__middle_discord-other .dot__top.second {
+    right: 0;
+    top: 0;
+}
+
+.salty__middle_discord-info {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: translate(12.5%, -50%);
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.05);
+    width: calc(var(--piv) * 223);
+    height: calc(var(--piv) * 58);
+    align-items: center;
+}
+
+.salty__middle_discord-info::after {
+    position: absolute;
+    left: 50%;
+    bottom: -50%;
+    transform: translate(-50%, 0%);
+    content: '';
+    width: calc(var(--piv) * 21);
+    height: calc(var(--piv) * 2);
+    background: #8887FF;
+    box-shadow: 0 0 calc(var(--piv) * 7) #8887FF;
+}
+
+.salty__middle_discord-info img {
+    width: calc(var(--piv) * 72);
+    height: calc(var(--piv) * 53);
+    filter: drop-shadow(0 0 calc(var(--piv) * 75) #24F2A5);
+    transform: translateX(-20%);
+}
+
+.salty__middle_discord-info_text {
+    display: flex;
+    flex-direction: column;
+}
+
+.salty__middle_discord-info_text h1 {
+    font-weight: 600;
+    font-size: calc(var(--piv) * 15);
+    text-transform: uppercase;
+}
+
+.salty__middle_discord-info_text h2 {
+    font-weight: 400;
+    font-size: calc(var(--piv) * 12);
+}
+
+.salty__middle_teamspeak {
+    position: relative;
+}
+
+.salty__middle_teamspeak-other {
+    position: relative;
+    width: calc(var(--piv) * 561);
+    height: calc(var(--piv) * 44);
+    transform: scaleX(-1);
+}
+
+.salty__middle_teamspeak-other img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    vertical-align: middle;
+}
+
+.salty__middle_teamspeak-other .dot__top.first {
+    left: calc(var(--piv) * 2);
+    top: 0;
+}
+
+.salty__middle_teamspeak-other .dot__top.second {
+    right: 0;
+    top: 0;
+}
+
+.salty__middle_teamspeak-info {
+    position: absolute;
+    top: 0;
+    right: 0;
+    transform: translate(-12.5%, -50%);
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.05);
+    width: calc(var(--piv) * 223);
+    height: calc(var(--piv) * 58);
+    align-items: center;
+    justify-content: center;
+}
+
+.salty__middle_teamspeak-info::after {
+    position: absolute;
+    left: 50%;
+    bottom: -50%;
+    transform: translate(-50%, 0%);
+    content: '';
+    width: calc(var(--piv) * 21);
+    height: calc(var(--piv) * 2);
+    background: #8887FF;
+    box-shadow: 0 0 calc(var(--piv) * 7) #8887FF;
+}
+
+.salty__middle_teamspeak-info img {
+    width: calc(var(--piv) * 66);
+    height: calc(var(--piv) * 66);
+    filter: drop-shadow(0 0 calc(var(--piv) * 75) #24F2A5);
+    transform: translateX(50%);
+}
+
+.salty__middle_teamspeak-info_text {
+    display: flex;
+    flex-direction: column;
+}
+
+.salty__middle_teamspeak-info_text h1 {
+    font-weight: 600;
+    font-size: calc(var(--piv) * 15);
+    text-transform: uppercase;
+}
+
+.salty__middle_teamspeak-info_text h2 {
+    font-weight: 400;
+    font-size: calc(var(--piv) * 12);
+}

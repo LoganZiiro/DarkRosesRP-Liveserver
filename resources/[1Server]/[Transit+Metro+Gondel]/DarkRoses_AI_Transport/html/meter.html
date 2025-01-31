@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taxi Fare Display</title>
+    <link rel="stylesheet" href="meter.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+    </style>
+</head>
+
+<body>
+    <div class="image-container">
+        <img src="image.png" alt="Taxi Meter" class="background-image">
+        <div class="fare-container">
+            <div class="fare-background">88888888</div>
+            <div id="fareDisplay" class="fare-text">0.00</div>
+        </div>
+        <div class="tar-miles-container">
+            <div id="tarDisplay" class="tar-text">0</div>
+            <div id="milesDisplay" class="miles-text">0</div>
+        </div>
+        <div class="miles-title">MILEAGE</div>
+
+
+
+
+    </div>
+
+    <script>
+        function updateTaxiMeter(fare, tar, miles) {
+            document.getElementById("fareDisplay").innerText = `${fare}`;
+            document.getElementById("tarDisplay").innerText = `${tar}`;
+            document.getElementById("milesDisplay").innerText = `${miles.toFixed(0)}`;
+        }
+        // Listen for messages from Lua
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (data.type === "updateMeter") {
+                // Update the fare value
+                // document.getElementById('fare').innerText = data.fare;
+                updateTaxiMeter(data.fare, data.price, data.miles);
+                // Show or hide the UI
+                document.body.style.display = data.visible ? "flex" : "none";
+            }
+        });
+    </script>
+</body>
+
+</html>
