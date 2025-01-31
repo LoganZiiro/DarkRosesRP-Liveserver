@@ -1,0 +1,20 @@
+{
+    "database_info": {
+        "host": "45.84.196.3",
+        "user": "darkrosesliveserver",
+        "password": "PruegMYE4mhn%vXkATmdjLjfnQ5REWtA@G%Q",
+        "database": "darkroses_liveserver"
+    },
+
+    "discord": {
+        "savetodiscord": true,
+        "webhook": "https://discord.com/api/webhooks/1318180681603350549/E-U3BM61_GlaidE4kCoLN2zYccdoUAvcnU8WYZdpE1eeiWVz60NgqUxR9L9AWieX6LE8",
+        "color": "#000000",
+        "footer": "Dark Roses Log - Datenbank Backup Bot"
+    },
+
+    "interval": {
+        "time": 30
+    }
+
+}

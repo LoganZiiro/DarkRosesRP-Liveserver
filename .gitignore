@@ -1,0 +1,7 @@
+
+*.rpf
+*.sfl
+*.db
+/cache
+*.ini
+/cache
