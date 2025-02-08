@@ -3,11 +3,11 @@ endpoint_add_udp "0.0.0.0:30120"
 
 # Set Tags
 sets tags "default, deployer, esx, esx legacy, legacy, official, roleplay"
-sv_licenseKey "cfxk_mWKkRpi5jCZ7UzDXdnLS_EsRG1"
+sv_licenseKey "cfxk_1XD312RD6o1ff4HXgWwyC_1ffF1"
 sv_hostname "Dark Roses RP | ESX Legacy Server"
 sets sv_projectName " Dark Roses RP | [ESX Legacy]"
 sets sv_projectDesc "The official recipe of the most popular FiveM RP framework, containing Jobs, Housing, Vehicles & more!"
-set mysql_connection_string "mysql://darkrosestestserver:JpD^xVEewXU*!6bwNapPAj32AUgbBESpGx$8@45.84.196.3/darkroses_testserver?charset=utf8mb4"
+set mysql_connection_string "mysql://darkrosesliveserver:PruegMYE4mhn%vXkATmdjLjfnQ5REWtA@G%Q@45.84.196.3/darkroses_liveserver?charset=utf8mb4"
 set mysql_slow_query_warning 500
 load_server_icon Logo.png
 sv_maxclients 8
@@ -126,5 +126,5 @@ ensure [KeymasterMaps]
 
 
 ## Anticheat ##
-#ensure Darkroses_Animationen
-#ensure Darkroses_AdminPanel
+ensure Darkroses_Animationen
+ensure Darkroses_AdminPanel

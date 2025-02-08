@@ -4,4 +4,4 @@
 *.db
 /cache
 *.ini
-/cache
+/db
