@@ -68,7 +68,7 @@
     "join_missingidentifiers_kickmessage": "Salve %s, sei stato espulso dal nostro server perché mancano gli identificatori (%s), contattaci %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "Ciao %s, sei stato espulso dal nostro server perché hai un basso fattore di affidabilità di Steam, contattaci %s",
-    "join_steamtrustfactor_vacban": "%s è stato espulso per aver subito un divieto VAC su Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s è stato segnalato per il ban del VAC su Steam [%s]",
     "join_withpassword": "%s è connesso con password",
     "join_wrongpassword": "%s ha tentato di accedere con una password errata",
     "kick": "Calcio",
@@ -411,5 +411,11 @@
     "adminmenu_matte_color": "Colore opaco",
     "adminmenu_metal_color": "Colore del metallo",
     "adminmenu_player_id": "ID del giocatore",
-    "adminmenu_lock_on_entity": "Abilitato/Blocca sull'entità"
+    "adminmenu_lock_on_entity": "Abilitato/Blocca sull'entità",
+    "online_players": "Giocatori in linea:",
+    "get_player_list": "Ottieni un elenco di giocatori online",
+    "console_only": "Solo console",
+    "client_only": "Solo cliente",
+    "permission_required": "Autorizzazione richiesta",
+    "action_to_perform": "Action to perform"
 }

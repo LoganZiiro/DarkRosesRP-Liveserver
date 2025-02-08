@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "Hallo %s, Sie wurden von unserem Server gekickt, weil Sie fehlende Kennungen (%s) haben, bitte kontaktieren Sie uns %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "Hallo %s, Du wurdest von unserem Server geworfen, weil Du einen niedrigen Steam Trust Factor hast, bitte kontaktiere uns %s",
-    "join_steamtrustfactor_vacban": "%s wurde gekickt, weil er eine VAC-Sperre auf Steam hatte [%s]",
+    "join_steamtrustfactor_vacban": "%s wurde wegen einer VAC-Sperre auf Steam [%s] gemeldet",
     "join_withpassword": "%s ist mit Passwort angemeldet",
     "join_wrongpassword": "%s hat versucht, mit falschem Passwort beizutreten",
     "kick": "Trete",
@@ -410,5 +410,11 @@
     "adminmenu_matte_color": "Matte Farbe",
     "adminmenu_metal_color": "Metallfarbe",
     "adminmenu_player_id": "Spieler-ID",
-    "adminmenu_lock_on_entity": "Aktiviert/Auf Entität sperren"
+    "adminmenu_lock_on_entity": "Aktiviert/Auf Entität sperren",
+    "online_players": "Online-Spieler:",
+    "get_player_list": "Holen Sie sich eine Liste der Online-Spieler",
+    "console_only": "Nur Konsole",
+    "client_only": "Nur für Kunden",
+    "permission_required": "Erlaubnis erforderlich",
+    "action_to_perform": "Action to perform"
 }

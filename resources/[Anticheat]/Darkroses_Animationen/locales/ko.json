@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "%s님은 보안 시스템에 의해 서버에서 추방되었습니다. (사유 : 일부 정보 누락 (%s), 문의 : %s",
     "join_steamtrustfactor_accountage": "%s에 새 Steam 계정 [%s]이(가) 있습니다.",
     "join_steamtrustfactor_kickmessage": "%s님은 보안 시스템에 의해 서버에서 추방되었습니다. (사유 : Steam 신뢰도 조건 미충족, 문의 : %s)",
-    "join_steamtrustfactor_vacban": "%s님이 Steam에서 VAC 금지로 인해 추방되었습니다. [%s]",
+    "join_steamtrustfactor_vacban": "%s은(는) Steam [%s]에서 VAC 차단을 받은 것으로 표시되었습니다.",
     "join_withpassword": "%s님이 비밀번호를 사용하여 접속하였습니다.",
     "join_wrongpassword": "%s님이 잘못된 비밀번호로 접속을 시도하였습니다.",
     "kick": "추방",
@@ -254,7 +254,7 @@
     "banmessage_new": "당신은 이 서버에서 차단되었습니다",
     "banid": "금지 ID",
     "time": "시간",
-   "adminmenu_personal_area": "개인 영역",
+    "adminmenu_personal_area": "개인 영역",
     "adminmenu_playerlist": "플레이어 목록",
     "adminmenu_vehicle_options": "차량 옵션",
     "adminmenu_weapon_options": "무기 옵션",
@@ -264,36 +264,28 @@
     "adminmenu_bans_management": "차단 관리",
     "adminmenu_settings": "설정",
     "adminmenu_exit_menu": "메뉴 나가기",
-
     "adminmenu_player_options": "플레이어 옵션",
     "adminmenu_player_vehicle_options": "플레이어 차량 옵션",
     "adminmenu_player_weapon_options": "플레이어 무기 옵션",
-
     "adminmenu_ban_options": "차단 옵션",
     "adminmenu_debug_menu": "디버그 메뉴",
     "adminmenu_esp_menu": "ESP 메뉴",
-
     "adminmenu_vehicle_list": "차량 목록",
     "adminmenu_vehicle_type_selection": "차량 유형 선택",
-
     "adminmenu_weapon_list": "무기 목록",
     "adminmenu_weapon_type": "무기 유형",
     "adminmenu_weapon_selected": "선택된 무기",
     "adminmenu_weapon_mods": "무기 모드",
-
     "adminmenu_exterior_mods": "외관 튜닝 모드",
     "adminmenu_performance_mods": "성능 튜닝 모드",
-
     "adminmenu_primary_paint": "기본 색상",
     "adminmenu_secondary_paint": "보조 색상",
     "adminmenu_pearl_paint": "펄 색상",
     "adminmenu_color_select": "색상 선택",
-
     "adminmenu_health": "체력",
     "adminmenu_armor": "방어구",
     "adminmenu_invisible": "투명화",
     "adminmenu_noclip": "노클립",
-
     "adminmenu_players_online": "온라인 플레이어",
     "adminmenu_player_list_not_updated": "플레이어 목록이 업데이트되지 않음",
     "adminmenu_refresh": "새로고침",
@@ -302,26 +294,22 @@
     "adminmenu_enter_player_name": "플레이어 이름 입력 (대소문자 구분 없음)",
     "adminmenu_enter_valid_name": "유효한 이름을 입력하세요",
     "adminmenu_player_not_found": "플레이어를 찾을 수 없음",
-
     "adminmenu_current_vehicle": "현재 차량",
     "adminmenu_repair_vehicle": "차량 수리",
     "adminmenu_you_are_not_driving_any_vehicle": "현재 운전 중인 차량이 없습니다",
     "adminmenu_delete_vehicle": "차량 삭제",
     "adminmenu_flip_vehicle": "차량 뒤집기",
     "adminmenu_max_tuning_vehicle": "차량 최대 튜닝",
-
     "adminmenu_spawn_vehicle": "차량 생성",
     "adminmenu_enter_model_name": "모델 이름 입력",
     "adminmenu_invalid_model_name": "잘못된 모델 이름",
     "adminmenu_you_must_specify_model_name": "모델 이름을 지정해야 합니다",
     "adminmenu_none": "없음",
-
     "adminmenu_spawn_weapon": "무기 생성",
     "adminmenu_remove_weapon": "무기 제거",
     "adminmenu_remove_all_weapons": "모든 무기 제거",
     "adminmenu_give_ammo": "탄약 지급",
     "adminmenu_current_weapon": "현재 무기",
-
     "adminmenu_teleport_to_waypoint": "웨이포인트로 텔레포트",
     "adminmenu_no_waypoint_set": "설정된 웨이포인트가 없음",
     "adminmenu_teleport_to_coords": "좌표로 텔레포트",
@@ -329,7 +317,6 @@
     "adminmenu_teleport_to": "텔레포트 위치",
     "adminmenu_teleport_player_here": "플레이어를 이곳으로 텔레포트",
     "adminmenu_enter_coords": "좌표 입력 (x, y, z)",
-
     "adminmenu_clear_area": "지역 정리",
     "adminmenu_peds": "보행자",
     "adminmenu_delete_any_ped_on_map": "지도상의 모든 보행자 삭제",
@@ -339,7 +326,6 @@
     "adminmenu_delete_any_object_on_map": "지도상의 모든 오브젝트 삭제",
     "adminmenu_all": "전체",
     "adminmenu_delete_all_entities_on_map": "지도상의 모든 개체 삭제",
-    
     "adminmenu_include_self": "자신 포함",
     "adminmenu_esp": "ESP",
     "adminmenu_esp_names": "ESP 이름",
@@ -350,18 +336,15 @@
     "adminmenu_esp_color": "ESP 색상",
     "adminmenu_esp_distance": "ESP 거리",
     "adminmenu_extra_sensory_perception": "초감각 인식",
-
     "adminmenu_ready": "준비 완료",
     "adminmenu_enter_playerid_or_name": "플레이어 ID 또는 이름 입력",
     "adminmenu_you_must_specify_a_player": "플레이어를 지정해야 합니다",
     "adminmenu_you_must_select_a_player": "플레이어를 선택해야 합니다",
-
     "adminmenu_waiting_for_bans": "차단 목록을 기다리는 중...",
     "adminmenu_search_ban_id": "차단 ID 검색",
     "adminmenu_enter_ban_id": "차단 ID 입력",
     "adminmenu_invalid_ban_id": "잘못된 차단 ID",
     "adminmenu_you_must_specify_a_ban_id": "차단 ID를 지정해야 합니다",
-
     "adminmenu_reset_default": "기본값으로 재설정",
     "adminmenu_horizontal_position": "수평 위치",
     "adminmenu_vertical_position": "수직 위치",
@@ -369,7 +352,6 @@
     "adminmenu_options_count_on_screen": "화면에 표시되는 옵션 수",
     "adminmenu_random_color": "랜덤 색상",
     "adminmenu_esp_use_new_boxes": "ESP 새 박스 사용",
-
     "adminmenu_go_to": "이동하기",
     "adminmenu_teleport_here": "여기로 텔레포트",
     "adminmenu_kick": "킥",
@@ -377,11 +359,9 @@
     "adminmenu_go_back": "뒤로 가기",
     "adminmenu_unknown": "알 수 없음",
     "adminmenu_punishment": "처벌",
-
     "adminmenu_success": "성공",
     "adminmenu_failed": "실패",
     "adminmenu_failed_to_perform_action": "작업 수행에 실패했습니다",
-
     "adminmenu_vehicle": "차량",
     "adminmenu_ped": "보행자",
     "adminmenu_object": "오브젝트",
@@ -395,24 +375,20 @@
     "adminmenu_kick_from_vehicle": "차량에서 강제 퇴출",
     "adminmenu_give_weapon": "무기 지급",
     "adminmenu_player_weapons": "플레이어 무기",
-
     "adminmenu_you_re_viewing": "현재 보고 있는 항목",
     "adminmenu_unban": "차단 해제",
     "adminmenu_name": "이름",
     "adminmenu_module": "모듈",
     "adminmenu_reason": "사유",
     "adminmenu_time": "시간",
-
     "adminmenu_xenon_headlights": "제논 헤드라이트",
     "adminmenu_turbo": "터보",
     "adminmenu_installed": "설치됨",
-
     "adminmenu_current_position": "현재 위치",
     "adminmenu_current_hp": "현재 HP",
     "adminmenu_current_armor": "현재 방어구",
     "adminmenu_invalid": "유효하지 않음",
     "adminmenu_press_e_to_delete_this_entity": "[~g~E~w~] 키를 눌러 이 개체 삭제",
-
     "adminmenu_entity_owner": "개체 소유자",
     "adminmenu_model_type": "모델 유형",
     "adminmenu_model_hash": "모델 해시",
@@ -421,7 +397,6 @@
     "adminmenu_manage_player": "플레이어 관리",
     "adminmenu_press_e_to_manage_player": "[~g~E~w~] 키를 눌러 이 플레이어 관리",
     "adminmenu_entity_created_by_server": "이 개체는 서버에서 생성되었으며 삭제할 수 없습니다.",
-
     "adminmenu_owner": "소유자",
     "adminmenu_hash": "해시",
     "adminmenu_server_id": "서버 ID",
@@ -429,15 +404,17 @@
     "adminmenu_collision": "충돌",
     "adminmenu_frozen": "고정",
     "adminmenu_visible": "보임",
-
     "adminmenu_no": "아니요",
     "adminmenu_yes": "예",
-
     "adminmenu_classic_color": "클래식 색상",
     "adminmenu_matte_color": "매트 색상",
     "adminmenu_metal_color": "메탈 색상",
-
     "adminmenu_player_id": "플레이어 ID",
-
-    "adminmenu_lock_on_entity": "활성화 / 개체 잠금"
+    "adminmenu_lock_on_entity": "활성화 / 개체 잠금",
+    "online_players": "온라인 플레이어:",
+    "get_player_list": "온라인 플레이어 목록 가져오기",
+    "console_only": "콘솔만",
+    "client_only": "클라이언트 전용",
+    "permission_required": "권한 필요",
+    "action_to_perform": "Action to perform"
 }

@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "Hallo %s, je bent van onze server verwijderd omdat je identifiers mist (%s), neem contact met ons op %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "Hallo %s, je bent van onze server verwijderd omdat je een lage Steam-vertrouwensfactor hebt. Neem contact met ons op %s",
-    "join_steamtrustfactor_vacban": "%s is geschopt wegens een VAC-verbod op Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s is gemarkeerd vanwege een VAC-verbod op Steam [%s]",
     "join_withpassword": "%s is ingelogd met wachtwoord",
     "join_wrongpassword": "%s probeerde lid te worden met een verkeerd wachtwoord",
     "kick": "Trap",
@@ -264,36 +264,28 @@
     "adminmenu_bans_management": "Banbeheer",
     "adminmenu_settings": "Instellingen",
     "adminmenu_exit_menu": "Menu Afsluiten",
-
     "adminmenu_player_options": "Speleropties",
     "adminmenu_player_vehicle_options": "Speler Voertuigopties",
     "adminmenu_player_weapon_options": "Speler Wapenopties",
-
     "adminmenu_ban_options": "Banopties",
     "adminmenu_debug_menu": "Debugmenu",
     "adminmenu_esp_menu": "ESP-menu",
-
     "adminmenu_vehicle_list": "Voertuigenlijst",
     "adminmenu_vehicle_type_selection": "Voertuigtype Selectie",
-
     "adminmenu_weapon_list": "Wapenlijst",
     "adminmenu_weapon_type": "Wapentype",
     "adminmenu_weapon_selected": "Geselecteerd Wapen",
     "adminmenu_weapon_mods": "Wapenmodificaties",
-
     "adminmenu_exterior_mods": "Exterieurtuning",
     "adminmenu_performance_mods": "Prestatie Tuning",
-
     "adminmenu_primary_paint": "Primaire Kleur",
     "adminmenu_secondary_paint": "Secundaire Kleur",
     "adminmenu_pearl_paint": "Parelmoer Kleur",
     "adminmenu_color_select": "Kleur Selecteren",
-
     "adminmenu_health": "Gezondheid",
     "adminmenu_armor": "Pantser",
     "adminmenu_invisible": "Onzichtbaar",
     "adminmenu_noclip": "Noclip",
-
     "adminmenu_players_online": "Spelers Online",
     "adminmenu_player_list_not_updated": "Spelerslijst niet bijgewerkt",
     "adminmenu_refresh": "Verversen",
@@ -302,26 +294,22 @@
     "adminmenu_enter_player_name": "Voer spelersnaam in (hoofdletterongevoelig)",
     "adminmenu_enter_valid_name": "Voer een geldige naam in",
     "adminmenu_player_not_found": "Speler niet gevonden",
-
     "adminmenu_current_vehicle": "Huidig Voertuig",
     "adminmenu_repair_vehicle": "Voertuig Repareren",
     "adminmenu_you_are_not_driving_any_vehicle": "Je bestuurt geen voertuig",
     "adminmenu_delete_vehicle": "Voertuig Verwijderen",
     "adminmenu_flip_vehicle": "Voertuig Omdraaien",
     "adminmenu_max_tuning_vehicle": "Max Tuning Voertuig",
-
     "adminmenu_spawn_vehicle": "Voertuig Spawnen",
     "adminmenu_enter_model_name": "Voer modelnaam in",
     "adminmenu_invalid_model_name": "Ongeldige modelnaam",
     "adminmenu_you_must_specify_model_name": "Je moet een modelnaam opgeven",
     "adminmenu_none": "Geen",
-
     "adminmenu_spawn_weapon": "Wapen Spawnen",
     "adminmenu_remove_weapon": "Wapen Verwijderen",
     "adminmenu_remove_all_weapons": "Alle Wapens Verwijderen",
     "adminmenu_give_ammo": "Munitie Geven",
     "adminmenu_current_weapon": "Huidig Wapen",
-
     "adminmenu_teleport_to_waypoint": "Teleporteer naar Waypoint",
     "adminmenu_no_waypoint_set": "Geen waypoint ingesteld",
     "adminmenu_teleport_to_coords": "Teleporteer naar Coördinaten",
@@ -329,7 +317,6 @@
     "adminmenu_teleport_to": "Teleporteer naar",
     "adminmenu_teleport_player_here": "Teleporteer Speler Hierheen",
     "adminmenu_enter_coords": "Voer coördinaten in (x, y, z)",
-
     "adminmenu_clear_area": "Gebied Opruimen",
     "adminmenu_peds": "Peds",
     "adminmenu_delete_any_ped_on_map": "Verwijder elke ped op de kaart",
@@ -339,7 +326,6 @@
     "adminmenu_delete_any_object_on_map": "Verwijder elk object op de kaart",
     "adminmenu_all": "Alles",
     "adminmenu_delete_all_entities_on_map": "Verwijder alle entiteiten op de kaart (inclusief in gebruik zijnde voertuigen)",
-
     "adminmenu_include_self": "Jezelf Insluiten",
     "adminmenu_esp": "ESP",
     "adminmenu_esp_names": "ESP Namen",
@@ -350,18 +336,15 @@
     "adminmenu_esp_color": "ESP Kleur",
     "adminmenu_esp_distance": "ESP Afstand",
     "adminmenu_extra_sensory_perception": "Extra Zintuiglijke Waarneming",
-
     "adminmenu_ready": "Klaar",
     "adminmenu_enter_playerid_or_name": "Voer speler-ID of naam in",
     "adminmenu_you_must_specify_a_player": "Je moet een speler opgeven",
     "adminmenu_you_must_select_a_player": "Je moet een speler selecteren",
-
     "adminmenu_waiting_for_bans": "Wachten op bans...",
     "adminmenu_search_ban_id": "Zoek ban-ID",
     "adminmenu_enter_ban_id": "Voer ban-ID in",
     "adminmenu_invalid_ban_id": "Ongeldige ban-ID",
     "adminmenu_you_must_specify_a_ban_id": "Je moet een ban-ID opgeven",
-
     "adminmenu_reset_default": "Herstellen naar Standaard",
     "adminmenu_horizontal_position": "Horizontale Positie",
     "adminmenu_vertical_position": "Verticale Positie",
@@ -369,7 +352,6 @@
     "adminmenu_options_count_on_screen": "Aantal Opties op Scherm",
     "adminmenu_random_color": "Willekeurige Kleur",
     "adminmenu_esp_use_new_boxes": "ESP Nieuwe Boxen Gebruiken",
-
     "adminmenu_go_to": "Ga naar",
     "adminmenu_teleport_here": "Teleporteer Hierheen",
     "adminmenu_kick": "Schoppen",
@@ -377,11 +359,9 @@
     "adminmenu_go_back": "Ga Terug",
     "adminmenu_unknown": "Onbekend",
     "adminmenu_punishment": "Straf",
-
     "adminmenu_success": "Succes",
     "adminmenu_failed": "Mislukt",
     "adminmenu_failed_to_perform_action": "Actie uitvoeren mislukt",
-
     "adminmenu_vehicle": "Voertuig",
     "adminmenu_ped": "Ped",
     "adminmenu_object": "Object",
@@ -395,33 +375,28 @@
     "adminmenu_kick_from_vehicle": "Uit Voertuig Schoppen",
     "adminmenu_give_weapon": "Wapen Geven",
     "adminmenu_player_weapons": "Speler Wapens",
-
     "adminmenu_you_re_viewing": "Je bekijkt",
     "adminmenu_unban": "Unban",
     "adminmenu_name": "Naam",
     "adminmenu_module": "Module",
     "adminmenu_reason": "Reden",
     "adminmenu_time": "Tijd",
-
     "adminmenu_xenon_headlights": "Xenon Koplampen",
     "adminmenu_turbo": "Turbo",
     "adminmenu_installed": "Geïnstalleerd",
-
     "adminmenu_current_position": "Huidige Positie",
     "adminmenu_current_hp": "Huidige HP",
     "adminmenu_current_armor": "Huidige Pantser",
     "adminmenu_invalid": "Ongeldig",
     "adminmenu_press_e_to_delete_this_entity": "Druk op [~g~E~w~] om dit object te verwijderen",
-
     "adminmenu_entity_owner": "Eigenaar Object",
-    "adminmenu_model_type":"Modeltype",
+    "adminmenu_model_type": "Modeltype",
     "adminmenu_model_hash": "Model Hash",
     "adminmenu_delete_entity": "Verwijder Object",
     "adminmenu_press_enter_or_e_to_delete_entity": "Druk op [~g~ENTER~w~] of [~g~E~w~] om object te verwijderen",
     "adminmenu_manage_player": "Beheer Speler",
     "adminmenu_press_e_to_manage_player": "Druk op [~g~E~w~] om deze speler te beheren",
     "adminmenu_entity_created_by_server": "Dit object is gemaakt door de server en kan niet worden verwijderd.",
-
     "adminmenu_owner": "Eigenaar",
     "adminmenu_hash": "Hash",
     "adminmenu_server_id": "Server ID",
@@ -429,15 +404,17 @@
     "adminmenu_collision": "Botsing",
     "adminmenu_frozen": "Bevroren",
     "adminmenu_visible": "Zichtbaar",
-
     "adminmenu_no": "Nee",
     "adminmenu_yes": "Ja",
-
     "adminmenu_classic_color": "Klassieke Kleur",
     "adminmenu_matte_color": "Matte Kleur",
     "adminmenu_metal_color": "Metaalkleur",
-
     "adminmenu_player_id": "Speler ID",
-
-    "adminmenu_lock_on_entity": "Ingeschakeld / Vergrendelen op Object"
+    "adminmenu_lock_on_entity": "Ingeschakeld / Vergrendelen op Object",
+    "online_players": "Online spelers:",
+    "get_player_list": "Ontvang een lijst met online spelers",
+    "console_only": "Alleen console",
+    "client_only": "Alleen klant",
+    "permission_required": "Toestemming vereist",
+    "action_to_perform": "Action to perform"
 }

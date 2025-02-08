@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "%s さん、こんにちは。識別子 (%s) が不足しているため、サーバーから追い出されました。 %s までご連絡ください",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "こんにちは %s、Steam の信頼度が低いため、サーバーから追い出されました。%s までご連絡ください",
-    "join_steamtrustfactor_vacban": "%s は、Steam [%s] での VAC 禁止のためにキックされました",
+    "join_steamtrustfactor_vacban": "%s は Steam で VAC 禁止のフラグが立てられています [%s]",
     "join_withpassword": "%s はパスワードでログインしています",
     "join_wrongpassword": "%s は間違ったパスワードで参加しようとしました",
     "kick": "キック",
@@ -410,5 +410,11 @@
     "adminmenu_matte_color": "マットカラー",
     "adminmenu_metal_color": "メタルカラー",
     "adminmenu_player_id": "プレイヤーID",
-    "adminmenu_lock_on_entity": "有効 / エンティティのロック"
+    "adminmenu_lock_on_entity": "有効 / エンティティのロック",
+    "online_players": "オンラインプレイヤー:",
+    "get_player_list": "オンラインプレイヤーのリストを取得する",
+    "console_only": "コンソールのみ",
+    "client_only": "クライアントのみ",
+    "permission_required": "許可が必要です",
+    "action_to_perform": "Action to perform"
 }

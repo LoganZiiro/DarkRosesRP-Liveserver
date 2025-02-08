@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "Hej %s, du har blivit sparkad från vår server eftersom du saknar identifierare (%s), kontakta oss %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "Hej %s, Du har blivit sparkad från vår server eftersom du har en låg Steam Trust Factor, kontakta oss %s",
-    "join_steamtrustfactor_vacban": "%s har blivit sparkad för att ha ett VAC-förbud på Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s has been flagged for having a VAC ban on Steam [%s]",
     "join_withpassword": "%s är inloggad med lösenord",
     "join_wrongpassword": "%s försökte ansluta med fel lösenord",
     "kick": "Sparka",
@@ -254,5 +254,11 @@
     "banmessage_new": "You've been banned from this server",
     "banid": "Ban ID",
     "time": "Time",
-    "adminmenu_personal_area": "Personal Area"
+    "adminmenu_personal_area": "Personal Area",
+    "online_players": "Online Players:",
+    "get_player_list": "Get a list of online players",
+    "console_only": "Console Only",
+    "client_only": "Client Only",
+    "permission_required": "Permission Required",
+    "action_to_perform": "Action to perform"
 }

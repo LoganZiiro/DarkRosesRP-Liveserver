@@ -68,7 +68,7 @@
     "join_missingidentifiers_kickmessage": "Hello %s, You've been kicked from our server because you have missing identifiers (%s), please contact us %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "Hello %s, You've been kicked from our server because you have a low Steam Trust Factor, please contact us %s",
-    "join_steamtrustfactor_vacban": "%s has been kicked for having a VAC ban on Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s has been flagged for having a VAC ban on Steam [%s]",
     "join_withpassword": "%s is logged in with password",
     "join_wrongpassword": "%s tried to join with wrong password",
     "kick": "Kick",
@@ -411,5 +411,11 @@
     "adminmenu_matte_color": "Matte Color",
     "adminmenu_metal_color": "Metal Color",
     "adminmenu_player_id": "Player ID",
-    "adminmenu_lock_on_entity": "Enabled / Lock on entity"
+    "adminmenu_lock_on_entity": "Enabled / Lock on entity",
+    "online_players": "Online Players:",
+    "get_player_list": "Get a list of online players",
+    "console_only": "Console Only",
+    "client_only": "Client Only",
+    "permission_required": "Permission Required",
+    "action_to_perform": "Action to perform"
 }

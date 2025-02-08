@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "Вітаємо, %s! Вас вигнали з нашого сервера, оскільки у вас відсутні ідентифікатори (%s), зв’яжіться з нами %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "Привіт, %s! Вас вигнали з нашого сервера, оскільки у вас низький фактор довіри Steam, будь ласка, зв’яжіться з нами %s",
-    "join_steamtrustfactor_vacban": "%s був виключений за бан VAC у Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s позначено як бан VAC у Steam [%s]",
     "join_withpassword": "%s увійшов з паролем",
     "join_wrongpassword": "%s намагався приєднатися з неправильним паролем",
     "kick": "удар ногою",
@@ -410,5 +410,11 @@
     "adminmenu_matte_color": "Матовий колір",
     "adminmenu_metal_color": "Колір металу",
     "adminmenu_player_id": "ID гравця",
-    "adminmenu_lock_on_entity": "Увімкнено/заблокувати сутність"
+    "adminmenu_lock_on_entity": "Увімкнено/заблокувати сутність",
+    "online_players": "Онлайн гравці:",
+    "get_player_list": "Отримайте список онлайн-гравців",
+    "console_only": "Тільки консоль",
+    "client_only": "Тільки клієнт",
+    "permission_required": "Потрібен дозвіл",
+    "action_to_perform": "Action to perform"
 }

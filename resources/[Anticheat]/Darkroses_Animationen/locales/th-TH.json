@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "สวัสดี %s คุณถูกไล่ออกจากเซิร์ฟเวอร์ของเราเนื่องจากคุณไม่มีตัวระบุ (%s) โปรดติดต่อเรา %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "สวัสดี %s คุณถูกไล่ออกจากเซิร์ฟเวอร์ของเราเนื่องจากคุณมี Steam Trust Factor ต่ำ โปรดติดต่อเรา %s",
-    "join_steamtrustfactor_vacban": "%s ถูกเตะเนื่องจากการแบน VAC บน Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s has been flagged for having a VAC ban on Steam [%s]",
     "join_withpassword": "%s เข้าสู่ระบบด้วยรหัสผ่าน",
     "join_wrongpassword": "%s พยายามเข้าร่วมด้วยรหัสผ่านที่ไม่ถูกต้อง",
     "kick": "เตะ",
@@ -254,5 +254,11 @@
     "banmessage_new": "You've been banned from this server",
     "banid": "Ban ID",
     "time": "Time",
-    "adminmenu_personal_area": "Personal Area"
+    "adminmenu_personal_area": "Personal Area",
+    "online_players": "Online Players:",
+    "get_player_list": "Get a list of online players",
+    "console_only": "Console Only",
+    "client_only": "Client Only",
+    "permission_required": "Permission Required",
+    "action_to_perform": "Action to perform"
 }

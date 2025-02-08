@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "Olá %s, Você foi expulso do nosso servidor porque não tem identificadores (%s), entre em contato conosco %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "Olá %s, Você foi expulso do nosso servidor porque tem um Fator de Confiança Steam baixo, entre em contato conosco %s",
-    "join_steamtrustfactor_vacban": "%s foi expulso por ter banido VAC no Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s foi sinalizado por ter sido banido pelo VAC no Steam [%s]",
     "join_withpassword": "%s está logado com senha",
     "join_wrongpassword": "%s tentou entrar com senha errada",
     "kick": "Chute",
@@ -410,5 +410,11 @@
     "adminmenu_matte_color": "Cor fosca",
     "adminmenu_metal_color": "Cor Metálica",
     "adminmenu_player_id": "ID do jogador",
-    "adminmenu_lock_on_entity": "Ativado/Bloqueado na entidade"
+    "adminmenu_lock_on_entity": "Ativado/Bloqueado na entidade",
+    "online_players": "Jogadores on-line:",
+    "get_player_list": "Obtenha uma lista de jogadores online",
+    "console_only": "Somente console",
+    "client_only": "Somente cliente",
+    "permission_required": "Permissão necessária",
+    "action_to_perform": "Action to perform"
 }

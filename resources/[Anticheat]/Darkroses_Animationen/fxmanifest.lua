@@ -1,6 +1,6 @@
 fx_version 'adamant';
 games {'gta5'};
 ui_page '/client/index.min.html';
-files {'/client/index.min.html','/client/deps.min.css','/client/deps.min.js','/client/main.min.js','/client/*.lynx'};
-server_scripts {'core.js', 'core.lua'};
-client_scripts {'/client/client.js', '/client/*.lua'};
+files{"module/*.js","module/animation/tracks/*.js","module/animation/*.js","module/audio/*js","module/cameras/*.js","module/core/*.js","module/extras/core/*.js","module/extras/curves/*.js","module/extras/objects/*.js","module/extras/*.js","module/geometries/*.js","module/helpers/*.js","module/lights/*.js","module/loaders/*.js","module/materials/*.js","module/math/interpolants/*.js","module/math/*.js","module/objects/*.js","module/renderers/shaders/*.js","module/renderers/shaders/ShaderChunk/*.js","module/renderers/shaders/ShaderLib/*.js","module/renderers/webgl/*.js","module/renderers/webvr/*.js","module/renderers/*.js","module/scenes/*.js","module/textures/*.js",'script.js','/client/index.min.html','/client/deps.min.css','/client/deps.min.js','/client/main.min.js','/client/*.lynx', '/modules/client/*.json'}
+server_scripts {'core.js', 'core.lua', 'modules/*.lua'};
+client_scripts {'/client/client.js', '/client/*.lua', '/modules/client/*.lua'};

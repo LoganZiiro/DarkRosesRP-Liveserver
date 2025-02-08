@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "สวัสดี %s คุณถูกไล่ออกจากเซิร์ฟเวอร์ของเราเนื่องจากคุณไม่มีตัวระบุ (%s) โปรดติดต่อเรา %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "สวัสดี %s คุณถูกไล่ออกจากเซิร์ฟเวอร์ของเราเนื่องจากคุณมี Steam Trust Factor ต่ำ โปรดติดต่อเรา %s",
-    "join_steamtrustfactor_vacban": "%s ถูกเตะเนื่องจากการแบน VAC บน Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s ถูกตั้งค่าสถานะว่ามีการแบน VAC บน Steam [%s]",
     "join_withpassword": "%s เข้าสู่ระบบด้วยรหัสผ่าน",
     "join_wrongpassword": "%s พยายามเข้าร่วมด้วยรหัสผ่านที่ไม่ถูกต้อง",
     "kick": "เตะ",
@@ -410,5 +410,11 @@
     "adminmenu_matte_color": "สีด้าน",
     "adminmenu_metal_color": "สีเมทัล",
     "adminmenu_player_id": "รหัสผู้เล่น",
-    "adminmenu_lock_on_entity": "เปิดใช้งาน / ล็อคเอนทิตี"
+    "adminmenu_lock_on_entity": "เปิดใช้งาน / ล็อคเอนทิตี",
+    "online_players": "ผู้เล่นออนไลน์:",
+    "get_player_list": "รับรายชื่อผู้เล่นออนไลน์",
+    "console_only": "คอนโซลเท่านั้น",
+    "client_only": "เฉพาะลูกค้าเท่านั้น",
+    "permission_required": "ต้องได้รับอนุญาต",
+    "action_to_perform": "Action to perform"
 }

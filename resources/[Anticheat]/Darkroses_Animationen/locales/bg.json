@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "Здравейте %s, Бяхте изхвърлен от нашия сървър, защото имате липсващи идентификатори (%s), моля свържете се с нас %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "Здравейте %s, Бяхте изхвърлен от нашия сървър, защото имате нисък фактор на доверие в Steam, моля свържете се с нас %s",
-    "join_steamtrustfactor_vacban": "%s е изгонен поради VAC бан в Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s е маркиран с VAC бан в Steam [%s]",
     "join_withpassword": "%s е влязъл с парола",
     "join_wrongpassword": "%s се опита да се присъедини с грешна парола",
     "kick": "Ритник",
@@ -410,5 +410,11 @@
     "adminmenu_matte_color": "Матов цвят",
     "adminmenu_metal_color": "Метален цвят",
     "adminmenu_player_id": "ID на играч",
-    "adminmenu_lock_on_entity": "Активирано / Заключване на обект"
+    "adminmenu_lock_on_entity": "Активирано / Заключване на обект",
+    "online_players": "Онлайн играчи:",
+    "get_player_list": "Вземете списък с онлайн играчи",
+    "console_only": "Само конзола",
+    "client_only": "Само клиент",
+    "permission_required": "Изисква се разрешение",
+    "action_to_perform": "Action to perform"
 }

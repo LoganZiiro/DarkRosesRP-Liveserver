@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "Hola %s, lo expulsaron de nuestro servidor porque le faltan identificadores (%s), contáctenos %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "Hola %s, te han expulsado de nuestro servidor porque tienes un factor de confianza de Steam bajo, contáctanos %s",
-    "join_steamtrustfactor_vacban": "%s ha sido expulsado por tener una prohibición de VAC en Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s ha sido marcado por tener una prohibición de VAC en Steam [%s]",
     "join_withpassword": "%s ha iniciado sesión con contraseña",
     "join_wrongpassword": "%s intentó unirse con una contraseña incorrecta",
     "kick": "Patada",
@@ -410,5 +410,11 @@
     "adminmenu_matte_color": "Color mate",
     "adminmenu_metal_color": "Color metálico",
     "adminmenu_player_id": "ID del jugador",
-    "adminmenu_lock_on_entity": "Habilitado / Bloqueado en entidad"
+    "adminmenu_lock_on_entity": "Habilitado / Bloqueado en entidad",
+    "online_players": "Jugadores en línea:",
+    "get_player_list": "Obtenga una lista de jugadores en línea",
+    "console_only": "Solo consola",
+    "client_only": "Sólo cliente",
+    "permission_required": "Permiso requerido",
+    "action_to_perform": "Action to perform"
 }

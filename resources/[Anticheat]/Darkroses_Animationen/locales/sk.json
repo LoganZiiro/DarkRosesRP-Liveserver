@@ -66,7 +66,7 @@
     "join_missingidentifiers_kickmessage": "Dobrý deň %s, boli ste vyhodení z nášho servera, pretože vám chýbajú identifikátory (%s), kontaktujte nás %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "Dobrý deň %s, boli ste vyhodení z nášho servera, pretože máte nízky faktor dôveryhodnosti Steam, kontaktujte nás %s",
-    "join_steamtrustfactor_vacban": "%s bol vyhodený za zákaz VAC v službe Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s bol označený za zákaz VAC na Steame [%s]",
     "join_withpassword": "%s je prihlásený s heslom",
     "join_wrongpassword": "%s sa pokúsil pripojiť s nesprávnym heslom",
     "kick": "Kopať",
@@ -410,5 +410,11 @@
     "adminmenu_matte_color": "Matná farba",
     "adminmenu_metal_color": "Farba kovu",
     "adminmenu_player_id": "ID hráča",
-    "adminmenu_lock_on_entity": "Povolené / Uzamknutie entity"
+    "adminmenu_lock_on_entity": "Povolené / Uzamknutie entity",
+    "online_players": "Online hráči:",
+    "get_player_list": "Získajte zoznam online hráčov",
+    "console_only": "Iba konzola",
+    "client_only": "Iba klient",
+    "permission_required": "Vyžaduje sa povolenie",
+    "action_to_perform": "Action to perform"
 }

@@ -68,7 +68,7 @@
     "join_missingidentifiers_kickmessage": "Sveiki, %s, buvote išmestas iš mūsų serverio, nes trūksta identifikatorių (%s), susisiekite su mumis %s",
     "join_steamtrustfactor_accountage": "%s has a new Steam account [%s]",
     "join_steamtrustfactor_kickmessage": "Sveiki, %s, buvote išmestas iš mūsų serverio, nes jūsų „Steam“ pasitikėjimo koeficientas žemas, susisiekite su mumis %s",
-    "join_steamtrustfactor_vacban": "%s buvo pašalintas už VAC draudimą Steam [%s]",
+    "join_steamtrustfactor_vacban": "%s buvo pažymėtas kaip VAC draudimas Steam [%s]",
     "join_withpassword": "%s prisijungė su slaptažodžiu",
     "join_wrongpassword": "%s bandė prisijungti naudodamas neteisingą slaptažodį",
     "kick": "Spyris",
@@ -255,5 +255,11 @@
     "banmessage_new": "Jūs buvote užblokuotas iš šio serverio",
     "banid": "Uždrausti ID",
     "time": "Laikas",
-    "adminmenu_personal_area": "Asmeninė sritis"
+    "adminmenu_personal_area": "Asmeninė sritis",
+    "online_players": "Prisijungę žaidėjai:",
+    "get_player_list": "Gaukite internetinių žaidėjų sąrašą",
+    "console_only": "Tik konsolė",
+    "client_only": "Tik klientas",
+    "permission_required": "Reikalingas leidimas",
+    "action_to_perform": "Action to perform"
 }
