@@ -4,7 +4,7 @@ rdr3_warning 'I acknowledge that this is a prerelease build of RedM, and I am aw
 
 name 'yaca-voice'
 author 'MineMalox & LuftigerLuca'
-version '2.2.0'
+version '3.0.1'
 repository 'https://github.com/yaca-systems/fivem-yaca-typescript'
 description 'YACA Voice Integration for FiveM & RedM'
 
@@ -18,7 +18,8 @@ ui_page 'web/index.html'
 files {
     'web/index.html',
     'web/script.js',
-    'config/shared.json',
+    'config/shared.json5',
+    'config/towers.json5',
     'locales/*.json',
 }
 

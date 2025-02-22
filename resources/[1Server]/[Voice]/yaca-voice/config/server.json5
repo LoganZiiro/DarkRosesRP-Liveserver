@@ -5,5 +5,5 @@
   "defaultChannelId": 3,
   "useWhisper": true,
   "excludeChannels": [],
-  "userNamePattern": "[{serverid}] {guid}"
+  "userNamePattern": "[{serverid}] {guid}""
 }
