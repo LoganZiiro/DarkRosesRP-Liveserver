@@ -1,0 +1,78 @@
+<!-- WICHTIG: ID wurde geändert, um Konflikte zu lösen -->
+<div id="phone-dialer-screen" class="phone-tab">
+    <div class="app-header">
+        <button class="back-btn"><img src="img/back-icon.png" alt="Zurück" class="back-icon"></button>
+        <h2>Telefon</h2>
+    </div>
+    
+    <!-- Tabs für Anrufliste und Tastatur -->
+    <div class="phone-tabs">
+        <button id="history-tab-btn" class="tab-btn active">Anrufliste</button>
+        <button id="keypad-tab-btn" class="tab-btn">Tastatur</button>
+    </div>
+    
+    <!-- Anrufliste -->
+    <div id="call-history" class="phone-content active">
+        <div class="search-bar">
+            <img src="img/search-icon.png" alt="Suchen" class="search-icon">
+            <input type="text" id="call-search" placeholder="Anrufe durchsuchen...">
+        </div>
+        
+        <div class="call-list">
+            <!-- Anrufliste wird dynamisch befüllt -->
+            <div class="calls-loading">Anrufliste wird geladen...</div>
+        </div>
+    </div>
+    
+    <!-- Tastatur -->
+    <div id="keypad" class="phone-content">
+        <div class="number-display">
+            <input type="text" id="dialed-number" placeholder="Nummer eingeben" style="width: 100%; transform: translateX(-12px);">
+            <button id="clear-number-btn" class="clear-btn">&times;</button>
+        </div>
+        
+        <div class="keypad-grid">
+            <button class="keypad-btn" data-key="1">1</button>
+            <button class="keypad-btn" data-key="2">2<div class="sub-text">ABC</div></button>
+            <button class="keypad-btn" data-key="3">3<div class="sub-text">DEF</div></button>
+            <button class="keypad-btn" data-key="4">4<div class="sub-text">GHI</div></button>
+            <button class="keypad-btn" data-key="5">5<div class="sub-text">JKL</div></button>
+            <button class="keypad-btn" data-key="6">6<div class="sub-text">MNO</div></button>
+            <button class="keypad-btn" data-key="7">7<div class="sub-text">PQRS</div></button>
+            <button class="keypad-btn" data-key="8">8<div class="sub-text">TUV</div></button>
+            <button class="keypad-btn" data-key="9">9<div class="sub-text">WXYZ</div></button>
+            <button class="keypad-btn" data-key="*">*</button>
+            <button class="keypad-btn" data-key="0">0<div class="sub-text">+</div></button>
+            <button class="keypad-btn" data-key="#">#</button>
+        </div>
+        
+        <button id="call-btn" class="call-action-btn">
+            <img src="img/call-icon.png" alt="Anrufen">
+        </button>
+    </div>
+    
+    <!-- Anruf-Info Dialog (versteckt) -->
+    <div id="call-info-dialog" class="dialog hidden">
+        <div class="dialog-content">
+            <div class="call-avatar">
+                <span>A</span>
+            </div>
+            <h3 id="call-info-name">Name</h3>
+            <p id="call-info-number">Nummer</p>
+            <div class="call-status">
+                <span id="call-status-text">Anrufen...</span>
+                <div class="call-timer hidden" id="call-timer">00:00</div>
+            </div>
+            <div class="call-actions">
+                <!-- Accept Call Button (nur für eingehende Anrufe) -->
+                <button id="accept-call-btn" class="accept-call-btn hidden">
+                    <img src="img/accept-call-icon.png" alt="Annehmen">
+                </button>
+                <!-- End Call Button (für alle Anrufzustände) -->
+                <button id="end-call-btn" class="end-call-btn">
+                    <img src="img/end-call-icon.png" alt="Auflegen">
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

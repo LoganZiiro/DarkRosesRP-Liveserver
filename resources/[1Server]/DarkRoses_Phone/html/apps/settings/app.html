@@ -1,0 +1,82 @@
+<div id="settings-screen" class="phone-tab">
+    <div class="app-header">
+        <button class="back-btn"><img src="img/back-icon.png" alt="Zurück" class="back-icon"></button>
+        <h2>Einstellungen</h2>
+    </div>
+    <div class="settings-content">
+        <div class="settings-section">
+            <h3>Persönliche Daten</h3>
+            <div class="settings-item">
+                <span class="settings-label">Vorname:</span>
+                <span id="settings-firstname" class="settings-value">Wird geladen...</span>
+            </div>
+            <div class="settings-item">
+                <span class="settings-label">Nachname:</span>
+                <span id="settings-lastname" class="settings-value">Wird geladen...</span>
+            </div>
+            <div class="settings-item">
+                <span class="settings-label">Telefonnummer:</span>
+                <span id="settings-phonenumber" class="settings-value">Wird geladen...</span>
+            </div>
+            <div class="settings-item">
+                <span class="settings-label">Guthaben:</span>
+                <span id="settings-balance" class="settings-value">Wird geladen...</span>
+            </div>
+        </div>
+        
+        <!-- Neuer Abschnitt für Erscheinungsbild -->
+        <div class="settings-section">
+            <h3>Erscheinungsbild</h3>
+            <div class="settings-item">
+                <span class="settings-label">Darstellung:</span>
+                <div class="theme-selector">
+                    <button id="theme-dark-btn" class="theme-btn active">Dunkel</button>
+                    <button id="theme-light-btn" class="theme-btn">Hell</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="settings-section wallpaper-section">
+            <h3>Hintergrundbild</h3>
+            <div class="wallpaper-grid">
+                <!-- Hintergrundbilder werden hier dynamisch eingefügt -->
+                <div class="loading-wallpapers">Lade Hintergrundbilder...</div>
+            </div>
+            
+            <!-- Eigenes Hintergrundbild URL direkt darunter im selben Kasten -->
+            <div class="custom-wallpaper-container">
+                <span class="settings-label">Eigenes Hintergrundbild URL:</span>
+                <input type="text" id="custom-wallpaper-url" placeholder="URL zum Hintergrundbild">
+                <div class="wallpaper-buttons">
+                    <button id="set-custom-wallpaper-btn">Hintergrundbild speichern</button>
+                    <button id="reset-wallpaper-btn">Zurücksetzen</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <h3>Telefonposition</h3>
+            <div class="position-control">
+                <div class="position-preview">
+                    <div class="phone-preview"></div>
+                </div>
+                <div class="position-sliders">
+                    <div class="slider-group">
+                        <span class="settings-label">H:</span>
+                        <input type="range" id="position-x-slider" min="0" max="100" value="50" class="position-slider">
+                        <span id="position-x-value" class="slider-value">50%</span>
+                    </div>
+                    <div class="slider-group">
+                        <span class="settings-label">V:</span>
+                        <input type="range" id="position-y-slider" min="0" max="100" value="50" class="position-slider">
+                        <span id="position-y-value" class="slider-value">50%</span>
+                    </div>
+                </div>
+                <div class="position-buttons">
+                    <button id="save-position-btn">Position speichern</button>
+                    <button id="reset-position-btn">Zurücksetzen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

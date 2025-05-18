@@ -1,0 +1,1146 @@
+[
+  {
+    "DlcCollectionName": "mp_f_darkroses_zivipack_1",
+    "PedName": "mp_f_freemode_01",
+    "ComponentVariations": [
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "uppr_diff_021_a_whi",
+        "NameHash": "CLO_DCT_BODY_0_0_F",
+        "ComponentType": "PV_COMP_UPPR",
+        "ComponentId": 3,
+        "DrawableId": 248,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "hair_diff_007_a_uni",
+        "NameHash": "CLO_DCT_HAIR_0_0_F",
+        "ComponentType": "PV_COMP_HAIR",
+        "ComponentId": 2,
+        "DrawableId": 86,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "hair_diff_011_a_uni",
+        "NameHash": "CLO_DCT_HAIR_1_0_F",
+        "ComponentType": "PV_COMP_HAIR",
+        "ComponentId": 2,
+        "DrawableId": 87,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "hair_diff_015_a_uni",
+        "NameHash": "CLO_DCT_HAIR_2_0_F",
+        "ComponentType": "PV_COMP_HAIR",
+        "ComponentId": 2,
+        "DrawableId": 88,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "hair_diff_009_a_uni",
+        "NameHash": "CLO_DCT_HAIR_3_0_F",
+        "ComponentType": "PV_COMP_HAIR",
+        "ComponentId": 2,
+        "DrawableId": 89,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 4",
+        "TextureName": "mp_f_freemode_01^hair_diff_014_a_uni",
+        "NameHash": "CLO_DCT_HAIR_4_0_F",
+        "ComponentType": "PV_COMP_HAIR",
+        "ComponentId": 2,
+        "DrawableId": 90,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 4
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_a_uni",
+        "NameHash": "CLO_DCT_TOP_0_0_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_b_uni",
+        "NameHash": "CLO_DCT_TOP_0_1_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 1,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_c_uni",
+        "NameHash": "CLO_DCT_TOP_0_2_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 2,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_d_uni",
+        "NameHash": "CLO_DCT_TOP_0_3_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 3,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_e_uni",
+        "NameHash": "CLO_DCT_TOP_0_4_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 4,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_f_uni",
+        "NameHash": "CLO_DCT_TOP_0_5_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 5,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_g_uni",
+        "NameHash": "CLO_DCT_TOP_0_6_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 6,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_h_uni",
+        "NameHash": "CLO_DCT_TOP_0_7_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 7,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_i_uni",
+        "NameHash": "CLO_DCT_TOP_0_8_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 8,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_j_uni",
+        "NameHash": "CLO_DCT_TOP_0_9_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 9,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_k_uni",
+        "NameHash": "CLO_DCT_TOP_0_10_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 10,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_l_uni",
+        "NameHash": "CLO_DCT_TOP_0_11_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 11,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_m_uni",
+        "NameHash": "CLO_DCT_TOP_0_12_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 12,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_n_uni",
+        "NameHash": "CLO_DCT_TOP_0_13_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 13,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_o_uni",
+        "NameHash": "CLO_DCT_TOP_0_14_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 14,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_p_uni",
+        "NameHash": "CLO_DCT_TOP_0_15_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 15,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_q_uni",
+        "NameHash": "CLO_DCT_TOP_0_16_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 16,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_r_uni",
+        "NameHash": "CLO_DCT_TOP_0_17_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 17,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_s_uni",
+        "NameHash": "CLO_DCT_TOP_0_18_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 18,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_t_uni",
+        "NameHash": "CLO_DCT_TOP_0_19_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 19,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_u_uni",
+        "NameHash": "CLO_DCT_TOP_0_20_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 20,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_v_uni",
+        "NameHash": "CLO_DCT_TOP_0_21_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 21,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_w_uni",
+        "NameHash": "CLO_DCT_TOP_0_22_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 22,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_200_x_uni",
+        "NameHash": "CLO_DCT_TOP_0_23_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 588,
+        "TextureId": 23,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_a_uni",
+        "NameHash": "CLO_DCT_TOP_1_0_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_b_uni",
+        "NameHash": "CLO_DCT_TOP_1_1_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 1,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_c_uni",
+        "NameHash": "CLO_DCT_TOP_1_2_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 2,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_d_uni",
+        "NameHash": "CLO_DCT_TOP_1_3_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 3,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_e_uni",
+        "NameHash": "CLO_DCT_TOP_1_4_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 4,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_f_uni",
+        "NameHash": "CLO_DCT_TOP_1_5_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 5,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_g_uni",
+        "NameHash": "CLO_DCT_TOP_1_6_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 6,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_h_uni",
+        "NameHash": "CLO_DCT_TOP_1_7_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 7,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_i_uni",
+        "NameHash": "CLO_DCT_TOP_1_8_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 8,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_j_uni",
+        "NameHash": "CLO_DCT_TOP_1_9_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 9,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_k_uni",
+        "NameHash": "CLO_DCT_TOP_1_10_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 10,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_l_uni",
+        "NameHash": "CLO_DCT_TOP_1_11_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 11,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_m_uni",
+        "NameHash": "CLO_DCT_TOP_1_12_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 12,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_n_uni",
+        "NameHash": "CLO_DCT_TOP_1_13_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 13,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_o_uni",
+        "NameHash": "CLO_DCT_TOP_1_14_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 14,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_p_uni",
+        "NameHash": "CLO_DCT_TOP_1_15_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 15,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_012_q_uni",
+        "NameHash": "CLO_DCT_TOP_1_16_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 589,
+        "TextureId": 16,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "mp_f_freemode_01_mp_f_gunrunning_01^jbib_diff_014_a_uni",
+        "NameHash": "CLO_DCT_TOP_2_0_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 590,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "mp_f_freemode_01_mp_f_gunrunning_01^jbib_diff_014_b_uni",
+        "NameHash": "CLO_DCT_TOP_2_1_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 590,
+        "TextureId": 1,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "jbib_diff_034_a_uni",
+        "NameHash": "CLO_DCT_TOP_3_0_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 591,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "jbib_diff_034_b_uni",
+        "NameHash": "CLO_DCT_TOP_3_1_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 591,
+        "TextureId": 1,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "jbib_diff_034_c_uni",
+        "NameHash": "CLO_DCT_TOP_3_2_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 591,
+        "TextureId": 2,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "jbib_diff_034_d_uni",
+        "NameHash": "CLO_DCT_TOP_3_3_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 591,
+        "TextureId": 3,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "jbib_diff_034_e_uni",
+        "NameHash": "CLO_DCT_TOP_3_4_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 591,
+        "TextureId": 4,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "jbib_diff_034_f_uni",
+        "NameHash": "CLO_DCT_TOP_3_5_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 591,
+        "TextureId": 5,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "jbib_diff_034_g_uni",
+        "NameHash": "CLO_DCT_TOP_3_6_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 591,
+        "TextureId": 6,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "jbib_diff_034_h_uni",
+        "NameHash": "CLO_DCT_TOP_3_7_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 591,
+        "TextureId": 7,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "jbib_diff_034_i_uni",
+        "NameHash": "CLO_DCT_TOP_3_8_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 591,
+        "TextureId": 8,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "jbib_diff_034_j_uni",
+        "NameHash": "CLO_DCT_TOP_3_9_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 591,
+        "TextureId": 9,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 3",
+        "TextureName": "jbib_diff_034_k_uni",
+        "NameHash": "CLO_DCT_TOP_3_10_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 591,
+        "TextureId": 10,
+        "RelativeCollectionDrawableId": 3
+      },
+      {
+        "DrawableName": "Position 4",
+        "TextureName": "jbib_diff_200_a_uni",
+        "NameHash": "CLO_DCT_TOP_4_0_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 592,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 4
+      },
+      {
+        "DrawableName": "Position 4",
+        "TextureName": "jbib_diff_200_b_uni",
+        "NameHash": "CLO_DCT_TOP_4_1_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 592,
+        "TextureId": 1,
+        "RelativeCollectionDrawableId": 4
+      },
+      {
+        "DrawableName": "Position 4",
+        "TextureName": "jbib_diff_200_c_uni",
+        "NameHash": "CLO_DCT_TOP_4_2_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 592,
+        "TextureId": 2,
+        "RelativeCollectionDrawableId": 4
+      },
+      {
+        "DrawableName": "Position 4",
+        "TextureName": "jbib_diff_200_d_uni",
+        "NameHash": "CLO_DCT_TOP_4_3_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 592,
+        "TextureId": 3,
+        "RelativeCollectionDrawableId": 4
+      },
+      {
+        "DrawableName": "Position 4",
+        "TextureName": "jbib_diff_200_e_uni",
+        "NameHash": "CLO_DCT_TOP_4_4_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 592,
+        "TextureId": 4,
+        "RelativeCollectionDrawableId": 4
+      },
+      {
+        "DrawableName": "Position 4",
+        "TextureName": "jbib_diff_200_f_uni",
+        "NameHash": "CLO_DCT_TOP_4_5_F",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 592,
+        "TextureId": 5,
+        "RelativeCollectionDrawableId": 4
+      }
+    ],
+    "Props": []
+  },
+  {
+    "DlcCollectionName": "mp_m_darkroses_zivipack_1",
+    "PedName": "mp_m_freemode_01",
+    "ComponentVariations": [
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_a_uni",
+        "NameHash": "CLO_DCT_TOP_0_0_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_b_uni",
+        "NameHash": "CLO_DCT_TOP_0_1_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 1,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_c_uni",
+        "NameHash": "CLO_DCT_TOP_0_2_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 2,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_d_uni",
+        "NameHash": "CLO_DCT_TOP_0_3_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 3,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_e_uni",
+        "NameHash": "CLO_DCT_TOP_0_4_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 4,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_f_uni",
+        "NameHash": "CLO_DCT_TOP_0_5_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 5,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_g_uni",
+        "NameHash": "CLO_DCT_TOP_0_6_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 6,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_h_uni",
+        "NameHash": "CLO_DCT_TOP_0_7_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 7,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_i_uni",
+        "NameHash": "CLO_DCT_TOP_0_8_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 8,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_j_uni",
+        "NameHash": "CLO_DCT_TOP_0_9_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 9,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_k_uni",
+        "NameHash": "CLO_DCT_TOP_0_10_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 10,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_l_uni",
+        "NameHash": "CLO_DCT_TOP_0_11_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 11,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_m_uni",
+        "NameHash": "CLO_DCT_TOP_0_12_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 12,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_n_uni",
+        "NameHash": "CLO_DCT_TOP_0_13_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 13,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_o_uni",
+        "NameHash": "CLO_DCT_TOP_0_14_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 14,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 0",
+        "TextureName": "jbib_diff_014_p_uni",
+        "NameHash": "CLO_DCT_TOP_0_15_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 544,
+        "TextureId": 15,
+        "RelativeCollectionDrawableId": 0
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_014_a_uni",
+        "NameHash": "CLO_DCT_TOP_1_0_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 545,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_014_b_uni",
+        "NameHash": "CLO_DCT_TOP_1_1_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 545,
+        "TextureId": 1,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_014_c_uni",
+        "NameHash": "CLO_DCT_TOP_1_2_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 545,
+        "TextureId": 2,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_014_d_uni",
+        "NameHash": "CLO_DCT_TOP_1_3_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 545,
+        "TextureId": 3,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_014_e_uni",
+        "NameHash": "CLO_DCT_TOP_1_4_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 545,
+        "TextureId": 4,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_014_f_uni",
+        "NameHash": "CLO_DCT_TOP_1_5_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 545,
+        "TextureId": 5,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_014_g_uni",
+        "NameHash": "CLO_DCT_TOP_1_6_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 545,
+        "TextureId": 6,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 1",
+        "TextureName": "jbib_diff_014_h_uni",
+        "NameHash": "CLO_DCT_TOP_1_7_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 545,
+        "TextureId": 7,
+        "RelativeCollectionDrawableId": 1
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_a_uni",
+        "NameHash": "CLO_DCT_TOP_2_0_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 0,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_b_uni",
+        "NameHash": "CLO_DCT_TOP_2_1_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 1,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_c_uni",
+        "NameHash": "CLO_DCT_TOP_2_2_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 2,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_d_uni",
+        "NameHash": "CLO_DCT_TOP_2_3_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 3,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_e_uni",
+        "NameHash": "CLO_DCT_TOP_2_4_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 4,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_f_uni",
+        "NameHash": "CLO_DCT_TOP_2_5_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 5,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_g_uni",
+        "NameHash": "CLO_DCT_TOP_2_6_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 6,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_h_uni",
+        "NameHash": "CLO_DCT_TOP_2_7_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 7,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_i_uni",
+        "NameHash": "CLO_DCT_TOP_2_8_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 8,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_j_uni",
+        "NameHash": "CLO_DCT_TOP_2_9_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 9,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_k_uni",
+        "NameHash": "CLO_DCT_TOP_2_10_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 10,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_l_uni",
+        "NameHash": "CLO_DCT_TOP_2_11_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 11,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_m_uni",
+        "NameHash": "CLO_DCT_TOP_2_12_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 12,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_n_uni",
+        "NameHash": "CLO_DCT_TOP_2_13_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 13,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_o_uni",
+        "NameHash": "CLO_DCT_TOP_2_14_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 14,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_p_uni",
+        "NameHash": "CLO_DCT_TOP_2_15_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 15,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_q_uni",
+        "NameHash": "CLO_DCT_TOP_2_16_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 16,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_r_uni",
+        "NameHash": "CLO_DCT_TOP_2_17_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 17,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_s_uni",
+        "NameHash": "CLO_DCT_TOP_2_18_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 18,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_t_uni",
+        "NameHash": "CLO_DCT_TOP_2_19_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 19,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_u_uni",
+        "NameHash": "CLO_DCT_TOP_2_20_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 20,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_v_uni",
+        "NameHash": "CLO_DCT_TOP_2_21_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 21,
+        "RelativeCollectionDrawableId": 2
+      },
+      {
+        "DrawableName": "Position 2",
+        "TextureName": "jbib_diff_014_w_uni",
+        "NameHash": "CLO_DCT_TOP_2_22_M",
+        "ComponentType": "PV_COMP_JBIB",
+        "ComponentId": 11,
+        "DrawableId": 546,
+        "TextureId": 22,
+        "RelativeCollectionDrawableId": 2
+      }
+    ],
+    "Props": []
+  }
+]

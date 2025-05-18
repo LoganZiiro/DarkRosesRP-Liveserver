@@ -1,0 +1,553 @@
+<html>
+	<head>
+        <link rel="stylesheet" href="index.css" type="text/css">
+        <script src="nui://game/ui/jquery.js" type="text/javascript"></script>
+		<script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
+		<script src="sorttable.js"></script>
+		
+		<link href="./css/fontawesome.css" rel="stylesheet" />
+		<link href="./css/brands.css" rel="stylesheet" />
+		<link href="./css/solid.css" rel="stylesheet" />
+		<link href="./css/all.css" rel="stylesheet" />
+	</head>
+	<body>		
+		<div id="phone" style="display:none;position:absolute;width:187px;height:360px;background:url(img/phone.png);bottom:30px;right:30px;">
+			<div id="phone_caller" style="position:absolute;top:40px;left:15px;width:157px;text-align:center;color:white;font-size:14px">Leitstelle Feuerwehr Rettungsdienst</div>
+			<div id="phone_ringing" style="position:absolute;top:87px;left:27px;width:120px;height:120px;border-radius:50%;text-align:center;border: 6px solid transparent;border-top: 6px solid #f3f3f3;animation: spin 2s linear infinite;"></div>
+			<div id="phone_picture" style="position:absolute;top:98px;left:38px;width:110px;height:110px;border-radius:50%;background:url(img/person.png);background-size:cover"></div>
+			
+			<div id="phone_status" style="position:absolute;top:235px;left:15px;width:157px;text-align:center;color:white;font-size:14px">ruft an!</div>
+			
+			<div style="position:absolute;width:157px;height:50px;top:270px;left:15px;display:flex;align-items: center;justify-content: space-around">
+				<img id="phone_accept" src="img/phone_call_accept.png" style="height:50px;cursor:pointer" />
+				<img id="phone_deny" src="img/phone_call_deny.png" style="height:50px;cursor:pointer" />
+			</div>
+		</div>
+		
+		<div id="statusgeber">
+            <form id="form">
+                <img src="img/sepura/sepura1.png" id="console">
+                <button id="status1" type="submit"></button>
+                <button id="status2" type="submit"></button>
+                <button id="status3" type="submit"></button>
+                <button id="status4" type="submit"></button>
+                <button id="status5" type="submit"></button>
+                <button id="status6" type="submit"></button>
+                <button id="status7" type="submit"></button>
+                <button id="status8" type="submit"></button>
+                <button id="status9" type="submit"></button>
+                <button id="status0" type="submit"></button>
+                <button id="btn_einsatzort" type="submit"></button>
+                <button id="statusn" type="submit"></button>
+                <button id="statuseinzel" type="submit"></button>
+				
+				<div id="sepura_background" style="background:url(img/sepura/sepura_background.png);position:absolute;top:22px;left:135px;width:165px;height:107px;border-style:none"></div>
+				
+				<label id="funk_offen"  style="position:absolute;border:none;outline:none;background:transparent;width:9px;height:9px;top:45px;left:338px;"></label>
+				<label id="funk_aktiv"  style="position:absolute;border:none;outline:none;background:transparent;width:9px;height:9px;top:114px;left:338px;"></label>
+                <label id="statuslst"  style="position:absolute;border:none;outline:none;background:transparent;color:white;width:163px;height:14px;top:23px;left:136px;font-family:Arial;font-size:14px;text-align:center"></label>
+				<label id="statusanzeige" style="position:absolute;background:green;color:white;width:148px;height:22px;top:106px;left:137px;font-family:Arial;font-size:14px;text-align:center">n. einsatzbereit</label>
+                <img id="sepura_group_img" src="img/sepura/sepura_group.png" style="position:absolute;width:14px;height:14px;top:41px;left:145px;" />
+                <label id="funkkanal_name"  style="position:absolute;border:none;outline:none;background:transparent;color:black;width:146px;height:14px;top:40px;left:164px;font-family:Arial;font-size:14px;"></label>
+				<label id="funkkanal_nummer"  style="position:absolute;border:none;outline:none;background:transparent;color:black;width:14px;height:14px;top:60px;left:267px;font-family:Arial;font-size:12px;text-align:right"></label>
+				
+				<img id="sepura_folder_img" src="img/sepura/sepura_folder.png" style="position:absolute;width:14px;height:14px;top:58px;left:145px;" />
+                <label id="funkkanal_ordner"  style="position:absolute;border:none;outline:none;background:transparent;color:black;width:120px;height:14px;top:58px;left:164px;font-family:Arial;font-size:14px;">TMO_LST</label>
+								
+				<button type="submit" id="funkkanal_hoch"  style="cursor:pointer;position:absolute;border:none;outline:none;background:transparent;width:26px;height:33px;top:67px;left:381px;"></button>
+				<button type="submit" id="funkkanal_runter"  style="cursor:pointer;position:absolute;border:none;outline:none;background:transparent;width:26px;height:33px;top:67px;left:338px;"></button>
+				<label id="funkkanal_tmo_dmo"  style="position:absolute;border:none;outline:none;background:transparent;width:58px;height:14px;top:131px;left:242px;text-align:center;color:white;font-family:Arial;font-size:14px">TMO</label>
+				<label id="funkart_wechseln"  style="cursor:pointer;position:absolute;border:none;outline:none;background:transparent;width:25px;height:22px;top:133px;left:341px;text-align:center;color:white;font-family:Arial;font-size:14px"></label>
+				<label id="dme_show_hide"  style="cursor:pointer;position:absolute;border:none;outline:none;background:transparent;width:23px;height:21px;top:14px;left:341px;text-align:center;color:white;font-family:Arial;font-size:14px"></label>
+				<label id="radio_on_off"  style="cursor:pointer;position:absolute;border:none;outline:none;background:transparent;width:54px;height:54px;top:10px;left:58px;text-align:center;color:white;font-family:Arial;font-size:14px"></label>
+				<label id="einzelruf_stop"  style="cursor:pointer;position:absolute;border:none;outline:none;background:transparent;width:32px;height:28px;top:129px;left:375px;text-align:center;color:white;font-family:Arial;font-size:14px"></label>
+				<label id="einzelruf_take"  style="cursor:pointer;position:absolute;border:none;outline:none;background:transparent;width:32px;height:23px;top:13px;left:374px;text-align:center;color:white;font-family:Arial;font-size:14px"></label>
+				<div id="sepura_lock"  style="position:absolute;border:none;outline:none;background:transparent;color:black;width:11px;height:11px;top:41px;left:285px;"></div>
+				<label id="einzelruf_state" hidden style="position:absolute;background:#E7E5E8;width:161px;height:38px;top:38px;left:137px;text-align:center;color:black;font-family:Arial;font-size:14px;border: none"></label>
+				
+				<label id="lautstaerke_02"  style="position:absolute;border:none;outline:none;background:black;width:5px;height:5px;top:122px;left:293px;"></label>
+				<label id="lautstaerke_04"  style="position:absolute;border:none;outline:none;background:black;width:5px;height:5px;top:116px;left:293px;"></label>
+				<label id="lautstaerke_06"  style="position:absolute;border:none;outline:none;background:black;width:5px;height:5px;top:110px;left:293px;"></label>
+				<label id="lautstaerke_08"  style="position:absolute;border:none;outline:none;background:black;width:5px;height:5px;top:104px;left:293px;"></label>
+				<label id="lautstaerke_10"  style="position:absolute;border:none;outline:none;background:black;width:5px;height:5px;top:98px;left:293px;"></label>
+				<label id="lautstaerke_12"  style="position:absolute;border:none;outline:none;background:black;width:5px;height:5px;top:92px;left:293px;"></label>
+				<label id="lautstaerke_14"  style="position:absolute;border:none;outline:none;background:black;width:5px;height:5px;top:86px;left:293px;"></label>
+				<label id="lautstaerke_16"  style="position:absolute;border:none;outline:none;background:black;width:5px;height:5px;top:80px;left:293px;"></label>
+				
+				<label id="sepura_sds_list_text"  style="position:absolute;border:none;outline:none;background:transparent;width:58px;height:14px;top:131px;left:136px;text-align:center;color:white;font-family:Arial;font-size:14px">SDS</label>
+				<label id="sepura_sds_button"  style="cursor:pointer;position:absolute;border:none;outline:none;background:transparent;width:25px;height:22px;top:133px;left:84px;text-align:center;color:white;font-family:Arial;font-size:14px"></label>
+				
+				<div id="sepura_sds_list" style="overflow: scroll;overflow-x: hidden;display:none;position:absolute;background:#E7E5E8;border: thin solid black; border-width: 2px;border-radius:3px;width:157px;height:86px;top:38px;left:137px;font-size:12px;color:black"></div>
+				<div id="sepura_sds" style="display:none;position:absolute;background:#E7E5E8;border: thin solid black; border-width: 2px;border-radius:3px;width:147px;height:76px;padding: 5px 5px;top:38px;left:137px;font-size:12px;color:black"></div>			
+				<label id="sepura_sds_bestaetigen" style="display:none;position:absolute;border:none;outline:none;background:transparent;width:58px;height:14px;top:131px;left:242px;text-align:center;color:white;font-family:Arial;font-size:14px">Quittung</label>
+				<div id="funkkanal_gruppenruf" style="display:none;position:absolute;background:#E7E5E8;border: thin solid black; border-width: 2px;border-radius:3px;width:147px;height:76px;padding: 5px 5px;top:38px;left:137px;font-size:12px;color:black">
+				Gruppenruf: <label id="funkkanal_gruppenruf_gruppe">DD_FW</label><br /><br />
+				<img src="img/sepura/sepura_pfeil.png" style="width:16px;height:16px" />   <label id="funkkanal_gruppenruf_funkrufname">FL DD 1/10/1</label>          
+				</div>
+				<div id="sepura_mitteilung" style="display:none;position:absolute;background:#E7E5E8;border: thin solid black; border-width: 2px;border-radius:3px;width:147px;height:37px;padding: 5px 5px;top:77px;left:137px;font-size:12px;color:black">Status gesendet:<br />Sprechwunsch</div>
+				
+				<div id="sepura_bildschirmschoner" style="display: none; background: url(img/sepura/bildschirmschoner.png); position: absolute; top: 22px; left: 135px; width: 165px; height: 124px"></div>
+				<div id="statusgeber_verschieben" style="background: transparent;font-size:16px; color: white; font-family: Arial; position: absolute; top: 0px; left: 0px; width: 600px; height: 20px; cursor: move"></div>
+            </form>
+			
+		</div>				
+		<div id="melder">
+			<div id="melder_text"></div>
+			<div id="melder_verschieben" style="background: transparent;font-size:16px; color: white; font-family: Arial; position: absolute; top: 0px; left: 0px; width: 270px; height: 20px; cursor: move"></div>
+			<div id="melder_muted" style="position:absolute;width:10px;height:10px;background:transparent"></div>
+			<button id="melder_bestaetigen" type="submit"></button>
+            <button id="melder_hide" type="submit"></button>
+			<button id="melder_mute" type="submit"></button>			
+		</div>				
+		<div id="administration" hidden>		
+            <div id="admin_left" style="float: left;font-size: 18px;color: white;height: 100%;width: 380px;font-family: Arial;background: transparent;text-align: center;overflow-y: scroll;padding: 0px 10px;">
+			
+			</div>
+            <div id="admin_middle" style="border-left:thin solid white;border-right: thin solid white;float: left;font-size: 18px;color: white;height: 100%;width: 778px;font-family: Arial;background: transparent;text-align: center;overflow-y: scroll;padding: 0px 10px;">
+			
+			</div>
+            <div id="admin_right" style="float: left;font-size: 18px;color: white;height: 100%;width: 379px;font-family: Arial;background: transparent;text-align: center;overflow-y: scroll;padding: 0px 10px;">
+			
+			</div>	
+			<div id = "admin_notification" style="display:none;text-align:center;font-size:16px;position:fixed;width:750px;padding:15px 15px;top:35px;left:407px;background:darkgreen;color:white;border-radius:5px;border:2px solid white">
+				
+			</div>
+		</div>					
+		<div id="leitstelle_main" style="position: fixed; color: white; height: 900px; width: 1600px; border: 2px solid #285170; border-style: solid; background: #111; border-radius: 10px;">
+			<div id="leitstelle_haupt_verschieben" style="background: transparent;font-size:16px; color: white; font-family: Arial; position: absolute; top: 0px; left: 0px; width: 1600px; height: 20px; cursor: move"></div>
+	
+			<div id="leitstelle_top" style="float:left;width:1600px;height:99px;border-bottom:1px solid #285170">
+				<div style="float:left;width:400px;height:99px;padding-top:9px;border-right:1px solid #285170;text-align:center">
+					<img src="img/emergencydispatch.png" style="height:80px;" />
+				</div>
+				
+				<div style="float:left;width:778px;height:94px;padding-top:5px;display:flex;align-items: center;justify-content: space-around;">
+					<i id="dispatchlist" tooltip="Einsatzliste öffnen" class="fa-solid fa-house lst_icon" style="cursor:pointer;font-size:36px;padding:10px 10px;border-radius:5px;background:#333"></i>
+					<i id="new_dispatch" tooltip="Neuen Einsatz erstellen" class="fa-solid fa-plus lst_icon" style="cursor:pointer;font-size:36px;padding:10px 10px;border-radius:5px;background:#333"></i>
+					<i id="dispatch_archive" tooltip="Einsatzarchiv öffnen" class="fa-solid fa-box-archive lst_icon" style="cursor:pointer;font-size:36px;padding:10px 10px;border-radius:5px;background:#333"></i>
+					
+					<div style="height:80px;border:1px solid white"></div>
+					
+					<i id="overview_status" tooltip="Statusübersicht öffnen" class="fa-solid fa-walkie-talkie lst_icon" style="cursor:pointer;font-size:36px;padding:10px 10px;border-radius:5px;background:#333"></i>
+					<i id="new_message" tooltip="SDS Nachricht senden" class="fa-solid fa-message lst_icon" style="cursor:pointer;font-size:36px;padding:10px 10px;border-radius:5px;background:#333"></i>
+					<i id="new_temp_veh" tooltip="Temporäres Fahrzeug erstellen" class="fa-solid fa-car-side lst_icon" style="cursor:pointer;font-size:36px;padding:10px 10px;border-radius:5px;background:#333"></i>
+					
+					<div style="height:80px;border:1px solid white"></div>
+					
+					<i id="btn_liste_ehrenamt" tooltip="Liste der ehrenamtlichen Kräfte öffnen" class="fa-solid fa-pager lst_icon" style="cursor:pointer;font-size:36px;padding:10px 10px;border-radius:5px;background:#333"></i>
+					<i id="btn_ctl_map" tooltip="Leitstellen Karte öffnen" class="fa-solid fa-map lst_icon" style="cursor:pointer;font-size:36px;padding:10px 10px;border-radius:5px;background:#333"></i>
+				</div>
+				
+				<div id="leitstelle_dispatcher_status" style="height:99px;padding-top:9px;float:right;border-left:1px solid #285170;width:380px;padding:0px 10px;">
+					<div id="ctl_status" style="float:left;width:100%;margin-top:10px;visibility:hidden">
+						<div style="float:left;width:25%;display:flex;justify-content:center"><i class="fa-solid fa-circle-check" id="dispatcher_status_avaible" style="font-size:24px;color:white;padding:10px 10px;background:darkgreen;border-radius:5px;cursor:pointer;"></i></div>
+						<div style="float:left;width:25%;display:flex;justify-content:center"><i class="fa-solid fa-mug-saucer" id="dispatcher_status_afk" style="font-size:24px;color:white;padding:10px 10px;background:orange;border-radius:5px;cursor:pointer;"></i></div>
+						<div style="float:left;width:25%;display:flex;justify-content:center"><i class="fa-solid fa-comments" id="dispatcher_status_busy" style="font-size:24px;color:white;padding:10px 10px;background:darkred;border-radius:5px;cursor:pointer;"></i></div>
+						<div style="float:left;width:25%;display:flex;justify-content:center"><i class="fa-solid fa-circle-exclamation" id="dispatcher_status_assistance" style="font-size:24px;color:white;padding:10px 10px;background:#7393B3;border-radius:5px;cursor:pointer;"></i></div>
+				
+						<div style="float:left;width:100%;height:20px"></div>
+				
+						<select id="leitstelle_dispatcher_pos" class="dispatch_textbox"></select>
+					</div>
+				</div>
+			</div>
+			
+			<div id="leitstelle_left" style="float: left; font-size: 18px; height: 780px; width: 380px; background: transparent; text-align: center; overflow-y: scroll; padding: 10px 10px;border-right:1px solid #285170;">
+				<div id="leitstelle_anruf_ui" style="width:380px;float:left;font-size:14px;text-align:center">
+					<div style="width:100%;margin-bottom:15px;font-size:14px;">
+						<i class="fa-solid fa-walkie-talkie" style="margin-right:10px"></i> <input type="range" id="voice_ui_volume" min="0" max="160" value="100" step="10" style="width:50%" />
+					</div>
+					<div style="width:100%;margin-bottom:15px;font-size:14px;">
+						<i class="fa-solid fa-volume-high" style="margin-right:10px"></i> <input type="range" min="1" max="100" value="20" id="anruf_ui_volume" style="width:50%" />
+					</div>
+					<hr>
+					<div style="margin-left:25%;width:50%;display:flex;justify-content: space-around;">
+						<i id="leitstelle_anruf_ui_tastenfeld" class="fa-solid fa-phone-office" style="font-size:26px;padding:10px 10px;color:white;background:#333;border-radius:5px;cursor:pointer"></i>
+						<i id="leitstelle_anruf_ui_anrufliste" class="fa-solid fa-list-dropdown" style="font-size:26px;padding:10px 10px;color:white;background:#333;border-radius:5px;cursor:pointer"></i>	
+					</div>
+					<hr>
+					<div id="leitstelle_anruf_ui_bild" style="margin-left:165px;margin-bottom:20px;width:50px;height:50px;border-radius:50%;background:url(img/person.png);background-size:cover"></div>
+					<span id="leitstelle_anruf_ui_status" style="font-size:14px;">Kein aktiver Anruf</span>
+					<div style="margin-top:20px;margin-bottom:20px;margin-left:10px;display:flex;justify-content: space-around;width:360px;">
+						<i id="leitstelle_anruf_ui_halten" class="fa-solid fa-pause" style="font-size:26px;padding:10px 10px;color:white;background:#333;border-radius:5px;cursor:pointer" disabled></i>
+						<i id="leitstelle_anruf_ui_auflegen" class="fa-solid fa-phone-slash" style="font-size:26px;padding:10px 10px;color:white;background:#333;border-radius:5px;cursor:pointer" disabled></i>
+						<ul>
+							<li class="parent"><i id="leitstelle_anruf_ui_weiterleiten" class="fa-solid fa-arrow-right" style="font-size:26px;padding:10px 10px;color:white;background:#333;border-radius:5px;cursor:pointer" disabled></i>
+								<ul class="child" id="leitstelle_anruf_ui_weiterleiten_menu">
+								</ul>
+							</li>
+						</ul>		
+					</div>
+				</div>
+				<hr>
+				<div id="leitstelle_ereignisliste" style="width:380px;float:left;font-size:14px">
+					
+				</div>
+				<hr>						
+				<div id="leitstelle_anrufleitungen" style="float:left;width:100%">					
+					<button class="einsatzliste-btn2" id="btn_e_anruf">Anrufleitungen: <i id="btn_e_anruf_icon" class="fa fa-caret-down"></i></button>
+					<div class="einsatzliste-container2" id="anrufleitungen_container" style="margin-bottom:20px;">
+						<div id="ctl_anrufleitungen" style="width:100%;text-align:left"></div>
+					</div>
+				</div>
+				
+				<div style="float:left;width:100%">
+					<button class="einsatzliste-btn2" id="btn_e_chat">Leitstellen Chat: <i id="btn_e_chat_icon" class="fa fa-caret-down"></i></button>
+					<div class="einsatzliste-container2" id="anrufleitungen_container" style="margin-bottom:20px;">
+						<textarea class="dispatch_textbox"  rows="4" name="ctl_chat_message" id="ctl_chat_message"></textarea><br /><br />
+						<div style="width: 100%" id="ctl_chat_messages"></div>
+					</div>
+				</div>
+			</div>
+			
+			<div id="leitstelle_middle" style="float: left; font-size: 18px; height: 780px; width: 778px; background: transparent; overflow-y: scroll; padding: 10px 10px; text-align: center;border-right:1px solid #285170;">
+			
+			</div>
+			
+			<div id="leitstelle_right" style="float: right; font-size: 18px; height: 780px; width: 370px; background: transparent; text-align: center; overflow-y: scroll; padding: 10px 10px;">
+			
+			</div>
+			<div id="leitstelle_tastenfeld" style="display:none;position:absolute;padding:20px;transform:translate(-50%,-50%);top:50%;left:50%;border-radius:5px;background:#111;border:1px solid white">
+				<input class="dispatch_textbox" id="leitstelle_phone_number" type="text" style="margin-left:20%;width:60%" />
+				<div class="einsatzliste-container2" id="telefon_container" style="margin-bottom:20px;">						
+					<div style="display:flex;justify-content: space-around;width:50%;margin-left:25%">
+						<div id="leitstelle_phone_1" style="border-radius:5px;cursor:pointer;width:48px;height:25px;padding-top:7px;color:white;background:#333;text-align:center;font-size:14px;margin:7px">1</div>
+						<div id="leitstelle_phone_2" style="border-radius:5px;cursor:pointer;width:48px;height:25px;padding-top:7px;color:white;background:#333;text-align:center;font-size:14px;margin:7px">2</div>
+						<div id="leitstelle_phone_3" style="border-radius:5px;cursor:pointer;width:48px;height:25px;padding-top:7px;color:white;background:#333;text-align:center;font-size:14px;margin:7px">3</div>
+					</div>
+					<div style="display:flex;justify-content: space-around;width:50%;margin-left:25%">
+						<div id="leitstelle_phone_4" style="border-radius:5px;cursor:pointer;width:48px;height:25px;padding-top:7px;color:white;background:#333;text-align:center;font-size:14px;margin:7px">4</div>
+						<div id="leitstelle_phone_5" style="border-radius:5px;cursor:pointer;width:48px;height:25px;padding-top:7px;color:white;background:#333;text-align:center;font-size:14px;margin:7px">5</div>
+						<div id="leitstelle_phone_6" style="border-radius:5px;cursor:pointer;width:48px;height:25px;padding-top:7px;color:white;background:#333;text-align:center;font-size:14px;margin:7px">6</div>
+					</div>
+					<div style="display:flex;justify-content: space-around;width:50%;margin-left:25%">
+						<div id="leitstelle_phone_7" style="border-radius:5px;cursor:pointer;width:48px;height:25px;padding-top:7px;color:white;background:#333;text-align:center;font-size:14px;margin:7px">7</div>
+						<div id="leitstelle_phone_8" style="border-radius:5px;cursor:pointer;width:48px;height:25px;padding-top:7px;color:white;background:#333;text-align:center;font-size:14px;margin:7px">8</div>
+						<div id="leitstelle_phone_9" style="border-radius:5px;cursor:pointer;width:48px;height:25px;padding-top:7px;color:white;background:#333;text-align:center;font-size:14px;margin:7px">9</div>
+					</div>
+					<div style="display:flex;justify-content: space-around;width:50%;margin-left:25%">
+						<div id="leitstelle_phone_hide" style="cursor:pointer;border-radius:5px;width:48px;height:25px;padding-top:7px;color:white;background:darkred;text-align:center;font-size:14px;margin:7px">X</div>
+						<div id="leitstelle_phone_0" style="border-radius:5px;cursor:pointer;width:48px;height:25px;padding-top:7px;color:white;background:#333;text-align:center;font-size:14px;margin:7px">0</div>
+						<div id="leitstelle_phone_clear" style="border-radius:5px;cursor:pointer;width:48px;height:25px;padding-top:7px;color:white;background:#333;text-align:center;font-size:14px;margin:7px">C</div>
+					</div>
+					<div style="display:flex;justify-content: space-around;width:50%;margin-left:25%">
+						<div id="leitstelle_phone_call" style="border-radius:5px;cursor:pointer;width:474px;height:25px;padding-top:7px;color:white;background:darkgreen;text-align:center;font-size:14px;margin:7px"><i class="fa-solid fa-phone" style="font-size:14px;color:white"></i></div>
+					</div>
+				</div>
+			</div>
+		</div>					
+		<div id="leitstelle">
+            
+		</div>	
+		<div id="dme">
+			<div id="dme_text"></div>
+			<div id="dme_muted" style="position:absolute;width:20px;height:20px;"></div>
+			<button id="dme_bestaetigen" type="submit"></button>
+			<button id="dme_aus" type="submit"></button>
+			<button id="dme_hide" type="submit"></button>
+			<button id="dme_mute" type="submit"></button>
+			
+			<div id="dme_text_avaible" style="position:absolute;height:30px;background:transparent">		
+				<div style="width:33%;float:left;text-align:center">
+					<img id="dme_text_1_avaible" src="img/dme_avaible1.png" style="cursor:pointer" height="29px" />
+				</div>
+				<div style="width:33%;float:left;text-align:center">
+					<img id="dme_text_2_avaible" src="img/dme_avaible2.png" style="cursor:pointer" height="29px" />
+				</div>
+				<div style="width:33%;float:left;text-align:center">
+					<img id="dme_text_3_avaible" src="img/dme_avaible3.png" style="cursor:pointer" height="29px" />
+				</div>
+			</div>
+			
+			<div id="dme_verschieben" style="background: transparent;font-size:16px; color: white; font-family: Arial; position: absolute; top: 0px; left: 0px; width: 600px; height: 20px; cursor: move"></div>
+		</div>
+		<div id="neuer_notruf">
+			
+		</div>
+		<div id="neuer_anruf">
+			
+		</div>
+		<div id="neue_chat_nachricht">
+			
+		</div>
+		<div id="admin_neuer_anruf" style="cursor:pointer">
+			
+		</div>
+		<div id="admin_neuer_notruf" style="cursor:pointer">
+			
+		</div>
+		<div id="admin_neue_chat_nachricht" style="cursor:pointer">
+			
+		</div>
+		<div id="anruf_ui" style="position:absolute;top:20px;left:20px;width:250px;height:170px;background:#111;border-radius:10px;color:white;font-size:14px;font-family:Arial">
+		</div>
+		<div id="tablet_main">
+			<img src="img/tablet_main.png" id="console">
+			<div id="tablet_verschieben" style="cursor: move;width:643px;height:20px;position:absolute;top:0px;left:0px">
+			</div>
+            <form id="tablet_form" style="overflow-y: scroll;">
+				<div style="width:643px;height:10px;">
+				</div>
+				<div hidden id="tablet_error" style="top:11px;left:10px;position:absolute;width:633;height:20px;padding: 38px 0px;background:darkred;color:white;font-size:20px;font-family:Arial;text-align:center;border-style: thin solid white;border-radius:10px">Keine Berechtigungen!</div>
+				<div style="width:643px;height:100px;display:flex;justify-content: space-around">
+					<div style="float:left; width:70px;height:90px;text-align:center">
+						<button id="emergencycall" style="background: url(img/tablet_emergencycall.png);background-size:cover;cursor: pointer; width:67px;height:67px;border-radius:10px" type="submit"></button><br />
+						<div id="text_emergency" style="color:white;font-size:12px;font-family:Arial">Notruf absenden</div>
+					</div>
+					<div style="float:left; width:70px;height:90px;text-align:center">
+						<button id="gefwarn" style="background-color:orange;background-image: url(img/tablet_gefwarn.png);background-size:cover;cursor: pointer; width:67px;height:67px;border-radius:10px" type="submit"></button><br />
+						<div id="text_gefwarn" style="color:white;font-size:12px;font-family:Arial">GefWarn</div>
+					</div>
+					<div id="tablet_entervehicle" style="float:left; width:70px;height:90px;text-align:center">					
+						<button id="entervehicle" style="background: url(img/tablet_vehicle.png);background-size:cover;cursor: pointer; width:67px;height:67px;border-radius:10px" type="submit"></button>
+						<div id="text_vehicle" style="color:white;font-size:12px;font-family:Arial">Fahrzeug besetzen</div>
+					</div>
+					
+					<div id="tablet_entercontrol" style="float:left; width:70px;height:90px;text-align:center">	
+						<button id="entercontrol" style="background: url(img/tablet_control.png);background-size:cover;cursor: pointer; width:67px;height:67px;border-radius:10px" type="submit"></button>
+						<div id="text_control" style="color:white;font-size:12px;font-family:Arial">Leitstelle besetzen</div>
+					</div>
+					
+					<div id="tablet_ivena_anmeldung" style="display:none;float:left; width:70px;height:90px;text-align:center">	
+						<button id="button_ivena_anmeldung" style="background: url(img/tablet_ivena.png);background-size:cover;cursor: pointer; width:67px;height:67px;border-radius:10px" type="submit"></button>
+						<div id="button_text_ivena_anmeldung" style="color:white;font-size:12px;font-family:Arial">Patient anmelden</div>
+					</div>
+					
+					<div id="tablet_ivena_monitor" style="display:none;float:left; width:70px;height:90px;text-align:center">	
+						<button id="button_ivena_monitor" style="background: url(img/tablet_ivena.png);background-size:cover;cursor: pointer; width:67px;height:67px;border-radius:10px" type="submit"></button>
+						<div id="button_text_ivena_monitor" style="color:white;font-size:12px;font-family:Arial">Krankenhaus Monitor</div>
+					</div>
+										
+					<div style="float:left; width:70px;height:90px;text-align:center">	
+						<button id="tablet_admin" style="background: url(img/tablet_admin.png);background-size:cover;cursor: pointer; width:67px;height:67px;border-radius:10px" type="submit"></button>
+						<div id="tablet_text_admin" style="color:white;font-size:12px;font-family:Arial">Administration</div>
+					</div>
+					<div style="float:left; width:70px;height:90px;text-align:center">	
+						<button id="tablet_settings" style="background: url(img/tablet_settings.png);background-size:cover;cursor: pointer; width:67px;height:67px;border-radius:10px" type="submit"></button>
+						<div id="tablet_text_settings" style="color:white;font-size:12px;font-family:Arial">Einstellungen</div>
+					</div>
+				</div>
+				<div id="tablet_middle" style="width:633px;height:160px;padding: 20px 5px;border-top: thin solid white;font-size:14px;font-family:Arial;color:white;">					
+					<div id="tablet_vehicle_overview" style="width:75%;float:left">
+						&emsp;
+					</div>
+					<div style="width:25%;float:left;text-align:right;font-size:20px;font-family:Arial;color:white;">
+						<img src="img/tablet_member_on.png" height="25px" /> : <label id="tablet_member_on">0</label> <br /><br />
+						<img src="img/tablet_vehicles_on.png" height="25px" /> : <label id="tablet_vehicles_on">0</label> <br /><br />
+						<img src="img/tablet_dispatcher_on.png" height="25px" /> : <label id="tablet_dispatcher_on">0</label> <br />
+						
+					</div>				
+				</div>
+				<div style="width:643px;height:50px;border-top: thin solid white;padding: 3px 0px;font-size:14px;font-family:Arial;color:white;">
+					<div style="width:33%;float:left;padding: 10px 0px">
+						Made by Love RP Scripts
+					</div>
+					<div style="width:33%;float:left;text-align:center;padding: 15px 0px" id="tablet_version">
+						Version: 1.5.4
+					</div>
+					<div style="width:33%;float:left;text-align:right">
+						<img src="img/emergencydispatch.png" height="48px" />
+					</div>
+				</div>
+            </form>
+            <div id="ivena_anmeldung_form" style="overflow-y: scroll;">
+				<div id="ivena_anmeldung_form_anmeldung" style="padding:1% 1%;background:#111;float:left;width:45%;height:98%;">
+					<label>Einsatznummer:</label><br />
+					<input class="dispatch_textbox" id="ivena_anmeldung_form_einsatznummer" readonly type="text" style="width:100%" />
+					<br /><br />
+					<label>Geschlecht & Alter:</label><br />
+					<select class="dispatch_textbox" id="ivena_anmeldung_form_geschlecht" style="width:49%">
+						<option value="M">männlich</option>
+						<option value="W">weiblich</option>
+					</select><input class="dispatch_textbox" id="ivena_anmeldung_form_alter" type="number" min="0" style="margin-left:1%;width:49%" />
+					<br /><br />
+					<label>PZC & Dringlichkeit:</label><br />
+					<input class="dispatch_textbox" id="ivena_anmeldung_form_diagnose" readonly type="text" style="width:25%" /><select class="dispatch_textbox" id="ivena_anmeldung_form_dringlichkeit" style="margin-left:1%;width:74%"></select>
+					<br /><br />
+					<label>Anlass & Infektiös:</label><br />
+					<select class="dispatch_textbox" id="ivena_anmeldung_form_anlass" style="width:49%">
+						<option>k.A.</option>
+						<option>Häuslicher Einsatz</option>
+						<option>Öffentlicher Raum</option>
+						<option>Arbeitsunfall</option>
+						<option>Aus Arztpraxis</option>
+						<option>Aus Pflegeheim</option>
+						<option>Sekundärverlegung</option>
+						<option>Verkehrsunfall</option>
+						<option>Sonstiges</option>
+					</select><select class="dispatch_textbox" id="ivena_anmeldung_form_infekt" style="margin-left:1%;width:49%">
+						<option>nein</option>
+						<option>Stufe 2</option>
+						<option>Stufe 3</option>
+						<option>Stufe 4</option>
+					</select>
+					<br /><br />
+					<label>Arztbegleitet:</label><br />
+					<select class="dispatch_textbox" id="ivena_anmeldung_form_arzt" style="width:100%">
+						<option value="N-">nein</option>
+						<option value="N+">ja</option>
+					</select>
+					<br /><br />
+					<label>Freitext:</label><br />
+					<input class="dispatch_textbox" id="ivena_anmeldung_form_freitext" type="text" style="width:100%" />
+					<br /><br />
+					<i id="ivena_anmeldung_form_back" class="fa-solid fa-x" style="font-size:20px;padding:5px 5px;background:darkred;color:white;border-radius:5px;cursor:pointer"></i>
+				</div>
+				<div id="ivena_anmeldung_form_anmeldung2" style="padding:1% 1%;background:#111;float:right;width:45%;height:98%;">
+					<div id="ivena_anmeldung_form_sk1_optionen" style="visibility:hidden;width:100%;height:90%">
+						<label>Schockraum:</label><br />
+						<select class="dispatch_textbox" id="ivena_anmeldung_form_schockraum" style="width:100%">
+							<option value="S-">nein</option>
+							<option value="S+">ja</option>
+						</select>
+						<br /><br />
+						<label>Herzkatheter:</label><br />
+						<select class="dispatch_textbox" id="ivena_anmeldung_form_herzkatheter" style="width:100%">
+							<option value="H-">nein</option>
+							<option value="H+">ja</option>
+						</select>
+						<br /><br />
+						<label>Reanimiert:</label><br />
+						<select class="dispatch_textbox" id="ivena_anmeldung_form_reanimiert" style="width:100%">
+							<option value="R-">nein</option>
+							<option value="R+">ja</option>
+						</select>
+						<br /><br />
+						<label>Beatmet:</label><br />
+						<select class="dispatch_textbox" id="ivena_anmeldung_form_beatmet" style="width:100%">
+							<option value="B-">nein</option>
+							<option value="B+">ja</option>
+						</select>					
+					</div>
+					<div style="width:100%;height:10%">
+						<button id="ivena_anmeldung_form_button_kh" style="padding:1% 1%;background:#222;color:white;border:none;border-radius:5px;width:98%;text-align:center;font-size:14px;cursor:pointer;">Krankenhaus auswählen</button>
+					</div>
+				</div>
+				
+				<div id="ivena_anmeldung_form_krankenhaus_auswahl" style="display:none;position:absolute;width:100%;height:100%">
+					<div style="float:left;width:100%;height:20%;text-align:center">
+						<h2>Wähle ein Krankenhaus aus!</h2>
+						<label id="ivena_anmeldung_form_krankenhaus_fachbereich">Fachbereich</label>
+					</div>
+					<div style="float:left;width:100%;height:70%;overflow-y: scroll;">
+						<table id="ivena_anmeldung_form_kliniken" class="tabelle" style="text-align:center;border-spacing: 10px;">
+						
+						</table>
+					</div>
+					<div style="float:left;width:100%;height:10%">
+						<i id="ivena_anmeldung_form_kh_back" class="fa-solid fa-x" style="font-size:20px;padding:5px 5px;background:darkred;color:white;border-radius:5px;cursor:pointer"></i>
+						<label id="ivena_anmeldung_form_kh_status" style="margin-left:25px;font-size:14px;color:white;font-weight:bold">Anmeldung wird ausgeführt.</label>
+					</div>
+				</div>
+				
+				<div id="ivena_anmeldung_form_diagnose_auswahl" style="display:none;position:absolute;width:100%;height:100%">
+					<div id="ivena_diagnose_auswahl_main" style="float:left;width:33%;height:90%">
+					</div>
+					<div id="ivena_diagnose_auswahl_sub" style="float:left;width:33%;height:90%;border-left:1px solid white">
+					
+					</div>
+					<div id="ivena_diagnose_auswahl_diagnose" style="float:right;width:33%;height:90%;border-left:1px solid white">
+					
+					</div>
+					<div style="float:left;width:100%;height:9%;border-top:1px solid white">
+					
+					</div>
+				</div>				
+            </div>
+            <div id="ivena_monitor_form" style="overflow-y: scroll;">
+				<div id="ivena_monitor_form_anmeldemaske" style="float:left;width:100%;height:30%;text-align:center">
+					<h2>Wähle ein Krankenhaus aus!</h2>
+					<select id="ivena_monitor_form_hospital_liste" class="dispatch_textbox" style="width:70%;"></select>
+					<i id="ivena_monitor_form_anmelden" class="fa-solid fa-arrow-right" style="margin-left:25px;padding:7px 7px;color:white;background:green;border-radius:5px;cursor:pointer"></i>
+				</div>
+				<div id="ivena_monitor_form_abmeldemaske" style="float:left;width:100%;height:30%;text-align:center">
+					<h2 id="ivena_monitor_form_hospital"></h2>
+					<i id="ivena_monitor_form_abmelden" class="fa-solid fa-power-off" style="font-size:16px;padding:7px 7px;color:white;background:darkred;border-radius:5px;cursor:pointer"></i>
+					<i id="ivena_monitor_form_voranmeldungen" class="fa-solid fa-list" style="font-size:16px;margin-left:25px;padding:7px 7px;color:white;background:#333;border-radius:5px;cursor:pointer"></i>
+				</div>
+				<div style="float:left;width:100%;height:60%;text-align:center;overflow-y:scroll">
+					<table id="ivena_monitor_form_personal" class="tabelle" style="text-align:center;border-spacing: 10px;">
+						
+					</table>
+				</div>
+				<div style="float:left;width:100%;height:10%">
+					<i id="ivena_monitor_form_back" class="fa-solid fa-x" style="font-size:20px;padding:5px 5px;background:darkred;color:white;border-radius:5px;cursor:pointer"></i>
+				</div>
+            </div>
+            <div id="tablet_gefwarn_menu" style="overflow-y: scroll;">
+				
+            </div>
+            <form id="vehicle_form" style="overflow-y: scroll;">
+				
+            </form>
+            <form id="settings_form" style="overflow-y: scroll;" hidden>
+				
+            </form>
+            <form id="vehicle_einsatz_details" style="overflow-y: scroll;" hidden>
+				
+            </form>
+            <div id="emergencycall_form" style="width:649px">
+				<div style="float:left;width:60px;height:368px;border-right:1px solid white;text-align:center">
+					<button id="emergencycall_back" style="cursor:pointer;margin-bottom:20px;height:50px; width: 50px; background: url(img/back.png); background-size:cover;"></button>
+					<button id="emergencycall_emergency" style="cursor:pointer;margin-bottom:20px;padding:4px 4px;border:1px solid white;border-radius:5px;height:50px; width: 50px; background: url(img/tablet_call_emergency.png); background-size:cover;"></button>
+					<button id="emergencycall_question" style="cursor:pointer;margin-bottom:20px;padding:4px 4px;height:50px; width: 50px;border-radius:5px; background: url(img/tablet_call_question.png); background-size:cover;"></button>
+				</div>
+				<div id="tablet_call_emergency_div" style="float:right;width:588px;height:368px;overflow-y: scroll;">
+					<div id="tablet_call_emergency_jobs" style="padding:5px 5px;height:90px;width:578px;border-bottom:1px solid white;display:flex;align-items: center;justify-content: space-around">
+						
+					</div>
+					<div id="emergencycall_send" style="padding:5px 5px;height:228px;;margin-top:20px;width:578px;">
+						
+					</div>
+				</div>
+				<div id="tablet_call_question_div" style="display:none;float:right;width:588px;height:368px;overflow-y: scroll;">
+					<div id="tablet_call_question_jobs" style="padding:5px 5px;height:90px;width:578px;border-bottom:1px solid white;display:flex;align-items: center;justify-content: space-around">
+						
+					</div>
+				</div>
+            </div>
+		</div>
+		
+		<div id="ivena_monitor_overview_div" style="display:none;position:absolute;top:20px;left:20px;background:#111;border-radius:10px;color:white;font-size:14px;font-family:Arial;padding:10px 10px;overflow-y:scroll;max-height:270px;">
+			<div id="ivena_monitor_overview_verschieben" style="background: transparent;position: absolute; top: 0px; left: 0px; width: 400px; height: 20px; cursor: move"></div>
+			<div id="ivena_monitor_overview_kh" style="cursor:pointer;width:100%;margin-top:20px;color:white;font-size:16px;text-align:center">Krankenhaus</div>
+			<table id="ivena_monitor_overview_tabelle" class="tabelle" style="margin-top:20px;width:400px;color:white;border-spacing:7px;text-align:center">
+			
+			</table>
+		</div>
+		<div id="ivena_monitor_big" style="position:absolute;top:0px;left:0px;display:none;border-radius:10px;background:#111;color:white;font-size:14px;font-family:Arial;overflow-y:scroll;width:100%;height:100%;">
+			<div style="cursor:pointer;width:95%;height:3%;padding:1% 2.5%;color:white;">
+				<div style="float:left;width:75%">
+					<label id="ivena_monitor_big_hospital" style="font-size:20px;font-weight:bold">Krankenhaus Dresden-Friedrichstadt</label>
+				</div>
+				<div style="float:right;width:25%;text-align:right">
+					<i id="ivena_monitor_big_back" class="fa-solid fa-x" style="padding:7px 7px;font-size:20px;background:darkred;color:white"></i>
+				</div>
+			</div>
+			<div style="cursor:pointer;width:100%;height:95%">
+				<table id="ivena_monitor_big_table" style="width:100%;text-align:center;border-collapse: collapse;border-spacing:2px;color:white;background:#22323F">
+					<tr style="color:white;font-weight:bold;background:#8F7100;border-bottom:2px solid white">
+						<th>SK</th>
+						<th>Alarmzeit<br/>Eintreffzeit</th>
+						<th>Anlass</th>
+						<th>M/W<br />Alter</th>
+						<th>Schockraum<br />Herzkatheter</th>
+						<th>Reanimation<br />Beatmet</th>
+						<th>Arztbegleitet<br />Infektiös</th>
+						<th>Fachbereich<br />Diagnose</th>
+						<th>Transportmittel<br >Einsatznummer</th>
+						<th>Freitext</th>
+					</tr>
+				</table>
+			</div>
+		</div>
+		<div id="notizblock" style="background:#333;display:none;position:absolute;width:250px;padding:5px 5px;color:white;font-size:16px;transform:translate(-125px,50px)"></div>
+		<div id="leitstelle_icon_tooltip" style="z-index:30;position:absolute;display:none;font-size:16px;background:#111;border:1px solid #285170;border-radius:5px;color:white;padding:10px 10px;transform:translate(-50%,40px)">Test123</div>
+			
+		<div id="announcements" style="top:50px;position:absolute;width:460px;">
+		
+		</div>
+		
+        <script src="index.js" type="text/javascript"></script>
+	</body>
+</html>

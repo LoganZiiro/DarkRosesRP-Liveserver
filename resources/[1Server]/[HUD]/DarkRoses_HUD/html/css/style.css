@@ -1,0 +1,42 @@
+body {
+    margin: 0;
+    padding: 0;
+    max-width: 100%;
+    user-select: none;
+}
+
+main {
+    width: 133%;
+    height: 133%;
+    position: absolute;
+    display: flex; 
+    justify-content: right;
+    align-items: center;
+}
+
+i {
+    color: #fff;
+}
+
+p {
+    font-family: 'Source Sans Pro', sans-serif;
+}
+
+.blood-icon {
+    width: 16px;
+    height: 16px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    display: inline-block;
+    margin-left: 8px;
+}
+
+.blood-a-pos { background-image: url('../img/blood/a-pos.png'); }
+.blood-a-neg { background-image: url('../img/blood/a-neg.png'); }
+.blood-b-pos { background-image: url('../img/blood/b-pos.png'); }
+.blood-b-neg { background-image: url('../img/blood/b-neg.png'); }
+.blood-ab-pos { background-image: url('../img/blood/ab-pos.png'); }
+.blood-ab-neg { background-image: url('../img/blood/ab-neg.png'); }
+.blood-o-pos { background-image: url('../img/blood/o-pos.png'); }
+.blood-o-neg { background-image: url('../img/blood/o-neg.png'); }

@@ -1,0 +1,544 @@
+-- ====================================================
+-- ============= FiveM Craftingsystem - Server ==========
+-- ====================================================
+-- Ein fortschrittliches Craftingsystem mit:
+-- - Stationsspezifische Crafting-Möglichkeiten
+-- - Rezeptsystem mit Datenbankanbindung
+-- - Dynamische Anzeige basierend auf erlernten Rezepten
+-- - Vollständig konfigurierbar
+
+-- Framework initialisieren
+local ESX = exports["es_extended"]:getSharedObject()
+
+-- SQL-Initialisierung (führe dies beim Server-Start aus)
+local function InitDatabase()
+    MySQL.Async.execute([[
+        CREATE TABLE IF NOT EXISTS player_recipes (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            identifier VARCHAR(50) NOT NULL,
+            recipe VARCHAR(50) NOT NULL,
+            learned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            has_crafted TINYINT(1) NOT NULL DEFAULT 0,
+            UNIQUE(identifier, recipe)
+        )
+    ]], {}, function(rowsChanged)
+        if Config.Debug then
+            print("^2Rezept-Datenbank initialisiert^7")
+        end
+    end)
+end
+
+-- Server initialisieren
+AddEventHandler('onResourceStart', function(resourceName)
+    if (GetCurrentResourceName() ~= resourceName) then return end
+    InitDatabase()
+    print("^2" .. resourceName .. " Craftingsystem gestartet^7")
+end)
+
+-- Event: Spieler fordert seine Rezepte an
+RegisterNetEvent('crafting:server:RequestRecipes')
+AddEventHandler('crafting:server:RequestRecipes', function()
+    local src = source
+    local xPlayer = ESX.GetPlayerFromId(src)
+    
+    if not xPlayer then
+        if Config.Debug then
+            print("^1Keine xPlayer-Instanz für ID " .. src .. "^7")
+        end
+        return
+    end
+    
+    local identifier = xPlayer.identifier
+    
+    if not identifier then
+        if Config.Debug then
+            print("^1Kein Identifier für Spieler " .. src .. "^7")
+        end
+        return
+    end
+    
+    -- Rezepte aus der Datenbank abrufen
+    MySQL.Async.fetchAll('SELECT recipe, has_crafted FROM player_recipes WHERE identifier = @identifier', {
+        ['@identifier'] = identifier
+    }, function(results)
+        local recipes = {}
+        local craftedRecipes = {}
+        
+        if results then
+            for i=1, #results do
+                table.insert(recipes, results[i].recipe)
+                if results[i].has_crafted == 1 then
+                    table.insert(craftedRecipes, results[i].recipe)
+                end
+            end
+        end
+        
+        -- Debug-Ausgabe
+        if Config.Debug then
+            print("^3Sende " .. #recipes .. " Rezepte an Spieler " .. src .. "^7")
+            for _, recipe in ipairs(recipes) do
+                print("- " .. recipe)
+            end
+        end
+        
+        -- Rezepte an den Client senden
+        TriggerClientEvent('crafting:client:SetRecipes', src, recipes, craftedRecipes)
+    end)
+end)
+
+-- Event: Spieler lernt ein Rezept
+RegisterNetEvent('crafting:server:LearnRecipe')
+AddEventHandler('crafting:server:LearnRecipe', function(recipeName)
+    local src = source
+    local xPlayer = ESX.GetPlayerFromId(src)
+    
+    if not xPlayer then return end
+    local identifier = xPlayer.identifier
+    
+    if not identifier then
+        return
+    end
+    
+    -- Überprüfen, ob das Rezept existiert
+    if not Config.Recipes[recipeName] then 
+        SendNotification(src, "Dieses Rezept existiert nicht.", "error")
+        return 
+    end
+    
+    -- Rezept in der Datenbank speichern
+    MySQL.Async.execute('INSERT IGNORE INTO player_recipes (identifier, recipe, has_crafted) VALUES (@identifier, @recipe, 0)', {
+        ['@identifier'] = identifier,
+        ['@recipe'] = recipeName
+    }, function(rowsChanged)
+        if rowsChanged > 0 then
+            -- Dem Spieler mitteilen, dass er ein neues Rezept gelernt hat
+            TriggerClientEvent('crafting:client:RecipeLearned', src, recipeName)
+            if Config.Debug then
+                print("^3Spieler " .. src .. " hat das Rezept '" .. recipeName .. "' erlernt^7")
+            end
+        else
+            -- Spieler hat das Rezept bereits
+            SendNotification(src, "Du kennst dieses Rezept bereits.", "error")
+        end
+    end)
+end)
+
+-- Event: Crafting abschließen
+RegisterNetEvent('crafting:server:FinishCrafting')
+AddEventHandler('crafting:server:FinishCrafting', function(recipeName)
+    local src = source
+    local recipe = Config.Recipes[recipeName]
+    local xPlayer = ESX.GetPlayerFromId(src)
+    
+    if not recipe then 
+        SendNotification(src, "Dieses Rezept existiert nicht.", "error")
+        return 
+    end
+    
+    -- Zutaten entfernen
+    local hasAllItems = true
+    for _, ingredient in ipairs(recipe.ingredients) do
+        if not RemovePlayerItem(src, ingredient.item, ingredient.amount) then
+            hasAllItems = false
+            break
+        end
+    end
+    
+    -- Wenn alle Zutaten entfernt wurden, das Ergebnis hinzufügen
+    if hasAllItems then
+        AddPlayerItem(src, recipe.output.item, recipe.output.amount)
+        
+        -- Markiere das Rezept als gecraftet
+        MySQL.Async.execute('UPDATE player_recipes SET has_crafted = 1 WHERE identifier = @identifier AND recipe = @recipe', {
+            ['@identifier'] = xPlayer.identifier,
+            ['@recipe'] = recipeName
+        }, function()
+            if Config.Debug then
+                print("^3Spieler " .. src .. " hat das Rezept '" .. recipeName .. "' zum ersten Mal gecraftet^7")
+            end
+            -- Aktualisiere auch die Client-seitigen gecrafteten Rezepte
+            TriggerClientEvent('crafting:client:RecipeCrafted', src, recipeName)
+        end)
+        
+        -- Benachrichtigung senden
+        TriggerClientEvent('crafting:client:CraftingSuccess', src, recipeName)
+        
+        if Config.Debug then
+            print("^3Spieler " .. src .. " hat " .. recipe.output.amount .. "x " .. recipe.output.item .. " hergestellt^7")
+        end
+    else
+        -- Wenn etwas schief gelaufen ist, Fehlermeldung senden
+        TriggerClientEvent('crafting:client:CraftingFailed', src, "Nicht genügend Materialien")
+    end
+end)
+
+-- Event: Rezept als gecraftet markieren (vom Client-Menu aus)
+RegisterNetEvent('crafting:server:MarkRecipeAsCrafted')
+AddEventHandler('crafting:server:MarkRecipeAsCrafted', function(recipeName)
+    local src = source
+    local xPlayer = ESX.GetPlayerFromId(src)
+    
+    if not xPlayer then return end
+    local identifier = xPlayer.identifier
+    
+    if not identifier then return end
+    
+    -- Überprüfen, ob das Rezept existiert
+    if not Config.Recipes[recipeName] then 
+        SendNotification(src, "Dieses Rezept existiert nicht.", "error")
+        return 
+    end
+    
+    -- Rezept als gecraftet markieren
+    MySQL.Async.execute('UPDATE player_recipes SET has_crafted = 1 WHERE identifier = @identifier AND recipe = @recipe', {
+        ['@identifier'] = identifier,
+        ['@recipe'] = recipeName
+    }, function(rowsChanged)
+        if rowsChanged > 0 then
+            -- Dem Spieler mitteilen, dass er ein Rezept als gecraftet markiert hat
+            TriggerClientEvent('crafting:client:RecipeCrafted', src, recipeName)
+            if Config.Debug then
+                print("^3Spieler " .. src .. " hat das Rezept '" .. recipeName .. "' als gecraftet markiert^7")
+            end
+            
+            -- Fordert die aktualisierten Rezepte an
+            TriggerEvent('crafting:server:RequestRecipes', src)
+        end
+    end)
+end)
+
+-- Event: Rezeptbuch anwenden (für Items, die Rezepte lehren)
+RegisterNetEvent('crafting:server:UseRecipeBook')
+AddEventHandler('crafting:server:UseRecipeBook', function(itemName)
+    local src = source
+    local recipeToLearn = nil
+    
+    -- Rezept basierend auf dem Item-Namen zuordnen (kann in der Konfiguration definiert werden)
+    -- Hier ein einfaches Beispiel: Item "rezeptbuch_handy" lehrt das Rezept "handy"
+    if string.find(itemName, "rezeptbuch_") then
+        recipeToLearn = string.sub(itemName, 12) -- Entferne "rezeptbuch_"
+        
+        -- Prüfen, ob das Rezept existiert
+        if Config.Recipes[recipeToLearn] then
+            -- Item entfernen
+            if RemovePlayerItem(src, itemName, 1) then
+                -- Rezept lernen
+                TriggerEvent('crafting:server:LearnRecipe', src, recipeToLearn)
+            end
+        else
+            SendNotification(src, "Unbekanntes Rezept im Buch.", "error")
+        end
+    end
+end)
+
+-- Item zum Spielerinventar hinzufügen
+function AddPlayerItem(source, item, amount)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if xPlayer then
+        xPlayer.addInventoryItem(item, amount)
+        return true
+    end
+    return false
+end
+
+-- Item aus dem Spielerinventar entfernen
+function RemovePlayerItem(source, item, amount)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if xPlayer then
+        if xPlayer.getInventoryItem(item).count >= amount then
+            xPlayer.removeInventoryItem(item, amount)
+            return true
+        end
+    end
+    return false
+end
+
+-- Spieler-Identifier abrufen
+function GetPlayerIdentifier(source)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if xPlayer then
+        return xPlayer.identifier
+    end
+    return nil
+end
+
+-- Benachrichtigung an Spieler senden
+function SendNotification(source, message, type)
+    if not type then type = "info" end
+    
+    -- DarkRoses_Notify verwenden, wenn verfügbar
+    if GetResourceState('DarkRoses_Notify') == 'started' then
+        TriggerClientEvent('DarkRoses_Notify:Notify', source, "Crafting", message, type, 5000)
+    else
+        -- Fallback auf ESX Notification
+        TriggerClientEvent('esx:showNotification', source, message)
+    end
+end
+
+-- Export-Funktionen für andere Ressourcen
+exports('LearnRecipe', function(source, recipeName)
+    if source and recipeName then
+        local identifier = GetPlayerIdentifier(source)
+        if identifier then
+            -- Überprüfen, ob das Rezept existiert
+            if not Config.Recipes[recipeName] then 
+                SendNotification(source, "Dieses Rezept existiert nicht.", "error")
+                return false
+            end
+            
+            -- Rezept in der Datenbank speichern
+            MySQL.Async.execute('INSERT IGNORE INTO player_recipes (identifier, recipe, has_crafted) VALUES (@identifier, @recipe, 0)', {
+                ['@identifier'] = identifier,
+                ['@recipe'] = recipeName
+            }, function(rowsChanged)
+                if rowsChanged > 0 then
+                    -- Dem Spieler mitteilen, dass er ein neues Rezept gelernt hat
+                    TriggerClientEvent('crafting:client:RecipeLearned', source, recipeName)
+                    if Config.Debug then
+                        print("^3Spieler " .. source .. " hat das Rezept '" .. recipeName .. "' durch Export erlernt^7")
+                    end
+                    return true
+                else
+                    -- Spieler hat das Rezept bereits
+                    if Config.Debug then
+                        print("^3Spieler " .. source .. " kennt das Rezept '" .. recipeName .. "' bereits^7")
+                    end
+                    return false
+                end
+            end)
+        end
+    end
+    return false
+end)
+
+exports('GetPlayerRecipes', function(source)
+    local identifier = GetPlayerIdentifier(source)
+    local recipes = {}
+    
+    if identifier then
+        -- Synchron abrufen für Export-Funktion
+        local result = MySQL.Sync.fetchAll('SELECT recipe, has_crafted FROM player_recipes WHERE identifier = @identifier', {
+            ['@identifier'] = identifier
+        })
+        
+        local recipes = {
+            learned = {},
+            crafted = {}
+        }
+        
+        for i=1, #result do
+            table.insert(recipes.learned, result[i].recipe)
+            if result[i].has_crafted == 1 then
+                table.insert(recipes.crafted, result[i].recipe)
+            end
+        end
+        
+        return recipes
+    end
+    
+    return { learned = {}, crafted = {} }
+end)
+
+-- Export: Item zum Inventar hinzufügen
+exports('AddItem', function(source, item, amount)
+    return AddPlayerItem(source, item, amount)
+end)
+
+-- Export: Item aus dem Inventar entfernen
+exports('RemoveItem', function(source, item, amount)
+    return RemovePlayerItem(source, item, amount)
+end)
+
+-- Export: Materialien prüfen ohne sie zu entfernen
+exports('HasMaterials', function(source, ingredients)
+    if not source or not ingredients then return false end
+    
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if not xPlayer then return false end
+    
+    for _, ingredient in pairs(ingredients) do
+        local item = xPlayer.getInventoryItem(ingredient.item)
+        if not item or item.count < ingredient.amount then
+            return false
+        end
+    end
+    return true
+end)
+
+-- ESX Callback
+ESX.RegisterServerCallback('crafting:server:getPlayerInventory', function(source, cb)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    cb(xPlayer.inventory)
+end)
+
+-- Callback um zu prüfen, ob ein Spieler ein Rezept kennt
+ESX.RegisterServerCallback('crafting:server:hasRecipe', function(source, cb, recipe)
+    local identifier = GetPlayerIdentifier(source)
+    
+    MySQL.Async.fetchScalar('SELECT COUNT(*) FROM player_recipes WHERE identifier = @identifier AND recipe = @recipe', {
+        ['@identifier'] = identifier,
+        ['@recipe'] = recipe
+    }, function(count)
+        cb(count > 0)
+    end)
+end)
+
+-- Callback um zu prüfen, ob ein Spieler ein Rezept bereits gecraftet hat
+ESX.RegisterServerCallback('crafting:server:hasCraftedRecipe', function(source, cb, recipe)
+    local identifier = GetPlayerIdentifier(source)
+    
+    MySQL.Async.fetchScalar('SELECT has_crafted FROM player_recipes WHERE identifier = @identifier AND recipe = @recipe', {
+        ['@identifier'] = identifier,
+        ['@recipe'] = recipe
+    }, function(has_crafted)
+        cb(has_crafted == 1)
+    end)
+end)
+
+-- Callback um alle erlernten Rezepte eines Spielers zu bekommen
+ESX.RegisterServerCallback('crafting:server:getPlayerRecipes', function(source, cb)
+    local identifier = GetPlayerIdentifier(source)
+    
+    MySQL.Async.fetchAll('SELECT recipe, has_crafted FROM player_recipes WHERE identifier = @identifier', {
+        ['@identifier'] = identifier
+    }, function(results)
+        local recipes = {
+            learned = {},
+            crafted = {}
+        }
+        
+        for i=1, #results do
+            table.insert(recipes.learned, results[i].recipe)
+            if results[i].has_crafted == 1 then
+                table.insert(recipes.crafted, results[i].recipe)
+            end
+        end
+        
+        cb(recipes)
+    end)
+end)
+
+-- Admin-Befehle (falls Admins Rezepte für Spieler freischalten möchten) 
+RegisterCommand('giverecipe', function(source, args, rawCommand)
+    local targetId = tonumber(args[1])
+    local recipeName = args[2]
+    
+    -- Nur für Admins
+    if source > 0 then  -- Spieler-Befehl
+        local xPlayer = ESX.GetPlayerFromId(source)
+        if not xPlayer.getGroup() == 'admin' then return end
+    end
+    
+    if not targetId or not recipeName then
+        if source > 0 then -- Spieler-Befehl
+            SendNotification(source, "Verwendung: /giverecipe [spielerId] [rezeptName]", "error")
+        else -- Server-Konsole
+            print("Verwendung: giverecipe [spielerId] [rezeptName]")
+        end
+        return
+    end
+    
+    -- Überprüfen, ob das Rezept existiert
+    if not Config.Recipes[recipeName] then
+        if source > 0 then -- Spieler-Befehl
+            SendNotification(source, "Dieses Rezept existiert nicht.", "error")
+        else -- Server-Konsole
+            print("Dieses Rezept existiert nicht.")
+        end
+        return
+    end
+    
+    -- Rezept dem Spieler beibringen
+    exports['DarkRoses_Crafting']:LearnRecipe(targetId, recipeName)
+    
+    -- Benachrichtigung
+    if source > 0 then -- Spieler-Befehl
+        SendNotification(source, "Rezept " .. recipeName .. " wurde Spieler " .. targetId .. " beigebracht.", "success")
+    else -- Server-Konsole
+        print("Rezept " .. recipeName .. " wurde Spieler " .. targetId .. " beigebracht.")
+    end
+end, true)  -- Restricted command
+
+-- Befehl zum Entfernen eines Rezepts
+RegisterCommand('removerecipe', function(source, args, rawCommand)
+    local targetId = tonumber(args[1])
+    local recipeName = args[2]
+    
+    -- Nur für Admins
+    if source > 0 then  -- Spieler-Befehl
+        local xPlayer = ESX.GetPlayerFromId(source)
+        if not xPlayer.getGroup() == 'admin' then return end
+    end
+    
+    if not targetId or not recipeName then
+        if source > 0 then -- Spieler-Befehl
+            SendNotification(source, "Verwendung: /removerecipe [spielerId] [rezeptName]", "error")
+        else -- Server-Konsole
+            print("Verwendung: removerecipe [spielerId] [rezeptName]")
+        end
+        return
+    end
+    
+    -- Identifier des Zielspielers bekommen
+    local identifier = nil
+    local xPlayer = ESX.GetPlayerFromId(targetId)
+    if xPlayer then
+        identifier = xPlayer.identifier
+    end
+    
+    if not identifier then
+        if source > 0 then -- Spieler-Befehl
+            SendNotification(source, "Spieler nicht gefunden.", "error")
+        else -- Server-Konsole
+            print("Spieler nicht gefunden.")
+        end
+        return
+    end
+    
+    -- Rezept aus der Datenbank entfernen
+    MySQL.Async.execute('DELETE FROM player_recipes WHERE identifier = @identifier AND recipe = @recipe', {
+        ['@identifier'] = identifier,
+        ['@recipe'] = recipeName
+    }, function(rowsChanged)
+        if rowsChanged > 0 then
+            -- Benachrichtigung
+            if source > 0 then -- Spieler-Befehl
+                SendNotification(source, "Rezept " .. recipeName .. " wurde von Spieler " .. targetId .. " entfernt.", "success")
+            else -- Server-Konsole
+                print("Rezept " .. recipeName .. " wurde von Spieler " .. targetId .. " entfernt.")
+            end
+            
+            -- Rezepte des Spielers aktualisieren
+            TriggerEvent('crafting:server:RequestRecipes', targetId)
+        else
+            -- Spieler hat das Rezept nicht
+            if source > 0 then -- Spieler-Befehl
+                SendNotification(source, "Spieler " .. targetId .. " kennt dieses Rezept nicht.", "error")
+            else -- Server-Konsole
+                print("Spieler " .. targetId .. " kennt dieses Rezept nicht.")
+            end
+        end
+    end)
+end, true)  -- Restricted command
+
+RegisterServerEvent('removeRecipeItem')
+AddEventHandler('removeRecipeItem', function(recipeName)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    
+    -- Überprüfe, ob der Spieler das Item hat (optional)
+    if xPlayer.getInventoryItem(recipeName).count > 0 then
+        -- Entferne ein Stück des Items
+        xPlayer.removeInventoryItem(recipeName, 1)
+    end
+end)
+
+RegisterServerEvent('removeRandomRecipeItem')
+AddEventHandler('removeRandomRecipeItem', function()
+    local xPlayer = ESX.GetPlayerFromId(source)
+    
+    -- Überprüfe, ob der Spieler das Item hat (optional)
+    if xPlayer.getInventoryItem('random_rezepte_erlernen').count > 0 then
+        -- Entferne ein Stück des Items
+        xPlayer.removeInventoryItem('random_rezepte_erlernen', 1)
+    end
+end)

@@ -1,0 +1,24 @@
+<CodeWalkerProject>
+  <Name>New CodeWalker Project</Name>
+  <Version value="1" />
+  <YmapFilenames>
+    <Item>fs_dmv_aussen.ymap</Item>
+    <Item>fs_dmv_gar_milo.ymap</Item>
+    <Item>fs_dmv_milo.ymap</Item>
+  </YmapFilenames>
+  <YtypFilenames>
+    <Item>..\ytyp\fs_dmv.ytyp</Item>
+    <Item>..\ytyp\fs_dmv_gar.ytyp</Item>
+    <Item>..\ytyp\fs_dmv_prop.ytyp</Item>
+  </YtypFilenames>
+  <YbnFilenames />
+  <YndFilenames />
+  <YnvFilenames />
+  <TrainsFilenames />
+  <ScenarioFilenames />
+  <AudioRelFilenames />
+  <YdrFilenames />
+  <YddFilenames />
+  <YftFilenames />
+  <YtdFilenames />
+</CodeWalkerProject>

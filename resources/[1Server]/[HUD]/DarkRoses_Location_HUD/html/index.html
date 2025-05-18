@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FiveM Location HUD</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+        
+        #hud-container {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            /* Schwarzer Hintergrund entfernt */
+            max-width: 500px;
+            height: 40px;
+        }
+        
+        #area {
+            padding: 5px 15px;
+            color: white;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: right;
+            min-width: 120px;
+            max-width: 180px;
+            background-color: rgba(0, 0, 0, 0.7);
+            border-top-left-radius: 5px;
+            border-bottom-left-radius: 5px;
+        }
+        
+        #direction-container {
+            display: flex;
+            align-items: center;
+            background-color: rgb(42, 179, 152);
+            border-radius: 5px;
+            height: 40px;
+        }
+        
+        .direction {
+            color: white;
+            padding: 5px 10px;
+            font-weight: bold;
+            font-size: 16px;
+            text-align: center;
+        }
+        
+        #prev-direction {
+            opacity: 0.6;
+            font-size: 12px;
+        }
+        
+        #current-direction {
+            font-size: 16px;
+            min-width: 30px;
+        }
+        
+        #next-direction {
+            opacity: 0.6;
+            font-size: 12px;
+        }
+        
+        #street {
+            padding: 5px 15px;
+            color: white;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: left;
+            min-width: 120px;
+            max-width: 180px;
+            background-color: rgba(0, 0, 0, 0.7);
+            border-top-right-radius: 5px;
+            border-bottom-right-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="hud-container">
+        <div id="area">Vespucci-Kanäle</div>
+        <div id="direction-container">
+            <div id="prev-direction" class="direction">NW</div>
+            <div id="current-direction" class="direction">NO</div>
+            <div id="next-direction" class="direction">O</div>
+        </div>
+        <div id="street">South Rockford Dr</div>
+    </div>
+
+    <script>
+        // FiveM ESX Integration
+        window.addEventListener('message', function(event) {
+            var data = event.data;
+            
+            if (data.action === 'updateLocation') {
+                // Update HUD elements with data from the game
+                document.getElementById('area').textContent = data.area || 'Unknown Area';
+                document.getElementById('current-direction').textContent = data.direction || 'N';
+                document.getElementById('prev-direction').textContent = data.prevDirection || 'NW';
+                document.getElementById('next-direction').textContent = data.nextDirection || 'NO';
+                document.getElementById('street').textContent = data.street || 'Unknown Street';
+            }
+            
+            if (data.action === 'toggleHUD') {
+                // Show or hide the HUD based on the flag
+                document.getElementById('hud-container').style.display = data.show ? 'flex' : 'none';
+            }
+        });
+    </script>
+</body>
+</html>

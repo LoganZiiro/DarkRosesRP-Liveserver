@@ -1,0 +1,961 @@
+.full-screen {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    /*background-image: url("https://androidprog.com/wp-content/uploads/2020/07/gta5-1.jpg");
+    background-size: cover;*/
+    caret-color: transparent;
+    user-select: none;
+}
+
+::-webkit-scrollbar {
+    display: none;
+}
+
+#main-container {
+    font-family: 'Lato', 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+    display: flex;
+    height: 100%;
+    overflow: hidden !important;
+    justify-content: center;
+    align-items: center;
+}
+
+.pack {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, 75vh);
+    z-index: 4;
+}
+
+.card-single {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+}
+
+.cards {
+    display: inline-block;
+    margin-left: -300px;
+    transform: translateX(150px);
+    animation-name: enter-cards;
+    animation-duration: 0.6s;
+    animation-timing-function: ease-in-out;
+    transition: 0.6s;
+    perspective: 1000px;
+}
+
+.card-cont {
+    width: 440px;
+    height: 740px;
+}
+
+.graded {
+    z-index: 1;
+}
+
+.graded-grade,
+#graded-box {
+    pointer-events: none;
+    position: absolute;
+    font-size: 40px;
+    text-align: center;
+}
+
+#graded-box h2 {
+    margin: 0;
+}
+
+.graded-grade {
+    top: 55px;
+    left: 75px;
+    width: 50px;
+}
+
+#graded-box {
+    --size: 235px;
+    width: var(--size);
+    top: 70px;
+    right: 51px;
+    margin: 0;
+}
+
+#graded-desc {
+    --fontStretch: 500%;
+    --fontSize: 40px;
+    font-size: var(--fontSize);
+    font-stretch: var(--fontStretch);
+}
+
+#graded-desc2 {
+    --fontStretch: 500%;
+    --fontSize: 20px;
+    font-size: var(--fontSize);
+    font-stretch: var(--fontStretch);
+    top: 63px;
+}
+
+.card-open {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, 75vh);
+    z-index: 2;
+}
+
+.card-overlay {
+    pointer-events: none;
+    position: absolute;
+    bottom: 60px;
+    right: 51px;
+    z-index: -1;
+}
+
+.cards img,
+.card-open img,
+.card-overlay,
+.card-overlay-cards {
+    border-radius: 15px;
+}
+
+.cards:last-of-type:hover {
+    transform: translateX(150px) scale(1.1);
+}
+
+.menu {
+    position: absolute;
+    background-color: #568892f3;
+    border: solid 4px #007792c4;
+    border-radius: 10px;
+    transform: translate(-40%, -7vh) scale(0.0);
+    max-width: 300px;
+    text-align: center;
+    margin-top: 1em;
+    font-size: 15px;
+    color: #ffffff;
+    display: inline-grid;
+    box-shadow: 3px 2px 5px 0px #292929c4;
+    z-index: 10;
+}
+
+.menu-title {
+    background-color: #2f4d53f3;
+    margin: 0;
+    padding: 0.7em;
+    margin-bottom: 0.3em;
+    border-radius: 6px 6px 0px 0px;
+}
+
+.menu-button {
+    background-color: #2727279a;
+    color: #ffffff;
+    margin: 0.5em;
+    padding: 5px;
+    border-radius: 5px;
+    display: inline-block;
+    font-size: 15px;
+    box-shadow: 0px 3px 0px 0px #0000009a;
+    border: none;
+}
+
+.menu-button:hover {
+    background-color: #4242429a;
+    box-shadow: 0px 3px 0px 0px #0000009a;
+}
+
+.menu-button:active {
+    background-color: #4242429a;
+    box-shadow: 0px 1px 0px 0px #0000009a;
+    transform: translateY(2px);
+}
+
+.folder-container {
+    height: 90%;
+    width: 90%;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: none;
+    perspective: 1200px;
+}
+
+.folder-cover,
+.folder-page-right {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 30%;
+    height: 70%;
+    transform: translateY(-50%);
+    background-color: #000;
+    border: solid 5px #222;
+    border-radius: 4px;
+    transform-origin: left;
+    visibility: hidden;
+    transform-style: preserve-3d;
+}
+
+.folder-page-left {
+    position: absolute;
+    right: 50%;
+    top: 50%;
+    width: 30%;
+    height: 70%;
+    transform: translateY(-50%);
+    background-color: #000;
+    border: solid 5px #222;
+    border-radius: 4px;
+    transform-origin: right;
+    visibility: hidden;
+    transform-style: preserve-3d;
+}
+
+.folder-cover img {
+    position: relative;
+    max-height: 95%;
+    max-width: 95%;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.folder-pocket {
+    position: absolute;
+    display: grid;
+    width: 27%;
+    height: 25%;
+    padding-bottom: 5px;
+    align-content: end;
+    perspective: 1200px;
+}
+
+.folder-pocket:before {
+    position: absolute;
+    content: "";
+    width: 100%;
+    height: 100%;
+    background-color: #ffffff31;
+    background: linear-gradient(326deg, #ffffff31 0%, #ffffff41 27%, #ffffff31 43%, #ffffff31 100%);
+    box-shadow: 0 0 0 2px #ffffff31;
+    border-style: none dotted dotted dotted;
+    border-width: 2px;
+    border-color: #000000;
+    border-radius: 5px 5px 0px 0px;
+    pointer-events: none;
+    left: -1;
+}
+
+.folder-pocket img {
+    max-width: 80%;
+    position: relative;
+    left: 50%;
+    transform: translate(-50%, 0);
+    border-radius: 3px;
+    transition: 0.1s;
+    transform-origin: bottom;
+    z-index: -1;
+}
+
+.folder-pocket img:hover {
+    transform: translate(-50%, -10%);
+}
+
+.pocket-1 {
+    left: 3%;
+    top: 4%;
+}
+
+.pocket-2 {
+    left: 36%;
+    top: 4%;
+}
+
+.pocket-3 {
+    left: 69%;
+    top: 4%;
+}
+
+.pocket-4 {
+    left: 3%;
+    top: 37%;
+}
+
+.pocket-5 {
+    left: 36%;
+    top: 37%;
+}
+
+.pocket-6 {
+    left: 69%;
+    top: 37%;
+}
+
+.pocket-7 {
+    left: 3%;
+    top: 70%;
+}
+
+.pocket-8 {
+    left: 36%;
+    top: 70%;
+}
+
+.pocket-9 {
+    left: 69%;
+    top: 70%;
+}
+
+.notify {
+    background-color: #2f4d53f3;
+    color: #fff;
+    text-align: center;
+    position: absolute;
+    left: 50%;
+    top: 0;
+    font-size: 20px;
+    padding: 0px 20px;
+    margin-top: 5px;
+    border: solid 3px #389eb3f3;
+    border-radius: 5px;
+    transform: translate(-50%, -130%);
+    animation-name: notify;
+    animation-duration: 5s;
+    animation-timing-function: ease-in-out;
+    animation-fill-mode: forwards;
+}
+
+.anim-open-pack {
+    animation-name: open-pack;
+    animation-duration: 5s;
+    animation-timing-function: ease-in-out;
+}
+
+.anim-open-card {
+    animation-name: open-card;
+    animation-duration: 1.5s;
+    animation-timing-function: ease-in;
+}
+
+.anim-show-card {
+    animation-name: show-card;
+    animation-duration: 0.6s;
+    animation-timing-function: ease-in-out;
+    animation-fill-mode: forwards;
+}
+
+.anim-show-card-down {
+    animation-name: show-card-down;
+    animation-duration: 0.6s;
+    animation-timing-function: ease-in-out;
+    animation-fill-mode: forwards;
+}
+
+.spin-out {
+    animation-name: spin-out;
+    animation-duration: 0.5s;
+    animation-timing-function: ease-in;
+    transform-origin: center;
+    animation-fill-mode: forwards;
+}
+
+.spin {
+    animation-name: spin;
+    animation-duration: 0.5s;
+    animation-timing-function: ease-in;
+    transform-origin: center;
+    animation-fill-mode: forwards;
+}
+
+.spin2 {
+    animation-name: spin2;
+    animation-duration: 0.5s;
+    animation-timing-function: ease-in;
+    transform-origin: center;
+    animation-fill-mode: forwards;
+}
+
+.slide-out {
+    animation-name: slide-out;
+    animation-duration: 0.4s;
+    animation-timing-function: ease-in;
+    transform-origin: center;
+    animation-fill-mode: forwards;
+}
+
+.slide-down {
+    animation-name: slide-down;
+    animation-duration: 0.4s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.slide-up {
+    animation-name: slide-up;
+    animation-duration: 0.4s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.card-slide-up {
+    animation-name: card-slide-up;
+    animation-duration: 0.4s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.open-menu {
+    animation-name: open-menu;
+    animation-duration: 0.4s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.close-menu {
+    animation-name: close-menu;
+    animation-duration: 0.4s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.show-folder {
+    animation-name: show-folder;
+    animation-duration: 0.6s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.hide-folder {
+    animation-name: hide-folder;
+    animation-duration: 0.6s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.close-folder {
+    animation-name: close-folder;
+    animation-duration: 0.3s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.open-page,
+.open-cover {
+    animation-name: open-page;
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.645, 0.045, 0.355, 1);
+    animation-fill-mode: forwards;
+}
+
+.open-page-left {
+    animation-name: open-page-left;
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.645, 0.045, 0.355, 1);
+    animation-fill-mode: forwards;
+}
+
+.close-page {
+    animation-name: close-page;
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.645, 0.045, 0.355, 1);
+    animation-fill-mode: forwards;
+    z-index: 99;
+}
+
+.close-page-right {
+    animation-name: close-page-right;
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.645, 0.045, 0.355, 1);
+    animation-fill-mode: forwards;
+}
+
+.card-up {
+    animation-name: card-up;
+    animation-duration: 1.5s;
+    animation-timing-function: cubic-bezier(0.345, 0.045, 0.355, 1);
+    animation-fill-mode: forwards;
+}
+
+.card-down {
+    animation-name: card-down;
+    animation-duration: 1.5s;
+    animation-timing-function: cubic-bezier(0.645, 0.045, 0.355, 1);
+    animation-fill-mode: forwards;
+}
+
+.close-folder-page-right {
+    animation-name: close-folder-page-right;
+    animation-duration: 0.4s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.close-folder-page-left {
+    animation-name: close-folder-page-left;
+    animation-duration: 0.4s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.close-folder-front {
+    animation-name: close-folder-front;
+    animation-duration: 0.4s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.close-folder-back {
+    animation-name: close-folder-back;
+    animation-duration: 0.4s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+@keyframes open-pack {
+    0% {
+        transform: translate(-50%, 75vh);
+    }
+
+    45% {
+        transform: translate(-50%, -50%);
+    }
+
+    55% {
+        transform: translate(-50%, -50%);
+    }
+
+    100% {
+        transform: translate(-50%, 150vh);
+    }
+}
+
+@keyframes open-card {
+    0% {
+        transform: translate(-50%, -50%);
+    }
+
+    100% {
+        transform: translate(-50%, -275vh);
+    }
+}
+
+@keyframes enter-cards {
+    0% {
+        transform: translateX(75vw);
+    }
+
+    100% {
+        transform: translateX(150px);
+    }
+}
+
+@keyframes spin-out {
+    0% {
+        transform: translateX(150px) scale(1.1);
+    }
+
+    50% {
+        transform: translateX(150px) scale(1.1) rotateY(90deg);
+    }
+
+    100% {
+        transform: translateX(150px) scale(1.1);
+    }
+}
+
+@keyframes spin {
+    0% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.1) rotateY(90deg);
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+}
+
+@keyframes spin2 {
+    0% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.1) rotateY(90deg);
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+}
+
+@keyframes slide-out {
+    0% {
+        transform: translateX(150px) scale(1.1);
+    }
+
+    100% {
+        transform: translateX(150px) scale(1.1) translateY(-275vh);
+    }
+}
+
+@keyframes show-card {
+    0% {
+        transform: translate(-50%, 75vh) scale(1.1);
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+}
+
+@keyframes show-card-down {
+    0% {
+        transform: translate(-50%, -150vh) scale(1.1);
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+}
+
+@keyframes slide-down {
+    0% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    100% {
+        transform: translate(-50%, 75vh) scale(1.1);
+    }
+}
+
+@keyframes slide-up {
+    0% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    100% {
+        transform: translate(-50%, -150vh) scale(1.1);
+    }
+}
+
+@keyframes card-slide-up {
+    0% {
+        transform: translate(0, 0);
+    }
+
+    99% {
+        transform: translate(0, -150vh);
+    }
+
+    100% {
+        transform: translate(0, -150vh);
+        opacity: 0;
+    }
+}
+
+@keyframes open-menu {
+    0% {
+        transform: translate(-40%, -7vh) scale(0.0);
+    }
+
+    100% {
+        transform: translate(0, 0%);
+    }
+}
+
+@keyframes close-menu {
+    0% {
+        transform: translate(0, 0%);
+    }
+
+    100% {
+        transform: translate(-40%, -7vh) scale(0);
+    }
+}
+
+@keyframes show-folder {
+    0% {
+        transform: translate(-50%, 100vh) scale(1.1);
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+}
+
+@keyframes hide-folder {
+    0% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    100% {
+        transform: translate(-50%, 100vh) scale(1.1);
+    }
+}
+
+@keyframes close-folder {
+    0% {
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    100% {
+        transform: translate(-50%, 10vh) scale(0.0);
+    }
+}
+
+@keyframes open-page {
+    0% {
+        transform: translateY(-50%);
+    }
+
+    100% {
+        transform: translateY(-50%) rotateY(-180deg);
+    }
+}
+
+@keyframes open-page-left {
+    0% {
+        transform: translateY(-50%) rotateY(180deg);
+    }
+
+    100% {
+        transform: translateY(-50%);
+    }
+}
+
+@keyframes close-page {
+    0% {
+        transform: translateY(-50%);
+    }
+
+    100% {
+        transform: translateY(-50%) rotateY(180deg);
+    }
+}
+
+@keyframes close-page-right {
+    0% {
+        transform: translateY(-50%) rotateY(-180deg);
+    }
+
+    100% {
+        transform: translateY(-50%);
+    }
+}
+
+@keyframes card-up {
+    0% {}
+
+    50% {
+        transform: translate(-50%, -100%) rotateX(-30deg);
+    }
+
+    100% {
+        transform: translate(-50%, -100vh) scale(1.5) rotateX(-50deg);
+    }
+}
+
+@keyframes card-down {
+    0% {
+        transform: translate(-50%, -100vh) scale(1.5) rotateX(-50deg);
+    }
+
+    70% {
+        transform: translate(-50%, -100%) rotateX(-30deg);
+    }
+
+    1000% {}
+}
+
+@keyframes close-folder-page-right {
+    0% {
+        transform: translateY(-50%);
+    }
+
+    100% {
+        transform: translateY(-50%) rotateY(-89deg);
+    }
+}
+
+@keyframes close-folder-page-left {
+    0% {
+        transform: translateY(-50%);
+    }
+
+    100% {
+        transform: translateY(-50%) rotateY(89deg);
+    }
+}
+
+@keyframes close-folder-front {
+    0% {
+        transform: translateY(-50%);
+    }
+
+    100% {
+        transform: translateY(-50%) rotateY(-92deg);
+    }
+}
+
+@keyframes close-folder-back {
+    0% {
+        transform: translateY(-50%) rotateY(-180deg);
+    }
+
+    100% {
+        transform: translateY(-50%) rotateY(-88deg);
+    }
+}
+
+@keyframes notify {
+    0% {
+        transform: translate(-50%, -130%);
+    }
+
+    20% {
+        transform: translate(-50%, 0);
+    }
+
+    80% {
+        transform: translate(-50%, 0);
+    }
+
+    100% {
+        transform: translate(-50%, -130%);
+    }
+}
+
+:root {
+    --color1: #efb2fb;
+    --color2: #acc6f8;
+}
+
+.card-overlay#shiny:before,
+.card-overlay#shiny:after,
+.card-overlay-cards#shiny:before,
+.card-overlay-cards#shiny:after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: 0;
+    background-repeat: no-repeat;
+    opacity: .5;
+    mix-blend-mode: color-dodge;
+    animation: none;
+    transition: none;
+    border-radius: 15px;
+}
+
+.card-overlay#shiny:before,
+.card-overlay-cards#shiny:before {
+    animation: none;
+    background-image: linear-gradient(110deg,
+            transparent 25%,
+            var(--color1) 48%,
+            var(--color2) 52%,
+            transparent 75%);
+    background-position: 50% 50%;
+    background-size: 250% 250%;
+    opacity: .5;
+    filter: brightness(.66) contrast(1.33);
+    transition: none;
+    border-radius: 15px;
+}
+
+.card-overlay#shiny:after,
+.card-overlay-cards#shiny:after {
+    opacity: 1;
+    background-image: url(https://assets.codepen.io/13471/holo.png),
+        linear-gradient(125deg, #ff008450 15%, #fca40040 30%, #ffff0030 40%, #00ff8a20 60%, #00cfff40 70%, #cc4cfa50 85%);
+    background-position: 50% 50%;
+    background-size: 160%;
+    background-blend-mode: overlay;
+    z-index: 2;
+    filter: brightness(1) contrast(1);
+    animation: none;
+    transition: none;
+    mix-blend-mode: color-dodge;
+    opacity: .75;
+}
+
+.card-overlay#shiny.active:before,
+.card-overlay#shiny:hover:before,
+.card-overlay#shiny.active:after,
+.card-overlay#shiny:hover:after,
+.card-overlay-cards#shiny.active:before,
+.card-overlay-cards#shiny:hover:before,
+.card-overlay-cards#shiny.active:after,
+.card-overlay-cards#shiny:hover:after {
+    animation: none;
+    transition: none;
+}
+
+.operator {
+    display: inline-block;
+    vertical-align: middle;
+    font-size: 6vh;
+}
+
+input[type=checkbox]{
+    height: 0;
+    width: 0;
+    visibility: hidden;
+  }
+  
+  label {
+    cursor: pointer;
+    text-indent: -9999px;
+    width: 60px;
+    height: 34px;
+    background: grey;
+    display: block;
+    border-radius: 100px;
+    position: relative;
+    margin-right: 8px;
+  }
+  
+  label:after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    width: 25px;
+    height: 25px;
+    background: #fff;
+    border-radius: 90px;
+    transition: 0.3s;
+  }
+  
+  input:checked + label {
+    background: #bada55;
+  }
+  
+  input:checked + label:after {
+    left: calc(100% - 5px);
+    transform: translateX(-100%);
+  }
+  
+  label:active:after {
+    width: 42px;
+  }
+
+#slider {
+    display: none;
+    transform: rotateY(180deg);
+    padding: 15px;
+    color: white;
+    align-items: center;
+}
+
+.greyscale {
+    filter: grayscale(100%);
+    opacity: 40%;
+}

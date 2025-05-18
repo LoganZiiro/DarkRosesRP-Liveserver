@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESX Phone</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="nui://game/ui/jquery.js" type="text/javascript"></script>
+</head>
+<body>
+    <div id="phone-container" class="hidden">
+        <div id="phone-header">
+            <span id="phone-time">00:00</span>
+            <span id="phone-battery">100%</span>
+        </div>
+        
+        <div id="phone-screen">
+            <!-- Home Screen -->
+            <div id="home-screen" class="phone-tab active">
+                <div id="app-grid" class="app-grid">
+                    <!-- App-Icons werden dynamisch eingefügt basierend auf Config.Apps -->
+                </div>
+            </div>
+            
+            <!-- App-Container für dynamisch geladene Apps -->
+            <div id="app-container">
+                <!-- Apps werden hier dynamisch eingefügt -->
+            </div>
+        </div>
+        
+        <div id="phone-footer">
+            <button id="home-btn"></button>
+        </div>
+    </div>
+    
+    <script src="script.js" type="text/javascript"></script>
+    <script src="app-loader.js" type="text/javascript"></script>
+</body>
+</html>

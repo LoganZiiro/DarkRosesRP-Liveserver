@@ -1,0 +1,104 @@
+<div id="contacts-screen" class="phone-tab">
+    <div class="app-header">
+        <button class="back-btn"><img src="img/back-icon.png" alt="Zurück" class="back-icon"></button>
+        <h2>Kontakte</h2>
+        <button id="add-contact-btn"><img src="img/add-icon.png" alt="Hinzufügen" class="add-icon"></button>
+    </div>
+    
+    <div class="contacts-content">
+        <!-- Eigene Nummer -->
+        <div class="own-number-section">
+            <span>Eigene Nummer</span>
+            <div class="own-number-display">
+                <div class="contact-avatar" style="background-color: #29B6F6;">
+                    <span>#</span>
+                </div>
+                <span id="own-phone-number">(555) 618-3489</span>
+            </div>
+        </div>
+        
+        <!-- Suchleiste -->
+        <div class="search-bar">
+            <img src="img/search-icon.png" alt="Suchen" class="search-icon">
+            <input type="text" id="contact-search" placeholder="Suchen...">
+        </div>
+        
+        <!-- Kontaktliste -->
+        <div class="contacts-list" id="contacts-list">
+            <!-- Kontakte werden hier dynamisch eingefügt -->
+            <div class="contacts-loading">Kontakte werden geladen...</div>
+        </div>
+    </div>
+    
+    <!-- Kontaktformular (versteckt) -->
+    <div id="contact-form" class="contact-form hidden">
+        <div class="form-header">
+            <button id="cancel-contact-btn">Abbrechen</button>
+            <h3>Neuer Kontakt</h3>
+            <button id="save-contact-btn">Speichern</button>
+        </div>
+        <div class="form-content">
+            <div class="form-group">
+                <label for="contact-name">Name</label>
+                <input type="text" id="contact-name" placeholder="Name eingeben">
+            </div>
+            <div class="form-group">
+                <label for="contact-number">Nummer</label>
+                <input type="text" id="contact-number" placeholder="Telefonnummer eingeben">
+            </div>
+            <div class="form-group">
+                <label for="contact-avatar-url">Profilbild URL (optional)</label>
+                <input type="text" id="contact-avatar-url" placeholder="https://beispiel.com/bild.jpg">
+                <div class="avatar-preview"></div>
+                <div class="avatar-url-hint">Gib eine URL zu einem Bild im Internet ein.</div>
+            </div>
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="contact-favorite">
+                    Als Favorit markieren
+                </label>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Kontaktdetails (versteckt) -->
+    <div id="contact-details" class="contact-details hidden">
+        <div class="details-header">
+            <button id="back-to-contacts-btn">Zurück</button>
+            <h3>Kontaktdetails</h3>
+            <button id="edit-contact-btn">Bearbeiten</button>
+        </div>
+        <div class="details-content">
+            <div class="contact-avatar big-avatar" id="detail-avatar">
+                <span>A</span>
+            </div>
+            <h2 id="detail-name">Name</h2>
+            <div class="detail-actions">
+                <button id="call-contact-btn" class="action-btn">
+                    <img src="img/call-icon.png" alt="Anrufen">
+                    <span>Anrufen</span>
+                </button>
+                <button id="favorite-contact-btn" class="action-btn">
+                    <img src="img/star-icon.png" alt="Favorit">
+                    <span>Favorit</span>
+                </button>
+                <button id="delete-contact-btn" class="action-btn">
+                    <img src="img/delete-icon.png" alt="Löschen">
+                    <span>Löschen</span>
+                </button>
+            </div>
+            <div class="detail-info">
+                <div class="info-item">
+                    <span class="info-label">Telefon</span>
+                    <span id="detail-number" class="info-value"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tabs für Kontakte/Favoriten -->
+    <div class="contacts-tabs">
+        <button id="contacts-tab" class="tab-btn active">Kontakte</button>
+        <button id="favorites-tab" class="tab-btn">Favoriten</button>
+    </div>
+</div>
