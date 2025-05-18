@@ -60,7 +60,7 @@ config.clothingPrice = {
 }
 
 config.disableIdleCam = true -- If true it disables the Idle Cam
-config.displayRadar = false  -- If true it closes the minimap when the clothing menu is opened and opens it again when the clothing menu is closed, if false the minimap is never touched
+config.displayRadar = true  -- If true it closes the minimap when the clothing menu is opened and opens it again when the clothing menu is closed, if false the minimap is never touched
 
 -- if you are using esx you may need to set this to true or trigger the createFirstCharacter event
 -- if you used to use a different clothe script on your server and have an active(If you have old script skin data of old players) server, set this setting to true
