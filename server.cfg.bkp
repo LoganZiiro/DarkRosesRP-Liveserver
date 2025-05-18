@@ -7,6 +7,7 @@ sv_licenseKey "cfxk_1XD312RD6o1ff4HXgWwyC_1ffF1"
 sv_hostname "Dark Roses RP | ESX Legacy Server"
 sets sv_projectName " Dark Roses RP | [ESX Legacy]"
 sets sv_projectDesc "The official recipe of the most popular FiveM RP framework, containing Jobs, Housing, Vehicles & more!"
+set steam_webApiKey "FAE4C78F2CC11AAEA75E1D833091331B"
 sets activitypubFeed DarkRoses@fivem.social
 set mysql_connection_string "mysql://darkrosesliveserver:PruegMYE4mhn%vXkATmdjLjfnQ5REWtA@G%Q@localhost/darkroses_liveserver?charset=utf8mb4"
 set mysql_slow_query_warning 500
@@ -18,7 +19,14 @@ sets locale "de-DE"
 setr game_enableFlyThroughWindscreen true
 setr cl_customCrosshair false
 setr txAdmin-menuPtfxDisable true
+set resources_useSystemChat true
 
+# security-convars
+# ----------------
+sv_enableNetworkedSounds false
+sv_enableNetworkedScriptEntityStates false
+sv_enableNetworkedPhoneExplosions false
+sv_filterRequestControl 2
 
 # System Administrators
 # ---------------------
@@ -34,102 +42,36 @@ add_principal identifier.fivem:1237720 group.admin #Logan.Ziro
 add_principal identifier.discord:348766314585915404 group.admin #Logan.Ziro
 
 
-## Vorübergehend ##
-ensure staatsfraktionen
-ensure rpemotes
-
-# These resources will start by default.
+# Resourcen
+# ------------------------------
 ensure chat
-ensure spawnmanager
-ensure bob74_ipl
-ensure sessionmanager
 ensure hardcap
-ensure rconlog
 ensure oxmysql
+ensure bob74_ipl
 
-## ESX Legacy
-ensure es_extended
+# ESX Legacy Core
+# ----------
 ensure [esx]
-
-ensure phone
-
-## Inventar ##
-ensure qs-inventory
+ensure tgiann-core
 
 
-## Wichtig brauchen andere Scripts
-ensure ox_lib
-ensure NativeUI
-ensure NativeUILua_Reloaded
-ensure kimi_callbacks
-ensure msk_core
-ensure screenshot-basic
-ensure pefcl-esx
+# WichtigeSachenFürAndereScript
+# ----------
+ensure PolyZone
 
 
-## Jahreszeiten ##
-ensure [Winter]
+# Bilder
+# ----------
+ensure clothes_images
+ensure inventory_images
+
+# Multichar
+# ----------
+ensure cfx_onx_mp_faces
+ensure tgiann-multichar
+ensure tgiann-clothing
 
 
-## AdvancedParking ##
-ensure AdvancedParking
-ensure DarkRoses_Parkklammer
-
-
-## Bank ##
-ensure pefcl
-
-
-## Hausersystem ##
-ensure qs-housing
-
-
-## HUD ##
-ensure DarkRoses_Mileage #Braucht es damit das HUD Funktioniert
-ensure DarkRoses_HUD
-ensure DarkRoses_DoorHUD
-ensure DarkRoses_Seatbelt
-ensure DarkRoses_Tempomat
-
-
-## Loader ##
-ensure DarkRoses_KollisionFinder
-ensure DarkRoses_VehicleLoader
-
-
-## Multichar ##
-ensure DarkRoses_Multichar
-
-
-## Shops ##
-ensure DarkRoses_Shops
-
-
-## Tankstelle ##
-ensure DarkRoses_Ladestation
-ensure myFuel
-
-
-## Transit, Gondel und Metro ##
-ensure DarkRoses_Bus_AI
-
-
-## Voice ##
-ensure DarkRoses_YacaNUI
-ensure yaca-voice
-
-
-## Logs ##
-ensure DarkRoses_DatabaseLog
-ensure DarkRoses_Fraklog
-
-
-## Maps ##
-ensure DarkRoses_Maps
-ensure [KeymasterMaps]
-
-
-
-## Anticheat ##
-ensure Darkroses_Animationen
-ensure Darkroses_AdminPanel
+# Inventory
+# ----------
+ensure tgiann-inventory
