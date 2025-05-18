@@ -18,4 +18,7 @@ server_scripts {
 	'@mysql-async/lib/MySQL.lua',
 	'server.lua'
 }
+
+shared_script '@es_extended/imports.lua'
+
 dependency '/assetpacks'
