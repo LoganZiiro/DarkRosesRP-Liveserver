@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pixel-mapper</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@next"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/vuex@4.0.0/dist/vuex.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vuetify@3.3.15/dist/vuetify.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vuetify@3.3.15/dist/vuetify.min.css">
+    
+    <!-- Font Stylesheet -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <div class="w-full h-[100vh] flex items-end justify-center" v-if="Show">
+            <div class="w-full h-[55.8%] flex flex-col" id="bg" :style="bgStyle">
+                <div class="w-full h-[49.8%] flex flex-wrap items-end">
+                    <div class="w-[42.6%] h-[20%] flex flex-wrap" id="tabsearch" :style="{ visibility: tabSearchVisibility ? 'visible' : 'hidden' }">
+                        <div class="w-[31.8%] h-full flex items-center justify-end">
+                            <div class="w-[95.6%] h-[70%] flex flex-wrap border-[.0521vw] border-[#6F6F6F] rounded-[.5208vw]" style="background: radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%);">
+                                <input type="text" class="w-[85%] h-full search-input" :placeholder="Language['input_placeholder']" v-model="SearchInput" @click="Searching(true)" @blur="Searching(false)" @keyup.enter="Searching(false)">
+                                <div class="w-[15%] h-full flex items-center justify-center">
+                                    <img src="./img/search-input.png" class="w-[1.5vw] h-[1.5vw]">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="w-[.55vw] h-full"></div>
+                        <div class="w-[44.8%] h-full">
+                            <div class="w-full h-full flex items-center justify-evenly border-[.0521vw] border-[#6F6F6F] rounded-[.625vw]" style="background: radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.15)0%, rgba(115, 115, 115, 0.15)100%);">
+                                <div v-for="(v, k) in Categories" class="w-[1.9792vw] h-[1.9271vw] flex items-center justify-center border-[.0521vw] rounded-[.3646vw] cursor-pointer relative" @mouseover="CategoryHover = k" @mouseleave="CategoryHover = -1" :class="{ 'border-[#02E8CC]': CategoryHover == k, 'border-[#D9D9D9]': CategoryHover != k }" @click="SelectCategory(v.name, $event)" :style="SelectedCategory == v.name ? { border: '.0521vw solid rgba(0, 255, 224, 0.85)', background: 'radial-gradient(129.73% 129.73% at 50% 51.35%, #0000%, #1AC8B575.26%)', boxShadow: '0vw 0vw 1.0417vw 0vw rgba(35, 150, 137, 0.50)' } : {}">
+                                    <inlinesvg class="w-[2.1354vw] h-[2.1354vw] pl-[.05vw] absolute" :src="'./img/category/'+v.name+'.svg'" :fill="SelectedCategory == v.name ? '#00FFE0D9' : (CategoryHover == k ? '#02E8CC' : '#D9D9D9')"></inlinesvg>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="w-[16%] h-full"></div>
+                        <div class="w-[6.1%] h-full flex items-center justify-center">
+                            <div class="w-[98%] h-[80%] flex items-center justify-center border-[.0521vw] rounded-[.625vw] mt-[.18vw] cursor-pointer" @click="SelectCategory('favorite', $event)" @mouseover="CategoryHover = 'favorite'" @mouseleave="CategoryHover = -1" :class="{ 'border-[#6F6F6F]': SelectedCategory != 'favorite', 'border-[#FAFF00]': SelectedCategory == 'favorite' }" :style="[SelectedCategory == 'favorite' ? {background: 'radial-gradient(104.79% 263.46% at 50% 50%, rgba(250, 255, 0, 0.15) 0%, rgba(252, 255, 84, 0.15) 37.82%, rgba(115, 115, 115, 0.15) 100%)'} : {}, CategoryHover == 'favorite' && SelectedCategory != 'favorite' ? {background: 'linear-gradient(90deg, rgba(235, 255, 4, 0.15) 0%, rgba(178, 182, 0, 0.08) 100%)'} : {}]">
+                                <inlinesvg id="starIcon" class="w-[2.3438vw] h-[2.3438vw]" src="./img/category/star.svg"></inlinesvg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-[40.5%] h-[20%]"></div>
+                    <div class="w-[16.9%] h-full flex items-center justify-center" :style="tabStyle" id="tabinfo">
+                        <div class="w-full h-full flex flex-col ml-[.5vw] mr-[.5vw] pb-[.2vw]">
+                            <div class="w-full h-[2%]"></div>
+                            <div class="w-full h-[8%] flex items-center justify-center">
+                                <div class="w-full text-[#00c7b0] text-[0.9vw] text-center font-normal font-['Poppins']">{{ NameProp }}</div>
+                            </div>
+                            <div class="w-full h-[1%]"></div>
+                            <div class="w-full h-[1%] flex items-center justify-center">
+                                <div class="w-[90%] h-[.0521vw] bg-[#454343B2]"></div>
+                            </div>
+                            <div class="w-full h-[2%]"></div>
+                            <div class="w-full h-[21%] flex items-center justify-between">
+                                <div class="w-[28%] h-full flex items-center justify-center relative">
+                                    <div class="w-full h-[22%] flex items-center justify-center left-0 top-0 absolute">
+                                        <div class="w-full text-white text-[.7813vw] text-center font-normal font-['Poppins']">X Coords</div>
+                                    </div>
+                                    <div class="w-full h-[65%] flex items-center justify-center left-0 bottom-0 absolute cursor-pointer" @click="EditValue('coords_x')">
+                                        <div class="w-[3.9583vw] h-[1.5104vw] flex items-center justify-center border-[.0521vw] border-[#6F6F6F] rounded-[.3646vw] absolute" style="background: radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%);">
+                                            <div v-if="isEditing!='coords_x'" class="w-full text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" id="coordsx">{{ coords.x }}</div>
+                                            <input  class="w-[3.9583vw] h-[1.5104vw] text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" v-else @input="ValidateInput($event,'coords', 'x')" ref="inputField" @blur="SaveValue('coords', 'x')" @keyup.enter="SaveValue('coords', 'x')" />
+                                        </div>
+                                    </div>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] top-[.5vw] absolute cursor-pointer" src="./img/category/arrow-up.svg" @click="ChangePosition($event, 'increase',  'coords', 'x')"></inlinesvg>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] bottom-[-.5vw] absolute cursor-pointer" src="./img/category/arrow-down.svg" @click="ChangePosition($event, 'decrease',  'coords', 'x')"></inlinesvg>
+                                </div>
+                                <div class="w-[28%] h-full flex items-center justify-center relative">
+                                    <div class="w-full h-[22%] flex items-center justify-center left-0 top-0 absolute">
+                                        <div class="w-full text-white text-[.7813vw] text-center font-normal font-['Poppins']">Y Coords</div>
+                                    </div>
+                                    <div class="w-full h-[65%] flex items-center justify-center left-0 bottom-0 absolute cursor-pointer" @click="EditValue('coords_y')">
+                                        <div class="w-[3.9583vw] h-[1.5104vw] flex items-center justify-center border-[.0521vw] border-[#6F6F6F] rounded-[.3646vw] absolute" style="background: radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%);">
+                                            <div v-if="isEditing!='coords_y'" class="w-full text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" id="coordsy">{{ coords.y }}</div>
+                                            <input  class="w-[3.9583vw] h-[1.5104vw] text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" v-else @input="ValidateInput($event,'coords', 'y')" ref="inputField" @blur="SaveValue('coords', 'y')" @keyup.enter="SaveValue('coords', 'y')" />
+                                        </div>
+                                    </div>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] top-[.5vw] absolute cursor-pointer" src="./img/category/arrow-up.svg" @click="ChangePosition($event, 'increase',  'coords', 'y')"></inlinesvg>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] bottom-[-.5vw] absolute cursor-pointer" src="./img/category/arrow-down.svg" @click="ChangePosition($event, 'decrease',  'coords', 'y')"></inlinesvg>
+                                </div>
+                                <div class="w-[28%] h-full flex items-center justify-center relative">
+                                    <div class="w-full h-[22%] flex items-center justify-center left-0 top-0 absolute">
+                                        <div class="w-full text-white text-[.7813vw] text-center font-normal font-['Poppins']">Z Coords</div>
+                                    </div>
+                                    <div class="w-full h-[65%] flex items-center justify-center left-0 bottom-0 absolute cursor-pointer" @click="EditValue('coords_z')">
+                                        <div class="w-[3.9583vw] h-[1.5104vw] flex items-center justify-center border-[.0521vw] border-[#6F6F6F] rounded-[.3646vw] absolute" style="background: radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%);">
+                                            <div v-if="isEditing!='coords_z'" class="w-full text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" id="coordsz">{{ coords.z }}</div>
+                                            <input  class="w-[3.9583vw] h-[1.5104vw] text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" v-else @input="ValidateInput($event,'coords', 'z')" ref="inputField" @blur="SaveValue('coords', 'z')" @keyup.enter="SaveValue('coords', 'z')" />
+                                        </div>
+                                    </div>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] top-[.5vw] absolute cursor-pointer" src="./img/category/arrow-up.svg" @click="ChangePosition($event, 'increase',  'coords', 'z')"></inlinesvg>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] bottom-[-.5vw] absolute cursor-pointer" src="./img/category/arrow-down.svg" @click="ChangePosition($event, 'decrease',  'coords', 'z')"></inlinesvg>
+                                </div>
+                            </div>
+                            <div class="w-full h-[3%]"></div>
+                            <div class="w-full h-[21%] flex items-center justify-between">
+                                <div class="w-[28%] h-full flex items-center justify-center relative">
+                                    <div class="w-full h-[22%] flex items-center justify-center left-0 top-0 absolute">
+                                        <div class="w-full text-white text-[.7813vw] text-center font-normal font-['Poppins']">X Rotation</div>
+                                    </div>
+                                    <div class="w-full h-[65%] flex items-center justify-center left-0 bottom-0 absolute cursor-pointer" @click="EditValue('rotation_x')">
+                                        <div class="w-[3.9583vw] h-[1.5104vw] flex items-center justify-center border-[.0521vw] border-[#6F6F6F] rounded-[.3646vw] absolute" style="background: radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%);">
+                                            <div v-if="isEditing!='rotation_x'" class="w-full text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" id="rotationx">{{ rotation.x }}</div>
+                                            <input  class="w-[3.9583vw] h-[1.5104vw] text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" v-else @input="ValidateInput($event,'rotation', 'x')" ref="inputField" @blur="SaveValue('rotation', 'x')" @keyup.enter="SaveValue('rotation', 'x')" />
+                                        </div>
+                                    </div>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] top-[.5vw] absolute cursor-pointer" src="./img/category/arrow-up.svg" @click="ChangePosition($event, 'increase',  'rotation', 'x')"></inlinesvg>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] bottom-[-.5vw] absolute cursor-pointer" src="./img/category/arrow-down.svg" @click="ChangePosition($event, 'decrease',  'rotation', 'x')"></inlinesvg>
+                                </div>
+                                <div class="w-[28%] h-full flex items-center justify-center relative">
+                                    <div class="w-full h-[22%] flex items-center justify-center left-0 top-0 absolute">
+                                        <div class="w-full text-white text-[.7813vw] text-center font-normal font-['Poppins']">Y Rotation</div>
+                                    </div>
+                                    <div class="w-full h-[65%] flex items-center justify-center left-0 bottom-0 absolute cursor-pointer" @click="EditValue('rotation_y')">
+                                        <div class="w-[3.9583vw] h-[1.5104vw] flex items-center justify-center border-[.0521vw] border-[#6F6F6F] rounded-[.3646vw] absolute" style="background: radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%);">
+                                            <div v-if="isEditing!='rotation_y'" class="w-full text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" id="rotationy">{{ rotation.y }}</div>
+                                            <input  class="w-[3.9583vw] h-[1.5104vw] text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" v-else @input="ValidateInput($event,'rotation', 'y')" ref="inputField" @blur="SaveValue('rotation', 'y')" @keyup.enter="SaveValue('rotation', 'y')" />
+                                        </div>
+                                    </div>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] top-[.5vw] absolute cursor-pointer" src="./img/category/arrow-up.svg" @click="ChangePosition($event, 'increase',  'rotation', 'y')"></inlinesvg>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] bottom-[-.5vw] absolute cursor-pointer" src="./img/category/arrow-down.svg" @click="ChangePosition($event, 'decrease',  'rotation', 'y')"></inlinesvg>
+                                </div>
+                                <div class="w-[28%] h-full flex items-center justify-center relative">
+                                    <div class="w-full h-[22%] flex items-center justify-center left-0 top-0 absolute">
+                                        <div class="w-full text-white text-[.7813vw] text-center font-normal font-['Poppins']">Z Rotation</div>
+                                    </div>
+                                    <div class="w-full h-[65%] flex items-center justify-center left-0 bottom-0 absolute cursor-pointer" @click="EditValue('rotation_z')">
+                                        <div class="w-[3.9583vw] h-[1.5104vw] flex items-center justify-center border-[.0521vw] border-[#6F6F6F] rounded-[.3646vw] absolute" style="background: radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%);">
+                                            <div v-if="isEditing!='rotation_z'" class="w-full text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" id="rotationz">{{ rotation.z }}</div>
+                                            <input  class="w-[3.9583vw] h-[1.5104vw] text-[#FFFFFF99] text-[.7813vw] text-center font-normal font-['Poppins']" v-else @input="ValidateInput($event,'rotation', 'z')" ref="inputField" @blur="SaveValue('rotation', 'z')" @keyup.enter="SaveValue('rotation', 'z')" />
+                                        </div>
+                                    </div>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] top-[.5vw] absolute cursor-pointer" src="./img/category/arrow-up.svg" @click="ChangePosition($event, 'increase',  'rotation', 'z')"></inlinesvg>
+                                    <inlinesvg class="w-[1.6667vw] h-[1.6667vw] bottom-[-.5vw] absolute cursor-pointer" src="./img/category/arrow-down.svg" @click="ChangePosition($event, 'decrease',  'rotation', 'z')"></inlinesvg>
+                                </div>
+                            </div>
+                            <div class="w-full h-[2.5%]"></div>
+                            <div class="w-full h-[14.5%] flex flex-wrap">
+                                <div class="w-[3%] h-full"></div>
+                                <div class="w-[17%] h-full flex items-center justify-center relative">
+                                    <div class="w-full text-[.5vw] text-center font-normal font-['Poppins'] top-0 absolute" :class="{ 'text-[#00C7B0]': Inputs.invincible, 'text-white': !Inputs.invincible }">{{ Language['invincible'] }}</div>
+                                    <div class="w-[1.3vw] h-[1.2vw] border-[.0521vw] border-[#6F6F6F] bottom-0 absolute rounded-[.2604vw] cursor-pointer" @click="ActiveMode('invincible', $event)" :class="{ 'border-[#00FFE0D9]': Inputs.invincible }" :style="Inputs.invincible == false ? {background: 'radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%)'} : { background: 'radial-gradient(129.73% 129.73% at 50% 51.35%, #0000 0%, #1AC8B5 75.26%)' }">
+                                        <inlinesvg v-if="Inputs.invincible" class="w-[1vw] h-[1vw]" src="./img/category/tik.svg"></inlinesvg>
+                                    </div>
+                                </div>
+                                <div class="w-[5%] h-full"></div>
+                                <div class="w-[12%] h-full flex items-center justify-center relative">
+                                    <div class="w-full text-[.5vw] text-center font-normal font-['Poppins'] top-0 absolute" :class="{ 'text-[#00C7B0]': Inputs.freeze, 'text-white': !Inputs.freeze }">{{ Language['freeze'] }}</div>
+                                    <div class="w-[1.3vw] h-[1.2vw] border-[.0521vw] border-[#6F6F6F] bottom-0 absolute rounded-[.2604vw] cursor-pointer" @click="ActiveMode('freeze', $event)" :class="{ 'border-[#00FFE0D9]': Inputs.freeze }" :style="Inputs.freeze == false ? {background: 'radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%)'} : { background: 'radial-gradient(129.73% 129.73% at 50% 51.35%, #0000 0%, #1AC8B5 75.26%)' }">
+                                        <inlinesvg v-if="Inputs.freeze" class="w-[1vw] h-[1vw]" src="./img/category/tik.svg"></inlinesvg>
+                                    </div>
+                                </div>
+                                <div class="w-[4.5%] h-full"></div>
+                                <div class="w-[20%] h-full flex items-center justify-center relative">
+                                    <div class="w-full text-[.5vw] text-center font-normal font-['Poppins'] top-0 absolute" :class="{ 'text-[#00C7B0]': Inputs.database, 'text-white': !Inputs.database }">{{ Language['databased'] }}</div>
+                                    <div class="w-[1.3vw] h-[1.2vw] border-[.0521vw] border-[#6F6F6F] bottom-0 absolute rounded-[.2604vw] cursor-pointer" @click="ActiveMode('database', $event)" :class="{ 'border-[#00FFE0D9]': Inputs.database }" :style="Inputs.database == false ? {background: 'radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%)'} : { background: 'radial-gradient(129.73% 129.73% at 50% 51.35%, #0000 0%, #1AC8B5 75.26%)' }">
+                                        <inlinesvg v-if="Inputs.database" class="w-[1vw] h-[1vw]" src="./img/category/tik.svg"></inlinesvg>
+                                    </div>
+                                </div>
+                                <div class="w-[2%] h-full"></div>
+                                <div class="w-[15%] h-full flex items-center justify-center relative">
+                                    <div class="w-full text-[.5vw] text-center font-normal font-['Poppins'] top-0 absolute" :class="{ 'text-[#00C7B0]': Inputs.collision, 'text-white': !Inputs.collision }">{{ Language['collision'] }}</div>
+                                    <div class="w-[1.3vw] h-[1.2vw] border-[.0521vw] border-[#6F6F6F] bottom-0 absolute rounded-[.2604vw] cursor-pointer" @click="ActiveMode('collision', $event)" :class="{ 'border-[#00FFE0D9]': Inputs.collision }" :style="Inputs.collision == false ? {background: 'radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%)'} : { background: 'radial-gradient(129.73% 129.73% at 50% 51.35%, #0000 0%, #1AC8B5 75.26%)' }">
+                                        <inlinesvg v-if="Inputs.collision" class="w-[1vw] h-[1vw]" src="./img/category/tik.svg"></inlinesvg>
+                                    </div>
+                                </div>
+                                <div class="w-[4%] h-full"></div>
+                                <div class="w-[17%] h-full flex items-center justify-center relative">
+                                    <div class="w-full text-[.5vw] text-center font-normal font-['Poppins'] top-0 absolute" :class="{ 'text-[#00C7B0]': Inputs.invisibility, 'text-white': !Inputs.invisibility }">{{ Language['invisibility'] }}</div>
+                                    <div class="w-[1.3vw] h-[1.2vw] border-[.0521vw] border-[#6F6F6F] bottom-0 absolute rounded-[.2604vw] cursor-pointer" @click="ActiveMode('invisibility', $event)" :class="{ 'border-[#00FFE0D9]': Inputs.invisibility }" :style="Inputs.invisibility == false ? {background: 'radial-gradient(50% 50% at 50% 50%, rgba(217, 217, 217, 0.20)0%, rgba(115, 115, 115, 0.20)100%)'} : { background: 'radial-gradient(129.73% 129.73% at 50% 51.35%, #0000 0%, #1AC8B5 75.26%)' }">
+                                        <inlinesvg v-if="Inputs.invisibility" class="w-[1vw] h-[1vw]" src="./img/category/tik.svg"></inlinesvg>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="w-full h-[7%]"></div>
+                            <div class="w-full h-[13%] flex items-center justify-center">
+                                <div class="w-[99%] h-full flex items-center justify-between">
+                                    <div class="w-[31%] h-[97%] flex items-center justify-center border-[.0521vw] border-[#5ffa79] rounded-[.2604vw] cursor-pointer relative" @click="ClickAction('change_object', $event)" @mouseover="ButtonHover = 'change_object'" @mouseleave="ButtonHover = null" :style="ButtonHover == 'change_object' ? {background: '#008000'} : {background: 'radial-gradient(50% 50% at 50% 50%, rgba(45, 243, 144, 0.2)0%, rgba(101, 248, 175, 0.2)100%)' }">
+                                        <div class="textBtn w-full text-white text-[.5729vw] text-center font-normal font-['Poppins']">{{ TextBtnChange }}</div>
+                                        <div class="icon w-full h-full flex items-center flex-col justify-between absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 gap-[.76vh]">
+                                            <img id="ExchangeIcon" class="cursor-pointer w-[1.7vh] h-[1.7vh] -mt-[1.3vh]" src="./img/exchange.png">
+                                            <img id="BoxIcon" class="cursor-pointer w-[1.5vh] h-[1.5vh] mt-[1.8vh]" src="./img/box.png">
+                                        </div>
+                                    </div>
+                                    <div class="w-[31%] h-[97%] flex items-center justify-center border-[.0521vw] border-[#CD3838] rounded-[.2604vw] cursor-pointer relative" @click="ClickAction('delete_permanent', $event)" @mouseover="ButtonHover = 'delete_permanent'" @mouseleave="ButtonHover = null" :style="ButtonHover == 'delete_permanent' ? {background: '#800000'} : {background: 'radial-gradient(50% 50% at 50% 50%, rgba(224, 49, 49, 0.20)0%, rgba(255, 0, 0, 0.20)100%)' }">
+                                        <div class="textBtn w-full text-white text-[.5729vw] text-center font-normal font-['Poppins']">{{ Language['delete_permanent'] }}</div>
+                                        <div class="icon w-full h-full flex items-center flex-col justify-between absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 gap-[.76vh]">
+                                            <img id="RedTrashIcon" class="cursor-pointer w-[1.5vh] h-[1.5vh] -mt-[1.2vh]" src="./img/RedTrashIcon.png">
+                                            <img id="PermamentIcon" class="cursor-pointer w-[2.5vh] h-[2.5vh] mt-[1.3vh]" src="./img/PermamentIcon.png">
+                                        </div>
+                                    </div>
+                                    <div class="w-[31%] h-[97%] flex items-center justify-center border-[.0521vw] border-[#FF7A00] rounded-[.2604vw] cursor-pointer relative" @click="ClickAction('delete_onetime', $event)" @mouseover="ButtonHover = 'delete_onetime'" @mouseleave="ButtonHover = null" :style="ButtonHover == 'delete_onetime' ? {background: '#CC6600'} : {background: 'radial-gradient(50% 50% at 50% 50%, rgba(255, 138, 0, 0.20)0%, rgba(255, 92, 0, 0.20)100%)' }">
+                                        <div class="textBtn w-full text-white text-[.5729vw] text-center font-normal font-['Poppins']">{{ Language['delete_one_time'] }}</div>
+                                        <div class="icon w-full h-full flex items-center flex-col justify-between absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 gap-[.76vh]">
+                                            <img id="YellowTrashIcon" class="cursor-pointer w-[1.5] h-[1.5vh] -mt-[1.2vh]" src="./img/YellowTrashIcon.png">
+                                            <img id="ClockIcon" class="cursor-pointer w-[2.0vh] h-[2.0vh] mt-[1.5vh]" src="./img/ClockIcon.png">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="w-full h-[2.2%]"></div>
+                <div class="w-full h-[47%] flex flex-wrap" id="tabprops" :style="{ visibility: tabPropsVisibility ? 'visible' : 'hidden' }" @scroll="handleScroll" style="overflow-y: auto;">
+                    <div class="w-[.6%] h-full"></div>
+                    <div class="w-[97.6%] h-full block float-left">
+                      <div class="w-[6.6146vw] h-[6.62vw] flex flex-col border-[.0521vw] border-[#6F6F6F] rounded-[.625vw] mr-[.8vw] mb-[.8vw] float-left relative cursor-pointer" v-for="(v, k) in displayedProps" :key="k" @click="SelectProp(k, v, $event)" @mouseover="PropHover = k" @mouseleave="PropHover = -1" :style="PropHover == k || SelectedProp == k  ? {background: 'radial-gradient(50.79% 50% at 50% 50%, rgba(217, 217, 217, 0.30)0%, rgba(115, 115, 115, 0.20)100%)'} : {}">
+                        <div class="w-full h-[6%]"></div>
+                        <div class="w-full h-[10%] flex items-center justify-center">
+                          <div class="w-full text-[#FFFFFFB2] text-[.5208vw] text-center font-normal font-['Poppins']">{{ v.name }}</div>
+                        </div>
+                        <div class="w-full h-[3%]"></div>
+                        <div class="w-full h-[70%] flex items-center justify-center">
+                          <lazyimage :src="v.img" class="w-[3.9063vw] h-[4.0625vw]">  <!-- PROP IMG -->
+                        </div>
+                        <div class="w-full h-[2%]"></div>
+                        <div class="w-full h-[7%] flex items-center justify-center">
+                          <div class="w-full text-[#FFFFFFB2] text-[.33vw] text-center font-normal font-['Poppins']">{{ v.model }}</div>
+                        </div>
+                        <div class="w-full h-[2%]"></div>
+                        <div class="w-[10%] h-[10%] flex items-center justify-center left-[.4vw] top-[.35vw] cursor-pointer absolute" @click="AddFavorite($event, v.model, v.name, v.img)" @mouseover="FavoriteHover = v.model" @mouseleave="FavoriteHover = null">
+                          <inlinesvg class="w-full h-[.9896vw] cursor-pointer" :src="FavoriteHover === v.model || IsFavorite(v.model) ? 'img/category/star3.svg' : 'img/category/star2.svg'"></inlinesvg>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="w-[.6%] h-full"></div>
+                    <div class="w-[.9%] h-full flex items-center justify-center relative">
+                      <span class="w-[1000%] map-editor-text text-center absolute">{{ Language['map_editor_menu'] }}</span>
+                    </div>
+                    <div class="w-[.3%] h-full"></div>
+                </div>
+                <div class="w-full h-[1%]"></div>
+            </div>
+        </div>
+        <div class="absolute top-[10%] left-1/2 -translate-x-1/2 -translate-y-1/2" style="background: linear-gradient(90deg, rgba(0, 6, 21, 0.95) 0%, rgba(3, 11, 34, 0.95) 100%); border-radius: 5px;" v-if="ShowTextUI">
+            <div class="text-white p-[2vh]">
+                <p>{{ Language['current_mode'] }}: {{ TypeMod }} | {{ TypeVisible }}</p>
+                <p>[{{GizmoKey['translate_mode']}}] - {{ Language['translate_mode'] }}</p>
+                <p>[{{GizmoKey['rotate_mode']}}] - {{ Language['rotate_mode'] }}</p>
+                <p>[{{GizmoKey['relative_world']}}] - {{ Language['relative_world'] }}</p>
+                <p>[{{GizmoKey['snap_to_ground']}}] - {{ Language['snap_to_ground'] }}</p>
+                <p>[{{GizmoKey['clone_object']}}] - {{ Language['clone_object'] }}</p>
+                <p>[{{GizmoKey['enter_freecam']}}] - {{ Language['enter_freecam'] }}</p>
+                <p>[{{GizmoKey['done_editing']}}] - {{ Language['done_editing'] }}</p>
+            </div>
+        </div>
+    </div>
+    <script type="module" src="./app.js"></script>
+    <script src="https://code.jquery.com/jquery-3.5.0.js"></script>
+    <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+</body>
+</html>

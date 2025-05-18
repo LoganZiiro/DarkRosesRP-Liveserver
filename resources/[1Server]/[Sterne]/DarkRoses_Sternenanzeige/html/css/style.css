@@ -1,0 +1,13 @@
+
+/* Here you can adjust the position of the stars */
+#stars {
+    /* position: left; */
+    position: absolute;
+    left: 5.5vh;
+    top: 0.3vh;
+}
+
+/* Here you can set up the size of the stars: Higher value means bigger stars */
+img {
+    height: 2vh;
+}

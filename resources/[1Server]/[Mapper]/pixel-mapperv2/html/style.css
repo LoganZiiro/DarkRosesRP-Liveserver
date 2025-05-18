@@ -1,0 +1,98 @@
+html {
+    user-select: none;  
+}
+  
+body {
+    overflow: hidden;
+    -ms-overflow-style: none; 
+    scrollbar-width: none;
+}
+
+body::-webkit-scrollbar {
+    display: none;
+}
+
+::-webkit-scrollbar {
+    width: .3vw;
+    border-radius: 1vw;
+}
+
+::-webkit-scrollbar-track {
+    background: #6E6E6E99;
+    border-radius: 1vw;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #3594fa; 
+    border-radius: 1vw;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3594fa; 
+  border-radius: 1vw;
+}
+
+
+.search-input {
+    color: rgba(255, 255, 255, 0.60);
+    text-shadow: 0vw 0vw .2604vw #000;
+    font-family: Poppins;
+    font-size: .7813vw;
+    font-style: normal;
+    font-weight: 400;
+    padding-left: .5vw;
+    outline: none;
+    line-height: normal;
+}
+
+.search-input::placeholder {
+    color: rgba(255, 255, 255, 0.281);
+    text-shadow: 0vw 0vw .2604vw #000;
+    font-family: Poppins;
+    font-size: .7813vw;
+    font-style: normal;
+    font-weight: 400;
+    outline: none;
+    line-height: normal;
+}
+
+.map-editor-text {
+    color: rgba(255, 255, 255, 0.60);
+    text-shadow: 0vw 0vw .2604vw #000;
+    font-family: Poppins;
+    font-size: .7813vw;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+    transform: rotate(-90deg) !important;
+}
+
+#starIcon svg {
+    width: 100%;
+    height: 100%;
+}
+
+#RedTrashIcon,
+#PermamentIcon {
+    filter: drop-shadow(0px 0px 10px #CD3838); 
+}
+
+#YellowTrashIcon,
+#ClockIcon {
+    filter: drop-shadow(0px 0px 10px #F90);
+}
+
+#ExchangeIcon,
+#BoxIcon {
+    filter: drop-shadow(0px 0px 10px rgb(39, 230, 81));
+}
+
+.textBtn {
+    position: absolute;
+    z-index: 2;
+}
+
+.icon {
+    position: absolute;
+    z-index: 1;
+}

@@ -89,3 +89,5 @@ ensure tgiann-clothing
 # Inventory
 # ----------
 ensure tgiann-inventory
+ensure DarkRoses_Mulleimer
+ensure tgiann-self-storage-v2

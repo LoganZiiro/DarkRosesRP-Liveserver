@@ -1,0 +1,16 @@
+{
+    "noactive_plugin_ui": {
+        "usage": true,
+        "freezeplayer": true,
+        "style": 1,
+        "logo": ""
+    },
+    "keybinds": {
+        "open_Radio": false
+    },
+    "locales": {
+        "open_Radio": "Öffne das Funkgerät",
+        "no_plugin_active_header": "Yaca nicht aktiv",
+        "no_plugin_active_body": "Bitte installiere dir das Yaca Voice Plugin. https://yaca.systems/download/DarkRoses"
+    }
+}

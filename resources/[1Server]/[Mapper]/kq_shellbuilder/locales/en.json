@@ -1,0 +1,11 @@
+{
+  "builder": {
+    "preview": {
+      "exit": "~r~Hold [G] to exit preview"
+    },
+    "levels": {
+      "cant_up": "You can't go up anymore",
+      "cant_down": "You can't go down anymore"
+    }
+  }
+}
