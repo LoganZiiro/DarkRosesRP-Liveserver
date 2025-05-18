@@ -46,6 +46,7 @@ add_principal identifier.discord:348766314585915404 group.admin #Logan.Ziro
 # ------------------------------
 ensure chat
 ensure hardcap
+ensure DarkRoses_Loadingscreen
 ensure oxmysql
 ensure bob74_ipl
 
