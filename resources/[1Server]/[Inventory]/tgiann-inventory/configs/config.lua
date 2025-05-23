@@ -32,8 +32,8 @@ config.moneyAsItem = {           -- https://docs.tgiann.com/scripts/tgiann-inven
 			-- black_money  = "black_money" -- for black money
 		},
 		esx = { -- for esx
-			money_item = "money",
-			-- black_money  = "black_money" -- for black money
+			money = "money",
+			black_money  = "black_money" -- for black money
 		},
 	}
 }

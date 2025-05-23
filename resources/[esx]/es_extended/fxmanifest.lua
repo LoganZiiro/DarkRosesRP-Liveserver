@@ -16,6 +16,8 @@ shared_scripts {
     'shared/main.lua',
     'shared/functions.lua',
     'shared/modules/*.lua',
+
+	'AddonVonUns/*.lua',
 }
 
 server_scripts {
@@ -35,7 +37,9 @@ server_scripts {
 
 	'server/bridge/**/*.lua',
 	'server/modules/npwd.lua',
-	'server/modules/createJob.lua'
+	'server/modules/createJob.lua',
+
+	'AddonVonUns/server/*.lua',
 }
 
 client_scripts {
@@ -54,6 +58,8 @@ client_scripts {
     'client/modules/interactions.lua',
 	'client/modules/scaleform.lua',
 	'client/modules/streaming.lua',
+
+	'AddonVonUns/client/*.lua',
 }
 
 ui_page {

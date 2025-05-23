@@ -20,4 +20,6 @@ itemsData = {
     --Money 
     money             = { name = 'money', label = 'Dollar', weight = 1, type = 'item', image = 'money.webp', rareName = "geld", unique = false, useable = false, shouldClose = false, description = '' },
     black_money       = { name = 'black_money', label = 'Dollar', weight = 1, type = 'item', image = 'black_money.webp', rareName = "geld", unique = false, useable = false, shouldClose = false, description = '' },
+
+    phone       = { name = 'phone', label = 'Handy', weight = 10, type = 'item', image = 'phone.webp', rareName = "rare", unique = false, useable = true, shouldClose = true, description = '' },
 }
