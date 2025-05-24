@@ -2,28 +2,31 @@
   let status = [];
 
   let renderStatus = function () {
-    document.getElementById("status_list").innerHTML = "";
+    $("#status_list").html("");
 
     for (let i = 0; i < status.length; i++) {
       if (!status[i].visible) {
         continue;
       }
 
-      const statusVal = document.createElement("div");
-      statusVal.style.width = status[i].percent + "%";
-      statusVal.style.backgroundColor = status[i].color;
-      statusVal.classList.add("status_val");
+      let statusDiv = $(
+        '<div class="status">' +
+          '<div class="status_inner">' +
+          '<div class="status_val"></div>' +
+          "</div>" +
+          "</div>"
+      );
 
-      const statusInner = document.createElement("div");
-      statusInner.classList.add("status_inner");
-      statusInner.style.border = "1px solid " + status[i].color;
-      statusInner.appendChild(statusVal);
+      statusDiv
+        .find(".status_inner")
+        .css({ border: "1px solid " + status[i].color });
 
-      const statusDiv = document.createElement("div");
-      statusDiv.classList.add("status");
-      statusDiv.appendChild(statusInner);
+      statusDiv.find(".status_val").css({
+        "background-color": status[i].color,
+        width: status[i].percent + "%",
+      });
 
-      document.getElementById("status_list").appendChild(statusDiv);
+      $("#status_list").append(statusDiv);
     }
   };
 
@@ -39,11 +42,11 @@
     }
 
     if (data.setDisplay) {
-      document.getElementById("status_list").style.opacity = data.display;
+      $("#status_list").css({ opacity: data.display });
     }
   };
 
-  window.onload = function () {
+  window.onload = function (e) {
     window.addEventListener("message", function (event) {
       onData(event.data);
     });

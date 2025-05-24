@@ -1,11 +1,12 @@
 fx_version 'adamant'
 
 game 'gta5'
+lua54 'yes'
 
-description 'Handles the overall status system for Hunger, Thrist and others'
+description 'ESX Status'
 
-version '1.1'
-legacyversion '1.11.2'
+version '1.0'
+legacyversion '1.9.1'
 
 lua54 'yes'
 
@@ -32,3 +33,14 @@ files {
 }
 
 dependency 'es_extended'
+
+escrow_ignore {
+  'config.lua',
+  'client/main.lua',
+  'client/classes/status.lua',
+  'server/main.lua',
+  'server/classes/status.lua',
+}
+
+dependency '/assetpacks'
+dependency '/assetpacks'
