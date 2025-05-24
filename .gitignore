@@ -5,5 +5,4 @@
 /cache
 *.ini
 /db
-resources/\[1Server\]/\[Jobs\]/\[Ambulance\]/visn_are/database/char1_5caae640338f53e1cc01192fe1de8a3a18335e93.bin
-/resources/\[1Server\]/\[Jobs\]/\[Ambulance\]/visn_are/database
+*.bin
