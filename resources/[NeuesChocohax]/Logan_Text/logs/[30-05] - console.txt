@@ -1,0 +1,122 @@
+23:16:02 [Authentication] [purple] Welcome ^3LoganZiro^0 (^3g9IMYxAwb2lA71COtS2vXO55I1LqbMsG^0)
+23:16:02 [Authentication] [purple] News: ^3lyx.ac ~ A new era of FiveM servers^0
+23:16:02 [Authentication] [purple] Version: ^32.0.0^0
+23:16:02 [Authentication] [purple] Your subscription will expire on ^32025-06-01 21:14:02^0
+23:16:02 [Authentication] [purple] Your Discord account is connected to your lyx.ac account, (^3348766314585915404^0)
+23:16:02 [Permissions] [green] Loaded ^31^0 groups and ^31^0 users
+23:16:02 [Permissions] [green] Use the command ^3lynx permissions list^0 to see your permissions groups
+23:16:02 [Safety Notice] [yellow] Resource ^3runcode^0 is categorized as a harmful or unsafe if used on a live server, if you know what you're doing you can ignore this message, otherwise please remove this resource from your server to prevent exploits and other malicious activity.
+23:16:03 [Player Login] [purple] Updating Cloud Bans - (Every 20 Minutes)
+23:16:33 [Server Checks] [purple] Skipping checks, no players online
+23:17:03 [Server Checks] [purple] Skipping checks, no players online
+23:17:33 [Server Checks] [purple] Skipping checks, no players online
+23:18:03 [Server Checks] [purple] Skipping checks, no players online
+23:18:28 [Player Login] [purple] ^2LoganZiro^0 is connecting to the server
+23:18:33 [Server Checks] [purple] Running Server Checks, 1 players online
+23:19:03 [Server Checks] [purple] Running Server Checks, 1 players online
+23:19:33 [Server Checks] [purple] Running Server Checks, 1 players online
+23:20:03 [Server Checks] [purple] Running Server Checks, 1 players online
+23:20:22 [Permissions] [green] Loaded ^31^0 groups and ^31^0 users
+23:20:22 [Permissions] [green] Use the command ^3lynx permissions list^0 to see your permissions groups
+23:20:31 [Permissions] [green] Loaded ^31^0 groups and ^31^0 users
+23:20:31 [Permissions] [green] Use the command ^3lynx permissions list^0 to see your permissions groups
+23:20:33 [Server Checks] [purple] Running Server Checks, 1 players online
+23:20:39 [Permissions] [green] Loaded ^31^0 groups and ^31^0 users
+23:20:39 [Permissions] [green] Use the command ^3lynx permissions list^0 to see your permissions groups
+23:21:03 [Server Checks] [purple] Running Server Checks, 1 players online
+23:21:33 [Server Checks] [purple] Running Server Checks, 1 players online
+23:21:38 [Permissions] [green] Loaded ^31^0 groups and ^31^0 users
+23:21:38 [Permissions] [green] Use the command ^3lynx permissions list^0 to see your permissions groups
+23:21:43 [Permissions] [green] Loaded ^31^0 groups and ^31^0 users
+23:21:43 [Permissions] [green] Use the command ^3lynx permissions list^0 to see your permissions groups
+23:21:51 [Permissions] [green] Loaded ^31^0 groups and ^31^0 users
+23:21:51 [Permissions] [green] Use the command ^3lynx permissions list^0 to see your permissions groups
+23:22:03 [Server Checks] [purple] Running Server Checks, 1 players online
+23:22:33 [Server Checks] [purple] Running Server Checks, 1 players online
+23:23:03 [Server Checks] [purple] Running Server Checks, 1 players online
+23:23:33 [Server Checks] [purple] Running Server Checks, 1 players online
+23:24:03 [Server Checks] [purple] Running Server Checks, 1 players online
+23:24:33 [Server Checks] [purple] Running Server Checks, 1 players online
+23:25:03 [Server Checks] [purple] Running Server Checks, 1 players online
+23:27:10 [Authentifizierung] [purple] Willkommen ^3LoganZiro^0 (^3g9IMYxAwb2lA71COtS2vXO55I1LqbMsG^0)
+23:27:10 [Authentifizierung] [purple] Neuigkeiten: ^3lyx.ac ~ A new era of FiveM servers^0
+23:27:10 [Authentifizierung] [purple] Version: ^32.0.0^0
+23:27:10 [Authentifizierung] [purple] Your subscription will expire on ^32025-06-01 21:14:02^0
+23:27:10 [Authentifizierung] [purple] Your Discord account is connected to your lyx.ac account, (^3348766314585915404^0)
+23:27:10 [Berechtigungen] [green] ^31^0 Gruppen und ^31^0 Benutzer geladen
+23:27:10 [Berechtigungen] [green] Verwenden Sie den Befehl ^3lynx permissions list^0, um Ihre Berechtigungsgruppen anzuzeigen
+23:27:11 [Safety Notice] [yellow] Resource ^3runcode^0 is categorized as a harmful or unsafe if used on a live server, if you know what you're doing you can ignore this message, otherwise please remove this resource from your server to prevent exploits and other malicious activity.
+23:27:11 [Spieler-Login] [purple] Updating Cloud Bans - (Every 20 Minutes)
+23:27:41 [Server Checks] [purple] Skipping checks, no players online
+23:28:11 [Server Checks] [purple] Skipping checks, no players online
+23:28:23 [Spieler-Login] [purple] ^2LoganZiro^0 stellt eine Verbindung zum Server her
+23:28:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:29:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:29:18 [Berechtigungen] [green] ^3LoganZiro^0 is now authenticated via txAdmin
+23:29:26 [Berechtigungen] [green] ^3LoganZiro^0 wurde mit ^3txAdmin^0 authentifiziert
+23:29:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:30:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:30:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:31:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:31:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:32:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:32:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:33:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:33:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:34:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:34:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:35:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:35:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:36:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:36:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:37:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:37:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:38:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:38:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:38:52 [Berechtigungen] [green] ^31^0 Gruppen und ^31^0 Benutzer geladen
+23:38:52 [Berechtigungen] [green] Verwenden Sie den Befehl ^3lynx permissions list^0, um Ihre Berechtigungsgruppen anzuzeigen
+23:39:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:39:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:40:11 [Server Checks] [purple] Running Server Checks, 1 players online
+23:40:41 [Server Checks] [purple] Running Server Checks, 1 players online
+23:41:11 [Spieler-Login] [purple] (^31^0) ^3LoganZiro^0 vom Server getrennt (^1Exiting^0)
+23:41:11 [Server Checks] [purple] Skipping checks, no players online
+23:41:41 [Server Checks] [purple] Skipping checks, no players online
+23:42:11 [Spieler-Login] [purple] Updating Cloud Bans - (Every 20 Minutes)
+23:42:12 [Server Checks] [purple] Skipping checks, no players online
+23:42:42 [Server Checks] [purple] Skipping checks, no players online
+23:43:12 [Server Checks] [purple] Skipping checks, no players online
+23:43:42 [Server Checks] [purple] Skipping checks, no players online
+23:44:12 [Server Checks] [purple] Skipping checks, no players online
+23:44:42 [Server Checks] [purple] Skipping checks, no players online
+23:45:12 [Server Checks] [purple] Skipping checks, no players online
+23:45:42 [Server Checks] [purple] Skipping checks, no players online
+23:46:12 [Server Checks] [purple] Skipping checks, no players online
+23:46:42 [Server Checks] [purple] Skipping checks, no players online
+23:47:12 [Server Checks] [purple] Skipping checks, no players online
+23:47:42 [Server Checks] [purple] Skipping checks, no players online
+23:48:12 [Server Checks] [purple] Skipping checks, no players online
+23:48:42 [Server Checks] [purple] Skipping checks, no players online
+23:49:12 [Server Checks] [purple] Skipping checks, no players online
+23:49:42 [Server Checks] [purple] Skipping checks, no players online
+23:50:12 [Server Checks] [purple] Skipping checks, no players online
+23:50:42 [Server Checks] [purple] Skipping checks, no players online
+23:51:12 [Server Checks] [purple] Skipping checks, no players online
+23:51:42 [Server Checks] [purple] Skipping checks, no players online
+23:52:12 [Server Checks] [purple] Skipping checks, no players online
+23:52:42 [Server Checks] [purple] Skipping checks, no players online
+23:53:12 [Server Checks] [purple] Skipping checks, no players online
+23:53:42 [Server Checks] [purple] Skipping checks, no players online
+23:54:12 [Server Checks] [purple] Skipping checks, no players online
+23:54:42 [Server Checks] [purple] Skipping checks, no players online
+23:55:12 [Server Checks] [purple] Skipping checks, no players online
+23:55:42 [Server Checks] [purple] Skipping checks, no players online
+23:56:12 [Server Checks] [purple] Skipping checks, no players online
+23:56:42 [Server Checks] [purple] Skipping checks, no players online
+23:57:11 [Spieler-Login] [purple] Updating Cloud Bans - (Every 20 Minutes)
+23:57:12 [Server Checks] [purple] Skipping checks, no players online
+23:57:43 [Server Checks] [purple] Skipping checks, no players online
+23:58:13 [Server Checks] [purple] Skipping checks, no players online
+23:58:43 [Server Checks] [purple] Skipping checks, no players online
+23:59:13 [Server Checks] [purple] Skipping checks, no players online
+23:59:43 [Server Checks] [purple] Skipping checks, no players online

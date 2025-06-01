@@ -1,0 +1,271 @@
+{
+    "chat": {
+        "blockBlacklistedWords": "kick",
+        "blockSpam": "warn",
+        "whitelistedWords": [
+            "/"
+        ],
+        "blockCaps": "disabled",
+        "blockMessage": "Your message has been blocked for containing prohibited content.",
+        "blacklistedWords": [
+            "fuck you",
+            "fuck off",
+            "motherfucker"
+        ],
+        "blockXSS": "ban",
+        "blockIPs": "warn",
+        "enabled": true,
+        "blockLinks": "warn",
+        "discordWebhook": ""
+    },
+    "login": {
+        "useGlobalBanList": true,
+        "antiDuplicateIdentifiers": [
+            "license"
+        ],
+        "vpnDetection": "disabled",
+        "blacklistedIPs": [],
+        "antiXSS": true,
+        "serverPassword": "",
+        "whitelistedCHXIds": [],
+        "blacklistedNames": [],
+        "discordMinAgeHours": 24,
+        "enabled": true,
+        "requiredIdentifiers": []
+    },
+    "events": {
+        "maxEventValue": 10000,
+        "discordWebhookUrl": "",
+        "limitedEvents": [
+            "esx_society:depositMoney",
+            "esx_society:withdrawMoney"
+        ],
+        "eventResetTime": 2,
+        "loggedEvents": [
+            "esx:giveInventoryItem",
+            "esx_policejob:putInVehicle"
+        ],
+        "enabled": true,
+        "blacklistedEvents": [
+            "esx_ambulancejob:revive",
+            "esx_policejob:handcuff"
+        ],
+        "maxEventFrequency": 5
+    },
+    "warnings": {
+        "warningLimitEnabled": true,
+        "warningLimit": 3,
+        "warningLimitAction": "kick"
+    },
+    "weapons": {
+        "blacklistedWeaponsPunishment": "ban",
+        "blacklistedWeapons": [
+            "weapon_railgun",
+            "weapon_hominglauncher",
+            "weapon_rpg",
+            "weapon_grenadelauncher",
+            "weapon_minigun",
+            "weapon_firework",
+            "weapon_compactlauncher",
+            "weapon_rayminigun"
+        ],
+        "discordWebhookUrl": "",
+        "maxKillDistance": 0,
+        "punishment": "warn",
+        "detectionMethod": "both",
+        "weaponGiveDetectionPunishment": "ban",
+        "detectionType": "any",
+        "timeBetweenKills": 10,
+        "maxKillLimit": 10,
+        "enabled": true,
+        "punishmentOnBlacklisted": "ban",
+        "punishmentOnProjectiles": "ban"
+    },
+    "permissions": {
+        "users": [
+            {
+                "name": "example",
+                "selectedIdentifier": "steam",
+                "groupId": "group_1747927806990",
+                "id": "1",
+                "identifiers": [
+                    {
+                        "value": "11100eXaMpLe12345",
+                        "type": "steam"
+                    }
+                ]
+            }
+        ],
+        "generalSettings": {
+            "enableTxAdmin": true,
+            "enableACE": true
+        },
+        "groups": [
+            {
+                "name": "Administrator",
+                "color": "green",
+                "permissions": {
+                    "getids": true,
+                    "fxparticlesProtection": true,
+                    "noclip": true,
+                    "screenshot": true,
+                    "unban": true,
+                    "skipadminmenulogs": true,
+                    "eventsProtection": true,
+                    "loginProtection": true,
+                    "health": true,
+                    "vehicles": true,
+                    "weapons": true,
+                    "staffalerts": true,
+                    "clientBypass": true,
+                    "debugMenu": true,
+                    "explosionProtection": true,
+                    "ban": true,
+                    "chatProtection": true,
+                    "cleararea": true,
+                    "steamTrustFactor": true,
+                    "esp": true,
+                    "adminmenu": true,
+                    "permissions": true,
+                    "teleport": true,
+                    "nochocohaxai": true,
+                    "spectate": true,
+                    "entitiesProtection": true,
+                    "weaponsProtection": true,
+                    "kick": true
+                },
+                "id": "group_1747927806990",
+                "description": ""
+            }
+        ]
+    },
+    "explosions": {
+        "method": "whitelist_blacklist",
+        "resetTime": 5000,
+        "whitelistedExplosions": [
+            "19",
+            "20",
+            "21",
+            "22",
+            "24",
+            "38",
+            "39",
+            "78",
+            "79"
+        ],
+        "enabled": true,
+        "maxExplosions": 5,
+        "blacklistedExplosions": [
+            "59"
+        ],
+        "punishment": "ban"
+    },
+    "clientSide": {
+        "antiNightVision": "disabled",
+        "detectEnhancedHitboxes": "disabled",
+        "antiInfiniteCombatRoll": "disabled",
+        "antiSuperJump": "disabled",
+        "vehicleCheckBlacklistedPlates": "ban",
+        "antiThermalVision": "disabled",
+        "antiFreeCamera": "disabled",
+        "enabled": true,
+        "antiInfiniteStamina": "disabled",
+        "antiBlacklistedPedChanger": "ban",
+        "antiInvisible": "disabled",
+        "antiInfiniteAmmo": "disabled",
+        "antiPlayerBlips": "disabled",
+        "antiSafeSpawnVehicles": "disabled",
+        "antiRadar": "disabled",
+        "antiNoRagdoll": "disabled",
+        "antiX64RpfModsDetection": "disabled",
+        "antiTinyPlayer": "disabled",
+        "antiBlacklistedTasks": true,
+        "vehicleColorChangingDetection": "warn",
+        "antiNoClip": "disabled",
+        "antiSpectate": "ban",
+        "cheatCommandDetection": "ban",
+        "antiWeaponPickups": true
+    },
+    "screenshots": {
+        "includeServerSided": true
+    },
+    "antiCheat": {
+        "antiSqlInjection": true,
+        "chocoHaxAi": true,
+        "antiExecutorLevel": "normal",
+        "antiInternalLuaCheats": true,
+        "antiClearPedTasks": true,
+        "antiFakeNameExploits": true,
+        "antiEventsExploiter": true,
+        "antiGlobalEventsExecution": true,
+        "antiJailExploits": true,
+        "antiEsxExploits": true
+    },
+    "entities": {
+        "antiSpamSpawnMethod": "same_entity",
+        "antiSpamResetTime": 5,
+        "blacklistedVehicles": [],
+        "antiSpamLimit": 10,
+        "whitelistedPeds": [],
+        "pedsPunishment": "ban",
+        "objectsPunishment": "ban",
+        "method": "whitelist_blacklist",
+        "blacklistedObjects": [],
+        "vehiclesPunishment": "ban",
+        "antiSpamPunishment": "ban",
+        "whitelistedVehicles": [],
+        "blacklistedPeds": [],
+        "enabled": true,
+        "antiSpam": true,
+        "whitelistedObjects": []
+    },
+    "steamTrust": {
+        "enabled": false
+    },
+    "logging": {
+        "includeServerSided": true,
+        "fileLogging": true,
+        "consoleLogging": true,
+        "discordLogging": true
+    },
+    "general": {
+        "language": "de",
+        "adminMenu": "v2",
+        "contactUs": "https://discord.gg/this_is_as_example",
+        "autoLoadPermissions": true
+    },
+    "serverSide": {
+        "maxHealthCheckEnabled": true,
+        "maxSpeedCheckEnabled": false,
+        "maxHealthLimit": 200,
+        "enabled": true,
+        "weaponDamageModifierCheck": "disabled",
+        "maxArmorLimit": 100,
+        "maxSpeedLimit": 50,
+        "maxPingCheckEnabled": true,
+        "maxPingLimit": 120,
+        "checkIntervalSeconds": 30,
+        "antiGodMode": "disabled",
+        "maxArmorCheckEnabled": false,
+        "superJumpDetection": "disabled"
+    },
+    "fxParticles": {
+        "method": "block_all",
+        "resetTime": 5000,
+        "blacklistedParticles": [],
+        "maxParticles": 5,
+        "enabled": true,
+        "whitelistedParticles": [],
+        "punishment": "warn"
+    },
+    "discord": {
+        "connectDisconnectWebhook": "",
+        "bansWebhook": "",
+        "backupScreenshotWebhook": "https://discord.com/api/webhooks/1378125502774251631/tPdJfMYnRg9rDIBXi1ZPoadLh3Qnf1MjGFYjU99kGXGIWxnq3P34fFzY8br-xqb6THfX",
+        "generalWebhook": "https://discord.com/api/webhooks/1309307682418724864/KHsXL2qhMt6oMPgb1bP56Hir9E7BSaZmc4bwfiflLu15nGGU_OWhC9AOd4lM6f5lkMsR",
+        "warningsWebhook": "",
+        "screenshotWebhook": "https://discord.com/api/webhooks/1309307682418724864/KHsXL2qhMt6oMPgb1bP56Hir9E7BSaZmc4bwfiflLu15nGGU_OWhC9AOd4lM6f5lkMsR",
+        "kicksWebhook": "",
+        "adminActionsWebhook": "https://discord.com/api/webhooks/1309307682418724864/KHsXL2qhMt6oMPgb1bP56Hir9E7BSaZmc4bwfiflLu15nGGU_OWhC9AOd4lM6f5lkMsR"
+    }
+}
