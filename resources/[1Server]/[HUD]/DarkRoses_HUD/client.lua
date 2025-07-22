@@ -38,7 +38,7 @@ function ShowNotification(message, type)
         icon = "fa-circle-exclamation"
         sound = "error.ogg"
     elseif notifyType == "warning" then
-        icon = "fa-triangle-exclamation"
+        icon = "fa-solid fa-triangle-exclamation"
         sound = "warning.ogg"
     elseif notifyType == "primary" then
         icon = "fa-info-circle"
@@ -171,18 +171,18 @@ RegisterCommand('toggleseatbelt', function()
                 if Config.SeatbeltNotification then
                     if newStatus == 1 then
                         -- Angeschnallt
-                        ShowNotification(Translation[Config.Locale]['SeatbeltOn'], "success")
+                        --ShowNotification(Translation[Config.Locale]['SeatbeltOn'], "primary")
                         TriggerEvent('InteractSound_CL:PlayOnOne', 'buckle', 0.5)
                     else
                         -- Abgeschnallt
-                        ShowNotification(Translation[Config.Locale]['SeatbeltOff'], "error")
+                        --ShowNotification(Translation[Config.Locale]['SeatbeltOff'], "primary")
                         TriggerEvent('InteractSound_CL:PlayOnOne', 'unbuckle', 0.5)
                     end
                 end
             end)
         else
             -- Benachrichtigung bei Motorrädern/Fahrrädern
-            ShowNotification(Translation[Config.Locale]['NoSeatbeltAvailable'], "warning")
+            --ShowNotification(Translation[Config.Locale]['NoSeatbeltAvailable'], "warning")
         end
     end
 end, false)
@@ -363,7 +363,7 @@ Citizen.CreateThread(function()
                 if IsDisabledControlJustPressed(0, 75) or IsDisabledControlJustPressed(0, 23) or
                    IsDisabledControlJustPressed(0, 49) or IsDisabledControlJustPressed(0, 56) or
                    IsDisabledControlJustPressed(0, 311) then
-                    ShowNotification(Translation[Config.Locale]['SeatbeltBlocking'], "warning")
+                    --ShowNotification(Translation[Config.Locale]['SeatbeltBlocking'], "warning")
                 end
             end
         else

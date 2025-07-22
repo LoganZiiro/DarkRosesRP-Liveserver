@@ -3,6 +3,7 @@ game { 'gta5' }
 
 this_is_a_map 'yes'
 
+client_script 'client.lua'
 
 files {
     "stream/CayoPericoRadar/int3232302352.gfx",
