@@ -3,7 +3,7 @@
 Cleanup = {
 	-- all vehicles will be removed that haven't had an update for X hours
 	--   set to nil to disable
-	timeThreshold = 24 * 7,
+	timeThreshold = 24 * 14,
 
 	-- all vehicles with an engine health value equal to or below X will be removed
 	--   set to nil to disable
