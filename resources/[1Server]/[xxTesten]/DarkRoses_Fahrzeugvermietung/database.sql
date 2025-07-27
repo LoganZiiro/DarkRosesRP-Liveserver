@@ -1,0 +1,25 @@
+-- Erstelle Tabelle für Fahrzeugvermietung
+CREATE TABLE IF NOT EXISTS `darkroses_vehicle_rentals` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `identifier` varchar(60) NOT NULL,
+  `player_name` varchar(255) NOT NULL,
+  `shop_index` int(11) NOT NULL,
+  `vehicle_index` int(11) NOT NULL,
+  `vehicle_model` varchar(50) NOT NULL,
+  `vehicle_name` varchar(100) NOT NULL,
+  `plate` varchar(8) NOT NULL,
+  `start_time` bigint(20) NOT NULL,
+  `end_time` bigint(20) NOT NULL,
+  `days` int(11) NOT NULL,
+  `price` int(11) NOT NULL,
+  `deposit` int(11) NOT NULL,
+  `payment_method` varchar(10) NOT NULL DEFAULT 'cash',
+  `is_spawned` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unique_active_rental` (`identifier`),
+  KEY `idx_plate` (`plate`),
+  KEY `idx_end_time` (`end_time`),
+  KEY `idx_rental_expiry` (`end_time`, `identifier`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
