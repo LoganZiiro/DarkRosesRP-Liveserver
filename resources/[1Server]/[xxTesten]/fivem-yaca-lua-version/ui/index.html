@@ -1,0 +1,42 @@
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>YACA LUA NUI</title>
+    <script src="nui://game/ui/jquery.js" type="text/javascript"></script> <script src="script.js" type="text/javascript"></script>
+    <style>
+        /* Einfache Stile für die Demo */
+        body {
+            font-family: Arial, sans-serif;
+            color: white;
+            /* display: none; Standardmäßig unsichtbar, Lua kann es später einblenden */
+        }
+        #yaca-ui-container {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background-color: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        #mic-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: red; /* Rot = stumm/nicht aktiv */
+            display: inline-block;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+        #range-indicator {
+            display: inline-block;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <div id="yaca-ui-container" style="display: block;"> <div id="mic-indicator"></div>
+        <span id="range-indicator">Reichweite: Normal</span>
+    </div>
+</body>
+</html>
