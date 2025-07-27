@@ -79,65 +79,104 @@ end
 
 -- Fahrzeug in owned_vehicles Tabelle als Mietfahrzeug einfügen
 function AddRentalToOwnedVehicles(xPlayer, vehicleModel, plate, callback)
-    local vehicleProps = json.encode({
-        model = GetHashKey(vehicleModel),
-        plate = plate,
-        plateIndex = 0,
-        bodyHealth = 1000.0,
-        engineHealth = 1000.0,
-        tankHealth = 1000.0,
-        fuelLevel = 100.0,
-        dirtLevel = 0.0,
-        color1 = 0,
-        color2 = 0,
-        pearlescentColor = 0,
-        wheelColor = 0,
-        wheels = 0,
-        windowTint = 0,
-        xenonColor = 255,
-        customPrimaryColor = {0, 0, 0},
-        customSecondaryColor = {0, 0, 0},
-        smokeColor = {255, 255, 255},
-        neonEnabled = {false, false, false, false},
-        neonColor = {255, 0, 255},
-        tyreSmokeColor = {255, 255, 255},
-        modSpoilers = -1,
-        modFrontBumper = -1,
-        modRearBumper = -1,
-        modSideSkirt = -1,
-        modExhaust = -1,
-        modFrame = -1,
-        modGrille = -1,
-        modHood = -1,
-        modFender = -1,
-        modRightFender = -1,
-        modRoof = -1,
-        modEngine = -1,
-        modBrakes = -1,
-        modTransmission = -1,
-        modHorns = -1,
-        modSuspension = -1,
-        modArmor = -1,
-        modTurbo = false,
-        modSmokeEnabled = false,
-        modXenon = false,
-        extras = {},
-        neonEnabled = {false, false, false, false},
-        tyreBurst = {false, false, false, false, false, false}
-    })
-    
-    MySQL.Async.execute('INSERT INTO owned_vehicles (owner, plate, vehicle, type, stored, parking) VALUES (@owner, @plate, @vehicle, @type, @stored, @parking)', {
-        ['@owner'] = xPlayer.identifier,
-        ['@plate'] = plate,
-        ['@vehicle'] = vehicleProps,
-        ['@type'] = 'rental', -- Markiere als Mietfahrzeug
-        ['@stored'] = 0,
-        ['@parking'] = 'rental_active'
-    }, function(affectedRows)
-        if Config.Debug then
-            print("[ESX_RENTAL] Mietfahrzeug in owned_vehicles eingefügt: " .. plate)
+    -- Erst prüfen welche Spalten die owned_vehicles Tabelle hat
+    MySQL.Async.fetchAll('SHOW COLUMNS FROM owned_vehicles', {}, function(columns)
+        local hasStored = false
+        local hasParking = false
+        local hasType = false
+        
+        for i = 1, #columns do
+            if columns[i].Field == 'stored' then
+                hasStored = true
+            elseif columns[i].Field == 'parking' then
+                hasParking = true
+            elseif columns[i].Field == 'type' then
+                hasType = true
+            end
         end
-        if callback then callback(affectedRows > 0) end
+        
+        local vehicleProps = json.encode({
+            model = GetHashKey(vehicleModel),
+            plate = plate,
+            plateIndex = 0,
+            bodyHealth = 1000.0,
+            engineHealth = 1000.0,
+            tankHealth = 1000.0,
+            fuelLevel = 100.0,
+            dirtLevel = 0.0,
+            color1 = 0,
+            color2 = 0,
+            pearlescentColor = 0,
+            wheelColor = 0,
+            wheels = 0,
+            windowTint = 0,
+            xenonColor = 255,
+            customPrimaryColor = {0, 0, 0},
+            customSecondaryColor = {0, 0, 0},
+            smokeColor = {255, 255, 255},
+            neonEnabled = {false, false, false, false},
+            neonColor = {255, 0, 255},
+            tyreSmokeColor = {255, 255, 255},
+            modSpoilers = -1,
+            modFrontBumper = -1,
+            modRearBumper = -1,
+            modSideSkirt = -1,
+            modExhaust = -1,
+            modFrame = -1,
+            modGrille = -1,
+            modHood = -1,
+            modFender = -1,
+            modRightFender = -1,
+            modRoof = -1,
+            modEngine = -1,
+            modBrakes = -1,
+            modTransmission = -1,
+            modHorns = -1,
+            modSuspension = -1,
+            modArmor = -1,
+            modTurbo = false,
+            modSmokeEnabled = false,
+            modXenon = false,
+            extras = {},
+            neonEnabled = {false, false, false, false},
+            tyreBurst = {false, false, false, false, false, false}
+        })
+        
+        -- Dynamisch Query erstellen basierend auf verfügbaren Spalten
+        local query = 'INSERT INTO owned_vehicles (owner, plate, vehicle'
+        local values = 'VALUES (@owner, @plate, @vehicle'
+        local params = {
+            ['@owner'] = xPlayer.identifier,
+            ['@plate'] = plate,
+            ['@vehicle'] = vehicleProps
+        }
+        
+        if hasType then
+            query = query .. ', type'
+            values = values .. ', @type'
+            params['@type'] = 'rental'
+        end
+        
+        if hasStored then
+            query = query .. ', stored'
+            values = values .. ', @stored'
+            params['@stored'] = 0
+        end
+        
+        if hasParking then
+            query = query .. ', parking'
+            values = values .. ', @parking'
+            params['@parking'] = 'rental_active'
+        end
+        
+        query = query .. ') ' .. values .. ')'
+        
+        MySQL.Async.execute(query, params, function(affectedRows)
+            if Config.Debug then
+                print("[Fahrzeugvermietung] Mietfahrzeug in owned_vehicles eingefügt: " .. plate .. " (Rows: " .. affectedRows .. ")")
+            end
+            if callback then callback(affectedRows > 0) end
+        end)
     end)
 end
 
@@ -145,14 +184,51 @@ end
 function RemoveRentalFromOwnedVehicles(plate, callback)
     local normalizedPlate = NormalizePlate(plate)
     
-    MySQL.Async.execute('DELETE FROM owned_vehicles WHERE plate = @plate AND type = @type', {
-        ['@plate'] = normalizedPlate,
-        ['@type'] = 'rental'
-    }, function(affectedRows)
-        if Config.Debug then
-            print("[ESX_RENTAL] Mietfahrzeug aus owned_vehicles entfernt: " .. normalizedPlate .. " (Rows: " .. affectedRows .. ")")
+    -- Erst prüfen ob type Spalte existiert
+    MySQL.Async.fetchAll('SHOW COLUMNS FROM owned_vehicles', {}, function(columns)
+        local hasType = false
+        
+        for i = 1, #columns do
+            if columns[i].Field == 'type' then
+                hasType = true
+                break
+            end
         end
-        if callback then callback(affectedRows > 0) end
+        
+        local query
+        local params
+        
+        if hasType then
+            -- Mit type Spalte - nur Mietfahrzeuge löschen
+            query = 'DELETE FROM owned_vehicles WHERE plate = @plate AND type = @type'
+            params = {
+                ['@plate'] = normalizedPlate,
+                ['@type'] = 'rental'
+            }
+        else
+            -- Ohne type Spalte - alle Fahrzeuge mit MV Prefix löschen (sicherer)
+            local expectedPrefix = NormalizePlate(Config.PlatePrefix)
+            if string.sub(normalizedPlate, 1, #expectedPrefix) == expectedPrefix then
+                query = 'DELETE FROM owned_vehicles WHERE plate = @plate'
+                params = {
+                    ['@plate'] = normalizedPlate
+                }
+            else
+                -- Nicht unser Mietfahrzeug, nicht löschen
+                if Config.Debug then
+                    print("[Fahrzeugvermietung] Kennzeichen hat nicht den erwarteten Prefix, nicht gelöscht: " .. normalizedPlate)
+                end
+                if callback then callback(false) end
+                return
+            end
+        end
+        
+        MySQL.Async.execute(query, params, function(affectedRows)
+            if Config.Debug then
+                print("[Fahrzeugvermietung] Mietfahrzeug aus owned_vehicles entfernt: " .. normalizedPlate .. " (Rows: " .. affectedRows .. ")")
+            end
+            if callback then callback(affectedRows > 0) end
+        end)
     end)
 end
 
@@ -193,31 +269,13 @@ function LoadActiveRentalsFromDatabase()
                 loadedCount = loadedCount + 1
                 
                 if Config.Debug then
-                    print("[ESX_RENTAL] Mietdaten für " .. row.player_name .. " geladen (" .. row.plate .. ")")
-                end
-            else
-                -- Spieler offline - stelle sicher dass owned_vehicles Eintrag existiert
-                local xOfflinePlayer = ESX.GetPlayerFromIdentifier(row.identifier)
-                if xOfflinePlayer then
-                    local shop = Config.Shops[row.shop_index]
-                    local vehicle = shop.vehicles[row.vehicle_index]
-                    
-                    -- Prüfe ob owned_vehicles Eintrag existiert
-                    MySQL.Async.fetchAll('SELECT COUNT(*) as count FROM owned_vehicles WHERE plate = @plate AND type = @type', {
-                        ['@plate'] = row.plate,
-                        ['@type'] = 'rental'
-                    }, function(ownedResults)
-                        if ownedResults[1].count == 0 then
-                            -- Eintrag fehlt, erstelle ihn
-                            AddRentalToOwnedVehicles(xOfflinePlayer, vehicle.model, row.plate)
-                        end
-                    end)
+                    print("[Fahrzeugvermietung] Mietdaten für " .. row.player_name .. " geladen (" .. row.plate .. ")")
                 end
             end
         end
         
         if Config.Debug then
-            print("[ESX_RENTAL] " .. loadedCount .. " aktive Mieten aus Datenbank geladen")
+            print("[Fahrzeugvermietung] " .. loadedCount .. " aktive Mieten aus Datenbank geladen")
         end
     end)
 end
@@ -259,7 +317,7 @@ function SaveRentalToDatabase(source, rental)
         ['@is_spawned'] = rental.isSpawned and 1 or 0
     }, function(affectedRows)
         if Config.Debug then
-            print("[ESX_RENTAL] Mietdaten in Datenbank gespeichert für " .. xPlayer.getName())
+            print("[Fahrzeugvermietung] Mietdaten in Datenbank gespeichert für " .. xPlayer.getName())
         end
     end)
 end
@@ -278,7 +336,7 @@ function RemoveRentalFromDatabase(identifier, plate)
         ['@identifier'] = identifier
     }, function(affectedRows)
         if Config.Debug then
-            print("[ESX_RENTAL] Mietdaten aus Datenbank entfernt für Identifier: " .. identifier)
+            print("[Fahrzeugvermietung] Mietdaten aus Datenbank entfernt für Identifier: " .. identifier)
         end
         
         -- Auch aus owned_vehicles entfernen
@@ -305,7 +363,7 @@ function CleanupExpiredRentals()
                 ['@currentTime'] = os.time()
             }, function(affectedRows)
                 if affectedRows > 0 and Config.Debug then
-                    print("[ESX_RENTAL] " .. affectedRows .. " abgelaufene Mieten aus Datenbank bereinigt")
+                    print("[Fahrzeugvermietung] " .. affectedRows .. " abgelaufene Mieten aus Datenbank bereinigt")
                 end
             end)
         end
@@ -327,7 +385,7 @@ function StartExpiryCheckTimer()
                     -- Mietzeit abgelaufen
                     local xPlayer = ESX.GetPlayerFromId(playerId)
                     if xPlayer then
-                        TriggerClientEvent('esx_rental:rentalExpired', playerId, rental)
+                        TriggerClientEvent('darkroses_fahrzeugvermietung:rentalExpired', playerId, rental)
                         
                         -- DarkRoses_Schlusselsystem Schlüssel entfernen
                         if GetResourceState("DarkRoses_Schlusselsystem") == "started" then
@@ -340,7 +398,7 @@ function StartExpiryCheckTimer()
                     activeRentals[playerId] = nil
                     
                     if Config.Debug then
-                        print("[ESX_RENTAL] Abgelaufene Miete bereinigt: " .. rental.playerName .. " (" .. rental.plate .. ")")
+                        print("[Fahrzeugvermietung] Abgelaufene Miete bereinigt: " .. rental.playerName .. " (" .. rental.plate .. ")")
                     end
                 end
             end
@@ -376,30 +434,16 @@ AddEventHandler('esx:playerLoaded', function(playerId, xPlayer)
                 isSpawned = row.is_spawned == 1
             }
             
-            -- Stelle sicher dass owned_vehicles Eintrag existiert
-            local shop = Config.Shops[row.shop_index]
-            local vehicle = shop.vehicles[row.vehicle_index]
-            
-            MySQL.Async.fetchAll('SELECT COUNT(*) as count FROM owned_vehicles WHERE plate = @plate AND type = @type', {
-                ['@plate'] = row.plate,
-                ['@type'] = 'rental'
-            }, function(ownedResults)
-                if ownedResults[1].count == 0 then
-                    -- Eintrag fehlt, erstelle ihn
-                    AddRentalToOwnedVehicles(xPlayer, vehicle.model, row.plate)
-                end
-            end)
-            
-            if Config.Debug then
-                print("[ESX_RENTAL] Aktive Miete für " .. xPlayer.getName() .. " geladen (" .. row.plate .. ")")
+            if Config.DEBUG then
+                print("[Fahrzeugvermietung] Aktive Miete für " .. xPlayer.getName() .. " geladen (" .. row.plate .. ")")
             end
         end
     end)
 end)
 
 -- Rental Request Handler mit Zahlungsmethode
-RegisterServerEvent('esx_rental:requestRental')
-AddEventHandler('esx_rental:requestRental', function(shopIndex, vehicleIndex, days, paymentMethod)
+RegisterServerEvent('darkroses_fahrzeugvermietung:requestRental')
+AddEventHandler('darkroses_fahrzeugvermietung:requestRental', function(shopIndex, vehicleIndex, days, paymentMethod)
     local _source = source
     local xPlayer = ESX.GetPlayerFromId(_source)
     
@@ -407,13 +451,13 @@ AddEventHandler('esx_rental:requestRental', function(shopIndex, vehicleIndex, da
     
     -- Validiere Zahlungsmethode
     if paymentMethod ~= 'cash' and paymentMethod ~= 'bank' then
-        TriggerClientEvent('esx_rental:rentalDenied', _source, "Ungültige Zahlungsmethode!")
+        TriggerClientEvent('darkroses_fahrzeugvermietung:rentalDenied', _source, "Ungültige Zahlungsmethode!")
         return
     end
     
     -- Überprüfe ob Spieler bereits ein Fahrzeug gemietet hat
     if activeRentals[_source] then
-        TriggerClientEvent('esx_rental:rentalDenied', _source, "Du hast bereits ein Fahrzeug gemietet!")
+        TriggerClientEvent('darkroses_fahrzeugvermietung:rentalDenied', _source, "Du hast bereits ein Fahrzeug gemietet!")
         return
     end
     
@@ -421,13 +465,13 @@ AddEventHandler('esx_rental:requestRental', function(shopIndex, vehicleIndex, da
     local vehicle = shop.vehicles[vehicleIndex]
     
     if not shop or not vehicle then
-        TriggerClientEvent('esx_rental:rentalDenied', _source, "Ungültiges Fahrzeug!")
+        TriggerClientEvent('darkroses_fahrzeugvermietung:rentalDenied', _source, "Ungültiges Fahrzeug!")
         return
     end
     
     -- Überprüfe maximale Mietdauer
     if days > shop.maxRentalDays then
-        TriggerClientEvent('esx_rental:rentalDenied', _source, "Maximale Mietdauer: " .. shop.maxRentalDays .. " Tage!")
+        TriggerClientEvent('darkroses_fahrzeugvermietung:rentalDenied', _source, "Maximale Mietdauer: " .. shop.maxRentalDays .. " Tage!")
         return
     end
     
@@ -439,7 +483,7 @@ AddEventHandler('esx_rental:requestRental', function(shopIndex, vehicleIndex, da
             ['@type'] = shop.licenseType
         }, function(result)
             if #result == 0 then
-                TriggerClientEvent('esx_rental:rentalDenied', _source, "Du benötigst einen gültigen Führerschein!")
+                TriggerClientEvent('darkroses_fahrzeugvermietung:rentalDenied', _source, "Du benötigst einen gültigen Führerschein!")
                 return
             end
             ProcessRental(_source, xPlayer, shopIndex, vehicleIndex, days, shop, vehicle, paymentMethod)
@@ -467,14 +511,14 @@ function ProcessRental(source, xPlayer, shopIndex, vehicleIndex, days, shop, veh
     end
     
     if not hasEnoughMoney then
-        TriggerClientEvent('esx_rental:rentalDenied', source, "Du hast nicht genug Geld auf deinem " .. paymentText .. "! Benötigt: " .. Config.CurrencySymbol .. totalCost)
+        TriggerClientEvent('darkroses_fahrzeugvermietung:rentalDenied', source, "Du hast nicht genug Geld auf deinem " .. paymentText .. "! Benötigt: " .. Config.CurrencySymbol .. totalCost)
         return
     end
     
     -- Einzigartiges Miet-Nummernschild generieren
     GenerateUniqueRentalPlate(function(plate)
         if not plate then
-            TriggerClientEvent('esx_rental:rentalDenied', source, "Fehler beim Generieren des Kennzeichens!")
+            TriggerClientEvent('darkroses_fahrzeugvermietung:rentalDenied', source, "Fehler beim Generieren des Kennzeichens!")
             return
         end
         
@@ -505,7 +549,7 @@ function ProcessRental(source, xPlayer, shopIndex, vehicleIndex, days, shop, veh
         -- In owned_vehicles Tabelle einfügen für Schlüsselsystem
         AddRentalToOwnedVehicles(xPlayer, vehicle.model, plate, function(success)
             if not success then
-                TriggerClientEvent('esx_rental:rentalDenied', source, "Fehler beim Erstellen des Fahrzeugeintrags!")
+                TriggerClientEvent('darkroses_fahrzeugvermietung:rentalDenied', source, "Fehler beim Erstellen des Fahrzeugeintrags!")
                 -- Geld zurückgeben bei Fehler
                 if paymentMethod == 'cash' then
                     xPlayer.addMoney(totalCost)
@@ -522,33 +566,33 @@ function ProcessRental(source, xPlayer, shopIndex, vehicleIndex, days, shop, veh
             SaveRentalToDatabase(source, rental)
             
             -- Client benachrichtigen
-            TriggerClientEvent('esx_rental:rentalApproved', source, shopIndex, vehicleIndex, plate, days, paymentMethod)
+            TriggerClientEvent('darkroses_fahrzeugvermietung:rentalApproved', source, shopIndex, vehicleIndex, plate, days, paymentMethod)
             
             -- DarkRoses_Schlusselsystem Export - Schlüssel hinzufügen
             if GetResourceState("DarkRoses_Schlusselsystem") == "started" then
                 Citizen.Wait(500) -- Kurz warten damit owned_vehicles Eintrag verfügbar ist
                 local keySuccess = exports["DarkRoses_Schlusselsystem"]:AddKey(source, plate, 1)
                 if Config.Debug then
-                    print("[ESX_RENTAL] DarkRoses_Schlusselsystem AddKey result: " .. tostring(keySuccess))
+                    print("[Fahrzeugvermietung] DarkRoses_Schlusselsystem AddKey result: " .. tostring(keySuccess))
                 end
             end
             
             -- Log
             if Config.Debug then
-                print("[ESX_RENTAL] " .. xPlayer.getName() .. " (" .. xPlayer.identifier .. ") hat ein " .. vehicle.name .. " für " .. days .. " Tage gemietet (Preis: " .. Config.CurrencySymbol .. totalPrice .. ", Kaution: " .. Config.CurrencySymbol .. vehicle.deposit .. ", Bezahlung: " .. paymentText .. ")")
+                print("[Fahrzeugvermietung] " .. xPlayer.getName() .. " (" .. xPlayer.identifier .. ") hat ein " .. vehicle.name .. " für " .. days .. " Tage gemietet (Preis: " .. Config.CurrencySymbol .. totalPrice .. ", Kaution: " .. Config.CurrencySymbol .. vehicle.deposit .. ", Bezahlung: " .. paymentText .. ")")
             end
         end)
     end)
 end
 
 -- Fahrzeug ausparken
-RegisterServerEvent('esx_rental:spawnRentedVehicle')
-AddEventHandler('esx_rental:spawnRentedVehicle', function(shopIndex)
+RegisterServerEvent('darkroses_fahrzeugvermietung:spawnRentedVehicle')
+AddEventHandler('darkroses_fahrzeugvermietung:spawnRentedVehicle', function(shopIndex)
     local _source = source
     local xPlayer = ESX.GetPlayerFromId(_source)
     
     if not xPlayer or not activeRentals[_source] then
-        TriggerClientEvent('esx_rental:spawnDenied', _source, "Du hast kein gemietetes Fahrzeug!")
+        TriggerClientEvent('darkroses_fahrzeugvermietung:spawnDenied', _source, "Du hast kein gemietetes Fahrzeug!")
         return
     end
     
@@ -556,7 +600,7 @@ AddEventHandler('esx_rental:spawnRentedVehicle', function(shopIndex)
     
     -- Überprüfe ob Mietzeit noch gültig
     if os.time() > rental.endTime then
-        TriggerClientEvent('esx_rental:spawnDenied', _source, "Deine Mietzeit ist abgelaufen!")
+        TriggerClientEvent('darkroses_fahrzeugvermietung:spawnDenied', _source, "Deine Mietzeit ist abgelaufen!")
         -- Bereinige abgelaufene Miete
         RemoveRentalFromDatabase(rental.playerIdentifier, rental.plate)
         activeRentals[_source] = nil
@@ -565,7 +609,7 @@ AddEventHandler('esx_rental:spawnRentedVehicle', function(shopIndex)
     
     -- Überprüfe ob Fahrzeug bereits ausgeparkt ist
     if rental.isSpawned then
-        TriggerClientEvent('esx_rental:spawnDenied', _source, "Dein Fahrzeug ist bereits ausgeparkt! Du musst es erst einparken.")
+        TriggerClientEvent('darkroses_fahrzeugvermietung:spawnDenied', _source, "Dein Fahrzeug ist bereits ausgeparkt! Du musst es erst einparken.")
         return
     end
     
@@ -574,16 +618,16 @@ AddEventHandler('esx_rental:spawnRentedVehicle', function(shopIndex)
     UpdateSpawnStatusInDatabase(rental.playerIdentifier, true)
     
     -- Client benachrichtigen
-    TriggerClientEvent('esx_rental:vehicleSpawned', _source, rental.shopIndex, rental.vehicleIndex, rental.plate)
+    TriggerClientEvent('darkroses_fahrzeugvermietung:vehicleSpawned', _source, rental.shopIndex, rental.vehicleIndex, rental.plate)
     
     if Config.Debug then
-        print("[ESX_RENTAL] " .. xPlayer.getName() .. " hat sein gemietetes Fahrzeug ausgeparkt (" .. rental.plate .. ")")
+        print("[Fahrzeugvermietung] " .. xPlayer.getName() .. " hat sein gemietetes Fahrzeug ausgeparkt (" .. rental.plate .. ")")
     end
 end)
 
 -- Fahrzeug zurückgeben mit Rückerstattung und Datenbank-Update
-RegisterServerEvent('esx_rental:returnVehicle')
-AddEventHandler('esx_rental:returnVehicle', function(plate, damagePercent)
+RegisterServerEvent('darkroses_fahrzeugvermietung:returnVehicle')
+AddEventHandler('darkroses_fahrzeugvermietung:returnVehicle', function(plate, damagePercent)
     local _source = source
     local xPlayer = ESX.GetPlayerFromId(_source)
     
@@ -601,7 +645,7 @@ AddEventHandler('esx_rental:returnVehicle', function(plate, damagePercent)
     
     -- Überprüfe ob Spieler überhaupt eine aktive Miete hat
     if not activeRentals[_source] then
-        TriggerClientEvent('esx_rental:rentalDenied', _source, "Du hast kein gemietetes Fahrzeug!")
+        TriggerClientEvent('darkroses_fahrzeugvermietung:rentalDenied', _source, "Du hast kein gemietetes Fahrzeug!")
         if Config.Debug then
             print("[DEBUG] Keine aktive Miete für Spieler " .. _source)
         end
@@ -619,7 +663,7 @@ AddEventHandler('esx_rental:returnVehicle', function(plate, damagePercent)
     
     -- Überprüfe ob es das richtige Fahrzeug ist (normalisiert)
     if normalizedRentalPlate ~= normalizedPlate then
-        TriggerClientEvent('esx_rental:rentalDenied', _source, "Das ist nicht dein gemietetes Fahrzeug! (Erwartet: " .. rental.plate .. ", Erhalten: " .. plate .. ")")
+        TriggerClientEvent('darkroses_fahrzeugvermietung:rentalDenied', _source, "Das ist nicht dein gemietetes Fahrzeug! (Erwartet: " .. rental.plate .. ", Erhalten: " .. plate .. ")")
         if Config.Debug then
             print("[DEBUG] Kennzeichen stimmt nicht überein! Erwartet: '" .. normalizedRentalPlate .. "', Erhalten: '" .. normalizedPlate .. "'")
         end
@@ -646,7 +690,7 @@ AddEventHandler('esx_rental:returnVehicle', function(plate, damagePercent)
     if GetResourceState("DarkRoses_Schlusselsystem") == "started" then
         local keySuccess = exports["DarkRoses_Schlusselsystem"]:RemoveTempKey(_source, rental.plate)
         if Config.Debug then
-            print("[ESX_RENTAL] DarkRoses_Schlusselsystem RemoveTempKey result: " .. tostring(keySuccess))
+            print("[Fahrzeugvermietung] DarkRoses_Schlusselsystem RemoveTempKey result: " .. tostring(keySuccess))
         end
     end
     
@@ -655,45 +699,23 @@ AddEventHandler('esx_rental:returnVehicle', function(plate, damagePercent)
     activeRentals[_source] = nil
     
     -- Client benachrichtigen
-    TriggerClientEvent('esx_rental:returnComplete', _source, damagePercent, refund)
+    TriggerClientEvent('darkroses_fahrzeugvermietung:returnComplete', _source, damagePercent, refund)
     
     -- Log
     local paymentText = rental.paymentMethod == 'cash' and "Bargeld" or "Bankkonto"
     if Config.Debug then
-        print("[ESX_RENTAL] " .. xPlayer.getName() .. " hat ein " .. vehicle.name .. " zurückgegeben. Schaden: " .. string.format("%.1f", damagePercent) .. "%, Rückerstattung: " .. Config.CurrencySymbol .. refund .. " auf " .. paymentText)
-    end
-end)
-
--- Spieler Disconnect Handler
-AddEventHandler('playerDropped', function(reason)
-    local _source = source
-    
-    if activeRentals[_source] then
-        local rental = activeRentals[_source]
-        
-        -- DarkRoses_Schlusselsystem Export - Schlüssel entfernen bei Disconnect
-        if GetResourceState("DarkRoses_Schlusselsystem") == "started" then
-            local keySuccess = exports["DarkRoses_Schlusselsystem"]:RemoveTempKey(_source, rental.plate)
-            if Config.Debug then
-                print("[ESX_RENTAL] DarkRoses_Schlusselsystem RemoveTempKey (disconnect) result: " .. tostring(keySuccess))
-                print("[ESX_RENTAL] Spieler mit aktiver Miete hat den Server verlassen. Fahrzeug als eingeparkt markiert.")
-            end
-        end
-        
-        -- Fahrzeug als eingeparkt markieren (nicht löschen!)
-        UpdateSpawnStatusInDatabase(rental.playerIdentifier, false)
-        activeRentals[_source] = nil
+        print("[Fahrzeugvermietung] " .. xPlayer.getName() .. " hat ein " .. vehicle.name .. " zurückgegeben. Schaden: " .. string.format("%.1f", damagePercent) .. "%, Rückerstattung: " .. Config.CurrencySymbol .. refund .. " auf " .. paymentText)
     end
 end)
 
 -- ESX Callback für Rental Status
-ESX.RegisterServerCallback('esx_rental:getRentalStatus', function(source, cb)
+ESX.RegisterServerCallback('darkroses_fahrzeugvermietung:getRentalStatus', function(source, cb)
     local _source = source
     cb(activeRentals[_source])
 end)
 
 -- ESX Callback für verbleibende Zeit
-ESX.RegisterServerCallback('esx_rental:getRentalTimeLeft', function(source, cb)
+ESX.RegisterServerCallback('darkroses_fahrzeugvermietung:getRentalTimeLeft', function(source, cb)
     local _source = source
     if activeRentals[_source] then
         local rental = activeRentals[_source]
@@ -706,7 +728,7 @@ ESX.RegisterServerCallback('esx_rental:getRentalTimeLeft', function(source, cb)
 end)
 
 -- ESX Callback für Ablauf-Check
-ESX.RegisterServerCallback('esx_rental:checkRentalExpiry', function(source, cb)
+ESX.RegisterServerCallback('darkroses_fahrzeugvermietung:checkRentalExpiry', function(source, cb)
     local _source = source
     if activeRentals[_source] then
         local rental = activeRentals[_source]
@@ -731,118 +753,5 @@ ESX.RegisterServerCallback('esx_rental:checkRentalExpiry', function(source, cb)
         end
     else
         cb(nil)
-    end
-end)
-
--- Admin Commands
-ESX.RegisterCommand('clearrentals', 'admin', function(xPlayer, args, showError)
-    local count = 0
-    local platesToRemove = {}
-    
-    for playerId, rental in pairs(activeRentals) do
-        count = count + 1
-        table.insert(platesToRemove, rental.plate)
-        
-        -- DarkRoses_Schlusselsystem Export - Schlüssel entfernen vor Bereinigung
-        if GetResourceState("DarkRoses_Schlusselsystem") == "started" then
-            local keySuccess = exports["DarkRoses_Schlusselsystem"]:RemoveKey(playerId, rental.plate)
-            if Config.Debug then
-                print("[ESX_RENTAL] DarkRoses_Schlusselsystem RemoveTempKey (admin clear) result: " .. tostring(keySuccess))
-            end
-        end
-        
-        TriggerClientEvent('esx_rental:rentalExpired', playerId, rental)
-    end
-    
-    -- Alle Mieten aus RAM löschen
-    activeRentals = {}
-    
-    -- Alle Mieten aus Datenbank löschen
-    MySQL.Async.execute('DELETE FROM darkroses_vehicle_rentals', {}, function(affectedRows)
-        if Config.Debug then
-            print("[ESX_RENTAL] " .. affectedRows .. " Mieten aus Datenbank gelöscht")
-        end
-    end)
-    
-    -- Alle Mietfahrzeuge aus owned_vehicles entfernen
-    for i = 1, #platesToRemove do
-        RemoveRentalFromOwnedVehicles(platesToRemove[i])
-    end
-    
-    TriggerClientEvent('DarkRoses_Notify:Notify', xPlayer.source, "Admin", "Alle Fahrzeugmieten wurden bereinigt. (" .. count .. " Mieten)", "success", 4000, "fa-broom", "chime.ogg")
-end, false, {help = 'Bereinigt alle aktiven Fahrzeugmieten'})
-
-ESX.RegisterCommand('forcereturn', 'admin', function(xPlayer, args, showError)
-    local targetId = tonumber(args.playerId)
-    
-    if not targetId then
-        TriggerClientEvent('DarkRoses_Notify:Notify', xPlayer.source, "Admin", "Verwendung: /forcereturn [Spieler ID]", "error", 4000, "fa-info", "error.ogg")
-        return
-    end
-    
-    if activeRentals[targetId] then
-        local rental = activeRentals[targetId]
-        local shop = Config.Shops[rental.shopIndex]
-        local vehicle = shop.vehicles[rental.vehicleIndex]
-        
-        -- DarkRoses_Schlusselsystem Export - Schlüssel entfernen vor Force Return
-        if GetResourceState("DarkRoses_Schlusselsystem") == "started" then
-            local keySuccess = exports["DarkRoses_Schlusselsystem"]:RemoveTempKey(targetId, rental.plate)
-            if Config.Debug then
-                print("[ESX_RENTAL] DarkRoses_Schlusselsystem RemoveTempKey (force return) result: " .. tostring(keySuccess))
-            end
-        end
-        
-        TriggerClientEvent('esx_rental:rentalExpired', targetId, rental)
-        RemoveRentalFromDatabase(rental.playerIdentifier, rental.plate)
-        activeRentals[targetId] = nil
-        
-        TriggerClientEvent('DarkRoses_Notify:Notify', xPlayer.source, "Admin", "Fahrzeugmiete von Spieler " .. targetId .. " wurde beendet.", "success", 4000, "fa-check", "chime.ogg")
-        print("[ESX_RENTAL] Admin " .. xPlayer.getName() .. " hat die Miete von Spieler " .. targetId .. " (" .. vehicle.name .. ") beendet.")
-    else
-        TriggerClientEvent('DarkRoses_Notify:Notify', xPlayer.source, "Admin", "Dieser Spieler hat keine aktive Fahrzeugmiete.", "warning", 4000, "fa-info", "warning.ogg")
-    end
-end, false, {help = 'Beendet die Fahrzeugmiete eines Spielers', params = {{name = 'playerId', help = 'ID des Spielers'}}})
-
-ESX.RegisterCommand('rentalstatus', 'admin', function(xPlayer, args, showError)
-    local count = 0
-    for playerId, rental in pairs(activeRentals) do
-        count = count + 1
-    end
-    
-    TriggerClientEvent('DarkRoses_Notify:Notify', xPlayer.source, "Admin", "Aktive Fahrzeugmieten: " .. count, "primary", 4000, "fa-info", "chime.ogg")
-    
-    for playerId, rental in pairs(activeRentals) do
-        local shop = Config.Shops[rental.shopIndex]
-        local vehicle = shop.vehicles[rental.vehicleIndex]
-        local timeLeft = rental.endTime - os.time()
-        local status = rental.isSpawned and "Ausgeparkt" or "Eingeparkt"
-        local paymentText = rental.paymentMethod == 'cash' and "Bargeld" or "Bankkarte"
-        
-        print("Spieler ID: " .. playerId .. " | Name: " .. rental.playerName .. " | Fahrzeug: " .. vehicle.name .. " | Nummernschild: " .. rental.plate .. " | Status: " .. status .. " | Bezahlung: " .. paymentText .. " | Zeit übrig: " .. math.max(0, timeLeft) .. "s")
-    end
-end, false, {help = 'Zeigt alle aktiven Fahrzeugmieten an'})
-
--- Resource Stop Handler
-AddEventHandler('onResourceStop', function(resourceName)
-    if GetCurrentResourceName() == resourceName then
-        if Config.Debug then
-            print("[ESX_RENTAL] Resource wird gestoppt. Bereinige alle aktiven Mieten...")
-        end
-        
-        -- Alle aktiven Mieten bereinigen (nur RAM, Datenbank bleibt bestehen)
-        for playerId, rental in pairs(activeRentals) do
-            -- DarkRoses_Schlusselsystem Export - Schlüssel entfernen bei Resource Stop
-            if GetResourceState("DarkRoses_Schlusselsystem") == "started" then
-                local keySuccess = exports["DarkRoses_Schlusselsystem"]:RemoveKey(playerId, rental.plate)
-                if Config.Debug then
-                    print("[ESX_RENTAL] DarkRoses_Schlusselsystem RemoveTempKey (resource stop) result: " .. tostring(keySuccess))
-                end
-            end
-            
-            TriggerClientEvent('esx_rental:rentalExpired', playerId, rental)
-        end
-        
-        activeRentals = {}
     end
 end)

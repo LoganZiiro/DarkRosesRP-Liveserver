@@ -61,7 +61,7 @@ function CreatePaymentMenu(shopIndex, vehicleIndex, days, totalPrice, totalCost,
     -- Bargeld Option
     local cashItem = NativeUI.CreateItem("💵 Bargeld", "Bezahle mit Bargeld: " .. Config.CurrencySymbol .. totalCost)
     cashItem.Activated = function(sender, item)
-        TriggerServerEvent('esx_rental:requestRental', shopIndex, vehicleIndex, days, 'cash')
+        TriggerServerEvent('darkroses_fahrzeugvermietung:requestRental', shopIndex, vehicleIndex, days, 'cash')
         paymentMenu:Visible(false)
     end
     paymentMenu:AddItem(cashItem)
@@ -69,7 +69,7 @@ function CreatePaymentMenu(shopIndex, vehicleIndex, days, totalPrice, totalCost,
     -- Karte Option
     local cardItem = NativeUI.CreateItem("💳 Bankkarte", "Bezahle mit Bankkarte: " .. Config.CurrencySymbol .. totalCost)
     cardItem.Activated = function(sender, item)
-        TriggerServerEvent('esx_rental:requestRental', shopIndex, vehicleIndex, days, 'bank')
+        TriggerServerEvent('darkroses_fahrzeugvermietung:requestRental', shopIndex, vehicleIndex, days, 'bank')
         paymentMenu:Visible(false)
     end
     paymentMenu:AddItem(cardItem)
@@ -95,7 +95,7 @@ function CreateRentalMenu(shopIndex)
     _menuPool:Add(mainMenu)
     
     -- Prüfe ob bereits ein Fahrzeug gemietet ist
-    ESX.TriggerServerCallback('esx_rental:getRentalStatus', function(rental)
+    ESX.TriggerServerCallback('darkroses_fahrzeugvermietung:getRentalStatus', function(rental)
         -- Menu Items leeren
         mainMenu:Clear()
         
@@ -103,7 +103,7 @@ function CreateRentalMenu(shopIndex)
             -- Fahrzeug ausparken Item
             local spawnItem = NativeUI.CreateItem("Fahrzeug ausparken", "Parke dein gemietetes Fahrzeug aus")
             spawnItem.Activated = function(sender, item)
-                TriggerServerEvent('esx_rental:spawnRentedVehicle', shopIndex)
+                TriggerServerEvent('darkroses_fahrzeugvermietung:spawnRentedVehicle', shopIndex)
                 mainMenu:Visible(false)
             end
             mainMenu:AddItem(spawnItem)
@@ -117,7 +117,7 @@ function CreateRentalMenu(shopIndex)
             mainMenu:AddItem(returnItem)
             
             -- Mietinfo Item - Hole Zeitinformationen vom Server
-            ESX.TriggerServerCallback('esx_rental:getRentalTimeLeft', function(timeInfo)
+            ESX.TriggerServerCallback('darkroses_fahrzeugvermietung:getRentalTimeLeft', function(timeInfo)
                 local timeText = "Verbleibende Zeit wird geladen..."
                 if timeInfo then
                     timeText = "Verbleibende Zeit: " .. timeInfo.hoursLeft .. " Stunden"
@@ -200,7 +200,7 @@ function ReturnVehicle()
     end
     
     -- Server benachrichtigen mit normalisiertem Kennzeichen
-    TriggerServerEvent('esx_rental:returnVehicle', normalizedPlate, totalDamage)
+    TriggerServerEvent('darkroses_fahrzeugvermietung:returnVehicle', normalizedPlate, totalDamage)
     
     -- Fahrzeug entfernen
     ESX.Game.DeleteVehicle(vehicle)
@@ -247,7 +247,7 @@ Citizen.CreateThread(function()
     while true do
         Citizen.Wait(300000) -- Alle 5 Minuten prüfen
         
-        ESX.TriggerServerCallback('esx_rental:checkRentalExpiry', function(expiryInfo)
+        ESX.TriggerServerCallback('darkroses_fahrzeugvermietung:checkRentalExpiry', function(expiryInfo)
             if expiryInfo then
                 if expiryInfo.expired then
                     exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Deine Mietzeit ist abgelaufen!", "warning", 5000, "fa-clock", "warning.ogg")
@@ -279,8 +279,8 @@ Citizen.CreateThread(function()
 end)
 
 -- Server Events
-RegisterNetEvent('esx_rental:rentalApproved')
-AddEventHandler('esx_rental:rentalApproved', function(shopIndex, vehicleIndex, plate, days, paymentMethod)
+RegisterNetEvent('darkroses_fahrzeugvermietung:rentalApproved')
+AddEventHandler('darkroses_fahrzeugvermietung:rentalApproved', function(shopIndex, vehicleIndex, plate, days, paymentMethod)
     local shop = Config.Shops[shopIndex]
     local vehicle = shop.vehicles[vehicleIndex]
     
@@ -309,8 +309,8 @@ AddEventHandler('esx_rental:rentalApproved', function(shopIndex, vehicleIndex, p
     end)
 end)
 
-RegisterNetEvent('esx_rental:vehicleSpawned')
-AddEventHandler('esx_rental:vehicleSpawned', function(shopIndex, vehicleIndex, plate)
+RegisterNetEvent('darkroses_fahrzeugvermietung:vehicleSpawned')
+AddEventHandler('darkroses_fahrzeugvermietung:vehicleSpawned', function(shopIndex, vehicleIndex, plate)
     local shop = Config.Shops[shopIndex]
     local vehicle = shop.vehicles[vehicleIndex]
     
@@ -327,24 +327,24 @@ AddEventHandler('esx_rental:vehicleSpawned', function(shopIndex, vehicleIndex, p
     end)
 end)
 
-RegisterNetEvent('esx_rental:rentalDenied')
-AddEventHandler('esx_rental:rentalDenied', function(reason)
+RegisterNetEvent('darkroses_fahrzeugvermietung:rentalDenied')
+AddEventHandler('darkroses_fahrzeugvermietung:rentalDenied', function(reason)
     exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", reason, "error", 4000, "fa-times", "error.ogg")
 end)
 
-RegisterNetEvent('esx_rental:returnComplete')
-AddEventHandler('esx_rental:returnComplete', function(damagePercent, refund)
+RegisterNetEvent('darkroses_fahrzeugvermietung:returnComplete')
+AddEventHandler('darkroses_fahrzeugvermietung:returnComplete', function(damagePercent, refund)
     exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Fahrzeug zurückgegeben! Schaden: " .. string.format("%.1f", damagePercent) .. "% | Rückerstattung: " .. Config.CurrencySymbol .. refund, "success", 5000, "fa-money-bill", "money.ogg")
     currentRental = nil
 end)
 
-RegisterNetEvent('esx_rental:spawnDenied')
-AddEventHandler('esx_rental:spawnDenied', function(reason)
+RegisterNetEvent('darkroses_fahrzeugvermietung:spawnDenied')
+AddEventHandler('darkroses_fahrzeugvermietung:spawnDenied', function(reason)
     exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", reason, "error", 4000, "fa-times", "error.ogg")
 end)
 
-RegisterNetEvent('esx_rental:rentalExpired')
-AddEventHandler('esx_rental:rentalExpired', function(rental)
+RegisterNetEvent('darkroses_fahrzeugvermietung:rentalExpired')
+AddEventHandler('darkroses_fahrzeugvermietung:rentalExpired', function(rental)
     exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Deine Mietzeit ist abgelaufen!", "warning", 5000, "fa-clock", "warning.ogg")
     
     -- Prüfe ob Spieler in Mietfahrzeug sitzt
