@@ -302,28 +302,34 @@ function CreateExtendedPlayer(playerId, identifier, group, accounts, inventory, 
     ---@param money number
     ---@param reason string | nil
     ---@return nil
-    function self.setAccountMoney(accountName, money, reason)
+    function self.setAccountMoney(accountName, money, reason, forInventory)
         reason = reason or "unknown"
-        if not tonumber(money) then
-            error(("Tried To Set Account ^5%s^1 For Player ^5%s^1 To An Invalid Number -> ^5%s^1"):format(accountName, self.playerId, money))
-            return
-        end
-        if money >= 0 then
-            local account = self.getAccount(accountName)
-
-            if account then
-                money = account.round and ESX.Math.Round(money) or money
-                self.accounts[account.index].money = money
-
-                self.triggerEvent("esx:setAccountMoney", account)
-                TriggerEvent("esx:setAccountMoney", self.source, accountName, money, reason)
-            else
-                error(("Tried To Set Invalid Account ^5%s^1 For Player ^5%s^1!"):format(accountName, self.playerId))
+            if not tonumber(money) then
+                error(("Tried To Set Account ^5%s^1 For Player ^5%s^1 To An Invalid Number -> ^5%s^1"):format(accountName, self.playerId, money))
+                return
             end
-        else
-            error(("Tried To Set Account ^5%s^1 For Player ^5%s^1 To An Invalid Number -> ^5%s^1"):format(accountName, self.playerId, money))
+            if money >= 0 then
+                local account = self.getAccount(accountName)
+        
+                if account then
+                    money = account.round and ESX.Math.Round(money) or money
+                    self.accounts[account.index].money = money
+                    if not forInventory then
+                        local isMoneyItem, moneyItemName = exports["tgiann-inventory"]:IsMoneyItem(accountName)
+                        if isMoneyItem then
+                            exports["tgiann-inventory"]:SetItem(self.source, moneyItemName, money)
+                        end
+                    end
+        
+                    self.triggerEvent("esx:setAccountMoney", account)
+                    TriggerEvent("esx:setAccountMoney", self.source, accountName, money, reason)
+                else
+                    error(("Tried To Set Invalid Account ^5%s^1 For Player ^5%s^1!"):format(accountName, self.playerId))
+                end
+            else
+                error(("Tried To Set Account ^5%s^1 For Player ^5%s^1 To An Invalid Number -> ^5%s^1"):format(accountName, self.playerId, money))
+            end
         end
-    end
 
     ---@param accountName string
     ---@param money number
@@ -340,7 +346,11 @@ function CreateExtendedPlayer(playerId, identifier, group, accounts, inventory, 
             if account then
                 money = account.round and ESX.Math.Round(money) or money
                 self.accounts[account.index].money = self.accounts[account.index].money + money
-
+                local isMoneyItem, moneyItemName = exports["tgiann-inventory"]:IsMoneyItem(accountName)
+                if isMoneyItem then
+                    exports["tgiann-inventory"]:SetItem(self.source, moneyItemName, self.accounts[account.index].money)
+                end
+    
                 self.triggerEvent("esx:setAccountMoney", account)
                 TriggerEvent("esx:addAccountMoney", self.source, accountName, money, reason)
             else
@@ -363,7 +373,7 @@ function CreateExtendedPlayer(playerId, identifier, group, accounts, inventory, 
         end
         if money > 0 then
             local account = self.getAccount(accountName)
-
+    
             if account then
                 money = account.round and ESX.Math.Round(money) or money
                 if self.accounts[account.index].money - money > self.accounts[account.index].money then
@@ -371,7 +381,10 @@ function CreateExtendedPlayer(playerId, identifier, group, accounts, inventory, 
                     return
                 end
                 self.accounts[account.index].money = self.accounts[account.index].money - money
-
+                local isMoneyItem, moneyItemName = exports["tgiann-inventory"]:IsMoneyItem(accountName)
+                if isMoneyItem then
+                    exports["tgiann-inventory"]:SetItem(self.source, moneyItemName, self.accounts[account.index].money)
+                end
                 self.triggerEvent("esx:setAccountMoney", account)
                 TriggerEvent("esx:removeAccountMoney", self.source, accountName, money, reason)
             else
