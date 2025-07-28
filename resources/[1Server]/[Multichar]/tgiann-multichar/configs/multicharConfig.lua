@@ -21,8 +21,6 @@ config.discordPermChartersLimit = {
 }
 
 config.starterItems = {
-    { item = "bread", amount = 5 },
-    { item = "water", amount = 5 },
 }
 
 config.charMinLenght = {

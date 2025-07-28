@@ -27,7 +27,7 @@ config.ps_housing          = GetResourceState("ps-housing") ~= "missing"
 config.identifier          = {
   column = "license",
   -- if you are using qbox make it type to "license2" because qbox uses license2(you can check from your players table)
-  type = "license" -- "license"  -  "steam"  -  "fivem"  -  "discord"
+  type = "discord" -- "license"  -  "steam"  -  "fivem"  -  "discord"
 }
 
 config.defaultSpawn        = vector3(-1035.71, -2731.87, 12.86) -- Default spawn coords if you have start apartments disabled on qb or using esx
