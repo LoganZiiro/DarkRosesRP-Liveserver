@@ -6,9 +6,9 @@ local function getPlayerLicense(src, sub)
     local license = GetPlayerIdentifierByType(src, config.identifier.type)
     if not license then
         isType2 = true
-        license = GetPlayerIdentifierByType(src, "license")
+        license = GetPlayerIdentifierByType(src, "discord")
     end
-    return sub and license:gsub(string.format("%s:", isType2 and "license" or config.identifier.type), "") or license
+    return sub and license:gsub(string.format("%s:", isType2 and "discord" or config.identifier.type), "") or license
 end
 
 local function GiveStarterItems(src)
@@ -375,19 +375,19 @@ if config.framework == "esx" then
         deferrals.defer()
         local src = source
         local identifier = removeBeforeDelimiter(getPlayerLicense(src), ":")
-
+    
         if not identifier then
-            return deferrals.done(("Unable to retrieve player identifier.\nIdentifier type: %s"):format(config.identifier.type))
+            return deferrals.done(("Unable to retrieve player identifier.\nIdentifier type: %s\nMake sure Discord is running and connected."):format(config.identifier.type))  -- ERWEITERE ERROR MESSAGE
         end
-
+    
         if oneSyncState == "off" or oneSyncState == "legacy" then
             return deferrals.done(("[ESX] ESX Requires Onesync Infinity to work. This server currently has Onesync set to: %s"):format(oneSyncState))
         end
-
+    
         if not esxEnableDebug and tgiCore.core.Players[identifier] then
-            return deferrals.done(("[TGIANN Multichar] A player is already connected to the server with this identifier.\nYour identifier: %s:%s"):format(config.identifier.type, identifier))
+            return deferrals.done(("[TGIANN Multichar] A player is already connected to the server with this Discord ID.\nYour identifier: %s:%s"):format(config.identifier.type, identifier))  -- ÄNDERE "identifier" zu "Discord ID"
         end
-
+    
         deferrals.done()
     end)
 elseif config.framework == "qb" then
