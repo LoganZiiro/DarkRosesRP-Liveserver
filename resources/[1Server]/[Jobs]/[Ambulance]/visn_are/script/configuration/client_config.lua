@@ -32,8 +32,8 @@ ClientConfig = {
             -- control_id: https://docs.fivem.net/docs/game-references/controls/)
             -- control_key: https://docs.fivem.net/docs/game-references/input-mapper-parameter-ids/
 
-            OPEN_SELF_MENU = { enabled = true, control_id = 81, input_parameter = "." }, -- Y Key 
-            OPEN_OTHER_MENU = { enabled = true, control_id = 82, input_parameter = "," }, -- H Key
+            OPEN_SELF_MENU = { enabled = true, control_id = 82, input_parameter = "," }, -- Y Key 
+            OPEN_OTHER_MENU = { enabled = false, control_id = 81, input_parameter = "." }, -- H Key
             EMERGENCY_DISPATCH = { enabled = false, control_id = 47, input_parameter = "G" }, -- G Key
             CANCEL_INTERACTION = { enabled = true, control_id = 73, input_parameter = "X" }, -- X Key
             MANUAL_RESPAWN = { enabled = true, control_id = 311, input_parameter = "K" } -- K Key

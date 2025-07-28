@@ -1,4 +1,6 @@
 
+local math_min, math_max, math_floor = math.min, math.max, math.floor
+
 -- returns all tuning of a vehicle
 function GetVehicleTuning(vehicle)
 	-- main colors
@@ -151,41 +153,22 @@ function SetVehicleTuning(vehicle, tuning)
 	SetVehicleRoofLivery(vehicle, tuning[24])
 end
 
--- returns true if tuning was successful
-function CheckTuningSuccess(vehicle, tuning, status)
-	if (GetVehicleNumberPlateText(vehicle) ~= tuning[1]) then
-		return false
-	end
-
-	return true
-end
-
 -- returns the status values of a vehicle
 function GetVehicleStatus(vehicle)
-	local fuelLevel = 65.0
-	if (GetResourceState("DarkRoses_Tankstelle") == "started") then
-		fuelLevel = exports["DarkRoses_Tankstelle"]:GetFuel(vehicle)
-	elseif (GetResourceState("LegacyFuel") == "started") then
-		fuelLevel = exports["LegacyFuel"]:GetFuel(vehicle)
-	else
-		fuelLevel = GetVehicleFuelLevel(vehicle)
-	end
-	fuelLevel = math.floor(fuelLevel * 10.0) / 10.0
-
 	return {
 		-- 1 entity health
-		math.max(math.min(GetEntityHealth(vehicle), 1000), 0),
+		math_max(math_min(GetEntityHealth(vehicle), 1000), 0),
 		-- 2 body health
-		math.floor(math.max(math.min(GetVehicleBodyHealth(vehicle), 1000.0), 0.0) * 10.0) / 10.0,
+		math_floor(math_max(math_min(GetVehicleBodyHealth(vehicle), 1000.0), 0.0) * 10.0) / 10.0,
 		-- 3 engine health
-		math.floor(math.max(math.min(GetVehicleEngineHealth(vehicle), 1000.0), -4000.0) * 10.0) / 10.0,
+		math_floor(math_max(math_min(GetVehicleEngineHealth(vehicle), 1000.0), -4000.0) * 10.0) / 10.0,
 		-- 4 petrol tank health
-		math.floor(math.max(math.min(GetVehiclePetrolTankHealth(vehicle), 1000.0), -1000.0) * 10.0) / 10.0,
+		math_floor(math_max(math_min(GetVehiclePetrolTankHealth(vehicle), 1000.0), -1000.0) * 10.0) / 10.0,
 
 		-- 5 dirt level
-		math.floor(GetVehicleDirtLevel(vehicle) * 10.0) / 10.0,
+		math_floor(GetVehicleDirtLevel(vehicle) * 10.0) / 10.0,
 		-- 6 fuel level
-		fuelLevel,
+		math_floor(GetFuelLevel(vehicle) * 10.0) / 10.0,
 
 		-- 7 lock status
 		GetVehicleDoorLockStatus(vehicle),
@@ -201,7 +184,7 @@ end
 -- apply all vehicle status values
 function SetVehicleStatus(vehicle, status)
 	-- 1 entity health
-	SetEntityHealth(vehicle, math.floor(status[1]))
+	SetEntityHealth(vehicle, math_floor(status[1]))
 	-- 2 body health
 	SetVehicleBodyHealth(vehicle, status[2] * 1.0)
 	-- 3 engine health
@@ -209,20 +192,10 @@ function SetVehicleStatus(vehicle, status)
 	-- 4 petrol tank health
 	SetVehiclePetrolTankHealth(vehicle, status[4] * 1.0)
 
-	if (Config.renderScorched and (status[3] < -3999.0 or status[4] < -999.0)) then
-		TriggerServerEvent("AdvancedParking:renderScorched", NetworkGetNetworkIdFromEntity(vehicle), true)
-	end
-
 	-- 5 dirt level
 	SetVehicleDirtLevel(vehicle, status[5] * 1.0)
 	-- 6 fuel level
-	if (GetResourceState("DarkRoses_Tankstelle") == "started") then
-		exports["DarkRoses_Tankstelle"]:SetFuel(vehicle, status[6] * 1.0)
-	elseif (GetResourceState("LegacyFuel") == "started") then
-		exports["LegacyFuel"]:SetFuel(vehicle, status[6] * 1.0)
-	else
-		SetVehicleFuelLevel(vehicle, status[6] * 1.0)
-	end
+	SetFuelLevel(vehicle, status[6] * 1.0)
 
 	-- 7 lock status
 	SetVehicleDoorsLocked(vehicle, status[7])
@@ -235,6 +208,78 @@ function SetVehicleStatus(vehicle, status)
 	SetVehicleWindowStates(vehicle, status[10])
 end
 
+-- get additional values
+local function GetConvertibleRoofIsOpen(vehicle)
+	if (not IsVehicleAConvertible(vehicle)) then return false end
+
+	local state = GetConvertibleRoofState(vehicle)
+	return state == 1 or state == 2 or state == 6
+end
+local function GetLandingGearIsUp(vehicle)
+	if (not DoesVehicleHaveLandingGear(vehicle)) then return false end
+	
+	local state = GetLandingGearState(vehicle)
+	return state == 1 or state == 4
+end
+local function GetVtolMode(vehicle, model)
+	if (not IsThisModelAPlane(model)) then return false end
+
+	return GetVehicleFlightNozzlePosition(vehicle)
+end
+local function GetStubWingsAreDeployed(vehicle, model)
+	if (model ~= `akula` and model ~= `annihilator`) then return false end
+
+	return AreHeliStubWingsDeployed(vehicle)
+end
+local function GetBoatAnchorState(vehicle, model)
+	if (not IsThisModelABoat(model)) then return false end
+
+	return IsBoatAnchored(vehicle)
+end
+
+function GetVehicleExtraValues(vehicle)
+	local model = GetEntityModel(vehicle)
+
+	return {
+		engineState		= GetIsVehicleEngineRunning(vehicle) or nil,
+		roofState		= GetConvertibleRoofIsOpen(vehicle) or nil,
+		--outriggers		= AreOutriggerLegsDeployed(vehicle) or nil, -- no setter counterpart
+		landingGearUp	= GetLandingGearIsUp(vehicle) or nil,
+		vtolMode		= GetVtolMode(vehicle, model) or nil,
+		stubWings		= GetStubWingsAreDeployed(vehicle, model) or nil,
+		boatAnchor		= GetBoatAnchorState(vehicle, model) or nil,
+		-- hydraulics?
+	}
+end
+-- set additional values
+function SetVehicleExtraValues(vehicle, values)
+	if (values.engineState) then
+		SetVehicleEngineOn(vehicle, true, true, false)
+	end
+
+	if (values.roofState) then
+		LowerConvertibleRoof(vehicle, true)
+	end
+
+	if (values.landingGearUp) then
+		ControlLandingGear(vehicle, 3)
+	end
+
+	if (values.vtolMode) then
+		SetVehicleFlightNozzlePositionImmediate(vehicle, values.vtolMode)
+	end
+
+	if (values.stubWings) then
+		SetDeployHeliStubWings(vehicle, true, false)
+	end
+
+	if (values.boatAnchor) then
+		SetBoatRemainsAnchoredWhilePlayerIsDriver(vehicle, true)
+		SetBoatAnchor(vehicle, true)
+	end
+
+	-- hydraulics?
+end
 
 
 -- returns all non-stock vehicle mods
@@ -245,22 +290,22 @@ function GetVehicleMods(vehicle)
 		-- TODO check for 17, 19, 21 -- toggle or normal mods? -- currently not possible
 		if (i == 18 or i == 20 or i == 22) then
 			if (IsToggleModOn(vehicle, i)) then
-				table.insert(mods, { 
+				mods[#mods + 1] = { 
 					-- 1 index
 					i, 
 					-- 2 isToggledOn
 					true 
-				})
+				}
 			end
 		else
 			local modIndex = GetVehicleMod(vehicle, i)
 			if (modIndex ~= -1) then
-				table.insert(mods, { 
+				mods[#mods + 1] = { 
 					-- 1 index
 					i, 
 					-- 2 modIndex
 					modIndex 
-				})
+				}
 			end
 		end
 	end
@@ -269,15 +314,14 @@ function GetVehicleMods(vehicle)
 end
 -- apply all vehicle mods
 function SetVehicleMods(vehicle, mods, customFrontWheels, customRearWheels)
-	for i, mod in ipairs(mods) do
-		local id	= mod[1]
-		local value	= mod[2]
+	for i = 1, #mods do
+		local id = mods[i][1]
 
 		-- TODO check for 17, 19, 21 -- toggle or normal mods? -- currently not possible
 		if (id == 18 or id == 20 or id == 22) then
-			ToggleVehicleMod(vehicle, id, value)
+			ToggleVehicleMod(vehicle, id, mods[i][2])
 		else
-			SetVehicleMod(vehicle, id, value, (id == 24) and customRearWheels or customFrontWheels)
+			SetVehicleMod(vehicle, id, mods[i][2], (id == 24) and customRearWheels or customFrontWheels)
 		end
 	end
 end
@@ -286,22 +330,22 @@ end
 function GetVehicleExtras(vehicle)
 	local extras = {}
 
-	for i = 0, 20, 1 do
+	for i = 0, 20 do
 		if (DoesExtraExist(vehicle, i)) then
 			if (IsVehicleExtraTurnedOn(vehicle, i)) then
-				table.insert(extras, { 
+				extras[#extras + 1] = { 
 					-- 1 index
 					i, 
 					-- 2 isToggledOn
 					0 
-				})
+				}
 			else
-				table.insert(extras, { 
+				extras[#extras + 1] = { 
 					-- 1 index
 					i, 
 					-- 2 isToggledOn
 					1 
-				})
+				}
 			end
 		end
 	end
@@ -310,8 +354,8 @@ function GetVehicleExtras(vehicle)
 end
 -- apply all vehicle extras
 function SetVehicleExtras(vehicle, extras)
-	for i, extra in ipairs(extras) do
-		SetVehicleExtra(vehicle, extra[1], extra[2])
+	for i = 1, #extras do
+		SetVehicleExtra(vehicle, extras[i][1], extras[i][2])
 	end
 end
 
@@ -319,21 +363,21 @@ end
 function GetVehicleTireStates(vehicle)
 	local burstTires = {}
 
-	for i = 0, 5, 1 do
+	for i = 0, 5 do
 		if (IsVehicleTyreBurst(vehicle, i, true)) then
-			table.insert(burstTires, { 
+			burstTires[#burstTires + 1] = { 
 				-- 1 index
 				i, 
 				-- 2 isBurst
 				true 
-			})
+			}
 		elseif (IsVehicleTyreBurst(vehicle, i, false)) then
-			table.insert(burstTires, { 
+			burstTires[#burstTires + 1] = { 
 				-- 1 index
 				i, 
 				-- 2 isBurst
 				false 
-			})
+			}
 		end
 	end
 
@@ -341,8 +385,8 @@ function GetVehicleTireStates(vehicle)
 end
 -- apply all tire states
 function SetVehicleTireStates(vehicle, tireStates)
-	for i, tireState in ipairs(tireStates) do
-		SetVehicleTyreBurst(vehicle, tireState[1], tireState[2], 1000.0)
+	for i = 1, #tireStates do
+		SetVehicleTyreBurst(vehicle, tireStates[i][1], tireStates[i][2], 1000.0)
 	end
 end
 
@@ -350,16 +394,16 @@ end
 function GetVehicleDoorStates(vehicle)
 	local doorStates = {}
 
-	for i = 0, 7, 1 do
+	for i = 0, 7 do
 		if (GetIsDoorValid(vehicle, i)) then
-			table.insert(doorStates, {
+			doorStates[#doorStates + 1] = {
 				-- 1 index
 				i,
 				-- 2 missing
 				IsVehicleDoorDamaged(vehicle, i),
 				-- 3 angle (unused, causes problems)
 				--GetVehicleDoorAngleRatio(vehicle, i)
-			})
+			}
 		end
 	end
 
@@ -367,11 +411,11 @@ function GetVehicleDoorStates(vehicle)
 end
 -- apply all door states
 function SetVehicleDoorStates(vehicle, doorStates)
-	for i, doorState in ipairs(doorStates) do
-		if (doorState[2]) then
-			SetVehicleDoorBroken(vehicle, doorState[1], true)
-		--elseif (doorState[3] > 0.0) then
-		--	SetVehicleDoorControl(vehicle, doorState[1], 1000, doorState[3])
+	for i = 1, #doorStates do
+		if (doorStates[i][2]) then
+			SetVehicleDoorBroken(vehicle, doorStates[i][1], true)
+		--elseif (doorStates[i][3] > 0.0) then
+		--	SetVehicleDoorControl(vehicle, doorStates[i][1], 1000, doorStates[i][3])
 		end
 	end
 end
@@ -384,9 +428,9 @@ function GetVehicleWindowStates(vehicle)
 
 	local windowStates = {}
 
-	for i = 0, 13, 1 do
+	for i = 0, 13 do
 		if (not IsVehicleWindowIntact(vehicle, i)) then
-			table.insert(windowStates, i)
+			windowStates[#windowStates + 1] = i
 		end
 	end
 
@@ -394,8 +438,8 @@ function GetVehicleWindowStates(vehicle)
 end
 -- apply all window states
 function SetVehicleWindowStates(vehicle, windowStates)
-	for i, windowState in ipairs(windowStates) do
-		SmashVehicleWindow(vehicle, windowState)
+	for i = 1, #windowStates do
+		SmashVehicleWindow(vehicle, windowStates[i])
 	end
 end
 
@@ -405,31 +449,26 @@ end
 function IsVehicleBlacklisted(vehicle)
 	-- check class
 	local class = GetVehicleClass(vehicle)
-	for i, blacklisted in ipairs(Config.classesBlacklist) do
-		if (class == blacklisted) then
+	for i = 1, #classesBlacklist do
+		if (class == classesBlacklist[i]) then
 			return true
 		end
 	end
 
 	-- check model
 	local modelHash = GetEntityModel(vehicle)
-	for i, blacklisted in ipairs(Config.vehiclesBlacklist) do
-		if (modelHash == blacklisted) then
+	for i = 1, #vehiclesBlacklist do
+		if (modelHash == vehiclesBlacklist[i]) then
 			return true
 		end
 	end
 
 	-- check plate
 	local plate = GetVehicleNumberPlateText(vehicle)
-	for i, blacklisted in ipairs(Config.platesBlacklist) do
-		if (plate:find(blacklisted:upper())) then
+	for i = 1, #platesBlacklist do
+		if (plate:find(platesBlacklist[i]:upper())) then
 			return true
 		end
-	end
-
-	-- check ownership with ESX or QB
-	if (Config.saveOnlyOwnedVehicles and not exports["kimi_callbacks"]:Trigger("AP:isOwned", plate)) then
-		return true
 	end
 
 	return false

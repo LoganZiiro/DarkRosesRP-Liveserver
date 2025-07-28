@@ -2,257 +2,192 @@
 -- script status on startup
 local enabled = true
 
--- save last vehicle (and trailer) for identification when it got deleted
-local lastVehicleIdentifier	= nil
-local lastVehicleNetworkId	= nil
-local lastVehiclePlate		= nil
-local lastTrailerIdentifier	= nil
-local lastTrailerNetworkId	= nil
-local lastTrailerPlate		= nil
+-- update vehicle on server side
+local function UpdateVehicle(vehicle, reason)
+	local tuning = GetVehicleTuning(vehicle)
+	LogDebug("Updating vehicle \"%s\" (%s)", tuning[1], reason)
 
-local trailer = nil
-
--- thread for saving vehicles a player interacted with
-function StartSavingVehicles()
-	CreateThread(function()
-		Wait(10000)
-
-		local isInVehicle = false
-		local vehicle = nil
-
-		while (enabled) do
-			Wait(50)
-
-			local playerPed = PlayerPedId()
-			local inVeh = IsPedInAnyVehicle(playerPed)
-
-			if (not isInVehicle and inVeh) then
-				-- entered vehicle
-				isInVehicle = true
-
-				vehicle = GetVehiclePedIsIn(playerPed)
-
-				EnteredVehicle(vehicle)
-			elseif (isInVehicle and not inVeh) then
-				-- left vehicle
-				isInVehicle = false
-
-				LeftVehicle(vehicle)
-
-				vehicle = nil
-			end
-
-			if (isInVehicle) then
-				local newVehicle = GetVehiclePedIsIn(playerPed)
-				if (vehicle ~= newVehicle) then
-					-- switched vehicles
-					LeftVehicle(vehicle)
-					EnteredVehicle(newVehicle)
-
-					vehicle = newVehicle
-				else
-					lastVehicleIdentifier	= Entity(vehicle).state.ap_id
-					lastVehiclePlate		= GetVehicleNumberPlateText(vehicle)
-				end
-
-				local hasTrailer, newTrailer = GetVehicleTrailerVehicle(vehicle)
-				if (hasTrailer and not DoesEntityExist(trailer)) then
-					-- trailer attached
-					trailer = newTrailer
-
-					if (not IsVehicleBlacklisted(trailer)) then
-						UpdateVehicle(trailer)
-
-						Entity(trailer).state:set("isAttached", NetworkGetNetworkIdFromEntity(vehicle), true)
-
-						LogDebug("Attached trailer \"%s\"", GetVehicleNumberPlateText(trailer))
-					end
-				elseif (not hasTrailer and DoesEntityExist(trailer)) then
-					-- trailer detached
-					if (not IsVehicleBlacklisted(trailer)) then
-						UpdateVehicle(trailer)
-
-						Entity(trailer).state:set("isAttached", nil, true)
-
-						LogDebug("Detached trailer \"%s\"", lastTrailerPlate)
-					end
-
-					trailer = nil
-
-					lastTrailerIdentifier	= nil
-					lastTrailerNetworkId	= nil
-					lastTrailerPlate		= nil
-				end
-
-				if (DoesEntityExist(trailer)) then
-					lastTrailerIdentifier	= Entity(trailer).state.ap_id
-					lastTrailerNetworkId	= NetworkGetNetworkIdFromEntity(trailer)
-					lastTrailerPlate		= GetVehicleNumberPlateText(trailer)
-				end
-			end
-		end
-	end)
+	TriggerServerEvent(
+		"AP:updateVehicle", 
+		NetworkGetNetworkIdFromEntity(vehicle), 
+		GetEntityModel(vehicle), 
+		tuning, 
+		GetVehicleStatus(vehicle), 
+		GetVehicleExtraValues(vehicle),
+		reason
+	)
 end
+exports("UpdateVehicle", function(vehicle)
+	if (not DoesEntityExist(vehicle) or not NetworkGetEntityIsNetworked(vehicle)) then return end
+
+	UpdateVehicle(vehicle, "Resource \"" .. GetInvokingResource() .. "\"")
+end)
 
 -- when a player entered a vehicle
-function EnteredVehicle(vehicle)
-	if (not DoesEntityExist(vehicle) or not NetworkGetEntityIsNetworked(vehicle) or IsVehicleBlacklisted(vehicle)) then
-		return
+local function EnteredVehicle(vehicle)
+	if (not DoesEntityExist(vehicle) or not NetworkGetEntityIsNetworked(vehicle) or IsVehicleBlacklisted(vehicle)) then return end
+
+	if (GetVehicleTypeRaw(vehicle) == 2) then
+		TriggerServerEvent("AP:enteredTrailer", NetworkGetNetworkIdFromEntity(vehicle))
 	end
 
-	UpdateVehicle(vehicle)
-
-	lastVehicleIdentifier	= Entity(vehicle).state.ap_id
-	lastVehicleNetworkId	= NetworkGetNetworkIdFromEntity(vehicle)
-	lastVehiclePlate		= GetVehicleNumberPlateText(vehicle)
-
-	LogDebug("Entered vehicle \"%s\"", lastVehiclePlate)
+	UpdateVehicle(vehicle, "Player enter")
 end
 
 -- when a player left a vehicle
-function LeftVehicle(vehicle)
-	if (not DoesEntityExist(vehicle) or not NetworkGetEntityIsNetworked(vehicle) or IsVehicleBlacklisted(vehicle)) then
-		return
+local function LeftVehicle(vehicle)
+	if (not DoesEntityExist(vehicle) or not NetworkGetEntityIsNetworked(vehicle) or IsVehicleBlacklisted(vehicle)) then return end
+
+	if (GetVehicleTypeRaw(vehicle) == 2) then
+		TriggerServerEvent("AP:leftTrailer", NetworkGetNetworkIdFromEntity(vehicle))
 	end
 
-	UpdateVehicle(vehicle)
-
-	LogDebug("Left vehicle \"%s\"", lastVehiclePlate)
-
-	lastVehicleIdentifier	= nil
-	lastVehicleNetworkId	= nil
-	lastVehiclePlate		= nil
-
-	if (DoesEntityExist(trailer)) then
-		UpdateVehicle(trailer)
-
-		LogDebug("Left trailer \"%s\"", lastTrailerPlate)
-
-		trailer = nil
-
-		lastTrailerIdentifier	= nil
-		lastTrailerNetworkId	= nil
-		lastTrailerPlate		= nil
-	end
+	UpdateVehicle(vehicle, "Player exit")
 end
 
--- update vehicle on server side
-function UpdateVehicle(vehicle)
-	if (not DoesEntityExist(vehicle) or not NetworkGetEntityIsNetworked(vehicle)) then
-		return
+-- localising loop natives
+local IsPedInAnyVehicle, GetVehiclePedIsIn, GetVehicleTrailerVehicle = IsPedInAnyVehicle, GetVehiclePedIsIn, GetVehicleTrailerVehicle
+
+local isInVehicle = false
+AddEventHandler("gameEventTriggered", function(eventName, eventData)
+	if (not enabled or isInVehicle or eventName ~= "CEventNetworkPlayerEnteredVehicle") then return end
+
+	-- entered vehicle
+	isInVehicle = true
+
+	local playerPed = PlayerPedId()
+	local vehicle = eventData[2]
+	local trailer = nil
+
+	EnteredVehicle(vehicle)
+
+	while (IsPedInAnyVehicle(playerPed)) do
+		-- check for instant vehicle switch
+		local newVehicle = GetVehiclePedIsIn(playerPed)
+		if (vehicle ~= newVehicle) then
+			LeftVehicle(vehicle)
+			EnteredVehicle(newVehicle)
+
+			vehicle = newVehicle
+		end
+
+		-- check for trailer
+		local hasTrailer, newTrailer = GetVehicleTrailerVehicle(vehicle)
+		if (hasTrailer) then
+			if (trailer ~= newTrailer) then
+				LeftVehicle(trailer)
+				EnteredVehicle(newTrailer)
+			end
+
+			trailer = newTrailer
+		elseif (trailer) then
+			LeftVehicle(trailer)
+
+			trailer = nil
+		end
+
+		Wait(0)
 	end
 
-	local networkId	= NetworkGetNetworkIdFromEntity(vehicle)
-	local model		= GetEntityModel(vehicle)
-	local tuning	= GetVehicleTuning(vehicle)
-	local status	= GetVehicleStatus(vehicle)
+	-- left vehicle
+	LeftVehicle(vehicle)
+	if (trailer) then
+		LeftVehicle(trailer)
+	end
 
-	TriggerServerEvent("AP:updateVehicle", networkId, model, tuning, status)
-
-	LogDebug("Updating vehicle \"%s\"", tuning[1])
-end
-exports("UpdateVehicle", UpdateVehicle)
+	isInVehicle = false
+end)
 
 -- setting tuning
 AddStateBagChangeHandler("ap_data", nil, function(bagName, key, value, _unused, replicated)
-	if (bagName:find("entity") == nil or value == nil) then
-		return
-	end
+	if (bagName:find("entity") == nil or value == nil) then return end
 
 	local networkIdString = bagName:gsub("entity:", "")
 	local networkId = tonumber(networkIdString)
-	if (WaitUntilEntityWithNetworkIdExists(networkId, 5000)) then
-		local vehicle = NetworkGetEntityFromNetworkId(networkId)
-
-		if (WaitUntilPlayerEqualsEntityOwner(vehicle, 5000)) then
-			SetVehicleTuning(vehicle, value[1])
-			SetVehicleStatus(vehicle, value[2])
-
-			Entity(vehicle).state:set("ap_spawned", true, true)
-
-			LogDebug("Setting tuning and status successful for \"%s\"", value[1][1])
-		end
-	end
-end)
-function WaitUntilEntityWithNetworkIdExists(networkId, timeout)
-	local threshold = GetGameTimer() + timeout
-
-	while (not NetworkDoesEntityExistWithNetworkId(networkId) and GetGameTimer() < threshold) do
-		Wait(0)
-	end
-
-	return NetworkDoesEntityExistWithNetworkId(networkId)
-end
-function WaitUntilPlayerEqualsEntityOwner(entityHandle, timeout)
-	local threshold = GetGameTimer() + timeout
-
-	while (DoesEntityExist(entityHandle) and NetworkGetEntityOwner(entityHandle) ~= PlayerId() and GetGameTimer() < threshold) do
-		Wait(0)
-	end
-
-	return DoesEntityExist(entityHandle) and NetworkGetEntityOwner(entityHandle) == PlayerId()
-end
-
-function GetClosestClientSideVehicle(position, maxRadius)
-	local dist = maxRadius
-	local closestVehicle = nil
-
-	for i, vehicle in ipairs(GetGamePool("CVehicle")) do
-		local tempDist = #(GetEntityCoords(vehicle) - position)
-		if (tempDist < dist and not NetworkGetEntityIsNetworked(vehicle)) then
-			dist = tempDist
-			closestVehicle = vehicle
-		end
-	end
-
-	return closestVehicle
-end
-
--- setting scorched status 
-RegisterNetEvent("AP:renderScorched", function(networkId, scorched)
-	if (not NetworkDoesEntityExistWithNetworkId(networkId)) then
-		return
-	end
+	if (not WaitUntilEntityWithNetworkIdExists(networkId, 5000)) then return end
 
 	local vehicle = NetworkGetEntityFromNetworkId(networkId)
-	if (not DoesEntityExist(vehicle)) then return end
+	if (not WaitUntilPlayerEqualsEntityOwner(vehicle, 5000)) then return end
 
-	SetEntityRenderScorched(vehicle, scorched)
-end)
+	if (Cleanup.submergedVehicles and IsEntityInWater(vehicle) and GetEntitySubmergedLevel(vehicle) >= 0.5) then
+		local vehicleType = GetVehicleTypeRaw(vehicle)
+		if (vehicleType ~= 5 and vehicleType ~= 15) then
+			LogDebug("\"%s\" is submerged and will be deleted.", value[1][1])
 
--- workaround for server side CreateVehicle spawning non-networked vehicles for clients
-RegisterNetEvent("AP:deleteClientSideVehicle", function(position)
-	DeleteVehicleEasy(GetClosestClientSideVehicle(position, 5.0))
+			DeleteSubmergedVehicle(vehicle)
+
+			return
+		end
+	end
+
+	LogDebug("Setting properties for \"%s\"", value[1][1])
+
+	SetVehicleTuning(vehicle, value[1])
+	SetVehicleStatus(vehicle, value[2])
+	SetVehicleExtraValues(vehicle, value[3])
+
+	SetEntityCoordsNoOffset(vehicle, value[4].x, value[4].y, value[4].z, false, false, true)
+	SetEntityRotation(vehicle, value[5].x, value[5].y, value[5].z)
+
+	TriggerEvent("AP:vehicleSpawned", vehicle)
 end)
 
 
 
 -- notification for delete timer
-function ShowNotification(text)
-	SetNotificationTextEntry('STRING')
-	AddTextComponentSubstringPlayerName(text)
-	return DrawNotification(false, true)
-end
 RegisterNetEvent("AP:showNotification", function(text)
 	ShowNotification(text)
 end)
 
 -- enables/disables the client sending enter/left events
-function Enable(enable)
+local function Enable(enable)
 	assert(enable ~= nil and type(enable) == "boolean", "Parameter \"enable\" must be a bool!")
 
 	enabled = enable
-
-	if (enabled) then
-		StartSavingVehicles()
-	end
 end
 exports("Enable", Enable)
 
--- enable the script
-Enable(enabled)
+-- export for force freezing vehicles
+if (forceUnfreezeVehicles) then
+	local function FreezeVehicle(vehicle, freeze)
+		TriggerServerEvent("AP:freezeVehicle", NetworkGetNetworkIdFromEntity(vehicle), freeze)
+	end
+	exports("FreezeVehicle", FreezeVehicle)
+end
 
 
 
--- register spawn event
-RegisterNetEvent("AP:vehicleSpawned")
+local damageUpdates = {}
+AddEventHandler("gameEventTriggered", function (name, args)
+	if (name ~= "CEventNetworkEntityDamage") then return end
+
+	local vehicle = args[1]
+	if (not DoesEntityExist(vehicle) or not IsEntityAVehicle(vehicle)) then return end
+	if (not NetworkGetEntityIsNetworked(vehicle)) then return end
+
+	local id = Entity(vehicle).state.ap_id
+	if (not id) then return end
+
+	local plate = GetVehicleNumberPlateText(vehicle)
+
+	LogDebug("Damage detected on vehicle \"%s\" (%s)", plate, id)
+
+	if (damageUpdates[vehicle]) then
+		damageUpdates[vehicle] = GetGameTimer() + 5000
+		return
+	end
+
+	damageUpdates[vehicle] = GetGameTimer() + 5000
+
+	while (damageUpdates[vehicle] > GetGameTimer()) do
+		Wait(0)
+	end
+
+	damageUpdates[vehicle] = nil
+
+	if (not DoesEntityExist(vehicle) or NetworkGetEntityOwner(vehicle) ~= PlayerId()) then return end
+
+	LogDebug("Sending damage update to server for vehicle \"%s\" (%s)", plate, id)
+
+	TriggerServerEvent("AP:onVehicleDamage", NetworkGetNetworkIdFromEntity(vehicle), GetVehicleStatus(vehicle))
+end)

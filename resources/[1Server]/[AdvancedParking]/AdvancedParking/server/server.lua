@@ -1,145 +1,130 @@
 
-local SPAWN_TIMEOUT = 32000
+local SPAWN_TIMEOUT = 10000
 local SPAWN_DISTANCE = 200
 
+-- optimize Lua functions
 local math_floor = math.floor
-local os_time = os.time
-local os_difftime = os.difftime
+local table_concat = table.concat
+local os_time, os_difftime, os_nanotime = os.time, os.difftime, os.nanotime
+local json_encode, json_decode = json.encode, json.decode
 
-if (not GetEntityFromStateBagName) then
-	LogDebug("Function \"GetEntityFromStateBagName\" was not detected. Adding custom implementation...")
+-- optimize natives
+local GetAllVehicles, GetGameTimer, DoesEntityExist, CreateVehicleServerSetter, DeleteEntity, NetworkGetEntityOwner, NetworkGetNetworkIdFromEntity, NetworkGetEntityFromNetworkId,
+GetEntityRoutingBucket, SetEntityRoutingBucket, SetEntityOrphanMode, GetEntityCoords, GetEntityRotation, GetVehicleDoorLockStatus,
+GetEntityType, GetVehicleType, GetVehicleNumberPlateText, IsEntityPositionFrozen, GetPlayerIdentifierByType, GetEntityFromStateBagName, GetInvokingResource =
+GetAllVehicles, GetGameTimer, DoesEntityExist, CreateVehicleServerSetter, DeleteEntity, NetworkGetEntityOwner, NetworkGetNetworkIdFromEntity, NetworkGetEntityFromNetworkId,
+GetEntityRoutingBucket, SetEntityRoutingBucket, SetEntityOrphanMode, GetEntityCoords, GetEntityRotation, GetVehicleDoorLockStatus,
+GetEntityType, GetVehicleType, GetVehicleNumberPlateText, IsEntityPositionFrozen, GetPlayerIdentifierByType, GetEntityFromStateBagName, GetInvokingResource
 
-	GetEntityFromStateBagName = function(bagName)
-		local entityIdString = bagName:gsub("entity:", "")
-		local entityId = tonumber(entityIdString)
-		if (not entityId) then return 0 end
+-- list of all detected state bags on vehicle entities
+local stateBagList = {}
 
-		return NetworkGetEntityFromNetworkId(entityId)
-	end
-end
+-- list of vehicles that fail to spawn and how often it happened
+local failedSpawnList = {}
 
--- read all vehicles from the database
-function CreateAndReadFromDB()
-	-- auto-add table if not exists
-	MySQL.Sync.execute(
-		"CREATE TABLE IF NOT EXISTS `vehicle_parking` (" .. 
-			"\n`id` varchar(16) NOT NULL, " .. 
-			"\n`model` int(11) NOT NULL, " .. 
-			"\n`type` varchar(16), " .. 
-			"\n`status` text NOT NULL, " .. 
-			"\n`tuning` text NOT NULL, " .. 
-			"\n`stateBags` text NOT NULL, " .. 
-			"\n`posX` float NOT NULL, " .. 
-			"\n`posY` float NOT NULL, " .. 
-			"\n`posZ` float NOT NULL, " .. 
-			"\n`rotX` float NOT NULL, " .. 
-			"\n`rotY` float NOT NULL, " .. 
-			"\n`rotZ` float NOT NULL, " .. 
-			"\n`lastUpdate` int(11) NOT NULL DEFAULT '0', " .. 
-			"\nPRIMARY KEY (`id`)" .. 
-		"\n)"
-	)
+local Ox = GetResourceState("ox_core") == "started" and exports["ox_core"] or nil
 
-	-- backwards compatibility with v3.9.1 and older
-	local hasTypeColumn = MySQL.Sync.fetchScalar(
-		"SELECT COUNT(*) FROM `INFORMATION_SCHEMA`.`COLUMNS` " .. 
-			"\nWHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'vehicle_parking' AND `COLUMN_NAME` = 'type';"
-	) > 0
-	if (not hasTypeColumn) then
-		MySQL.Sync.execute(
-			"ALTER TABLE `vehicle_parking` " .. 
-				"\nADD COLUMN `type` varchar(16)"
-		)
+
+
+-- script start up
+CreateThread(function()
+	CreateAndReadFromStorage()
+
+	if (Cleanup.onScriptStart) then
+		CleanupProcess()
 	end
 
-	local rows = MySQL.Sync.fetchAll(
-		"SELECT `id`, `model`, `type`, `status`, `tuning`, `stateBags`, `posX`, `posY`, `posZ`, `rotX`, `rotY`, `rotZ`, `lastUpdate` " .. 
-		"\nFROM `vehicle_parking`"
-	)
+	StartMainLoop()
+end)
 
-	Log("Found %s saved vehicles in vehicle_parking.", #rows)
+-- get all vehicles from the database
+function CreateAndReadFromStorage()
+	Storage.Create()
+
+	local rows = Storage.GetAllVehicles()
+
+	Log("Found %s saved vehicles in database.", #rows)
+
+	local loadedVehicles = GetLoadedVehiclesWithId(GetAllVehicles())
 
 	for i, row in ipairs(rows) do
-		local tune = json.decode(row.tuning)
-		if (row.model ~= nil and tune[1] ~= nil) then
-			savedVehicles[row.id] = {
-				handle			= nil,
-				model			= row.model,
-				type			= row.type,
-				status			= json.decode(row.status),
-				tuning			= tune,
-				stateBags		= json.decode(row.stateBags),
-				position		= vector3(row.posX, row.posY, row.posZ),
-				rotation		= vector3(row.rotX, row.rotY, row.rotZ),
-				lastUpdate		= row.lastUpdate,
-				spawning		= false
-			}
+		local tuning = json_decode(row.tuning)
+		if (not tuning) then
+			LogDebug("Vehicle \"%s\" has no tuning defined, skipping.", row.id)
+			goto skipEntry
+		end
+		if (not tuning[1] or tuning[1]:len() < 8) then
+			LogDebug("Vehicle \"%s\" has an invalid plate defined, skipping.", row.id)
+			goto skipEntry
+		end
+		if (not row.model) then
+			LogDebug("Vehicle \"%s\" (\"%s\") has no model defined, skipping.", row.id, tuning[1])
+			goto skipEntry
+		end
+		if (not row.type) then
+			LogDebug("Vehicle \"%s\" (\"%s\") has no type defined, skipping.", row.id, tuning[1])
+			goto skipEntry
+		end
+		local status = json_decode(row.status)
+		if (not status) then
+			LogDebug("Vehicle \"%s\" (\"%s\") has no status defined, skipping.", row.id, tuning[1])
+			goto skipEntry
+		end
+		local position = vector3(row.posX, row.posY, row.posZ)
+		if (#(vector3(0,0,0) - position) < 1.0) then
+			LogDebug("Vehicle \"%s\" (\"%s\") detected at origin, skipping.", row.id, tuning[1])
+			goto skipEntry
+		end
+
+		savedVehicles[row.id] = {
+			handle				= nil,
+			model				= row.model,
+			type				= row.type,
+			status				= status,
+			tuning				= tuning,
+			extraValues			= json_decode(row.extraValues),
+			stateBags			= ChangeTablesToVector(json_decode(row.stateBags)),
+			bucket				= row.bucket,
+			--attachedTo			= json_decode(row.attachedTo),
+			--attachedVehicles	= {},
+			position			= position,
+			rotation			= vector3(row.rotX, row.rotY, row.rotZ),
+			lastUpdate			= row.lastUpdate,
+			initialPlayer		= row.initialPlayer,
+			lastPlayer			= row.lastPlayer,
+			spawning			= false
+		}
+
+		if (loadedVehicles[row.id]) then
+			-- if vehicle exists, add handle
+			savedVehicles[row.id].handle = loadedVehicles[row.id]
+
+			LogDebug("Found vehicle \"%s\" (\"%s\") at %s", row.id, tuning[1], RoundVector3(GetEntityCoords(savedVehicles[row.id].handle), 2))
 		else
-			LogWarning("Vehicle \"%s\" does not have a model or plate associated with it. Deleting...", row.id)
-
-			MySQL.Async.execute(
-				"DELETE FROM `vehicle_parking` " .. 
-				"WHERE `id` = @id", {
-					['@id'] = row.id
-				}
-			)
+			-- ... otherwise add to spawn queue
+			spawnQueue[row.id] = true
 		end
+
+		-- add state bags to list
+		for bagName, _ in pairs(savedVehicles[row.id].stateBags) do
+			if (not stateBagList[bagName]) then
+				stateBagList[bagName] = true
+			end
+		end
+
+		::skipEntry::
 	end
+
+	-- handle attached vehicles
+	--for id, vehicleData in pairs(savedVehicles) do
+	--	if (vehicleData.attachedTo[1]) then
+	--		table_insert(savedVehicles[vehicleData.attachedTo[1]].attachedVehicles, { id, vehicleData.attachedTo[2], vehicleData.attachedTo[3] })
+	--	end
+	--end
 end
 
--- deletes vehicles if they are in the world without being updated for too long
-function CleanUp()
-	local currentTime	= os_time()
-	local threshold		= 3600 * Config.cleanUpThresholdTime
-	local timeDiff		= os_difftime(currentTime, threshold)
-
-	local toDelete = {}
-
-	for id, vehicleData in pairs(savedVehicles) do
-		if (vehicleData.lastUpdate < timeDiff or (Config.cleanUpExplodedVehicles and vehicleData.status[3] < -3999.0)) then
-			toDelete[#toDelete + 1] = id
-		end
-	end
-
-	for i, id in ipairs(toDelete) do
-		if (savedVehicles[id].handle and DoesEntityExist(savedVehicles[id].handle)) then
-			DeleteEntity(savedVehicles[id].handle)
-
-			LogDebug("Deleted \"%s\" through cleanup.", id)
-		end
-
-		if (Config.storeOwnedVehiclesInGarage) then
-			local isESX = GetResourceState("es_extended") == "started"
-			local tableName	= isESX and "owned_vehicles" or "player_vehicles"
-			local colName	= isESX and "stored" or "state"
-
-			local plate = savedVehicles[id].tuning[1]:upper()
-			MySQL.Async.execute(
-				"UPDATE `" .. tableName .. "` SET `" .. colName .. "` = 1 " .. 
-				"\nWHERE `plate` = @plate OR `plate` = @trimmedPlate", {
-					['@plate'] = plate,
-					['@trimmedPlate'] = Trim(plate)
-				}
-			)
-		end
-
-		savedVehicles[id] = nil
-	end
-
-	DeleteVehiclesFromDB(toDelete)
-
-	Log("CleanUp complete. Deleted %s entries.", #toDelete)
-end
-
--- add clean up tasks
-if (Config.useCleanUpTask) then
-	for i, time in ipairs(Config.cleanUpTimes) do
-		AddTask(CleanUp, time.hour, time.minute)
-	end
-end
-
+-- main loop for spawning and updating vehicles
 function StartMainLoop()
-	-- main loop for spawning and updating vehicles
 	CreateThread(function()
 		while (true) do
 			Wait(5000)
@@ -156,16 +141,30 @@ function StartMainLoop()
 	end)
 end
 
-MySQL.ready(function()
-	-- get all vehicle data sets
-	CreateAndReadFromDB()
+-- try spawning vehicles
+function SpawnVehicles(players, playerPedsWithHandlers)
+	-- check if any vehicle needs respawning
+	for id, _ in pairs(spawnQueue) do
+		if (not savedVehicles[id].spawnTime and savedVehicles[id].handle == nil and GetClosestPlayer(savedVehicles[id].position, SPAWN_DISTANCE, players, playerPedsWithHandlers, savedVehicles[id].bucket)) then
+			-- vehicle not found, spawn it when player is close
+			CreateThread(function()
+				SpawnVehicle(id, savedVehicles[id])
+			end)
+		end
+	end
+end
 
-	-- clean up vehicle data
-	CleanUp()
-
-	-- start the spawning/updating
-	StartMainLoop()
-end)
+-- update vehicles
+function UpdateVehicles(players, playerPedsWithHandlers, playerPeds)
+	for id, vehicleData in pairs(savedVehicles) do
+		local exists = vehicleData.handle and DoesEntityExist(vehicleData.handle)
+		if (exists and GetClosestPlayer(vehicleData.position, 150.0, players, playerPedsWithHandlers, vehicleData.bucket) and NetworkGetEntityOwner(vehicleData.handle) ~= -1) then
+			TryUpdateVehicle(id, vehicleData, playerPeds)
+		elseif (not exists and not spawnQueue[id]) then
+			spawnQueue[id] = true
+		end
+	end
+end
 
 
 
@@ -173,297 +172,366 @@ end)
 AddEventHandler("entityRemoved", function(entity)
 	if (GetEntityType(entity) ~= 2) then return end
 
-	local id = Entity(entity).state.ap_id
+	local position = GetEntityCoords(entity)
+	local rotation = GetEntityRotation(entity)
+
+	local id = Entity(entity)?.state?.ap_id
 	if (not id or not savedVehicles[id]) then return end
 
-	savedVehicles[id].position	= RoundVector3(GetEntityCoords(entity), 2)
-	savedVehicles[id].rotation	= RoundVector3(GetEntityRotation(entity), 2)
+	savedVehicles[id].position = position
+	savedVehicles[id].rotation = rotation
+
 	savedVehicles[id].handle	= nil
-	savedVehicles[id].spawning	= false
+	savedVehicles[id].spawnTime	= nil
 
-	LogDebug("Vehicle \"%s\" was removed!", id)
+	spawnQueue[id] = true
+
+	UpdateVehicleInDB(id, savedVehicles[id], "entityRemoved event")
 end)
-
-function GetLoadedVehiclesWithId(vehicles)
-	local list = {}
-
-	for i = 1, #vehicles do
-		if (DoesEntityExist(vehicles[i]) and GetEntityRoutingBucket(vehicles[i]) == DEFAULT_BUCKET) then
-			local state = Entity(vehicles[i]).state
-			if (state and state.ap_id) then
-				list[state.ap_id] = vehicles[i]
-			end
-		end
-	end
-
-	return list
-end
-
--- try spawning vehicles
-function SpawnVehicles(players, playerPedsWithHandlers)
-	-- cache vehicles and players
-	local vehicles	= GetAllVehicles()
-
-	-- get vehicles that are already spawned by AP
-	local loadedVehicles = GetLoadedVehiclesWithId(vehicles)
-
-	-- check if any vehicle needs respawning
-	for id, vehicleData in pairs(savedVehicles) do
-		if (not vehicleData.spawning and vehicleData.handle == nil) then
-			local loadedVehicle = loadedVehicles[id]
-			if (loadedVehicle) then
-				-- vehicle exists, add handle
-				vehicleData.handle = loadedVehicle
-
-				Entity(vehicleData.handle).state.ap_id = id
-
-				LogDebug("Found vehicle \"%s\" at %s", id, RoundVector3(GetEntityCoords(vehicleData.handle), 2))
-			elseif (GetClosestPlayer(vehicleData.position, SPAWN_DISTANCE, players, playerPedsWithHandlers)) then
-				-- vehicle not found, spawn it when player is close
-				CreateThread(function()
-					SpawnVehicle(id, vehicleData)
-				end)
-			end
-		end
-	end
-end
-
--- spawn a vehicle from its data
-function SpawnVehicle(id, vehicleData)
-	if (vehicleData.model == nil) then
-		return
-	end
-
-	vehicleData.spawning = true
-
-	local vehicle = nil
-	if (vehicleData.type and CreateVehicleServerSetter) then
-		vehicle = CreateVehicleServerSetter(vehicleData.model, vehicleData.type, vehicleData.position.x, vehicleData.position.y, vehicleData.position.z, vehicleData.rotation.z)
-	else
-		vehicle = CreateVehicle(vehicleData.model, vehicleData.position.x, vehicleData.position.y, vehicleData.position.z, vehicleData.rotation.z, true, true)
-	end
-
-	local timer = GetGameTimer()
-	while (not DoesEntityExist(vehicle)) do
-		Wait(0)
-
-		if (timer + SPAWN_TIMEOUT < GetGameTimer()) then
-			-- timeout
-			LogWarning("Hit timeout while spawning vehicle \"%s\".", id)
-
-			TriggerClientEvent("AP:deleteClientSideVehicle", -1, vehicleData.position)
-
-			vehicleData.spawning = false
-
-			return
-		end
-	end
-
-	-- prevent NPCs in vehicles
-	local ped = GetPedInVehicleSeat(vehicle, -1)
-	if (ped and DoesEntityExist(ped) and not IsPedAPlayer(ped)) then
-		LogDebug("Deleting an NPC that spawned in vehicle \"%s\"", id)
-
-		DeleteEntity(ped)
-	end
-
-	if (DEFAULT_BUCKET ~= 0) then
-		SetEntityRoutingBucket(vehicle, DEFAULT_BUCKET)
-	end
-
-	SetEntityCoords(vehicle, vehicleData.position.x, vehicleData.position.y, vehicleData.position.z)
-	SetEntityRotation(vehicle, vehicleData.rotation.x, vehicleData.rotation.y, vehicleData.rotation.z)
-
-	SetVehicleNumberPlateText(vehicle, vehicleData.tuning[1])
-	SetVehicleDoorsLocked(vehicle, vehicleData.status[7])
-
-	-- apply state bags
-	local state = Entity(vehicle).state
-
-	state.ap_id		= id
-	state.ap_data	= { vehicleData.tuning, vehicleData.status }
-
-	state.ap_spawned = false
-
-	for bagName, bagData in pairs(vehicleData.stateBags) do
-		state:set(bagName, bagData, true)
-	end
-
-	vehicleData.handle = vehicle
-
-	LogDebug("Creating vehicle \"%s\" at %s", id, vehicleData.position)
-end
-
--- update vehicles
-function UpdateVehicles(players, playerPedsWithHandlers, playerPeds)
-	for id, vehicleData in pairs(savedVehicles) do
-		if (vehicleData.handle and DoesEntityExist(vehicleData.handle) and GetClosestPlayer(vehicleData.position, 150.0, players, playerPedsWithHandlers) and NetworkGetEntityOwner(vehicleData.handle) ~= -1) then
-			TryUpdateVehicle(id, vehicleData, playerPeds)
-		end
-	end
-end
 
 local function IsInBounds(value, min, max)
 	return value >= min and value <= max
 end
 
 -- check if update is necessary and update
-function TryUpdateVehicle(id, vehicleData, playerPeds)
-	local handle = vehicleData.handle
+function TryUpdateVehicle(id, vehicleData, playerPeds, ignorePlayerInside)
+	local vehicle = vehicleData.handle
 
-	if (IsAnyPlayerInsideVehicle(handle, playerPeds) or Entity(handle).state.isAttached) then return end
+	if ((not ignorePlayerInside and IsAnyPlayerInsideVehicle(vehicle, playerPeds)) or Entity(vehicle)?.state?.ap_trailer) then return end
 
-	local newPos = RoundVector3(GetEntityCoords(handle), 2)
-	local newRot = RoundVector3(GetEntityRotation(handle), 2)
+	if (GetVehicleNumberPlateText(vehicle) ~= vehicleData.tuning[1]) then
+		LogDebug("Faulty data on vehicle \"%s\" (\"%s\"). Respawning with correct data.", id, vehicleData.tuning[1])
 
-	local newLockStatus     = GetVehicleDoorLockStatus(handle)
-	local newEngineHealth   = math_floor(GetVehicleEngineHealth(handle) * 10.0) * 0.1
-	local newTankHealth     = math_floor(GetVehiclePetrolTankHealth(handle) * 10.0) * 0.1
+		DeleteEntity(vehicle)
+		savedVehicles[id].handle = nil
+		spawnQueue[id] = true
+		return
+	end
+
+	if (forceUnfreezeVehicles and not vehicleData.isFrozen and IsEntityPositionFrozen(vehicle)) then
+		FreezeEntityPosition(vehicle, false)
+		LogDebug("Unfreezing vehicle \"%s\" (\"%s\")", id, vehicleData.tuning[1])
+	end
+
+	local newPos			= RoundVector3(GetEntityCoords(vehicle), 2)
+	local newRot			= RoundVector3(GetEntityRotation(vehicle), 2)
+	local newLockStatus		= GetVehicleDoorLockStatus(vehicle)
+	--local attachedToEntity	= GetEntityAttachedTo(vehicle)
 
 	local status = vehicleData.status
 
-	local posChange				= #(vehicleData.position - newPos) > 1.0
+	local posChange				= not vehicleData.extraValues.boatAnchor and #(vehicleData.position - newPos) > 1.0
 	local rotChange				= GetRotationDifference(vehicleData.rotation, newRot) > 15.0
-	local lockChange			= false
-	local engineHealthChange	= IsInBounds(newEngineHealth, -4000.0, 1000.0) and newEngineHealth + 5.0 < status[3]
-	local tankHealthChange		= IsInBounds(newTankHealth, -1000.0, 1000.0) and newTankHealth + 5.0 < status[4]
+	local lockChange			= newLockStatus ~= status[7] and not ((newLockStatus == 0 and status[7] == 1) or (newLockStatus == 1 and status[7] == 0))
+	--local attachmentChange		= attachedToEntity ~= vehicleData.attachedTo[1]
 
-	if ((newLockStatus == 0 or newLockStatus == 1) and (status[7] == 0 or status[7] == 1)) then
-		-- don't register change
-	elseif (newLockStatus ~= status[7]) then
-		-- changed
-		lockChange = true
-	end
+	--if (attachmentChange and attachedToEntity and DoesEntityExist(attachedToEntity)) then
+	--	local attachedTo_Id = Entity(attachedToEntity).state.ap_id
+	--	if (attachedTo_Id and savedVehicles[attachedTo_Id]) then
+	--		if (not savedVehicles[attachedTo_Id].attachedVehicles) then
+	--			savedVehicles[attachedTo_Id].attachedVehicles = {}
+	--		end
+	--
+	--		table_insert(savedVehicles[attachedTo_Id].attachedVehicles, { id, newPos, newRot })
+	--	end
+	--end
 
-	if (posChange or rotChange or lockChange or engineHealthChange or tankHealthChange) then
-		LogDebug("Reason for next update:")
-		if (posChange) then				LogDebug("    - Position from %s to %s", vehicleData.position, newPos)	end
-		if (rotChange) then				LogDebug("    - Rotation from %s to %s", vehicleData.rotation, newRot)	end
-		if (lockChange) then			LogDebug("    - Lockstate from %s to %s", status[7], newLockStatus)		end
-		if (engineHealthChange) then	LogDebug("    - Engine from %s to %s", status[3], newEngineHealth)		end
-		if (tankHealthChange) then		LogDebug("    - Tank from %s to %s", status[4], newTankHealth)			end
+	if (posChange or rotChange or lockChange or attachmentChange) then
+		local reasons = { "Server side:" }
+		if (posChange) then				reasons[#reasons + 1] = ("        - Position from %s to %s"):format(vehicleData.position, newPos)			end
+		if (rotChange) then				reasons[#reasons + 1] = ("        - Rotation from %s to %s"):format(vehicleData.rotation, newRot)			end
+		if (lockChange) then			reasons[#reasons + 1] = ("        - Door lock state from %s to %s"):format(status[7], newLockStatus)		end
+		--if (attachmentChange) then		reasons[#reasons + 1] = ("Attached from: \"%s\" to \"%s\""):format(vehicleData.attachedTo, attachedToEntity)	end
 
-		vehicleData.position = newPos
-		vehicleData.rotation = newRot
-
-		vehicleData.status[3] = newEngineHealth
-		vehicleData.status[4] = newTankHealth
-		vehicleData.status[7] = newLockStatus
+		vehicleData.position	= newPos
+		vehicleData.rotation	= newRot
+		vehicleData.status[7]	= newLockStatus
+		--vehicleData.attachedTo	= attachedToEntity
 
 		vehicleData.lastUpdate = os_time()
 
-		UpdateVehicleInDB(id, vehicleData)
+		UpdateVehicleInDB(id, vehicleData, table_concat(reasons, "\n"))
+	end
+end
+
+local function AddVehicleToFailedSpawns(id)
+	if (not failedSpawnList[id]) then
+		failedSpawnList[id] = 1
+	else
+		failedSpawnList[id] += 1
+	end
+
+	if (failedSpawnList[id] >= 5) then
+		failedSpawnList[id] = nil
+		LogWarning("There seems to be an issue spawning vehicle \"%s\" (\"%s\")", id, savedVehicles[id].tuning[1])
+	end
+end
+
+-- spawn a vehicle from its data
+function SpawnVehicle(id, vehicleData)
+	if (vehicleData.model == nil) then return end
+
+	LogDebug("Creating vehicle \"%s\" (\"%s\") at %s", id, vehicleData.tuning[1], vehicleData.position)
+
+	vehicleData.spawnTime = os_nanotime()
+
+	local vehicle = nil
+	if (Ox and vehicleData.extraValues.oxId) then
+		vehicle = Ox:SpawnVehicle(vehicleData.extraValues.oxId, vehicleData.position, vehicleData.rotation.z)?.entity
+
+		if (not vehicle) then
+			LogDebug("OxVehicle %s does not exist anymore. Deleting from data.", vehicleData.extraValues.oxId)
+			DeleteVehiclesFromDB(id)
+			savedVehicles[id] = nil
+			spawnQueue[id] = nil
+			return
+		end
+	else
+		vehicle = CreateVehicleServerSetter(vehicleData.model, vehicleData.type, vehicleData.position.x, vehicleData.position.y, vehicleData.position.z, vehicleData.rotation.z)
+	end
+
+	local timer = GetGameTimer()
+	if (not WaitUntilVehicleExists(vehicle, 5000)) then
+		LogDebug("Vehicle didn't exist after spawning \"%s\" (\"%s\")", id, vehicleData.tuning[1])
+
+		vehicleData.spawnTime = nil
+
+		AddVehicleToFailedSpawns(id)
+
+		return
+	end
+	if (not WaitUntilVehicleHasPlateData(vehicle, 5000)) then
+		LogDebug("No plate set while spawning \"%s\" (\"%s\")", id, vehicleData.tuning[1])
+		if (DoesEntityExist(vehicle)) then
+			DeleteEntity(vehicle)
+		end
+		
+		vehicleData.spawnTime = nil
+
+		AddVehicleToFailedSpawns(id)
+
+		return
+	end
+
+	if (vehicleData.bucket) then
+		SetEntityRoutingBucket(vehicle, vehicleData.bucket)
+	elseif (DEFAULT_BUCKET ~= 0) then
+		SetEntityRoutingBucket(vehicle, DEFAULT_BUCKET)
+	end
+
+	LogDebug("Setting properties and state bags for vehicle \"%s\" (\"%s\")", id, vehicleData.tuning[1])
+
+	-- apply state bags
+	local state = Entity(vehicle).state
+
+	state.ap_id		= id
+	state.ap_data	= { vehicleData.tuning, vehicleData.status, vehicleData.extraValues, vehicleData.position, vehicleData.rotation }--, vehicleData.attachedTo }
+
+	state.ap_spawned = false
+
+	for bagName, bagData in pairs(vehicleData.stateBags) do
+		state:set(bagName, bagData, true)
+
+		if (not stateBagList[bagName]) then
+			stateBagList[bagName] = true
+		end
+	end
+
+	vehicleData.handle = vehicle
+
+	spawnQueue[id] = nil
+
+	local plate = savedVehicles[id].tuning[1]
+
+	local endTime = GetGameTimer() + SPAWN_TIMEOUT
+	while (GetGameTimer() < endTime) do
+		Wait(0)
+
+		if (not savedVehicles[id]) then
+			LogDebug("Data was deleted before vehicle \"%s\" (\"%s\") was fully created!", id, plate)
+			break
+		end
+
+		if (not DoesEntityExist(vehicle)) then
+			LogDebug("Vehicle \"%s\" (\"%s\") was removed during creation process!", id, plate)
+			break
+		end
+
+		if (GetVehicleNumberPlateText(vehicle) == plate and savedVehicles[id].spawnTime) then
+			LogDebug("Vehicle creation was successful for \"%s\" (\"%s\")! Took %.2fms", id, plate, (os_nanotime() - savedVehicles[id].spawnTime) * 0.000001)
+
+			savedVehicles[id].spawnTime = nil
+			Entity(vehicle).state.ap_data = nil
+
+			TriggerEvent("AP:vehicleSpawned", savedVehicles[id].handle)
+
+			return
+		end
+	end
+
+	LogDebug("Failed setting properties for vehicle \"%s\" (\"%s\")", id, plate)
+
+	AddVehicleToFailedSpawns(id)
+
+	if (DoesEntityExist(vehicle)) then
+		DeleteEntity(vehicle)
+	end
+	if (savedVehicles[id]) then
+		savedVehicles[id].handle = nil
+		spawnQueue[id] = true
 	end
 end
 
 -- triggered from client side to either update or insert a vehicle
-RegisterNetEvent("AP:updateVehicle", function(networkId, model, tuning, status)
+RegisterNetEvent("AP:updateVehicle", function(networkId, model, tuning, status, extraValues, reason)
+	local src = source
+
+	if (not networkId or type(networkId) ~= "number") then
+		LogDebug("Tried to save vehicle with invalid \"networkId\"!")
+		return
+	end
+	if (not model or type(model) ~= "number") then
+		LogDebug("Tried to save vehicle with invalid \"model\"!")
+		return
+	end
+	if (not tuning or type(tuning) ~= "table") then
+		LogDebug("Tried to save vehicle with invalid \"tuning\" data!")
+		return
+	end
+	if (not tuning[1] or type(tuning[1]) ~= "string" or tuning[1]:len() ~= 8) then
+		LogDebug("Tried to save vehicle with invalid \"plate\"!")
+		return
+	end
+	if (not status or type(status) ~= "table") then
+		LogDebug("Tried to save vehicle with invalid \"status\" data!")
+		return
+	end
+	if (not extraValues or type(extraValues) ~= "table") then
+		LogDebug("Tried to save vehicle with invalid \"extraValues\" data!")
+		return
+	end
+
 	local vehicle = NetworkGetEntityFromNetworkId(networkId)
 	if (not DoesEntityExist(vehicle)) then
 		LogDebug("Tried to save entity that does not exist on server side (yet)!")
 		return
 	end
-	if (GetEntityRoutingBucket(vehicle) ~= DEFAULT_BUCKET) then
-		LogDebug("Tried to save entity from a different routing bucket!")
+
+	if (saveOnlyOwnedVehicles and not reason:find("Resource") and not IsOwnedVehicle(tuning[1], vehicle)) then
+		LogDebug("Tried to save unowned vehicle!")
+		return
+	end
+
+	local bucket = GetEntityRoutingBucket(vehicle)
+	if (not multiBucketSupport and bucket ~= DEFAULT_BUCKET) then
+		LogDebug("Tried to save vehicle from non-default routing bucket %s!", bucket)
 		return
 	end
 
 	local id = Entity(vehicle).state.ap_id
 	if (id and savedVehicles[id]) then
+		local oxId = savedVehicles[id].extraValues["oxId"]
+
 		-- already exists
 		savedVehicles[id].status		= status
 		savedVehicles[id].tuning		= tuning
+		savedVehicles[id].extraValues	= extraValues
+		savedVehicles[id].stateBags		= GetVehicleStateBags(vehicle)
+		savedVehicles[id].bucket		= bucket
 		savedVehicles[id].position		= RoundVector3(GetEntityCoords(vehicle), 2)
 		savedVehicles[id].rotation		= RoundVector3(GetEntityRotation(vehicle), 2)
 		savedVehicles[id].lastUpdate	= os_time()
+		savedVehicles[id].lastPlayer	= GetPlayerIdentifierByType(src, "license")
 
-		UpdateVehicleInDB(id, savedVehicles[id])
+		if (oxId) then
+			savedVehicles[id].extraValues["oxId"] = oxId
+		end
 
-		LogDebug("    Reason: Get in/out or manual update")
+		UpdateVehicleInDB(id, savedVehicles[id], reason)
 	else
-		if (Config.preventDuplicateVehicles) then
+		-- does not exist
+		if (preventDuplicateVehicles) then
 			local oldId = GetVehicleIdentifierUsingPlate(tuning[1])
 			if (oldId) then
 				DeleteVehicleUsingIdentifier(oldId)
 			end
 		end
 
-		-- does not exist
+		-- enable persistence (for client spawned vehicles)
+		SetEntityOrphanMode(vehicle, 2)
+
 		id = GetNewVehicleIdentifier()
 
 		Entity(vehicle).state.ap_id = id
 
+		local playerIdentifier = GetPlayerIdentifierByType(src, "license")
+
+		if (Ox) then
+			extraValues["oxId"] = Ox:GetVehicle(vehicle).id
+		end
+
 		savedVehicles[id] = {
-			handle		= vehicle,
-			model		= model,
-			type		= GetVehicleType(vehicle),
-			status		= status,
-			tuning		= tuning,
-			stateBags	= {},
-			position	= RoundVector3(GetEntityCoords(vehicle), 2),
-			rotation	= RoundVector3(GetEntityRotation(vehicle), 2),
-			lastUpdate	= os_time(),
-			spawning	= false
+			handle			= vehicle,
+			model			= model,
+			type			= GetVehicleType(vehicle),
+			status			= status,
+			tuning			= tuning,
+			extraValues		= extraValues,
+			stateBags		= GetVehicleStateBags(vehicle),
+			bucket			= bucket,
+			position		= RoundVector3(GetEntityCoords(vehicle), 2),
+			rotation		= RoundVector3(GetEntityRotation(vehicle), 2),
+			lastUpdate		= os_time(),
+			initialPlayer	= playerIdentifier,
+			lastPlayer		= playerIdentifier,
+			spawning		= false
 		}
 
-		InsertVehicleInDB(id)
+		InsertVehicleInDB(id, savedVehicles[id], reason)
 	end
 end)
 
 -- insert vehicle into database
-function InsertVehicleInDB(id)
+function InsertVehicleInDB(id, vehicleData, reason)
 	assert(id ~= nil and type(id) == "string", "Parameter \"id\" must be a string!")
 
-	LogDebug("Inserting new vehicle \"%s\" into database", id)
+	LogDebug("Inserting new vehicle \"%s\" (\"%s\") (Reason: %s)", id, vehicleData.tuning[1], reason)
 
-	MySQL.Async.execute(
-		"INSERT INTO vehicle_parking (`id`, `model`, `type`, `status`, `tuning`, `stateBags`, `posX`, `posY`, `posZ`, `rotX`, `rotY`, `rotZ`, `lastUpdate`) " .. 
-		"\nVALUES (@id, @model, @type, @status, @tuning, @stateBags, @posX, @posY, @posZ, @rotX, @rotY, @rotZ, @lastUpdate)", {
-			["@id"]			= id,
-			["@model"]		= savedVehicles[id].model,
-			["@type"]		= savedVehicles[id].type,
-			["@status"]		= json.encode(savedVehicles[id].status, { indent = true }),
-			["@tuning"]		= json.encode(savedVehicles[id].tuning, { indent = true }),
-			["@stateBags"]	= json.encode(savedVehicles[id].stateBags, { indent = true }),
-			["@posX"]		= savedVehicles[id].position.x,
-			["@posY"]		= savedVehicles[id].position.y,
-			["@posZ"]		= savedVehicles[id].position.z,
-			["@rotX"]		= savedVehicles[id].rotation.x,
-			["@rotY"]		= savedVehicles[id].rotation.y,
-			["@rotZ"]		= savedVehicles[id].rotation.z,
-			["@lastUpdate"]	= savedVehicles[id].lastUpdate
-		}
-	)
+	Storage.InsertVehicle({
+		id,
+		vehicleData.model,
+		vehicleData.type,
+		json_encode(vehicleData.status),
+		json_encode(vehicleData.tuning),
+		json_encode(vehicleData.extraValues),
+		json_encode(vehicleData.stateBags),
+		vehicleData.bucket,
+		vehicleData.position.x, vehicleData.position.y, vehicleData.position.z,
+		vehicleData.rotation.x, vehicleData.rotation.y, vehicleData.rotation.z,
+		vehicleData.lastUpdate,
+		vehicleData.initialPlayer, vehicleData.lastPlayer
+	})
 end
 
 -- update vehicle in database
-function UpdateVehicleInDB(id, vehicleData)
+function UpdateVehicleInDB(id, vehicleData, reason)
 	assert(id ~= nil and type(id) == "string", "Parameter \"id\" must be a string!")
 
-	LogDebug("Updating vehicle \"%s\" in database", id)
+	LogDebug("Updating vehicle \"%s\" (\"%s\") (Reason: %s)", id, vehicleData.tuning[1], reason)
 
-	MySQL.Async.execute(
-		"UPDATE `vehicle_parking` " .. 
-		"\nSET `status` = @status, " .. 
-			"\n`tuning` = @tuning, " .. 
-			"\n`stateBags` = @stateBags, " .. 
-			"\n`posX` = @posX, `posY` = @posY, `posZ` = @posZ, " .. 
-			"\n`rotX` = @rotX, `rotY` = @rotY, `rotZ` = @rotZ, " .. 
-			"\n`lastUpdate` = @lastUpdate " .. 
-		"\nWHERE `id` = @id", {
-			["@id"]			= id,
-			["@status"]		= json.encode(vehicleData.status, { indent = true }),
-			["@tuning"]		= json.encode(vehicleData.tuning, { indent = true }),
-			["@stateBags"]	= json.encode(vehicleData.stateBags, { indent = true }),
-			["@posX"]		= vehicleData.position.x,
-			["@posY"]		= vehicleData.position.y,
-			["@posZ"]		= vehicleData.position.z,
-			["@rotX"]		= vehicleData.rotation.x,
-			["@rotY"]		= vehicleData.rotation.y,
-			["@rotZ"]		= vehicleData.rotation.z,
-			["@lastUpdate"] = vehicleData.lastUpdate
-		}
-	)
+	Storage.UpdateVehicle({
+		json_encode(vehicleData.status),
+		json_encode(vehicleData.tuning),
+		json_encode(vehicleData.extraValues),
+		json_encode(vehicleData.stateBags),
+		vehicleData.bucket,
+		--json_encode(vehicleData.attachedTo),
+		vehicleData.position.x, vehicleData.position.y, vehicleData.position.z,
+		vehicleData.rotation.x, vehicleData.rotation.y, vehicleData.rotation.z,
+		vehicleData.lastUpdate,
+		vehicleData.lastPlayer,
+		id
+	})
 end
 
 -- delete vehicle(s) from database
@@ -477,35 +545,11 @@ function DeleteVehiclesFromDB(...)
 		return
 	end
 
-	local str = json.encode(idList)
+	local str = json_encode(idList)
 	str = str:sub(2, str:len() - 1)
 
-	MySQL.Async.execute(
-		"DELETE FROM `vehicle_parking` " .. 
-		"\nWHERE `id` IN (" .. str .. ")"
-	)
+	Storage.DeleteByIds(str)
 end
-
-AddStateBagChangeHandler("ap_spawned", nil, function(bagName, key, value, _unused, replicated)
-	if (not value) then return end
-
-	local entity = GetEntityFromStateBagName(bagName)
-	if (entity == 0) then return end
-
-	local id = Entity(entity).state.ap_id
-	if (not id or not savedVehicles[id]) then return end
-
-	savedVehicles[id].spawning = false
-
-	Entity(entity).state.ap_data = nil
-
-	LogDebug("Setting tuning and status successful for \"%s\"", id)
-
-	if (DoesEntityExist(savedVehicles[id].handle)) then
-		TriggerEvent("AP:vehicleSpawned", savedVehicles[id].handle)
-		TriggerClientEvent("AP:vehicleSpawned", -1, NetworkGetNetworkIdFromEntity(savedVehicles[id].handle))
-	end
-end)
 
 -- delete vehicles that are still being spawned before actually stopping the resource
 AddEventHandler("onResourceStop", function(name)
@@ -514,150 +558,97 @@ AddEventHandler("onResourceStop", function(name)
 	end
 
 	for id, vehicleData in pairs(savedVehicles) do
-		if (vehicleData.spawning and DoesEntityExist(vehicleData.handle)) then
+		if (vehicleData.spawnTime and DoesEntityExist(vehicleData.handle)) then
 			LogDebug("Deleted vehicle \"%s\" because it was still spawning", id)
 			DeleteEntity(vehicleData.handle)
 		end
 	end
 end)
 
--- loop to delete vehicles when using auto deleter
-local AD = Config.autoDelete
-if (AD.timer > 0) then
-	CreateThread(function()
-		while (true) do
-			Wait(60000 * (AD.timer - AD.notificationTimes[1]))
-
-			TriggerClientEvent("AP:showNotification", -1, AD.timeLeftNotification:format(AD.notificationTimes[1]))
-			for i = 2, #AD.notificationTimes, 1 do
-				Wait(60000 * (AD.notificationTimes[i - 1] - AD.notificationTimes[i]))
-				TriggerClientEvent("AP:showNotification", -1, AD.timeLeftNotification:format(AD.notificationTimes[i]))
-			end
-			Wait(60000 * AD.notificationTimes[#AD.notificationTimes])
-
-			TriggerClientEvent("AP:showNotification", -1, AD.deleteNotification)
-
-			DeleteAllVehicles()
-		end
-	end)
-
-	function DeleteAllVehicles()
-		local time = GetGameTimer()
-
-		local vehicles = GetAllVehicles()
-		local deleted = 0
-		local toDelete = {}
-
-		for id, vehicleData in pairs(savedVehicles) do
-			if (vehicleData.handle == nil) then
-				table.insert(toDelete, id)
-
-				savedVehicles[id] = nil
-			end
-		end
-
-		for i, vehicle in ipairs(vehicles) do
-			if (DoesEntityExist(vehicle) and not IsAnyPlayerInsideVehicle(vehicle)) then
-				local closestPlayer, distance = GetClosestPlayerPed(GetEntityCoords(vehicle))
-				if (closestPlayer == nil or distance > AD.distance) then
-					local id = Entity(vehicle).state.ap_id
-					if (id and savedVehicles[id]) then
-						savedVehicles[id] = nil
-
-						table.insert(toDelete, id)
-					end
-
-					DeleteEntity(vehicle)
-
-					deleted = deleted + 1
-				end
-			end
-		end
-
-		DeleteVehiclesFromDB(toDelete)
-
-		Log(string.format("Deleted %s/%s vehicles. Took %ssec", deleted, #vehicles, (GetGameTimer() - time) * 0.001))
+local function DeleteVehicleUsingData(identifier, networkId, plate, keepInWorld, resourceName)
+	if (identifier == nil and (networkId == nil or networkId == 0) and plate == nil) then
+		LogWarning("Tried to delete vehicle without \"id\", \"netId\" and \"plate\"! (Resource: \"%s\")", resourceName)
+		return false
 	end
-end
-
-function DeleteVehicle(vehicle, keepInWorld)
-	if (not DoesEntityExist(vehicle)) then
-		return
-	end
-
-	DeleteVehicleUsingData(Entity(vehicle).state.ap_id, NetworkGetNetworkIdFromEntity(vehicle), GetVehicleNumberPlateText(vehicle), keepInWorld)
-end
-exports("DeleteVehicle", DeleteVehicle)
-
-function DeleteVehicleUsingData(identifier, networkId, plate, keepInWorld)
-	if (identifier == nil and networkId == nil and plate == nil) then
-		LogWarning("Tried to delete vehicle without \"identifier\", \"networkId\" and \"plate\"!")
-		return
-	end
-
-	LogDebug("Trying to delete using identifier \"%s\", networkId \"%s\", plate \"%s\"", identifier, networkId, plate)
 
 	if (identifier and DeleteVehicleUsingIdentifier(identifier, keepInWorld)) then
-		return
+		LogDebug("Deleting vehicle (id \"%s\"; Resource: \"%s\")", identifier, resourceName)
+		return true
 	end
 	if (networkId and DeleteVehicleUsingNetworkId(networkId, keepInWorld)) then
-		return
+		LogDebug("Deleting vehicle (netId \"%s\"; Resource: \"%s\")", networkId, resourceName)
+		return true
 	end
 	if (plate and DeleteVehicleUsingPlate(plate, keepInWorld)) then
-		return
+		LogDebug("Deleting vehicle (plate \"%s\"; Resource: \"%s\")", plate, resourceName)
+		return true
 	end
+
+	LogDebug("Deleting vehicle failed (id \"%s\", netId \"%s\", plate \"%s\"; Resource: \"%s\")", identifier, networkId, plate, resourceName)
+	return false
 end
-exports("DeleteVehicleUsingData", DeleteVehicleUsingData)
+exports("DeleteVehicleUsingData", function(identifier, networkId, plate, keepInWorld)
+	return DeleteVehicleUsingData(identifier, networkId, plate, keepInWorld, GetInvokingResource())
+end)
+
+local function DeleteVehicle(vehicle, keepInWorld, resourceName)
+	if (not DoesEntityExist(vehicle)) then
+		LogWarning("Tried to delete vehicle that does not exist! (Entity \"%s\"; Resource: \"%s\")", vehicle, resourceName)
+		return false
+	end
+
+	return DeleteVehicleUsingData(Entity(vehicle).state.ap_id, NetworkGetNetworkIdFromEntity(vehicle), GetVehicleNumberPlateText(vehicle), keepInWorld, resourceName)
+end
+exports("DeleteVehicle", function(vehicle, keepInWorld)
+	return DeleteVehicle(vehicle, keepInWorld, GetInvokingResource())
+end)
 
 -- delete vehicle from client side using identifier, network id or plate
-RegisterNetEvent("AP:deleteVehicle", function(identifier, networkId, plate, keepInWorld)
-	DeleteVehicleUsingData(identifier, networkId, plate, keepInWorld)
+RegisterNetEvent("AP:deleteVehicle", function(identifier, networkId, plate, keepInWorld, resourceName)
+	DeleteVehicleUsingData(identifier, networkId, plate, keepInWorld, resourceName)
 end)
 
 -- delete vehicle using identifier
 function DeleteVehicleUsingIdentifier(id, keepInWorld)
-	LogDebug("Trying to delete using identifier \"%s\"", id)
-
-	if (savedVehicles[id]) then
-		if (not keepInWorld and savedVehicles[id].handle and DoesEntityExist(savedVehicles[id].handle)) then
-			DeleteEntity(savedVehicles[id].handle)
-		end
-
-		local result, error = pcall(DeleteVehiclesFromDB, id)
-		if (not result) then
-			LogError("Error occured while calling \"DeleteVehiclesFromDB\" inside \"DeleteVehicleUsingIdentifier\"!")
-			LogError("Full error: %s", error)
-		end
-
-		savedVehicles[id] = nil
-
-		return true
+	if (not savedVehicles[id]) then
+		return false
 	end
 
-	return false
+	if (not keepInWorld and savedVehicles[id].handle and DoesEntityExist(savedVehicles[id].handle)) then
+		DeleteEntity(savedVehicles[id].handle)
+	end
+
+	local result, error = pcall(DeleteVehiclesFromDB, id)
+	if (not result) then
+		LogError("Error occured while calling \"DeleteVehiclesFromDB\" inside \"DeleteVehicleUsingIdentifier\"!")
+		LogError("Full error: %s", error)
+	end
+
+	savedVehicles[id] = nil
+	spawnQueue[id] = nil
+
+	return true
 end
 
 -- delete vehicle using network id
 function DeleteVehicleUsingNetworkId(networkId, keepInWorld)
-	LogDebug("Trying to delete using networkId \"%s\"", networkId)
-
 	local vehicle = NetworkGetEntityFromNetworkId(networkId)
 	if (not DoesEntityExist(vehicle)) then
 		return false
 	end
 
-	for id, vehicleData in pairs(savedVehicles) do
-		if (vehicleData.handle == vehicle) then
-			if (not keepInWorld) then
-				DeleteEntity(vehicle)
-			end
-
-			DeleteVehiclesFromDB(id)
-
-			savedVehicles[id] = nil
-
-			return true
+	local id = Entity(vehicle)?.state?.ap_id
+	if (id and savedVehicles[id]) then
+		if (not keepInWorld) then
+			DeleteEntity(vehicle)
 		end
+
+		DeleteVehiclesFromDB(id)
+
+		savedVehicles[id] = nil
+		spawnQueue[id] = nil
+
+		return true
 	end
 
 	if (not keepInWorld) then
@@ -669,8 +660,6 @@ end
 
 -- delete vehicle using plate
 function DeleteVehicleUsingPlate(plate, keepInWorld)
-	LogDebug("Trying to delete using plate \"%s\"", plate)
-
 	for id, vehicleData in pairs(savedVehicles) do
 		if (vehicleData.tuning[1] == plate or Trim(vehicleData.tuning[1]) == plate) then
 			if (not keepInWorld and vehicleData.handle and DoesEntityExist(vehicleData.handle)) then
@@ -680,6 +669,7 @@ function DeleteVehicleUsingPlate(plate, keepInWorld)
 			DeleteVehiclesFromDB(id)
 
 			savedVehicles[id] = nil
+			spawnQueue[id] = nil
 
 			return true
 		end
@@ -701,48 +691,63 @@ end
 function UpdateVehicleStateBagsInDB(id, stateBags)
 	assert(id ~= nil and type(id) == "string", "Parameter \"id\" must be a string!")
 
-	LogDebug("Updating vehicle state bags \"%s\" in database", id)
+	LogDebug("Updating state bags of vehicle \"%s\" (\"%s\") in database", id, savedVehicles[id].tuning[1])
 
-	MySQL.Async.execute(
-		"UPDATE `vehicle_parking` " .. 
-		"\nSET `stateBags` = @stateBags " .. 
-		"\nWHERE `id` = @id", {
-			["@id"]			= id,
-			["@stateBags"]	= json.encode(stateBags, { indent = true })
-		}
-	)
+	Storage.UpdateStateBags({
+		json_encode(stateBags),
+		id
+	})
+end
+
+function GetVehicleStateBags(vehicle)
+	local stateBags = {}
+
+	local vehicleStateBags = Entity(vehicle).state
+
+	for bagName, _ in pairs(stateBagList) do
+		if (vehicleStateBags[bagName]) then
+			stateBags[bagName] = vehicleStateBags[bagName]
+		end
+	end
+
+	return stateBags
 end
 
 -- state bag change handler for detecting changes on a vehicle
---   auto updates in the database if the last update was too long ago
 AddStateBagChangeHandler(nil, nil, function(bagName, key, value, _unused, replicated)
 	if (key:find("ap_")) then return end
 
-	if (Config.ignoreStateBags) then
-		for i = 1, #Config.ignoreStateBags do
-			if (key:find(Config.ignoreStateBags[i])) then return end
+	if (ignoreStateBags) then
+		for i = 1, #ignoreStateBags do
+			if (key:find(ignoreStateBags[i])) then return end
 		end
 	end
 
 	local entity = GetEntityFromStateBagName(bagName)
-	if (entity == 0) then return end
+	if (entity == 0 or GetEntityType(entity) ~= 2) then return end
+
+	if (not stateBagList[key]) then
+		stateBagList[key] = true
+	end
 
 	local id = Entity(entity).state.ap_id
 	if (not id or not savedVehicles[id]) then return end
+
+	if (IsAnyPlayerInsideVehicle(entity, GetAllPlayerPeds())) then return end
 
 	if (savedVehicles[id].stateBags[key] == nil or not TableEquals(savedVehicles[id].stateBags[key], value)) then
 		-- new state bag OR update
 		savedVehicles[id].stateBags[key] = value
 
-		if (Config.preventStateBagAutoUpdate) then
-			for i = 1, #Config.preventStateBagAutoUpdate do
-				if (key:find(Config.preventStateBagAutoUpdate[i])) then return end
+		if (preventStateBagAutoUpdate) then
+			for i = 1, #preventStateBagAutoUpdate do
+				if (key:find(preventStateBagAutoUpdate[i])) then return end
 			end
 		end
 
 		UpdateVehicleStateBagsInDB(id, savedVehicles[id].stateBags)
 
-		LogDebug("    Reason: Updating entity state bag \"%s\" for \"%s\"", key, id)
+		LogDebug("    Reason: Updating entity state bag \"%s\" for \"%s\". Value: %s", key, id, value)
 	end
 end)
 
@@ -753,26 +758,13 @@ function ForceVehicleUpdateInDB(id)
 	end
 
 	savedVehicles[id].lastUpdate = os_time()
-	UpdateVehicleInDB(id, savedVehicles[id])
-
-	LogDebug("    Reason: Update forced for \"%s\"", id)
+	UpdateVehicleInDB(id, savedVehicles[id], "Resource forced: \"" .. GetInvokingResource() .. "\"")
 end
 exports("ForceVehicleUpdateInDB", ForceVehicleUpdateInDB)
 
--- ensures a state bag is saved on the vehicle
-function EnsureStateBag(vehicle, key)
-	if (not DoesEntityExist(vehicle)) then return false end
-
-	local state = Entity(vehicle).state
-	if (not state[key]) then return false end
-
-	for id, vehicleData in pairs(savedVehicles) do
-		if (vehicleData.handle == vehicle) then
-			vehicleData.stateBags[key] = state[key]
-			LogDebug("Ensuring state bag \"%s\" on vehicle \"%s\"", key, id)
-			return true
-		end
-	end
+-- DEPRECATED: ensures a state bag is saved on the vehicle
+function EnsureStateBag()
+	LogWarning("Executing the \"EnsureStateBag\" export is no longer necessary. Remove it from \"" .. GetInvokingResource() .. "\"!")
 
 	return false
 end
@@ -814,51 +806,91 @@ function GetStateBagsFromPlate(plate)
 end
 exports("GetStateBagsFromPlate", GetStateBagsFromPlate)
 
+-- returns all of AP's vehicle data of a specific Vehicle
+function GetVehicleData(vehicle)
+	if (not DoesEntityExist(vehicle)) then return nil end
+
+	local id = Entity(vehicle).state.ap_id
+	if (not id) then return nil end
+
+	return savedVehicles[id]
+end
+exports("GetVehicleData", GetVehicleData)
+
+-- returns all of AP's saved vehicle data of a specific Vehicle
+function GetVehicleTuningFromData(vehicle)
+	if (not DoesEntityExist(vehicle)) then return nil end
+
+	local id = Entity(vehicle).state.ap_id
+	if (not id) then return nil end
+
+	return savedVehicles[id]?.tuning
+end
+exports("GetVehicleTuningFromData", GetVehicleTuningFromData)
+
 -- getting a vehicle position using its plate
-function GetVehiclePosition(plate)
-	assert(plate ~= nil and type(plate) == "string", "Parameter \"plate\" must be a string!")
+local function GetVehiclePosition(plate, resourceName)
+	if (plate == nil or type(plate) ~= "string") then
+		LogError("Parameter \"plate\" must be a string! (Export: \"GetVehiclePosition\"; Resource: \"%s\")", resourceName)
+		return
+	end
+
+	LogDebug("Position request for \"%s\" (Resource: \"%s\")", plate, resourceName)
 
 	plate = plate:upper()
 
-	local vehicles = GetAllVehicles()
-	for i, vehicle in ipairs(vehicles) do
-		if (DoesEntityExist(vehicle)) then
-			local vehPlate = GetVehicleNumberPlateText(vehicle)
-			if (plate == vehPlate or plate == Trim(vehPlate)) then
-				return RoundVector3(GetEntityCoords(vehicle), 2)
-			end
+	for id, vehicleData in pairs(savedVehicles) do
+		if (vehicleData.tuning and (plate == vehicleData.tuning[1] or plate == Trim(vehicleData.tuning[1]))) then
+			return vehicleData.handle and DoesEntityExist(vehicleData.handle) and GetEntityCoords(vehicleData.handle) or vehicleData.position
 		end
 	end
 
-	for id, vehicleData in pairs(savedVehicles) do
-		if (vehicleData.tuning and (plate == vehicleData.tuning[1] or plate == Trim(vehicleData.tuning[1]))) then
-			return vehicleData.position
+	local vehicles = GetAllVehicles()
+	for i = 1, #vehicles do
+		if (DoesEntityExist(vehicles[i])) then
+			local vehPlate = GetVehicleNumberPlateText(vehicles[i])
+			if (plate == vehPlate or plate == Trim(vehPlate)) then
+				return GetEntityCoords(vehicles[i])
+			end
 		end
 	end
 
 	return nil
 end
-exports("GetVehiclePosition", GetVehiclePosition)
+exports("GetVehiclePosition", function(plate)
+	return GetVehiclePosition(plate, GetInvokingResource())
+end)
 
 -- getting vehicle positions using more than one plate
-function GetVehiclePositions(plates)
-	for i, plate in ipairs(plates) do
-		assert(plate ~= nil and type(plate) == "string", "Parameter \"plates\" must only contain strings!")
-		plate = plate:upper()
+local function GetVehiclePositions(plates, resourceName)
+	if (plates == nil or type(plates) ~= "table") then
+		LogError("Parameter \"plates\" must be a table! (Export: \"GetVehiclePositions\"; Resource: \"%s\")", resourceName)
+		return {}
 	end
+
+	for i = 1, #plates do
+		if (plates[i] == nil or type(plates[i]) ~= "string") then
+			LogError("Parameter \"plate\" (at index %s) must be a string! (Export: \"GetVehiclePositions\"; Resource: \"%s\")", i, resourceName)
+			return {}
+		end
+
+		plates[i] = plates[i]:upper()
+	end
+
+	LogDebug("Position request for \"%s\" (Resource: \"%s\")", table_concat(plates, "\", \""), resourceName)
 
 	local platePositions = {}
 
 	-- check all loaded vehicles first
 	local vehicles = GetAllVehicles()
-	for i, vehicle in ipairs(vehicles) do
-		if (DoesEntityExist(vehicle)) then
-			local vehPlate = GetVehicleNumberPlateText(vehicle)
+	for i = 1, #vehicles do
+		if (DoesEntityExist(vehicles[i])) then
+			local vehPlate = GetVehicleNumberPlateText(vehicles[i])
 			local trimmedVehPlate = Trim(vehPlate)
 
-			for j, plate in ipairs(plates) do
-				if (plate == vehPlate or plate == trimmedVehPlate) then
-					platePositions[plate] = RoundVector3(GetEntityCoords(vehicle), 2)
+			for j = 1, #plates do
+				if (plates[j] == vehPlate or plates[j] == trimmedVehPlate) then
+					platePositions[ plates[j] ] = GetEntityCoords(vehicles[i])
 
 					break
 				end
@@ -867,13 +899,13 @@ function GetVehiclePositions(plates)
 	end
 
 	-- then search missing vehicles in APs saved vehicles
-	for i, plate in ipairs(plates) do
-		if (platePositions[plate] == nil) then
+	for i = 1, #plates do
+		if (platePositions[ plates[i] ] == nil) then
 			for id, vehicleData in pairs(savedVehicles) do
 				local trimmedVehPlate = Trim(vehicleData.tuning[1])
 
-				if (vehicleData.tuning and (plate == vehicleData.tuning[1] or plate == trimmedVehPlate)) then
-					platePositions[plate] = vehicleData.position
+				if (vehicleData.tuning and (plates[i] == vehicleData.tuning[1] or plates[i] == trimmedVehPlate)) then
+					platePositions[ plates[i] ] = vehicleData.position
 
 					break
 				end
@@ -883,45 +915,27 @@ function GetVehiclePositions(plates)
 
 	return platePositions
 end
-exports("GetVehiclePositions", GetVehiclePositions)
+exports("GetVehiclePositions", function(plates)
+	return GetVehiclePositions(plates, GetInvokingResource())
+end)
 
 -- callbacks for client side getting of vehicle position(s)
 local CB = exports["kimi_callbacks"]
-CB:Register("AP:getVehiclePosition", function(source, plate)
-	return GetVehiclePosition(plate)
+CB:Register("AP:getVehiclePosition", function(source, plate, resourceName)
+	return GetVehiclePosition(plate, resourceName)
 end)
-CB:Register("AP:getVehiclePositions", function(source, plates)
-	return GetVehiclePositions(plates)
+CB:Register("AP:getVehiclePositions", function(source, plates, resourceName)
+	return GetVehiclePositions(plates, resourceName)
 end)
-
--- callback when saving only owned vehicles
-if (Config.saveOnlyOwnedVehicles) then
-	CB:Register("AP:isOwned", function(source, plate)
-		assert(plate ~= nil and type(plate) == "string", "Parameter \"plate\" must be a string!")
-
-		plate = plate:upper()
-
-		local tableName = (GetResourceState("es_extended") == "started") and "owned_vehicles" or "player_vehicles"
-		local results = MySQL.Sync.fetchAll(
-			"SELECT `plate` " .. 
-			"FROM `" .. tableName .. "` " .. 
-			"WHERE `plate` = @plate OR `plate` = @trimmedPlate", {
-				['@plate']			= plate,
-				['@trimmedPlate']	= Trim(plate)
-			}
-		)
-
-		return #results > 0
-	end)
-end
 
 -- command to delete ALL vehicles from the database table. Needs to be executed twice for security reason.
 local deleteSavedVehicles = false
 RegisterCommand("deleteSavedVehicles", function(source, args, raw)
 	if (deleteSavedVehicles) then
-		MySQL.Async.execute("DELETE FROM `vehicle_parking`")
+		Storage.DeleteAllVehicles()
 
 		savedVehicles = {}
+		spawnQueue = {}
 
 		Log("Deleted all vehicles from the vehicle_parking table.")
 	else
@@ -931,13 +945,104 @@ RegisterCommand("deleteSavedVehicles", function(source, args, raw)
 	deleteSavedVehicles = not deleteSavedVehicles
 end, true)
 
--- render entity scorched (trigger with networkId of the vehicle and false when repairing)
-RegisterServerEvent("AP:renderScorched", function(networkId, scorched)
-	local vehicle = NetworkGetEntityFromNetworkId(networkId)
-	if (DoesEntityExist(vehicle)) then
-		TriggerClientEvent("AP:renderScorched", -1, networkId, scorched)
+-- command to delete ALL vehicles from the database table. Needs to be executed twice for security reason.
+local deleteAndStore = false
+RegisterCommand("deleteandstore", function(source, args, raw)
+	if (deleteAndStore) then
+		local ids = {}
+		local playerPeds = GetAllPlayerPeds()
+
+		for id, vehicleData in pairs(savedVehicles) do
+			if (vehicleData.handle and DoesEntityExist(vehicleData.handle)) then
+				if (IsAnyPlayerInsideVehicle(vehicleData.handle, playerPeds)) then
+					goto skipVeh
+				end
+
+				DeleteEntity(vehicleData.handle)
+			end
+
+			StoreVehicle(vehicleData.tuning[1], vehicleData.handle)
+
+			savedVehicles[id] = nil
+			spawnQueue[id] = nil
+
+			ids[#ids + 1] = id
+
+			::skipVeh::
+		end
+
+		DeleteVehiclesFromDB(ids)
+
+		Log("Deleted all vehicles from the vehicle_parking table.")
+	else
+		Log("Are you sure that you want to delete all vehicles from the parking list and store them?\nIf yes, execute the command a second time!")
 	end
-end)
+
+	deleteAndStore = not deleteAndStore
+end, true)
+
+RegisterCommand("apdv", function(src, args, raw)
+	local id = args[1]
+	if (not id) then
+		LogError("First argument needs to be a plate or identifier!")
+		return
+	end
+
+	local success = false
+
+	-- interpret first param as id or plate
+	if (id:len() == 16) then
+		success = DeleteVehicleUsingData(id, nil, nil, false, "Command \"apdv\"")
+	else
+		success = DeleteVehicleUsingData(nil, nil, id, false, "Command \"apdv\"")
+	end
+
+	if (success) then
+		Log("Vehicle \"%s\" deleted through command \"apdv\".", id)
+	else
+		Log("Vehicle \"%s\" could not be deleted through command \"apdv\".", id)
+	end
+end, true)
+
+RegisterCommand("apbring", function(playerId, args, raw)
+	if (playerId == 0) then
+		LogError("Command \"apbring\" can only be executed from client side!")
+		return
+	end
+
+	local id = args[1]
+	if (not id) then
+		LogError("Command \"apbring\": First argument needs to be a plate or identifier!")
+		return
+	end
+
+	-- check first arg if it is a plate
+	if (id:len() == 8) then
+		id = GetVehicleIdentifierUsingPlate(id)
+	end
+
+	if (not id or not savedVehicles[id]) then
+		LogError("Command \"apbring\": Vehicle could not be found!")
+		return
+	end
+
+	local ped = GetPlayerPed(playerId)
+	if (not DoesEntityExist(ped)) then
+		LogError("Command \"apbring\": Could not find ped to spawn vehicle at!")
+		return
+	end
+
+	if (savedVehicles[id].handle and DoesEntityExist(savedVehicles[id].handle)) then
+		DeleteEntity(savedVehicles[id].handle)
+		Wait(100)
+	end
+
+	savedVehicles[id].handle = nil
+	savedVehicles[id].position = GetEntityCoords(ped) + vector3(2.0, 3.0, 0.0)
+	savedVehicles[id].rotation = vector3(0.0, 0.0, 0.0)
+
+	Log("Vehicle \"%s\" teleported through command \"apbring\".", id)
+end, true)
 
 
 
@@ -978,9 +1083,7 @@ function UpdatePlate(networkId, newPlate, oldPlate)
 			local old = vehicleData.tuning[1]
 			vehicleData.tuning[1] = newPlate
 
-			UpdateVehicleInDB(id, vehicleData)
-
-			LogDebug("    Reason: Updating plate from \"%s\" to \"%s\"", old, newPlate)
+			UpdateVehicleInDB(id, vehicleData, "\"UpdatePlate\" export")
 
 			return
 		end
@@ -994,16 +1097,14 @@ function UpdatePlate(networkId, newPlate, oldPlate)
 			if (Trim(vehicleData.tuning[1]) == oldPlate) then
 				vehicleData.tuning[1] = newPlate
 
-				UpdateVehicleInDB(id, vehicleData)
-
-				LogDebug("    Reason: Updating plate from \"%s\" to \"%s\"", oldPlate, newPlate)
+				UpdateVehicleInDB(id, vehicleData, "\"UpdatePlate\" export")
 
 				return
 			end
 		end
 	end
 
-	LogDebug("No vehicle found to change plate to \"%s\" failed.", newPlate)
+	LogDebug("No vehicle found to change plate to \"%s\"", newPlate)
 end
 exports("UpdatePlate", UpdatePlate)
 
@@ -1013,34 +1114,66 @@ end)
 
 
 
-if (Config.aggressiveAntiDupe) then
-	CreateThread(function()
-		while (true) do
-			Wait(5000)
+RegisterNetEvent("AP:enteredTrailer", function(trailerNetId)
+	local trailer = NetworkGetEntityFromNetworkId(trailerNetId)
+	if (not DoesEntityExist(trailer)) then return end
 
-			local vehicles = GetAllVehicles()
-			local platesWithVehicles = {}
+	Entity(trailer).state:set("ap_trailer", true, true)
+end)
 
-			for i = 1, #vehicles do
-				if (DoesEntityExist(vehicles[i]) and GetEntityRoutingBucket(vehicles[i]) == DEFAULT_BUCKET) then
-					local plate = GetVehicleNumberPlateText(vehicles[i])
+RegisterNetEvent("AP:leftTrailer", function(trailerNetId)
+	local trailer = NetworkGetEntityFromNetworkId(trailerNetId)
+	if (not DoesEntityExist(trailer)) then return end
 
-					if (platesWithVehicles[plate] == nil) then
-						platesWithVehicles[plate] = {}
-					end
+	Entity(trailer).state:set("ap_trailer", nil, true)
+end)
 
-					platesWithVehicles[plate][#platesWithVehicles[plate] + 1] = vehicles[i]
-				end
-			end
 
-			for plate, vehicleHandles in pairs(platesWithVehicles) do
-				if (#vehicleHandles > 1) then
-					local id = GetVehicleIdentifierUsingPlate(plate)
-					if (id) then
-						DeleteVehicleUsingIdentifier(id)
-					end
-				end
-			end
+
+-- export and event for force freezing vehicles
+if (forceUnfreezeVehicles) then
+	local function FreezeVehicle(vehicle, freeze)
+		local id = Entity(vehicle)?.state?.ap_id
+		if (id and savedVehicles[id]) then
+			savedVehicles[id].isFrozen = freeze
 		end
+
+		FreezeEntityPosition(vehicle, freeze)
+	end
+	exports("FreezeVehicle", FreezeVehicle)
+
+	RegisterNetEvent("AP:freezeVehicle", function(networkId, freeze)
+		local vehicle = NetworkGetEntityFromNetworkId(networkId)
+		if (not DoesEntityExist(vehicle)) then return end
+
+		FreezeVehicle(vehicle, freeze)
 	end)
 end
+
+AddEventHandler("onEntityBucketChange", function(entity, newBucket, oldBucket)
+	if (GetEntityType(entity) ~= 2) then return end
+
+	local id = Entity(entity).state.ap_id
+	if (not id or not savedVehicles[id]) then return end
+	if (savedVehicles[id].bucket == newBucket) then return end
+
+	savedVehicles[id].bucket = newBucket
+
+	LogDebug("Updating vehicle \"%s\" (\"%s\") (Reason: %s)", id, savedVehicles[id].tuning[1], ("Routing bucket from %s to %s"):format(oldBucket, newBucket))
+
+	Storage.UpdateBucket(newBucket, id)
+end)
+
+RegisterNetEvent("AP:onVehicleDamage", function(networkId, status)
+	local vehicle = NetworkGetEntityFromNetworkId(networkId)
+	if (not DoesEntityExist(vehicle)) then return end
+
+	local id = Entity(vehicle).state.ap_id
+	if (not id or not savedVehicles[id]) then return end
+
+	savedVehicles[id].status = status
+
+	LogDebug("Updating status for vehicle \"%s\" (\"%s\") (Reason: %s)", id, savedVehicles[id].tuning[1], "Vehicle damage")
+
+	Storage.UpdateStatus(json_encode(status), id)
+end)
