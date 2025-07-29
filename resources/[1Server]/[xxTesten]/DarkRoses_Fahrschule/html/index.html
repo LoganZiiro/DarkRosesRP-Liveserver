@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deutsche DMV Fahrschule</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="dmv-container" class="hidden">
+        <!-- Hauptmenü -->
+        <div id="main-menu" class="menu-panel">
+            <div class="header">
+                <h1>🚗 Deutsche Fahrschule</h1>
+                <p>Wählen Sie Ihren gewünschten Führerschein</p>
+            </div>
+            
+            <div class="license-options">
+                <div class="license-card" data-type="auto">
+                    <div class="icon">🚗</div>
+                    <h3>PKW Führerschein</h3>
+                    <p>Klasse B</p>
+                    <span class="price">1.500€</span>
+                </div>
+                
+                <div class="license-card" data-type="motorrad">
+                    <div class="icon">🏍️</div>
+                    <h3>Motorrad Führerschein</h3>
+                    <p>Klasse A</p>
+                    <span class="price">1.200€</span>
+                </div>
+                
+                <div class="license-card" data-type="lkw">
+                    <div class="icon">🚛</div>
+                    <h3>LKW Führerschein</h3>
+                    <p>Klasse C</p>
+                    <span class="price">2.500€</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test-Auswahlmenü -->
+        <div id="test-menu" class="menu-panel hidden">
+            <div class="header">
+                <h2 id="selected-license">PKW Führerschein</h2>
+                <button class="back-btn" onclick="showMainMenu()">← Zurück</button>
+            </div>
+            
+            <div class="test-options">
+                <div class="test-card" data-test="theory">
+                    <div class="icon">📚</div>
+                    <h3>Theorieprüfung</h3>
+                    <p>10 Fragen zu Verkehrsregeln</p>
+                    <span class="price">500€</span>
+                </div>
+                
+                <div class="test-card" data-test="practical">
+                    <div class="icon">🚗</div>
+                    <h3>Praktische Prüfung</h3>
+                    <p>Fahren Sie die vorgegebene Route</p>
+                    <span class="price">1.000€</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Theorietest Interface -->
+        <div id="theory-test" class="menu-panel hidden">
+            <div class="header">
+                <h2>Theorieprüfung</h2>
+                <div class="test-info">
+                    <span id="question-counter">Frage 1 von 10</span>
+                    <span id="timer">Zeit: 30s</span>
+                </div>
+            </div>
+            
+            <div class="question-container">
+                <h3 id="question-text">Laden...</h3>
+                
+                <div class="answers">
+                    <button class="answer-btn" data-answer="1">
+                        <span class="answer-letter">A)</span>
+                        <span class="answer-text">Antwort 1</span>
+                    </button>
+                    <button class="answer-btn" data-answer="2">
+                        <span class="answer-letter">B)</span>
+                        <span class="answer-text">Antwort 2</span>
+                    </button>
+                    <button class="answer-btn" data-answer="3">
+                        <span class="answer-letter">C)</span>
+                        <span class="answer-text">Antwort 3</span>
+                    </button>
+                    <button class="answer-btn" data-answer="4">
+                        <span class="answer-letter">D)</span>
+                        <span class="answer-text">Antwort 4</span>
+                    </button>
+                </div>
+                
+                <div class="test-controls">
+                    <button id="next-question" class="primary-btn" onclick="nextQuestion()">Nächste Frage</button>
+                    <button id="finish-test" class="primary-btn hidden" onclick="finishTest()">Test beenden</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Testergebnis -->
+        <div id="test-result" class="menu-panel hidden">
+            <div class="result-container">
+                <div id="result-icon" class="result-icon">✅</div>
+                <h2 id="result-title">Test bestanden!</h2>
+                <div id="result-details" class="result-details">
+                    <p>Richtige Antworten: <span id="correct-answers">8</span> von <span id="total-questions">10</span></p>
+                    <p>Ergebnis: <span id="final-score">80%</span></p>
+                </div>
+                <button class="primary-btn" onclick="closeInterface()">Schließen</button>
+            </div>
+        </div>
+
+        <!-- Loading Screen -->
+        <div id="loading" class="loading-overlay hidden">
+            <div class="spinner"></div>
+            <p>Lade...</p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
