@@ -1,5 +1,5 @@
 config.dumpsterSearch = {
-    active = true,
+    active = false,
     cd = 120,            -- second
     progressBarTime = 2, -- second
     animation = {
