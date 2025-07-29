@@ -3,10 +3,10 @@ Config = {}
 Config.debug = false
 
 -- Multiplier | How fast the brakes should heat up and overheat
-Config.heatIntensity = 1.5
+Config.heatIntensity = 1.2
 
 -- Multiplier | How fast the brakes should cool down
-Config.cooldownSpeed = 0.5
+Config.cooldownSpeed = 0.6
 
 -- Multiplier | Amount of the brake loss when brakes are hot
 Config.brakeFadeStrength = 1.2
