@@ -259,7 +259,7 @@ Config.Blip = {
     sprite = 408,
     color = 46,
     scale = 0.7,
-    shortRange = false
+    shortRange = true
 }
 
 return Config

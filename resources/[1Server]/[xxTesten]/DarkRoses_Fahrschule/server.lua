@@ -1,27 +1,7 @@
 local ESX = nil
 
--- Framework initialisieren
-if Config.Framework == 'esx' then
-    TriggerEvent('esx:getSharedObject', function(obj) ESX = obj end)
-end
-
--- Datenbank Tabellen erstellen
-Citizen.CreateThread(function()
-    MySQL.Async.execute([[
-        CREATE TABLE IF NOT EXISTS `dmv_theory_results` (
-            `id` int(11) NOT NULL AUTO_INCREMENT,
-            `identifier` varchar(50) NOT NULL,
-            `license_type` varchar(20) NOT NULL,
-            `passed` tinyint(1) NOT NULL DEFAULT 0,
-            `score` int(11) NOT NULL DEFAULT 0,
-            `date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (`id`),
-            KEY `identifier` (`identifier`)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-    ]], {})
-end)
-
--- Callbacks
+-- Framework initialisieren (moderne ESX Methode)
+ESX = exports["es_extended"]:getSharedObject()
 
 -- Prüfen ob Spieler eine Lizenz hat
 ESX.RegisterServerCallback('dmv:hasLicense', function(source, cb, licenseType)
@@ -33,7 +13,7 @@ ESX.RegisterServerCallback('dmv:hasLicense', function(source, cb, licenseType)
 
     local identifier = xPlayer.identifier
     
-    MySQL.Async.fetchAll('SELECT * FROM user_licenses WHERE owner = ? AND type = ?', {
+    MySQL.query('SELECT * FROM user_licenses WHERE owner = ? AND type = ?', {
         identifier, licenseType
     }, function(result)
         cb(#result > 0)
@@ -61,7 +41,7 @@ ESX.RegisterServerCallback('dmv:hasTheoryPassed', function(source, cb, licenseTy
 
     local identifier = xPlayer.identifier
     
-    MySQL.Async.fetchAll('SELECT * FROM dmv_theory_results WHERE identifier = ? AND license_type = ? AND passed = 1 ORDER BY date DESC LIMIT 1', {
+    MySQL.query('SELECT * FROM dmv_theory_results WHERE identifier = ? AND license_type = ? AND passed = 1 ORDER BY date DESC LIMIT 1', {
         identifier, licenseType
     }, function(result)
         cb(#result > 0)
@@ -71,8 +51,7 @@ end)
 -- Events
 
 -- Für Test bezahlen
-RegisterNetEvent('dmv:payForTest')
-AddEventHandler('dmv:payForTest', function(amount)
+RegisterNetEvent('dmv:payForTest', function(amount)
     local source = source
     local xPlayer = ESX.GetPlayerFromId(source)
     
@@ -87,13 +66,12 @@ AddEventHandler('dmv:payForTest', function(amount)
             print('^2[DMV]^7 Spieler ' .. xPlayer.getName() .. ' hat $' .. amount .. ' für einen Test bezahlt.')
         end
     else
-        TriggerClientEvent('dmv:showNotification', source, Config.Translations['not_enough_money'])
+        TriggerClientEvent('DarkRoses_Notify:Notify', source, 'Fahrschule', Config.Translations['not_enough_money'], 'error', 5000, '', 'error.ogg')
     end
 end)
 
 -- Theorie-Ergebnis speichern
-RegisterNetEvent('dmv:saveTheoryResult')
-AddEventHandler('dmv:saveTheoryResult', function(licenseType, passed)
+RegisterNetEvent('dmv:saveTheoryResult', function(licenseType, passed)
     local source = source
     local xPlayer = ESX.GetPlayerFromId(source)
     
@@ -104,9 +82,9 @@ AddEventHandler('dmv:saveTheoryResult', function(licenseType, passed)
     local identifier = xPlayer.identifier
     local score = passed and 100 or 0 -- Vereinfacht, könnte aus Client-Daten kommen
     
-    MySQL.Async.execute('INSERT INTO dmv_theory_results (identifier, license_type, passed, score) VALUES (?, ?, ?, ?)', {
+    MySQL.insert('INSERT INTO dmv_theory_results (identifier, license_type, passed, score) VALUES (?, ?, ?, ?)', {
         identifier, licenseType, passed and 1 or 0, score
-    }, function(rowsChanged)
+    }, function(insertId)
         if Config.Debug then
             print('^2[DMV]^7 Theorie-Ergebnis für ' .. xPlayer.getName() .. ' gespeichert: ' .. licenseType .. ' - ' .. (passed and 'Bestanden' or 'Durchgefallen'))
         end
@@ -114,8 +92,7 @@ AddEventHandler('dmv:saveTheoryResult', function(licenseType, passed)
 end)
 
 -- Lizenz gewähren
-RegisterNetEvent('dmv:grantLicense')
-AddEventHandler('dmv:grantLicense', function(licenseType)
+RegisterNetEvent('dmv:grantLicense', function(licenseType)
     local source = source
     local xPlayer = ESX.GetPlayerFromId(source)
     
@@ -133,22 +110,22 @@ AddEventHandler('dmv:grantLicense', function(licenseType)
     local actualLicense = licenseData.license
 
     -- Prüfen ob Spieler bereits die Lizenz hat
-    MySQL.Async.fetchAll('SELECT * FROM user_licenses WHERE owner = ? AND type = ?', {
+    MySQL.query('SELECT * FROM user_licenses WHERE owner = ? AND type = ?', {
         identifier, actualLicense
     }, function(result)
         if #result > 0 then
-            TriggerClientEvent('dmv:showNotification', source, Config.Translations['already_have_license'])
+            TriggerClientEvent('DarkRoses_Notify:Notify', source, 'Fahrschule', Config.Translations['already_have_license'], 'warning', 5000, '', 'warning.ogg')
             return
         end
 
         -- Lizenz hinzufügen
-        MySQL.Async.execute('INSERT INTO user_licenses (type, owner) VALUES (?, ?)', {
+        MySQL.insert('INSERT INTO user_licenses (type, owner) VALUES (?, ?)', {
             actualLicense, identifier
-        }, function(rowsChanged)
-            if rowsChanged > 0 then
+        }, function(insertId)
+            if insertId then
                 -- ESX Lizenz auch im Spieler-Objekt aktualisieren
                 TriggerEvent('esx_license:addLicense', source, actualLicense, function()
-                    TriggerClientEvent('dmv:showNotification', source, 'Herzlichen Glückwunsch! Sie haben Ihren ' .. licenseData.label .. ' erhalten!')
+                    TriggerClientEvent('DarkRoses_Notify:Notify', source, 'Fahrschule', 'Herzlichen Glückwunsch! Sie haben Ihren ' .. licenseData.label .. ' erhalten!', 'success', 8000, '', 'chime.ogg')
                     
                     if Config.Debug then
                         print('^2[DMV]^7 Lizenz ' .. actualLicense .. ' an ' .. xPlayer.getName() .. ' vergeben.')
@@ -166,7 +143,7 @@ if Config.Debug then
         local xPlayer = ESX.GetPlayerFromId(source)
         if not xPlayer then return end
         
-        if not xPlayer.getGroup() == 'admin' then
+        if xPlayer.getGroup() ~= 'admin' then
             return
         end
 
@@ -178,7 +155,7 @@ if Config.Debug then
             return
         end
 
-        MySQL.Async.fetchAll('SELECT * FROM user_licenses WHERE owner = ?', {
+        MySQL.query('SELECT * FROM user_licenses WHERE owner = ?', {
             targetPlayer.identifier
         }, function(licenses)
             TriggerClientEvent('chatMessage', source, 'DMV', {0, 255, 0}, 'Lizenzen für ' .. targetPlayer.getName() .. ':')
@@ -193,7 +170,7 @@ if Config.Debug then
         local xPlayer = ESX.GetPlayerFromId(source)
         if not xPlayer then return end
         
-        if not xPlayer.getGroup() == 'admin' then
+        if xPlayer.getGroup() ~= 'admin' then
             return
         end
 
@@ -211,12 +188,12 @@ if Config.Debug then
             return
         end
 
-        MySQL.Async.execute('DELETE FROM user_licenses WHERE owner = ? AND type = ?', {
+        MySQL.update('DELETE FROM user_licenses WHERE owner = ? AND type = ?', {
             targetPlayer.identifier, licenseType
-        }, function(rowsChanged)
-            if rowsChanged > 0 then
+        }, function(affectedRows)
+            if affectedRows > 0 then
                 TriggerClientEvent('chatMessage', source, 'DMV', {0, 255, 0}, 'Lizenz ' .. licenseType .. ' von ' .. targetPlayer.getName() .. ' entfernt.')
-                TriggerClientEvent('dmv:showNotification', targetId, 'Ihre Lizenz ' .. licenseType .. ' wurde entzogen.')
+                TriggerClientEvent('DarkRoses_Notify:Notify', targetId, 'Fahrschule', 'Ihre Lizenz ' .. licenseType .. ' wurde entzogen.', 'error', 5000, '', 'error.ogg')
             else
                 TriggerClientEvent('chatMessage', source, 'DMV', {255, 0, 0}, 'Lizenz nicht gefunden.')
             end
@@ -228,7 +205,7 @@ if Config.Debug then
         local xPlayer = ESX.GetPlayerFromId(source)
         if not xPlayer then return end
         
-        if not xPlayer.getGroup() == 'admin' then
+        if xPlayer.getGroup() ~= 'admin' then
             return
         end
 
@@ -246,7 +223,7 @@ if Config.Debug then
             return
         end
 
-        MySQL.Async.fetchAll('SELECT * FROM user_licenses WHERE owner = ? AND type = ?', {
+        MySQL.query('SELECT * FROM user_licenses WHERE owner = ? AND type = ?', {
             targetPlayer.identifier, licenseType
         }, function(result)
             if #result > 0 then
@@ -254,12 +231,12 @@ if Config.Debug then
                 return
             end
 
-            MySQL.Async.execute('INSERT INTO user_licenses (type, owner) VALUES (?, ?)', {
+            MySQL.insert('INSERT INTO user_licenses (type, owner) VALUES (?, ?)', {
                 licenseType, targetPlayer.identifier
-            }, function(rowsChanged)
-                if rowsChanged > 0 then
+            }, function(insertId)
+                if insertId then
                     TriggerClientEvent('chatMessage', source, 'DMV', {0, 255, 0}, 'Lizenz ' .. licenseType .. ' an ' .. targetPlayer.getName() .. ' vergeben.')
-                    TriggerClientEvent('dmv:showNotification', targetId, 'Sie haben die Lizenz ' .. licenseType .. ' erhalten!')
+                    TriggerClientEvent('DarkRoses_Notify:Notify', targetId, 'Fahrschule', 'Sie haben die Lizenz ' .. licenseType .. ' erhalten!', 'success', 5000, '', 'chime.ogg')
                 end
             end)
         end)
@@ -270,7 +247,7 @@ if Config.Debug then
         local xPlayer = ESX.GetPlayerFromId(source)
         if not xPlayer then return end
         
-        if not xPlayer.getGroup() == 'admin' then
+        if xPlayer.getGroup() ~= 'admin' then
             return
         end
 
@@ -282,7 +259,7 @@ if Config.Debug then
             return
         end
 
-        MySQL.Async.fetchAll('SELECT * FROM dmv_theory_results WHERE identifier = ? ORDER BY date DESC LIMIT 10', {
+        MySQL.query('SELECT * FROM dmv_theory_results WHERE identifier = ? ORDER BY date DESC LIMIT 10', {
             targetPlayer.identifier
         }, function(results)
             TriggerClientEvent('chatMessage', source, 'DMV', {0, 255, 0}, 'Letzte Theorie-Ergebnisse für ' .. targetPlayer.getName() .. ':')
@@ -295,7 +272,7 @@ if Config.Debug then
 end
 
 -- Version Check (Optional)
-Citizen.CreateThread(function()
+CreateThread(function()
     local resourceName = GetCurrentResourceName()
     print('^2[DMV]^7 Deutsche DMV Fahrschule geladen - Version 1.0')
     print('^2[DMV]^7 Entwickelt für: ' .. resourceName)
