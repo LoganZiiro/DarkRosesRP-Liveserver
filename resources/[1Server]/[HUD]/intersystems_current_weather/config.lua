@@ -7,8 +7,8 @@ Config = {
     WeatherCommand = "weather",             -- Toggles the weather UI on or off
     PositionCommand = "positionWeather",    -- Using the 'positionWeather' command, the UI position is automatically saved and restored after a server restart, ensuring clients see the UI exactly where it was last placed.
     ResetUICommand = "resetWeatherUI",      -- It will reset to its default position.
-    RESET_UI_POS_X = 101,                   -- Emergency reset position.
-    RESET_UI_POS_Y = 10,                    -- Emergency reset position.
+    RESET_UI_POS_X = 2106,                   -- Emergency reset position.
+    RESET_UI_POS_Y = 546,                    -- Emergency reset position.
     -- You can change weather names
     ExtraSunny = "Extra Sunny",             -- You can change weather type text.
     Clear = "Clear",
