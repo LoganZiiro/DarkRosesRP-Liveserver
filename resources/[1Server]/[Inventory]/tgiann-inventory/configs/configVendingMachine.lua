@@ -1,5 +1,5 @@
 config.vendingMachine = {
-    active = true,
+    active = false,
     objects = {
         'prop_vend_soda_01',
         'prop_vend_soda_02',
