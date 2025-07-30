@@ -24,13 +24,15 @@ client_scripts {
     'client.lua'
 }
 
--- UI Files (falls vorhanden)
+-- UI Files - WICHTIG: Korrekte Pfade!
 ui_page 'html/index.html'
 
 files {
     'html/index.html',
-    'html/style.css',
-    'html/script.js'
+    'html/css/style.css',
+    'html/js/script.js',
+    'html/img/*.png',
+    'html/fonts/*.otf'
 }
 
 -- Exports (falls andere Ressourcen darauf zugreifen sollen)

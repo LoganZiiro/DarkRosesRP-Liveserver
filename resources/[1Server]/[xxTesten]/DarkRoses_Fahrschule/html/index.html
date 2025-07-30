@@ -1,127 +1,228 @@
 <!DOCTYPE html>
-<html lang="de">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deutsche DMV Fahrschule</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-    <div id="dmv-container" class="hidden">
-        <!-- Hauptmenü -->
-        <div id="main-menu" class="menu-panel">
-            <div class="header">
-                <h1>🚗 Deutsche Fahrschule</h1>
-                <p>Wählen Sie Ihren gewünschten Führerschein</p>
-            </div>
+<html>
+    <head>
+        <title>DMV Debug</title>
+        <meta charset='UTF-8'>
+        <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+        <link rel="stylesheet" href="./css/style.css">
+        <style>
+            /* Debug CSS - Temporär für Tests */
+            body {
+                background: rgba(0, 0, 0, 0.8) !important;
+                margin: 0;
+                padding: 0;
+                width: 100vw;
+                height: 100vh;
+                overflow: hidden;
+            }
             
-            <div class="license-options">
-                <div class="license-card" data-type="auto">
-                    <div class="icon">🚗</div>
-                    <h3>PKW Führerschein</h3>
-                    <p>Klasse B</p>
-                    <span class="price">1.500€</span>
-                </div>
-                
-                <div class="license-card" data-type="motorrad">
-                    <div class="icon">🏍️</div>
-                    <h3>Motorrad Führerschein</h3>
-                    <p>Klasse A</p>
-                    <span class="price">1.200€</span>
-                </div>
-                
-                <div class="license-card" data-type="lkw">
-                    <div class="icon">🚛</div>
-                    <h3>LKW Führerschein</h3>
-                    <p>Klasse C</p>
-                    <span class="price">2.500€</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Test-Auswahlmenü -->
-        <div id="test-menu" class="menu-panel hidden">
-            <div class="header">
-                <h2 id="selected-license">PKW Führerschein</h2>
-                <button class="back-btn" onclick="showMainMenu()">← Zurück</button>
-            </div>
+            #app {
+                display: block !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 9999;
+                background: linear-gradient(36deg, #000 0%, rgba(0, 0, 0, 0.48) 100%) !important;
+            }
             
-            <div class="test-options">
-                <div class="test-card" data-test="theory">
-                    <div class="icon">📚</div>
-                    <h3>Theorieprüfung</h3>
-                    <p>10 Fragen zu Verkehrsregeln</p>
-                    <span class="price">500€</span>
-                </div>
-                
-                <div class="test-card" data-test="practical">
-                    <div class="icon">🚗</div>
-                    <h3>Praktische Prüfung</h3>
-                    <p>Fahren Sie die vorgegebene Route</p>
-                    <span class="price">1.000€</span>
+            /* Debug Info */
+            .debug-info {
+                position: fixed;
+                top: 10px;
+                right: 10px;
+                background: rgba(255, 0, 0, 0.8);
+                color: white;
+                padding: 10px;
+                font-size: 12px;
+                z-index: 10000;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- Debug Info -->
+        <div class="debug-info">
+            <div>DMV UI Debug</div>
+            <div>Vue Loaded: <span id="vue-status">❌</span></div>
+            <div>App State: <span id="app-state">{{schermata}}</span></div>
+            <div>Config: <span id="config-status">❌</span></div>
+        </div>
+
+        <div id="app">
+            <div class="h-full w-full flex justify-center items-center">
+                <div class="h-[93.3%] w-[92%] border-[2px] border-[#464646] absolute border rounded-[10px]">
+                    <div class="h-full w-full bg-no-repeat bg-cover bg-[url('./img/bg.png')]">
+
+                        <div class="w-full h-[23%] flex justify-center">
+                            <div class="absolute top-[0.5%] text-[70px]">
+                                <span v-if="config && config.Lang">{{config.Lang.dmv}}</span>
+                                <span v-else>Deutsche Fahrschule (Fallback)</span>
+                            </div>
+                            <div class="absolute top-[10.5%] w-[23.7%] h-[1%] bg-[white]"></div>
+                            <div class="absolute w-[35%] h-[10%] top-[12.5%] flex justify-center text-center">{{descriptionTitle}}</div>
+                        </div>
+
+                        <!-- Einfacher Test-Content -->
+                        <div class="absolute top-[30%] left-[20%] text-white text-[30px]">
+                            <div>Status: {{schermata}}</div>
+                            <div v-if="license && license.length">Lizenzen geladen: {{license.length}}</div>
+                            <div v-else>Keine Lizenzen geladen</div>
+                            <div>Vue funktioniert: ✅</div>
+                        </div>
+
+                        <transition name="opacity">
+                            <div v-if="schermata=='risultato'" class="absolute h-full w-full flex justify-center items-center text-center">
+                                <span v-if="this.facendoTeoria" class="absolute text-[80px] top-[13%]">
+                                    <span v-if="config && config.Lang">{{config.Lang.point}}</span>
+                                    <span v-else>Punkte</span>
+                                    <br>{{correctAnswers}}/{{currentQuestions ? currentQuestions.length : 0}}
+                                </span>
+                                <span v-if="this.facendoPratica" class="absolute text-[80px] top-[13%]">
+                                    <span v-if="config && config.Lang">{{config.Lang.error}}</span>
+                                    <span v-else>Fehler</span>
+                                    <br>{{correctAnswers}}
+                                </span>
+
+                                <div @click="close()" class="absolute top-[55.4%] rounded-[10px] left-[41.1%] h-[8.2%] w-[18%] border-[#77C149] border-[1px] bg-[#2DFF0B0D] cursor-pointer duration-[1s] hover:bg-[#2DFF0B69]">
+                                    <div class="h-full w-full justify-center flex items-center">
+                                        <span class="text-[30px]">
+                                            <span v-if="config && config.Lang">{{config.Lang.ok}}</span>
+                                            <span v-else>OK</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </transition>
+
+                        <transition name="opacity">
+                            <div v-if="schermata=='theory'">
+                                <div class="h-full w-full flex justify-center">
+                                    <div @click="updateQuestion()" class="absolute top-[78.4%] rounded-[10px] left-[41.1%] h-[8.2%] w-[18%] border-[#77C149] border-[1px] bg-[#2DFF0B0D] cursor-pointer duration-[1s] hover:bg-[#2DFF0B69]">
+                                        <div class="h-full w-full justify-center flex items-center">
+                                            <span class="text-[30px]">
+                                                <span v-if="config && config.Lang">{{config.Lang.ok}}</span>
+                                                <span v-else>OK</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="w-[90%] h-[50%]" v-if="currentQuestion && currentQuestion.options">
+                                        <div v-for="(v,k) in currentQuestion.options" class="relative h-[8%] w-full top-[6.5%] left-[7.5%] mb-[2.9%]">
+                                            <label class="custom-radio">
+                                                <input :correct="v.correct" type="radio" name="radio-group">
+                                                <div @click="updateSelectedQuestion(k)" class="inner-circle"></div>
+                                              </label>
+                                              <span class="absolute top-[5%] left-[7%] text-[25px]">{{v.label}}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </transition>
+
+                        <transition name="opacity">
+                            <!-- Container Licenze -->
+                            <div v-if="schermata=='license'" class="absolute left-[12.4%] top-[25%] w-[75.8%] h-[70%] flex overflow-x-auto scroll-smooth">
+                                <div v-for="v in license" v-if="license && license.length" id="license" class="relative h-[99%] min-w-[28.5%] mr-[7.2%] border-[1px] rounded-[10px] border-[#464646] bg-[#d8d8d80d]">
+                                    <div class="w-full h-[47%]">
+                                        <img style="transform: rotate(2.242deg) scale(1.5); left: 3vh; box-shadow: 0px 4px 20px 0px rgba(0, 0, 0, 0.56); position: absolute; height: auto; width: auto;" :src="'./img/'+v.img" alt="" onerror="this.style.display='none'">
+                                    </div>
+                                    <div class="w-full h-full top-[49%] flex absolute justify-center text-[30px]">
+                                        <div>{{v.label || 'Unbekannte Lizenz'}}</div>
+                                    </div>
+                                    <div v-if="checkLicense(v.id) == 'theory'">
+                                        <div class="absolute w-full h-[21.9%] flex justify-center items-center top-[63%]">
+                                            <div @click="startTheory(v.id, domande)" class="absolute top-[0] w-[79%] h-[35%] border-[1px] border-[#77C149] rounded-[10px] bg-[#2DFF0B0D] cursor-pointer duration-[1s] hover:bg-[#2DFF0B69]">
+                                                <div class="h-full w-full flex items-center justify-center">
+                                                    <div>
+                                                        <span v-if="config && config.Lang">{{config.Lang.start_theory}}</span>
+                                                        <span v-else>Theorie starten</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="absolute top-[64%] w-[79%] h-[35%] border-[1px] border-[#D42E2E] rounded-[10px] bg-[#9A1F1F0D] cursor-pointer duration-[1s] hover:bg-[#9A1F1F69]">
+                                                <div class="h-full w-full flex items-center justify-center">
+                                                    <div>
+                                                        <span v-if="config && config.Lang">{{config.Lang.theory_before}}</span>
+                                                        <span v-else>Theorie zuerst</span>
+                                                    </div>
+                                                    <div class="h-[16px] w-[16px] absolute right-[6%] bg-cover bg-no-repeat bg-[url('./img/lock.png')]"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+    
+                                    <div v-if="checkLicense(v.id) == 'none'">
+                                        <div class="absolute w-full h-[21.9%] flex justify-center items-center top-[63%]">
+                                            <div class="absolute top-[0] w-[79%] h-[35%] border-[1px] border-[#77C149] rounded-[10px] bg-[#2DFF0B0D] cursor-pointer duration-[1s] hover:bg-[#2DFF0B69]">
+                                                <div class="h-full w-full flex items-center justify-center">
+                                                    <div>
+                                                        <span v-if="config && config.Lang">{{config.Lang.test_passed}}</span>
+                                                        <span v-else>Bestanden</span>
+                                                    </div>
+                                                    <div class="h-[16px] w-[16px] absolute right-[6%] bg-cover bg-no-repeat bg-[url('./img/lock.png')]"></div>
+                                                </div>
+                                            </div>
+                                            <div class="absolute top-[64%] w-[79%] h-[35%] border-[1px] border-[#77C149] rounded-[10px] bg-[#2DFF0B0D] cursor-pointer duration-[1s] hover:bg-[#2DFF0B69]">
+                                                <div class="h-full w-full flex items-center justify-center">
+                                                    <div>
+                                                        <span v-if="config && config.Lang">{{config.Lang.test_passed}}</span>
+                                                        <span v-else>Bestanden</span>
+                                                    </div>
+                                                    <div class="h-[16px] w-[16px] absolute right-[6%] bg-cover bg-no-repeat bg-[url('./img/lock.png')]"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+    
+                                    <div v-if="checkLicense(v.id) == 'practice'">
+                                        <div class="absolute w-full h-[21.9%] flex justify-center items-center top-[63%]">
+                                            <div class="absolute top-[0%] w-[79%] h-[35%] border-[1px] border-[#D42E2E] rounded-[10px] bg-[#9A1F1F0D] cursor-pointer duration-[1s] hover:bg-[#9A1F1F69]">
+                                                <div class="h-full w-full flex items-center justify-center">
+                                                    <div>
+                                                        <span v-if="config && config.Lang">{{config.Lang.already_done}}</span>
+                                                        <span v-else>Bereits gemacht</span>
+                                                    </div>
+                                                    <div class="h-[16px] w-[16px] absolute right-[6%] bg-cover bg-no-repeat bg-[url('./img/lock.png')]"></div>
+                                                </div>
+                                            </div>
+                                            <div @click="startPractice(v.id)" class="absolute top-[64%] w-[79%] h-[35%] border-[1px] border-[#77C149] duration-[1s] rounded-[10px] bg-[#2DFF0B0D] cursor-pointer hover:bg-[#77C14969]">
+                                                <div class="h-full w-full flex items-center justify-center">
+                                                    <div>
+                                                        <span v-if="config && config.Lang">{{config.Lang.start_practice}}</span>
+                                                        <span v-else>Praxis starten</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+    
+                                </div>
+                                
+                                <!-- Fallback wenn keine Lizenzen -->
+                                <div v-if="!license || !license.length" class="text-white text-[30px] p-[50px]">
+                                    Keine Lizenzen verfügbar...
+                                </div>
+                            </div>
+                        </transition>
+                    </div>
                 </div>
             </div>
         </div>
+        
 
-        <!-- Theorietest Interface -->
-        <div id="theory-test" class="menu-panel hidden">
-            <div class="header">
-                <h2>Theorieprüfung</h2>
-                <div class="test-info">
-                    <span id="question-counter">Frage 1 von 10</span>
-                    <span id="timer">Zeit: 30s</span>
-                </div>
-            </div>
+        <script src='https://code.jquery.com/jquery-3.1.1.min.js'></script>
+        <script src='https://cdn.jsdelivr.net/npm/vue@2.6.12/dist/vue.js'></script>
+        <script>
+            // Debug Script
+            console.log('DMV Debug HTML geladen');
             
-            <div class="question-container">
-                <h3 id="question-text">Laden...</h3>
-                
-                <div class="answers">
-                    <button class="answer-btn" data-answer="1">
-                        <span class="answer-letter">A)</span>
-                        <span class="answer-text">Antwort 1</span>
-                    </button>
-                    <button class="answer-btn" data-answer="2">
-                        <span class="answer-letter">B)</span>
-                        <span class="answer-text">Antwort 2</span>
-                    </button>
-                    <button class="answer-btn" data-answer="3">
-                        <span class="answer-letter">C)</span>
-                        <span class="answer-text">Antwort 3</span>
-                    </button>
-                    <button class="answer-btn" data-answer="4">
-                        <span class="answer-letter">D)</span>
-                        <span class="answer-text">Antwort 4</span>
-                    </button>
-                </div>
-                
-                <div class="test-controls">
-                    <button id="next-question" class="primary-btn" onclick="nextQuestion()">Nächste Frage</button>
-                    <button id="finish-test" class="primary-btn hidden" onclick="finishTest()">Test beenden</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Testergebnis -->
-        <div id="test-result" class="menu-panel hidden">
-            <div class="result-container">
-                <div id="result-icon" class="result-icon">✅</div>
-                <h2 id="result-title">Test bestanden!</h2>
-                <div id="result-details" class="result-details">
-                    <p>Richtige Antworten: <span id="correct-answers">8</span> von <span id="total-questions">10</span></p>
-                    <p>Ergebnis: <span id="final-score">80%</span></p>
-                </div>
-                <button class="primary-btn" onclick="closeInterface()">Schließen</button>
-            </div>
-        </div>
-
-        <!-- Loading Screen -->
-        <div id="loading" class="loading-overlay hidden">
-            <div class="spinner"></div>
-            <p>Lade...</p>
-        </div>
-    </div>
-
-    <script src="script.js"></script>
-</body>
+            // Vue Status anzeigen
+            document.addEventListener('DOMContentLoaded', function() {
+                console.log('DOM geladen');
+                document.getElementById('vue-status').textContent = '✅';
+            });
+        </script>
+        <script src="./js/script.js"></script>
+        <script src='https://cdn.tailwindcss.com'></script>
+    </body>
 </html>

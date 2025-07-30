@@ -1,10 +1,11 @@
 local ESX = nil
+local uiOpen = false
+local testInProgress = false
 local currentTest = nil
 local currentVehicle = nil
-local testInProgress = false
 local currentRoute = {}
 local routeBlips = {}
-local uiOpen = false
+local practiceErrors = 0
 
 -- Framework initialisieren (moderne ESX Methode)
 Citizen.CreateThread(function()
@@ -54,6 +55,8 @@ Citizen.CreateThread(function()
         AddTextComponentString(Config.Translations['dmv_blip'])
         EndTextCommandSetBlipName(blip)
     end
+    
+    print("^2[DMV]^7 Ped und Blip erstellt")
 end)
 
 -- Interaktion mit DMV Ped
@@ -68,23 +71,144 @@ Citizen.CreateThread(function()
             DrawText3D(Config.DMVPed.coords.x, Config.DMVPed.coords.y, Config.DMVPed.coords.z + 1.0, Config.Translations['press_e'])
             
             if IsControlJustPressed(0, 38) then -- E key
+                print("^2[DMV]^7 E gedrückt, öffne Interface")
                 OpenDMVInterface()
             end
         end
     end
 end)
 
--- DMV Interface öffnen (verwendet jetzt NUI)
+-- DMV Interface öffnen - KORRIGIERT
 function OpenDMVInterface()
-    if uiOpen then return end
+    if uiOpen then 
+        print("^3[DMV]^7 UI bereits offen")
+        return 
+    end
     
+    print("^2[DMV]^7 Öffne DMV Interface...")
     uiOpen = true
     SetNuiFocus(true, true)
     
+    -- Spieler-Daten abrufen
+    ESX.TriggerServerCallback('dmv:getUserLicenses', function(licenses)
+        print("^2[DMV]^7 Lizenzen erhalten:", json.encode(licenses))
+        
+        ESX.TriggerServerCallback('dmv:getPlayerMoney', function(money)
+            print("^2[DMV]^7 Geld erhalten:", json.encode(money))
+            
+            -- Config zuerst senden - KORRIGIERT mit richtiger Struktur
+            local configData = {
+                type = 'SET_CONFIG',
+                config = {
+                    Lang = Config.Translations,
+                    Language = 'de',
+                    Question = {Config.Questions.auto}, -- Als Array für das original UI
+                    PuntiMinimi = math.ceil(#Config.Questions.auto * 0.8), -- 80% zum Bestehen
+                    MaxErrors = 3 -- Maximale Fehler bei praktischer Prüfung
+                }
+            }
+            
+            SendNUIMessage(configData)
+            print("^2[DMV]^7 Config gesendet")
+            
+            Citizen.Wait(200)
+            
+            -- Lizenz-Daten korrekt formatieren
+            local licenseData = {}
+            for key, data in pairs(Config.LicenseTypes) do
+                table.insert(licenseData, {
+                    id = key,
+                    label = data.label,
+                    img = key .. '.png',
+                    pricing = {
+                        theory = Config.TheoryTest.price,
+                        practice = Config.PracticalTest.price
+                    }
+                })
+            end
+            
+            -- UI öffnen mit korrekten Daten
+            local openData = {
+                type = 'OPEN',
+                licenses = licenses,
+                license = licenseData
+            }
+            
+            SendNUIMessage(openData)
+            print("^2[DMV]^7 UI OPEN gesendet mit Lizenz-Daten:", json.encode(licenseData))
+            
+            Citizen.Wait(200)
+            
+            -- Geld-Info senden
+            local moneyData = {
+                type = 'SET_MONEY',
+                contanti = money.money,
+                banca = money.bank
+            }
+            
+            SendNUIMessage(moneyData)
+            print("^2[DMV]^7 Geld-Info gesendet")
+            
+        end)
+    end)
+end
+
+-- Fallback-Funktion für wenn Server-Callbacks nicht funktionieren
+function OpenDMVInterfaceFallback()
+    uiOpen = true
+    SetNuiFocus(true, true)
+    
+    -- Config senden
     SendNUIMessage({
-        action = 'openDMV',
-        licenseTypes = Config.LicenseTypes,
-        translations = Config.Translations
+        type = 'SET_CONFIG',
+        config = {
+            Lang = Config.Translations,
+            Language = 'de',
+            Question = {Config.Questions.auto},
+            PuntiMinimi = 8,
+            MaxErrors = 3
+        }
+    })
+    
+    Citizen.Wait(200)
+    
+    -- UI öffnen mit Fallback-Daten
+    SendNUIMessage({
+        type = 'OPEN',
+        licenses = {
+            {id = "auto", theory = false, practice = false},
+            {id = "motorrad", theory = false, practice = false},
+            {id = "lkw", theory = false, practice = false}
+        },
+        license = {
+            {
+                id = "auto",
+                label = "PKW Führerschein (Klasse B)",
+                img = "auto.png",
+                pricing = {theory = 500, practice = 1000}
+            },
+            {
+                id = "motorrad", 
+                label = "Motorrad Führerschein (Klasse A)",
+                img = "motorrad.png",
+                pricing = {theory = 500, practice = 1000}
+            },
+            {
+                id = "lkw",
+                label = "LKW Führerschein (Klasse C)", 
+                img = "lkw.png",
+                pricing = {theory = 500, practice = 1000}
+            }
+        }
+    })
+    
+    Citizen.Wait(200)
+    
+    -- Geld senden
+    SendNUIMessage({
+        type = 'SET_MONEY',
+        contanti = 10000,
+        banca = 50000
     })
 end
 
@@ -92,98 +216,39 @@ end
 function CloseDMVInterface()
     if not uiOpen then return end
     
+    print("^2[DMV]^7 Schließe DMV Interface")
     uiOpen = false
     SetNuiFocus(false, false)
-    
-    SendNUIMessage({
-        action = 'closeDMV'
-    })
-end
-
--- Theorietest starten
-function StartTheoryTest(licenseType)
-    testInProgress = true
-    currentTest = licenseType
-    
-    -- Geld prüfen und abziehen
-    ESX.TriggerServerCallback('dmv:canAfford', function(canAfford)
-        if not canAfford then
-            ShowNotification('Fahrschule', Config.Translations['not_enough_money'], 'error', 5000, 'error.ogg')
-            testInProgress = false
-            return
-        end
-
-        -- Lizenz prüfen
-        ESX.TriggerServerCallback('dmv:hasLicense', function(hasLicense)
-            if hasLicense then
-                ShowNotification('Fahrschule', Config.Translations['already_have_license'], 'warning', 5000, 'warning.ogg')
-                testInProgress = false
-                return
-            end
-
-            -- Geld abziehen
-            TriggerServerEvent('dmv:payForTest', Config.TheoryTest.price)
-            
-            -- Fragen an UI senden
-            SendNUIMessage({
-                action = 'startTheoryTest',
-                licenseType = licenseType,
-                questions = Config.Questions[licenseType]
-            })
-            
-        end, Config.LicenseTypes[licenseType].license)
-    end, Config.TheoryTest.price)
 end
 
 -- Praktischen Test starten
 function StartPracticalTest(licenseType)
-    -- Theorietest prüfen
-    ESX.TriggerServerCallback('dmv:hasTheoryPassed', function(passed)
-        if not passed then
-            ShowNotification('Fahrschule', 'Sie müssen zuerst den Theorietest bestehen!', 'error', 5000, 'error.ogg')
-            return
-        end
-
-        -- Geld prüfen
-        ESX.TriggerServerCallback('dmv:canAfford', function(canAfford)
-            if not canAfford then
-                ShowNotification('Fahrschule', Config.Translations['not_enough_money'], 'error', 5000, 'error.ogg')
-                return
-            end
-
-            -- Interface schließen
-            CloseDMVInterface()
-            
-            testInProgress = true
-            currentTest = licenseType
-            
-            -- Geld abziehen
-            TriggerServerEvent('dmv:payForTest', Config.PracticalTest.price)
-            
-            -- Fahrzeug spawnen
-            local vehicleModel = Config.LicenseTypes[licenseType].vehicle
-            RequestModel(GetHashKey(vehicleModel))
-            while not HasModelLoaded(GetHashKey(vehicleModel)) do
-                Wait(1)
-            end
-            
-            currentVehicle = CreateVehicle(GetHashKey(vehicleModel), Config.PracticalTest.spawnLocation.x, Config.PracticalTest.spawnLocation.y, Config.PracticalTest.spawnLocation.z, Config.PracticalTest.spawnLocation.w, true, false)
-            SetEntityAsMissionEntity(currentVehicle, true, true)
-            SetVehicleOnGroundProperly(currentVehicle)
-            
-            -- Spieler ins Fahrzeug setzen
-            TaskWarpPedIntoVehicle(PlayerPedId(), currentVehicle, -1)
-            
-            -- Route erstellen
-            CreateRoute()
-            
-            ShowNotification('Fahrschule', Config.Translations['follow_route'], 'primary', 5000, 'click.ogg')
-            
-            -- Praktischen Test überwachen
-            MonitorPracticalTest(licenseType)
-            
-        end, Config.PracticalTest.price)
-    end, licenseType)
+    print("^2[DMV]^7 Starte praktischen Test für:", licenseType)
+    testInProgress = true
+    currentTest = licenseType
+    practiceErrors = 0
+    
+    -- Fahrzeug spawnen
+    local vehicleModel = Config.LicenseTypes[licenseType] and Config.LicenseTypes[licenseType].vehicle or 'blista'
+    RequestModel(GetHashKey(vehicleModel))
+    while not HasModelLoaded(GetHashKey(vehicleModel)) do
+        Wait(1)
+    end
+    
+    currentVehicle = CreateVehicle(GetHashKey(vehicleModel), Config.PracticalTest.spawnLocation.x, Config.PracticalTest.spawnLocation.y, Config.PracticalTest.spawnLocation.z, Config.PracticalTest.spawnLocation.w, true, false)
+    SetEntityAsMissionEntity(currentVehicle, true, true)
+    SetVehicleOnGroundProperly(currentVehicle)
+    
+    -- Spieler ins Fahrzeug setzen
+    TaskWarpPedIntoVehicle(PlayerPedId(), currentVehicle, -1)
+    
+    -- Route erstellen
+    CreateRoute()
+    
+    ESX.ShowNotification(Config.Translations['follow_route'])
+    
+    -- Praktischen Test überwachen
+    MonitorPracticalTest(licenseType)
 end
 
 -- Route für praktischen Test erstellen
@@ -205,8 +270,6 @@ end
 function MonitorPracticalTest(licenseType)
     Citizen.CreateThread(function()
         local currentWaypoint = 1
-        local speedViolations = 0
-        local maxSpeedViolations = 3
         local testStartTime = GetGameTimer()
         
         while testInProgress do
@@ -223,10 +286,10 @@ function MonitorPracticalTest(licenseType)
             -- Geschwindigkeit prüfen
             local speed = GetEntitySpeed(vehicle) * 3.6 -- m/s zu km/h
             if speed > Config.PracticalTest.speedLimit then
-                speedViolations = speedViolations + 1
-                ShowNotification('Fahrschule', Config.Translations['speed_limit_exceeded'], 'warning', 3000, 'warning.ogg')
+                practiceErrors = practiceErrors + 1
+                ESX.ShowNotification(Config.Translations['speed_limit_exceeded'])
                 
-                if speedViolations >= maxSpeedViolations then
+                if practiceErrors >= 3 then
                     EndPracticalTest(licenseType, false, 'speed')
                     break
                 end
@@ -236,8 +299,11 @@ function MonitorPracticalTest(licenseType)
             if HasEntityCollidedWithAnything(vehicle) then
                 local damage = GetVehicleBodyHealth(vehicle) + GetVehicleEngineHealth(vehicle)
                 if damage < 1800 then -- Erheblicher Schaden
-                    EndPracticalTest(licenseType, false, 'collision')
-                    break
+                    practiceErrors = practiceErrors + 1
+                    if practiceErrors >= 3 then
+                        EndPracticalTest(licenseType, false, 'collision')
+                        break
+                    end
                 end
             end
             
@@ -286,9 +352,17 @@ function EndPracticalTest(licenseType, passed, reason)
     -- Spieler zurück zum DMV teleportieren
     SetEntityCoords(PlayerPedId(), Config.DMVPed.coords.x, Config.DMVPed.coords.y, Config.DMVPed.coords.z)
     
+    -- UI wieder öffnen und Ergebnis anzeigen
+    uiOpen = true
+    SetNuiFocus(true, true)
+    
+    SendNUIMessage({
+        type = 'DISPLAY_RISULTATO',
+        errori = practiceErrors
+    })
+    
     if passed then
-        ShowNotification('Fahrschule', Config.Translations['practical_passed'], 'success', 5000, 'chime.ogg')
-        TriggerServerEvent('dmv:grantLicense', licenseType)
+        ESX.ShowNotification(Config.Translations['practical_passed'])
     else
         local failureMessages = {
             ['speed'] = Config.Translations['test_failed_speed'],
@@ -296,7 +370,7 @@ function EndPracticalTest(licenseType, passed, reason)
             ['time'] = Config.Translations['test_failed_time'],
             ['vehicle_exit'] = 'Test abgebrochen: Fahrzeug verlassen.'
         }
-        ShowNotification('Fahrschule', failureMessages[reason] or Config.Translations['practical_failed'], 'error', 5000, 'error.ogg')
+        ESX.ShowNotification(failureMessages[reason] or Config.Translations['practical_failed'])
     end
 end
 
@@ -320,61 +394,81 @@ function DrawText3D(x, y, z, text)
     end
 end
 
--- Benachrichtigung anzeigen (DarkRoses_Notify)
-function ShowNotification(title, text, type, length, sound)
-    title = title or 'Fahrschule'
-    type = type or 'primary'
-    length = length or 3000
-    sound = sound or 'click.ogg'
-    
-    exports['DarkRoses_Notify']:Notify(title, text, type, length, '', sound)
-end
-
 -- NUI Callbacks
-RegisterNUICallback('closeDMV', function(data, cb)
+RegisterNUICallback('close', function(data, cb)
+    print("^2[DMV]^7 NUI Callback: close")
     CloseDMVInterface()
     cb('ok')
 end)
 
-RegisterNUICallback('startTheoryTest', function(data, cb)
-    StartTheoryTest(data.licenseType)
+RegisterNUICallback('removeMoney', function(data, cb)
+    print("^2[DMV]^7 NUI Callback: removeMoney", json.encode(data))
+    TriggerServerEvent('dmv:removeMoney', data.account, data.amount)
     cb('ok')
 end)
 
-RegisterNUICallback('startPracticalTest', function(data, cb)
-    StartPracticalTest(data.licenseType)
+RegisterNUICallback('theoryOk', function(data, cb)
+    print("^2[DMV]^7 NUI Callback: theoryOk", json.encode(data))
+    TriggerServerEvent('dmv:theoryOk', data.license)
     cb('ok')
 end)
 
-RegisterNUICallback('finishTheoryTest', function(data, cb)
-    testInProgress = false
-    
-    -- Ergebnis an Server senden
-    TriggerServerEvent('dmv:saveTheoryResult', data.licenseType, data.passed, data.score)
-    
-    if data.passed then
-        ShowNotification('Fahrschule', Config.Translations['theory_passed'], 'success', 5000, 'chime.ogg')
-    else
-        ShowNotification('Fahrschule', Config.Translations['theory_failed'] .. ' (' .. data.score .. '%)', 'error', 5000, 'error.ogg')
+RegisterNUICallback('startPractice', function(data, cb)
+    print("^2[DMV]^7 NUI Callback: startPractice", json.encode(data))
+    TriggerServerEvent('dmv:startPractice', data.license)
+    cb('ok')
+end)
+
+RegisterNUICallback('practiceOk', function(data, cb)
+    print("^2[DMV]^7 NUI Callback: practiceOk", json.encode(data))
+    TriggerServerEvent('dmv:practiceOk', data.license)
+    cb('ok')
+end)
+
+-- Server Events
+RegisterNetEvent('dmv:startPracticalTest')
+AddEventHandler('dmv:startPracticalTest', function(licenseType)
+    StartPracticalTest(licenseType)
+end)
+
+RegisterNetEvent('dmv:updateLicenses')
+AddEventHandler('dmv:updateLicenses', function(licenses)
+    if uiOpen then
+        SendNUIMessage({
+            type = 'UPDATE_LICENSE',
+            licenses = licenses
+        })
     end
-    
-    cb('ok')
 end)
 
 -- ESC-Taste um Interface zu schließen
 Citizen.CreateThread(function()
     while true do
         Citizen.Wait(0)
-        if uiOpen then
+        if uiOpen and not testInProgress then
             if IsControlJustPressed(0, 322) then -- ESC
+                print("^2[DMV]^7 ESC gedrückt")
                 CloseDMVInterface()
             end
         end
     end
 end)
 
--- Event Handlers
-RegisterNetEvent('dmv:showNotification')
-AddEventHandler('dmv:showNotification', function(title, text, type, length, sound)
-    ShowNotification(title, text, type, length, sound)
+-- Test Commands für Debugging
+RegisterCommand('dmvtest', function()
+    print("^2[DMV]^7 Test Command ausgeführt")
+    OpenDMVInterface()
+end)
+
+RegisterCommand('dmvfallback', function()
+    print("^2[DMV]^7 Fallback Test Command ausgeführt")
+    OpenDMVInterfaceFallback()
+end)
+
+-- Console Logs für Debugging
+AddEventHandler('onResourceStart', function(resourceName)
+    if (GetCurrentResourceName() ~= resourceName) then
+        return
+    end
+    print('^2[DMV]^7 Resource gestartet: ' .. resourceName)
 end)

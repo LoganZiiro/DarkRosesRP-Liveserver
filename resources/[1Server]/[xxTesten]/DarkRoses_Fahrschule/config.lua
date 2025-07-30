@@ -65,191 +65,235 @@ Config.LicenseTypes = {
 Config.Questions = {
     ['auto'] = {
         {
-            question = "Was ist die Höchstgeschwindigkeit innerhalb geschlossener Ortschaften?",
-            answers = {"30 km/h", "50 km/h", "60 km/h", "70 km/h"},
-            correct = 2
+            label = "Was ist die Höchstgeschwindigkeit innerhalb geschlossener Ortschaften?",
+            options = {
+                {label = "30 km/h", correct = false},
+                {label = "50 km/h", correct = true},
+                {label = "60 km/h", correct = false},
+                {label = "70 km/h", correct = false}
+            }
         },
         {
-            question = "Bei welcher Promillegrenze ist das Fahren verboten?",
-            answers = {"0,3 ‰", "0,5 ‰", "0,8 ‰", "1,0 ‰"},
-            correct = 2
+            label = "Bei welcher Promillegrenze ist das Fahren verboten?",
+            options = {
+                {label = "0,3 ‰", correct = false},
+                {label = "0,5 ‰", correct = true},
+                {label = "0,8 ‰", correct = false},
+                {label = "1,0 ‰", correct = false}
+            }
         },
         {
-            question = "Wie groß muss der Mindestabstand zum vorausfahrenden Fahrzeug sein?",
-            answers = {"1 Meter", "3 Meter", "Halber Tachostand", "Ganzer Tachostand"},
-            correct = 3
+            label = "Wie groß muss der Mindestabstand zum vorausfahrenden Fahrzeug sein?",
+            options = {
+                {label = "1 Meter", correct = false},
+                {label = "3 Meter", correct = false},
+                {label = "Halber Tachostand", correct = true},
+                {label = "Ganzer Tachostand", correct = false}
+            }
         },
         {
-            question = "Was bedeutet ein rotes Verkehrszeichen?",
-            answers = {"Warnung", "Verbot", "Gebot", "Information"},
-            correct = 2
+            label = "Was bedeutet ein rotes Verkehrszeichen?",
+            options = {
+                {label = "Warnung", correct = false},
+                {label = "Verbot", correct = true},
+                {label = "Gebot", correct = false},
+                {label = "Information", correct = false}
+            }
         },
         {
-            question = "Wann müssen Sie abblenden?",
-            answers = {"Bei Regen", "Bei Gegenverkehr", "Bei Nebel", "Immer"},
-            correct = 2
+            label = "Wann müssen Sie abblenden?",
+            options = {
+                {label = "Bei Regen", correct = false},
+                {label = "Bei Gegenverkehr", correct = true},
+                {label = "Bei Nebel", correct = false},
+                {label = "Immer", correct = false}
+            }
         },
         {
-            question = "Was ist beim Überholen zu beachten?",
-            answers = {"Nur links überholen", "Blinker setzen", "Ausreichend Platz", "Alle Antworten sind richtig"},
-            correct = 4
+            label = "Was ist beim Überholen zu beachten?",
+            options = {
+                {label = "Nur links überholen", correct = false},
+                {label = "Blinker setzen", correct = false},
+                {label = "Ausreichend Platz", correct = false},
+                {label = "Alle Antworten sind richtig", correct = true}
+            }
         },
         {
-            question = "Wie verhalten Sie sich an einer Ampel mit Gelblicht?",
-            answers = {"Beschleunigen", "Anhalten wenn möglich", "Weiterfahren", "Hupen"},
-            correct = 2
+            label = "Wie verhalten Sie sich an einer Ampel mit Gelblicht?",
+            options = {
+                {label = "Beschleunigen", correct = false},
+                {label = "Anhalten wenn möglich", correct = true},
+                {label = "Weiterfahren", correct = false},
+                {label = "Hupen", correct = false}
+            }
         },
         {
-            question = "Was ist die Mindestprofiltiefe für Sommerreifen?",
-            answers = {"1,0 mm", "1,6 mm", "2,0 mm", "3,0 mm"},
-            correct = 2
+            label = "Was ist die Mindestprofiltiefe für Sommerreifen?",
+            options = {
+                {label = "1,0 mm", correct = false},
+                {label = "1,6 mm", correct = true},
+                {label = "2,0 mm", correct = false},
+                {label = "3,0 mm", correct = false}
+            }
         },
         {
-            question = "Wann ist das Telefonieren am Steuer erlaubt?",
-            answers = {"Nie", "Mit Freisprechanlage", "Bei langsamer Fahrt", "Im Stau"},
-            correct = 2
+            label = "Wann ist das Telefonieren am Steuer erlaubt?",
+            options = {
+                {label = "Nie", correct = false},
+                {label = "Mit Freisprechanlage", correct = true},
+                {label = "Bei langsamer Fahrt", correct = false},
+                {label = "Im Stau", correct = false}
+            }
         },
         {
-            question = "Was müssen Sie bei einem Stoppschild tun?",
-            answers = {"Langsamer fahren", "Vollständig anhalten", "Vorfahrt beachten", "Hupen"},
-            correct = 2
+            label = "Was müssen Sie bei einem Stoppschild tun?",
+            options = {
+                {label = "Langsamer fahren", correct = false},
+                {label = "Vollständig anhalten", correct = true},
+                {label = "Vorfahrt beachten", correct = false},
+                {label = "Hupen", correct = false}
+            }
         }
     },
     
     ['motorrad'] = {
         {
-            question = "Ab welchem Alter darf man ein Motorrad der Klasse A fahren?",
-            answers = {"16 Jahre", "18 Jahre", "21 Jahre", "24 Jahre"},
-            correct = 4
+            label = "Ab welchem Alter darf man ein Motorrad der Klasse A fahren?",
+            options = {
+                {label = "16 Jahre", correct = false},
+                {label = "18 Jahre", correct = false},
+                {label = "21 Jahre", correct = false},
+                {label = "24 Jahre", correct = true}
+            }
         },
         {
-            question = "Was ist beim Motorradfahren besonders wichtig?",
-            answers = {"Geschwindigkeit", "Schutzkleidung", "Laute Musik", "Offene Kleidung"},
-            correct = 2
+            label = "Was ist beim Motorradfahren besonders wichtig?",
+            options = {
+                {label = "Geschwindigkeit", correct = false},
+                {label = "Schutzkleidung", correct = true},
+                {label = "Laute Musik", correct = false},
+                {label = "Offene Kleidung", correct = false}
+            }
         },
         {
-            question = "Welche Schutzausrüstung ist beim Motorradfahren Pflicht?",
-            answers = {"Nur Helm", "Helm und Handschuhe", "Komplette Schutzkleidung", "Nichts davon"},
-            correct = 1
+            label = "Welche Schutzausrüstung ist beim Motorradfahren Pflicht?",
+            options = {
+                {label = "Nur Helm", correct = true},
+                {label = "Helm und Handschuhe", correct = false},
+                {label = "Komplette Schutzkleidung", correct = false},
+                {label = "Nichts davon", correct = false}
+            }
         },
         {
-            question = "Wie sollten Sie in Kurven fahren?",
-            answers = {"Schnell", "Konstante Geschwindigkeit", "Vor der Kurve bremsen", "In der Kurve beschleunigen"},
-            correct = 3
+            label = "Wie sollten Sie in Kurven fahren?",
+            options = {
+                {label = "Schnell", correct = false},
+                {label = "Konstante Geschwindigkeit", correct = false},
+                {label = "Vor der Kurve bremsen", correct = true},
+                {label = "In der Kurve beschleunigen", correct = false}
+            }
         },
         {
-            question = "Was ist der größte Risikofaktor für Motorradfahrer?",
-            answers = {"Regen", "Andere Verkehrsteilnehmer", "Geschwindigkeit", "Seitenwind"},
-            correct = 2
-        },
-        {
-            question = "Wie verhalten Sie sich bei Aquaplaning?",
-            answers = {"Bremsen", "Lenken", "Gas geben", "Auskuppeln und geradeaus"},
-            correct = 4
-        },
-        {
-            question = "Was sollten Sie bei Fahrten im Dunkeln beachten?",
-            answers = {"Schneller fahren", "Reflektierende Kleidung tragen", "Licht ausschalten", "Musik lauter stellen"},
-            correct = 2
-        },
-        {
-            question = "Welcher Abstand zu anderen Fahrzeugen ist empfohlen?",
-            answers = {"1 Sekunde", "2 Sekunden", "3 Sekunden", "5 Sekunden"},
-            correct = 3
-        },
-        {
-            question = "Was ist beim Überholen mit dem Motorrad zu beachten?",
-            answers = {"Sehr schnell überholen", "Sicherheitsabstand halten", "Dicht auffahren", "Nicht überholen"},
-            correct = 2
-        },
-        {
-            question = "Wie oft sollte die Kette geprüft werden?",
-            answers = {"Täglich", "Wöchentlich", "Monatlich", "Jährlich"},
-            correct = 2
+            label = "Was ist der größte Risikofaktor für Motorradfahrer?",
+            options = {
+                {label = "Regen", correct = false},
+                {label = "Andere Verkehrsteilnehmer", correct = true},
+                {label = "Geschwindigkeit", correct = false},
+                {label = "Seitenwind", correct = false}
+            }
         }
     },
     
     ['lkw'] = {
         {
-            question = "Ab welchem zulässigen Gesamtgewicht benötigt man einen LKW-Führerschein?",
-            answers = {"3,5 t", "7,5 t", "12 t", "16 t"},
-            correct = 1
+            label = "Ab welchem zulässigen Gesamtgewicht benötigt man einen LKW-Führerschein?",
+            options = {
+                {label = "3,5 t", correct = true},
+                {label = "7,5 t", correct = false},
+                {label = "12 t", correct = false},
+                {label = "16 t", correct = false}
+            }
         },
         {
-            question = "Wie viele Stunden darf ein LKW-Fahrer maximal am Tag fahren?",
-            answers = {"8 Stunden", "9 Stunden", "10 Stunden", "12 Stunden"},
-            correct = 2
+            label = "Wie viele Stunden darf ein LKW-Fahrer maximal am Tag fahren?",
+            options = {
+                {label = "8 Stunden", correct = false},
+                {label = "9 Stunden", correct = true},
+                {label = "10 Stunden", correct = false},
+                {label = "12 Stunden", correct = false}
+            }
         },
         {
-            question = "Welche Pause ist nach 4,5 Stunden Fahrt vorgeschrieben?",
-            answers = {"15 Minuten", "30 Minuten", "45 Minuten", "60 Minuten"},
-            correct = 3
+            label = "Welche Pause ist nach 4,5 Stunden Fahrt vorgeschrieben?",
+            options = {
+                {label = "15 Minuten", correct = false},
+                {label = "30 Minuten", correct = false},
+                {label = "45 Minuten", correct = true},
+                {label = "60 Minuten", correct = false}
+            }
         },
         {
-            question = "Was ist beim Beladen des LKW zu beachten?",
-            answers = {"Nur Gewicht", "Nur Ladungssicherung", "Gewicht und Ladungssicherung", "Nichts besonderes"},
-            correct = 3
+            label = "Was ist beim Beladen des LKW zu beachten?",
+            options = {
+                {label = "Nur Gewicht", correct = false},
+                {label = "Nur Ladungssicherung", correct = false},
+                {label = "Gewicht und Ladungssicherung", correct = true},
+                {label = "Nichts besonderes", correct = false}
+            }
         },
         {
-            question = "Welcher Abstand zu anderen Fahrzeugen ist bei LKW vorgeschrieben?",
-            answers = {"3 Meter", "5 Meter", "50 Meter bei über 50 km/h", "100 Meter"},
-            correct = 3
-        },
-        {
-            question = "Was ist beim Abbiegen mit einem LKW besonders zu beachten?",
-            answers = {"Geschwindigkeit", "Toter Winkel", "Hupe", "Licht"},
-            correct = 2
-        },
-        {
-            question = "Welche Höchstgeschwindigkeit gilt für LKW auf Autobahnen?",
-            answers = {"80 km/h", "90 km/h", "100 km/h", "120 km/h"},
-            correct = 1
-        },
-        {
-            question = "Was muss vor jeder Fahrt geprüft werden?",
-            answers = {"Radio", "Fahrzeug und Ladung", "Nur der Tank", "Nichts"},
-            correct = 2
-        },
-        {
-            question = "Welche Papiere müssen mitgeführt werden?",
-            answers = {"Nur Führerschein", "Führerschein und Fahrzeugschein", "Alle Fahrzeugpapiere", "Personalausweis"},
-            correct = 3
-        },
-        {
-            question = "Was ist bei Gefahrguttransporten zusätzlich erforderlich?",
-            answers = {"Nichts", "ADR-Schein", "Besondere Kleidung", "Begleitperson"},
-            correct = 2
+            label = "Welche Höchstgeschwindigkeit gilt für LKW auf Autobahnen?",
+            options = {
+                {label = "80 km/h", correct = true},
+                {label = "90 km/h", correct = false},
+                {label = "100 km/h", correct = false},
+                {label = "120 km/h", correct = false}
+            }
         }
     }
 }
 
 -- UI Übersetzungen (nur Deutsch)
 Config.Translations = {
+    -- Allgemeine Texte
+    ['dmv'] = 'Deutsche Fahrschule',
     ['welcome'] = 'Willkommen bei der Fahrschule',
     ['select_license'] = 'Wählen Sie den gewünschten Führerschein:',
-    ['theory_test'] = 'Theorieprüfung',
-    ['practical_test'] = 'Praktische Prüfung',
-    ['start_theory'] = 'Theorieprüfung starten',
-    ['start_practical'] = 'Praktische Prüfung starten',
-    ['question'] = 'Frage',
-    ['of'] = 'von',
-    ['time_left'] = 'Verbleibende Zeit:',
-    ['next_question'] = 'Nächste Frage',
-    ['finish_test'] = 'Test beenden',
-    ['theory_passed'] = 'Theorieprüfung bestanden!',
-    ['theory_failed'] = 'Theorieprüfung nicht bestanden. Versuchen Sie es erneut.',
-    ['practical_passed'] = 'Praktische Prüfung bestanden! Herzlichen Glückwunsch!',
-    ['practical_failed'] = 'Praktische Prüfung nicht bestanden. Mehr Übung erforderlich.',
+    ['press_e'] = 'Drücken Sie [E] um mit dem Fahrlehrer zu sprechen',
+    
+    -- Tests
+    ['start_theory'] = 'Theorie starten',
+    ['start_practice'] = 'Praxis starten',
+    ['theory_before'] = 'Theorie zuerst',
+    ['already_done'] = 'Bereits bestanden',
+    ['test_passed'] = 'Bestanden',
+    
+    -- Ergebnisse
+    ['theory_success'] = 'Theorieprüfung bestanden!',
+    ['theory_error'] = 'Theorieprüfung nicht bestanden!',
+    ['practice_success'] = 'Praktische Prüfung bestanden!',
+    ['practice_error'] = 'Praktische Prüfung nicht bestanden!',
+    
+    -- UI Elemente
+    ['point'] = 'Punkte',
+    ['error'] = 'Fehler',
+    ['ok'] = 'OK',
+    
+    -- Fehler
+    ['money_error'] = 'Sie benötigen noch %s$ mehr!',
     ['not_enough_money'] = 'Sie haben nicht genug Geld.',
     ['already_have_license'] = 'Sie besitzen bereits diese Lizenz.',
+    
+    -- Praktische Prüfung
     ['follow_route'] = 'Folgen Sie der gelben Route auf der Karte.',
     ['speed_limit_exceeded'] = 'Geschwindigkeitsbegrenzung überschritten!',
     ['test_failed_speed'] = 'Test aufgrund von Geschwindigkeitsüberschreitung fehlgeschlagen.',
     ['test_failed_collision'] = 'Test aufgrund eines Unfalls fehlgeschlagen.',
     ['test_failed_time'] = 'Test aufgrund von Zeitüberschreitung fehlgeschlagen.',
-    ['return_vehicle'] = 'Bringen Sie das Fahrzeug zurück zum Startpunkt.',
-    ['test_completed'] = 'Test abgeschlossen! Kehren Sie zum Prüfer zurück.',
-    ['press_e'] = 'Drücken Sie [E] um mit dem Fahrlehrer zu sprechen',
+    ['practical_passed'] = 'Praktische Prüfung bestanden! Herzlichen Glückwunsch!',
+    ['practical_failed'] = 'Praktische Prüfung nicht bestanden. Mehr Übung erforderlich.',
+    
+    -- Blip
     ['dmv_blip'] = 'Fahrschule'
 }
 
