@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Los Santos Bank</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="bank-container" class="hidden">
+        <!-- Header -->
+        <div class="bank-header">
+            <div class="bank-logo">
+                <i class="fas fa-university"></i>
+                <h1>Los Santos Bank</h1>
+            </div>
+            <div class="player-info">
+                <span id="player-name">Spieler Name</span>
+                <button id="close-btn" class="close-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="bank-nav">
+            <button class="nav-btn active" data-tab="accounts">
+                <i class="fas fa-credit-card"></i>
+                Konten
+            </button>
+            <button class="nav-btn" data-tab="savings">
+                <i class="fas fa-piggy-bank"></i>
+                Sparbücher
+            </button>
+            <button class="nav-btn" data-tab="create">
+                <i class="fas fa-plus"></i>
+                Konto erstellen
+            </button>
+            <button class="nav-btn" data-tab="transactions">
+                <i class="fas fa-history"></i>
+                Transaktionen
+            </button>
+        </div>
+
+        <!-- Content Area -->
+        <div class="bank-content">
+            <!-- Konten Tab -->
+            <div id="accounts-tab" class="tab-content active">
+                <div class="accounts-header">
+                    <h2>Meine Konten</h2>
+                    <div class="total-balance">
+                        <span class="label">Gesamtsaldo:</span>
+                        <span id="total-balance" class="amount">$0</span>
+                    </div>
+                </div>
+                
+                <div id="accounts-list" class="accounts-list">
+                    <!-- Accounts werden hier dynamisch eingefügt -->
+                </div>
+
+                <!-- Transaction Panel -->
+                <div id="transaction-panel" class="transaction-panel hidden">
+                    <div class="panel-header">
+                        <h3 id="selected-account-name">Konto Aktionen</h3>
+                        <button id="close-panel" class="close-panel-btn">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="account-details">
+                        <div class="detail-item">
+                            <span class="label">IBAN:</span>
+                            <span id="selected-iban" class="value"></span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Kontostand:</span>
+                            <span id="selected-balance" class="value amount"></span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Wöchentliche Gebühr:</span>
+                            <span id="selected-fee" class="value fee"></span>
+                        </div>
+                    </div>
+
+                    <div class="transaction-buttons">
+                        <button id="deposit-btn" class="action-btn deposit">
+                            <i class="fas fa-plus"></i>
+                            Einzahlen
+                        </button>
+                        <button id="withdraw-btn" class="action-btn withdraw">
+                            <i class="fas fa-minus"></i>
+                            Abheben
+                        </button>
+                    </div>
+
+                    <!-- Transaction Form -->
+                    <div id="transaction-form" class="transaction-form hidden">
+                        <h4 id="form-title">Transaktion</h4>
+                        <div class="input-group">
+                            <label for="amount-input">Betrag ($):</label>
+                            <input type="number" id="amount-input" placeholder="0" min="1" step="1">
+                        </div>
+                        <div class="form-buttons">
+                            <button id="confirm-transaction" class="btn btn-primary">Bestätigen</button>
+                            <button id="cancel-transaction" class="btn btn-secondary">Abbrechen</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sparbuch Tab -->
+            <div id="savings-tab" class="tab-content">
+                <div class="savings-header">
+                    <h2>Meine Sparbücher</h2>
+                    <div class="savings-summary">
+                        <span class="label">Gesamt angelegt:</span>
+                        <span id="total-savings" class="amount">$0</span>
+                    </div>
+                </div>
+                
+                <div class="savings-actions">
+                    <button id="create-savings-btn" class="btn btn-primary">
+                        <i class="fas fa-plus"></i>
+                        Neues Sparbuch erstellen
+                    </button>
+                </div>
+
+                <!-- Sparbuch erstellen Form -->
+                <div id="create-savings-form" class="create-savings-form hidden">
+                    <div class="form-header">
+                        <h3>Neues Sparbuch erstellen</h3>
+                        <button id="close-savings-form" class="close-panel-btn">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="info-box savings-info">
+                        <i class="fas fa-info-circle"></i>
+                        <div class="info-text">
+                            <p><strong>Laufzeit:</strong> 30 Tage (Geld ist gesperrt)</p>
+                            <p><strong>Zinssatz:</strong> 1% nach Ablauf der Laufzeit</p>
+                            <p><strong>Mindestbetrag:</strong> $100</p>
+                            <p><strong>Maximalbetrag:</strong> $50.000</p>
+                        </div>
+                    </div>
+
+                    <form id="savings-creation-form">
+                        <div class="input-group">
+                            <label for="savings-account-select">Von Konto:</label>
+                            <select id="savings-account-select" required>
+                                <option value="">Konto auswählen...</option>
+                            </select>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label for="savings-name">Sparbuch-Name:</label>
+                            <input type="text" id="savings-name" placeholder="z.B. Urlaubssparen" maxlength="50" required>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label for="savings-amount">Betrag ($):</label>
+                            <input type="number" id="savings-amount" placeholder="100" min="100" max="50000" step="1" required>
+                        </div>
+                        
+                        <div class="savings-calculation">
+                            <div class="calc-row">
+                                <span class="label">Eingezahlter Betrag:</span>
+                                <span id="calc-initial" class="value">$0</span>
+                            </div>
+                            <div class="calc-row">
+                                <span class="label">Zinsen nach 30 Tagen:</span>
+                                <span id="calc-interest" class="value interest">$0</span>
+                            </div>
+                            <div class="calc-row total">
+                                <span class="label">Auszahlung nach 30 Tagen:</span>
+                                <span id="calc-total" class="value">$0</span>
+                            </div>
+                            <div class="calc-row">
+                                <span class="label">Fälligkeitsdatum:</span>
+                                <span id="calc-maturity" class="value">--</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-piggy-bank"></i>
+                            Sparbuch erstellen
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- Sparbuch Liste -->
+                <div id="savings-list" class="savings-list">
+                    <div class="no-savings">
+                        <i class="fas fa-piggy-bank"></i>
+                        <p>Noch keine Sparbücher vorhanden</p>
+                        <p>Erstellen Sie Ihr erstes Sparbuch und profitieren Sie von Zinsen!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Konto erstellen Tab -->
+            <div id="create-tab" class="tab-content">
+                <div class="create-account-form">
+                    <h2>Neues Konto erstellen</h2>
+                    
+                    <div class="info-box">
+                        <i class="fas fa-info-circle"></i>
+                        <div class="info-text">
+                            <p><strong>Erstes Konto:</strong> Kostenlos (10$ wöchentliche Gebühr)</p>
+                            <p><strong>Weitere Konten:</strong> 500$ Eröffnungsgebühr (15$ wöchentliche Gebühr)</p>
+                        </div>
+                    </div>
+
+                    <form id="create-account-form">
+                        <div class="input-group">
+                            <label for="account-name">Kontoname:</label>
+                            <input type="text" id="account-name" placeholder="z.B. Hauptkonto" maxlength="50" required>
+                        </div>
+                        
+                        <div id="creation-cost" class="cost-display">
+                            <span class="label">Eröffnungskosten:</span>
+                            <span class="amount">Wird berechnet...</span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus"></i>
+                            Konto erstellen
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Transaktionen Tab -->
+            <div id="transactions-tab" class="tab-content">
+                <div class="transactions-header">
+                    <h2>Transaktionshistorie</h2>
+                    <select id="account-select" class="account-select">
+                        <option value="">Konto auswählen...</option>
+                    </select>
+                </div>
+                
+                <div id="transactions-list" class="transactions-list">
+                    <div class="no-transactions">
+                        <i class="fas fa-receipt"></i>
+                        <p>Wählen Sie ein Konto aus, um Transaktionen anzuzeigen</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay hidden">
+            <div class="loading-spinner">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Wird verarbeitet...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sparbuch Detail Modal -->
+    <div id="savings-detail-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="savings-detail-title">Sparbuch Details</h3>
+                <button id="close-savings-modal" class="close-panel-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="savings-detail-content">
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <span class="label">Name:</span>
+                        <span id="detail-savings-name" class="value"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Ursprünglicher Betrag:</span>
+                        <span id="detail-initial-amount" class="value amount"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Aktueller Wert:</span>
+                        <span id="detail-current-amount" class="value amount"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Zinssatz:</span>
+                        <span id="detail-interest-rate" class="value">0,12%</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Erstellt am:</span>
+                        <span id="detail-created-date" class="value"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Fällig am:</span>
+                        <span id="detail-maturity-date" class="value"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Status:</span>
+                        <span id="detail-status" class="value"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Verbleibendes Tage:</span>
+                        <span id="detail-days-remaining" class="value"></span>
+                    </div>
+                </div>
+                
+                <div id="interest-preview" class="interest-preview hidden">
+                    <h4>Zinsvorschau</h4>
+                    <div class="preview-grid">
+                        <div class="preview-item">
+                            <span class="label">Zinsen:</span>
+                            <span id="preview-interest" class="value interest">$0</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="label">Gesamtauszahlung:</span>
+                            <span id="preview-total" class="value amount">$0</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="savings-actions">
+                    <button id="withdraw-savings-btn" class="btn btn-primary">
+                        <i class="fas fa-hand-holding-usd"></i>
+                        <span id="withdraw-btn-text">Sparbuch auflösen</span>
+                    </button>
+                    
+                    <div id="early-withdrawal-warning" class="warning-box hidden">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>Vorzeitige Auflösung: Sie erhalten keine Zinsen!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+<div id="custom-confirm-modal" class="confirm-modal hidden">
+    <div class="confirm-modal-overlay"></div>
+    <div class="confirm-modal-content">
+        <div class="confirm-modal-header">
+            <div class="confirm-icon">
+                <i id="confirm-modal-icon" class="fas fa-question-circle"></i>
+            </div>
+            <h3 id="confirm-modal-title">Bestätigung erforderlich</h3>
+        </div>
+        
+        <div class="confirm-modal-body">
+            <p id="confirm-modal-message">Sind Sie sicher?</p>
+        </div>
+        
+        <div class="confirm-modal-footer">
+            <button id="confirm-modal-cancel" class="btn btn-secondary">
+                <i class="fas fa-times"></i>
+                Abbrechen
+            </button>
+            <button id="confirm-modal-confirm" class="btn btn-primary">
+                <i class="fas fa-check"></i>
+                <span id="confirm-modal-confirm-text">Bestätigen</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+    <!-- Notification System -->
+    <div id="notification-container" class="notification-container"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
