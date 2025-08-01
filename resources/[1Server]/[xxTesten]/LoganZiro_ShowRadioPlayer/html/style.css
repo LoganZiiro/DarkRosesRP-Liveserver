@@ -1,0 +1,76 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Arial', sans-serif;
+    overflow: hidden;
+}
+
+.radio-counter {
+    position: fixed;
+    top: 80px; /* 2cm nach unten verschoben (war 20px) */
+    left: 20px;
+    background: transparent; /* Kein schwarzer Hintergrund mehr */
+    color: white;
+    padding: 15px;
+    border-radius: 10px;
+    border: 2px solid #00ff00;
+    box-shadow: 0 4px 15px rgba(0, 255, 0, 0.3);
+    transition: all 0.3s ease;
+    min-width: 200px;
+    backdrop-filter: none; /* Kein Blur-Effekt mehr */
+}
+
+.radio-counter.hidden {
+    opacity: 0;
+    transform: translateX(-100px);
+    pointer-events: none;
+}
+
+.counter-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.radio-icon {
+    font-size: 24px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+.counter-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.frequency {
+    font-size: 14px;
+    color: #00ff00;
+    font-weight: bold;
+}
+
+.player-count {
+    font-size: 16px;
+    color: white;
+    font-weight: bold;
+}
+
+#playerCount {
+    color: #00ff00;
+    font-size: 18px;
+}
+
+.radio-counter:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 20px rgba(0, 255, 0, 0.4);
+}
