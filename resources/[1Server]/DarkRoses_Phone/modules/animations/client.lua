@@ -1,10 +1,11 @@
--- modules/animation/client.lua - SYNTAX-KORRIGIERTE VERSION
+-- modules/animations/client.lua - KORRIGIERTES SYSTEM MIT YACA LAUTSPRECHER
 
 local ESX = nil
 local currentPhoneAnimation = nil
 local phoneProps = nil
 local isPhoneOpen = false
 local isInCall = false
+local isSpeakerMode = false -- YACA Lautsprecher-Modus
 
 Citizen.CreateThread(function()
     while ESX == nil do
@@ -13,15 +14,15 @@ Citizen.CreateThread(function()
     end
 end)
 
--- Animation-Konfiguration
+-- Erweiterte Animation-Konfiguration mit Lautsprecher
 local PhoneAnimations = {
-    -- Animation für das Halten des Telefons beim Benutzen (GEÄNDERT ZU SCENARIO)
+    -- Animation für das Halten des Telefons beim Benutzen
     holding = {
-        type = "scenario", -- Neu: Typ für Scenario-Animation
+        type = "scenario",
         scenario = "WORLD_HUMAN_STAND_MOBILE",
-        dict = nil, -- Nicht benötigt für Scenarios
-        anim = nil, -- Nicht benötigt für Scenarios
-        flag = nil, -- Nicht benötigt für Scenarios
+        dict = nil,
+        anim = nil,
+        flag = nil,
         blendIn = nil,
         blendOut = nil,
         duration = -1,
@@ -31,12 +32,12 @@ local PhoneAnimations = {
         lockZ = false
     },
     
-    -- Animation für Telefonieren (Handy am Ohr) - BLEIBT GLEICH
+    -- Animation für Telefonieren (Handy am Ohr)
     calling = {
-        type = "anim", -- Typ für normale Animation
+        type = "anim",
         dict = "cellphone@",
         anim = "cellphone_call_listen_base",
-        flag = 49, -- ANIM_FLAG_ENABLE_PLAYER_CONTROL
+        flag = 49,
         blendIn = 2.0,
         blendOut = 2.0,
         duration = -1,
@@ -44,29 +45,42 @@ local PhoneAnimations = {
         lockX = false,
         lockY = false,
         lockZ = false
+    },
+    
+    -- NEU: Animation für Lautsprecher-Modus (Telefon weggesteckt)
+    speaker = {
+        type = "scenario",
+        scenario = "WORLD_HUMAN_HANG_OUT_STREET", -- Entspanntes Stehen ohne Handy
+        dict = nil,
+        anim = nil,
+        flag = nil,
+        blendIn = nil,
+        blendOut = nil,
+        duration = -1,
+        playbackRate = nil,
+        lockX = false,
+        lockY = false,
+        lockZ = false
     }
 }
 
--- Telefon-Prop-Konfiguration
+-- Telefon-Prop-Konfiguration (bleibt gleich)
 local PhonePropsConfig = {
-    -- Prop für das normale Handy-Halten
     holding = {
         model = "prop_phone_ing",
-        bone = 28422, -- rechte Hand
+        bone = 28422,
         offset = {x = 0.0, y = 0.0, z = 0.0},
         rotation = {x = 0.0, y = 0.0, z = 0.0}
     },
-    
-    -- Prop für das Telefonieren
     calling = {
         model = "prop_phone_ing",
-        bone = 28422, -- rechte Hand
+        bone = 28422,
         offset = {x = 0.0, y = 0.0, z = 0.0},
         rotation = {x = 0.0, y = 0.0, z = 0.0}
     }
 }
 
--- Animation Dictionary laden
+-- Utility-Funktionen (bleiben gleich)
 function LoadAnimationDict(dict)
     if not HasAnimDictLoaded(dict) then
         RequestAnimDict(dict)
@@ -76,7 +90,6 @@ function LoadAnimationDict(dict)
     end
 end
 
--- Prop-Model laden
 function LoadPropModel(model)
     local modelHash = GetHashKey(model)
     if not HasModelLoaded(modelHash) then
@@ -88,7 +101,6 @@ function LoadPropModel(model)
     return modelHash
 end
 
--- Telefon-Prop erstellen und anhängen
 function CreatePhoneProp(propType)
     if phoneProps then
         DeleteObject(phoneProps)
@@ -106,11 +118,9 @@ function CreatePhoneProp(propType)
     local playerPed = PlayerPedId()
     local modelHash = LoadPropModel(config.model)
     
-    -- Prop an der Hand erstellen
     local coords = GetEntityCoords(playerPed)
     phoneProps = CreateObject(modelHash, coords.x, coords.y, coords.z, true, true, false)
     
-    -- Prop an die Hand anhängen
     AttachEntityToEntity(
         phoneProps, 
         playerPed, 
@@ -120,7 +130,6 @@ function CreatePhoneProp(propType)
         true, true, false, true, 1, true
     )
     
-    -- Model nicht mehr benötigt
     SetModelAsNoLongerNeeded(modelHash)
     
     if Config.Debug then
@@ -128,7 +137,6 @@ function CreatePhoneProp(propType)
     end
 end
 
--- Telefon-Prop entfernen
 function RemovePhoneProp()
     if phoneProps then
         if DoesEntityExist(phoneProps) then
@@ -142,7 +150,6 @@ function RemovePhoneProp()
     end
 end
 
--- Animation spielen - ERWEITERT FÜR SCENARIOS
 function PlayPhoneAnimation(animationType)
     local playerPed = PlayerPedId()
     local anim = PhoneAnimations[animationType]
@@ -161,7 +168,6 @@ function PlayPhoneAnimation(animationType)
         return false
     end
     
-    -- Aktuelle Animation/Scenario stoppen, falls vorhanden
     if currentPhoneAnimation then
         StopCurrentAnimation(playerPed)
     end
@@ -170,12 +176,9 @@ function PlayPhoneAnimation(animationType)
         print("^2[DEBUG][Animation] ^7Starte " .. anim.type .. ": " .. (anim.scenario or (anim.dict .. " -> " .. anim.anim)))
     end
     
-    -- Unterscheidung zwischen Scenario und normaler Animation
     if anim.type == "scenario" then
-        -- Scenario-Animation starten
         TaskStartScenarioInPlace(playerPed, anim.scenario, 0, true)
         
-        -- Prüfen ob Scenario läuft
         Citizen.Wait(100)
         if IsPedUsingScenario(playerPed, anim.scenario) then
             if Config.Debug then
@@ -188,7 +191,6 @@ function PlayPhoneAnimation(animationType)
         end
         
     elseif anim.type == "anim" then
-        -- Normale Animation starten
         LoadAnimationDict(anim.dict)
         
         TaskPlayAnim(
@@ -205,7 +207,6 @@ function PlayPhoneAnimation(animationType)
             anim.lockZ
         )
         
-        -- Prüfen ob Animation läuft
         Citizen.Wait(100)
         if IsEntityPlayingAnim(playerPed, anim.dict, anim.anim, 3) then
             if Config.Debug then
@@ -222,31 +223,26 @@ function PlayPhoneAnimation(animationType)
     return true
 end
 
--- Hilfsfunktion zum Stoppen der aktuellen Animation
 function StopCurrentAnimation(playerPed)
     local currentAnim = PhoneAnimations[currentPhoneAnimation]
     
     if currentAnim then
         if currentAnim.type == "scenario" then
-            -- Scenario stoppen
             ClearPedTasks(playerPed)
             if Config.Debug then
                 print("^3[DEBUG][Animation] ^7Scenario gestoppt: " .. currentAnim.scenario)
             end
         elseif currentAnim.type == "anim" then
-            -- Normale Animation stoppen
             ClearPedSecondaryTask(playerPed)
             if Config.Debug then
                 print("^3[DEBUG][Animation] ^7Animation gestoppt: " .. currentAnim.dict .. " -> " .. currentAnim.anim)
             end
         end
     else
-        -- Fallback: Alles stoppen
         ClearPedTasks(playerPed)
     end
 end
 
--- Animation stoppen - ERWEITERT FÜR SCENARIOS
 function StopPhoneAnimation()
     if currentPhoneAnimation then
         local playerPed = PlayerPedId()
@@ -255,9 +251,7 @@ function StopPhoneAnimation()
             print("^3[DEBUG][Animation] ^7Stoppe Animation: " .. currentPhoneAnimation)
         end
         
-        -- Verwende die neue Hilfsfunktion
         StopCurrentAnimation(playerPed)
-        
         currentPhoneAnimation = nil
         
         if Config.Debug then
@@ -266,39 +260,79 @@ function StopPhoneAnimation()
     end
 end
 
--- Telefon öffnen (Animation + Prop) - KEIN PROP BEI SCENARIO
+-- HAUPTFUNKTIONEN MIT YACA LAUTSPRECHER INTEGRATION
+
 function StartPhoneHoldingAnimation()
-    if isPhoneOpen then return end
+    if isPhoneOpen then 
+        if Config.Debug then
+            print("^3[DEBUG][Animation] ^7Telefon bereits offen, ignoriere StartPhoneHoldingAnimation")
+        end
+        return 
+    end
     
     isPhoneOpen = true
     
     if Config.Debug then
-        print("^2[DEBUG][Animation] ^7Starte Telefon-Halte-Animation (WORLD_HUMAN_STAND_MOBILE)...")
+        print("^2[DEBUG][Animation] ^7Starte Telefon-Halte-Animation...")
+        print("^2[DEBUG][Animation] ^7Status: isInCall=" .. tostring(isInCall) .. ", isSpeakerMode=" .. tostring(isSpeakerMode))
     end
     
-    -- WICHTIG: Kein Prop bei Scenario-Animation erstellen
-    -- Das Scenario enthält bereits ein virtuelles Handy
-    -- CreatePhoneProp("holding") -- AUSKOMMENTIERT
+    -- KORRIGIERT: Lautsprecher-Modus beenden wenn Telefon wieder geöffnet wird
+    if isSpeakerMode then
+        if Config.Debug then
+            print("^3[DEBUG][Animation] ^7Beende Lautsprecher-Modus da Telefon geöffnet wird")
+        end
+        StopSpeakerMode()
+        return -- Animation wird durch StopSpeakerMode gesetzt
+    end
     
-    -- Animation starten
+    -- Normale Halte-Animation starten (ohne Prop)
     PlayPhoneAnimation("holding")
     
     if Config.Debug then
-        print("^2[DEBUG][Animation] ^7Telefon-Halte-Scenario gestartet (ohne separates Prop)")
+        print("^2[DEBUG][Animation] ^7Telefon-Halte-Scenario gestartet")
     end
 end
 
--- Telefon schließen
+-- KORRIGIERT: StopPhoneHoldingAnimation prüft Anruf-Status
 function StopPhoneHoldingAnimation()
-    if not isPhoneOpen then return end
+    if Config.Debug then
+        print("^3[DEBUG][Animation] ^7StopPhoneHoldingAnimation aufgerufen")
+        print("^3[DEBUG][Animation] ^7Status: isPhoneOpen=" .. tostring(isPhoneOpen) .. ", isInCall=" .. tostring(isInCall) .. ", isSpeakerMode=" .. tostring(isSpeakerMode))
+    end
+    
+    -- WICHTIG: Wenn wir im Anruf sind, Lautsprecher aktivieren aber Animation stoppen!
+    if isInCall then
+        if Config.Debug then
+            print("^2[DEBUG][Animation] ^7Anruf aktiv - aktiviere Lautsprecher und stoppe Animation")
+        end
+        
+        -- Telefon als "geschlossen" markieren
+        isPhoneOpen = false
+        
+        -- Immer Lautsprecher aktivieren wenn Handy weggesteckt wird
+        if not isSpeakerMode then
+            StartSpeakerMode()
+        end
+        
+        return
+    end
+    
+    if not isPhoneOpen then 
+        if Config.Debug then
+            print("^3[DEBUG][Animation] ^7Telefon bereits geschlossen")
+        end
+        return 
+    end
     
     isPhoneOpen = false
-    isInCall = false
     
-    -- Animation stoppen
+    -- Lautsprecher-Modus beenden nur wenn NICHT im Anruf
+    if isSpeakerMode and not isInCall then
+        StopSpeakerMode()
+    end
+    
     StopPhoneAnimation()
-    
-    -- Prop entfernen
     RemovePhoneProp()
     
     if Config.Debug then
@@ -306,20 +340,37 @@ function StopPhoneHoldingAnimation()
     end
 end
 
--- Anruf-Animation starten - MIT PROP FÜR CALLING
 function StartCallAnimation()
-    if isInCall then return end
+    if isInCall then 
+        if Config.Debug then
+            print("^3[DEBUG][Animation] ^7Bereits im Anruf, ignoriere StartCallAnimation")
+        end
+        return 
+    end
     
     isInCall = true
     
     if Config.Debug then
-        print("^2[DEBUG][Animation] ^7Starte Anruf-Animation (mit Prop)...")
+        print("^2[DEBUG][Animation] ^7Starte Anruf-Animation...")
+        print("^2[DEBUG][Animation] ^7Status: isPhoneOpen=" .. tostring(isPhoneOpen) .. ", isSpeakerMode=" .. tostring(isSpeakerMode))
     end
     
-    -- Prop für Anruf erstellen (da normale Animation verwendet wird)
-    CreatePhoneProp("calling")
+    -- Wenn im Lautsprecher-Modus, bleibe dabei
+    if isSpeakerMode then
+        if Config.Debug then
+            print("^2[DEBUG][Animation] ^7Anruf im Lautsprecher-Modus beibehalten")
+        end
+        return
+    end
     
-    -- Anruf-Animation starten
+    -- Wenn Telefon geschlossen ist (ESC gedrückt), aktiviere Lautsprecher
+    if not isPhoneOpen then
+        StartSpeakerMode()
+        return
+    end
+    
+    -- Normale Anruf-Animation mit Prop
+    CreatePhoneProp("calling")
     PlayPhoneAnimation("calling")
     
     if Config.Debug then
@@ -327,26 +378,33 @@ function StartCallAnimation()
     end
 end
 
--- Anruf-Animation stoppen - KORRIGIERT FÜR MIXED ANIMATIONS
 function StopCallAnimation()
-    if not isInCall then return end
+    if not isInCall then 
+        if Config.Debug then
+            print("^3[DEBUG][Animation] ^7Nicht im Anruf, ignoriere StopCallAnimation")
+        end
+        return 
+    end
     
     isInCall = false
     
     if Config.Debug then
         print("^3[DEBUG][Animation] ^7Stoppe Anruf-Animation...")
+        print("^3[DEBUG][Animation] ^7Status: isPhoneOpen=" .. tostring(isPhoneOpen) .. ", isSpeakerMode=" .. tostring(isSpeakerMode))
+    end
+    
+    -- Lautsprecher-Modus automatisch beenden
+    if isSpeakerMode then
+        StopSpeakerMode()
     end
     
     -- Zurück zur normalen Halte-Animation, falls Telefon noch offen
     if isPhoneOpen then
-        -- Prop entfernen, da Scenario kein Prop benötigt
         RemovePhoneProp()
-        
-        -- Zurück zum Scenario
         PlayPhoneAnimation("holding")
         
         if Config.Debug then
-            print("^2[DEBUG][Animation] ^7Zurück zur Halte-Scenario (ohne Prop)")
+            print("^2[DEBUG][Animation] ^7Zurück zur Halte-Animation")
         end
     else
         StopPhoneAnimation()
@@ -362,12 +420,106 @@ function StopCallAnimation()
     end
 end
 
--- Prüfen, ob eine Animation läuft
+-- YACA LAUTSPRECHER-FUNKTIONEN
+
+function StartSpeakerMode()
+    if isSpeakerMode then 
+        if Config.Debug then
+            print("^3[DEBUG][Speaker] ^7Bereits im Lautsprecher-Modus")
+        end
+        return 
+    end
+    
+    isSpeakerMode = true
+    
+    if Config.Debug then
+        print("^2[DEBUG][Speaker] ^7Starte Lautsprecher-Modus (Telefon wegstecken)...")
+    end
+    
+    -- Aktuelles Prop entfernen (Telefon wird weggesteckt)
+    RemovePhoneProp()
+    
+    -- KORRIGIERT: Alle Animationen stoppen für freie Bewegung
+    StopPhoneAnimation()
+    
+    if Config.Debug then
+        print("^2[DEBUG][Speaker] ^7Alle Animationen gestoppt für freie Bewegung")
+    end
+    
+    -- Server über Telefon wegstecken informieren
+    TriggerServerEvent('phone:putPhoneAway', isInCall)
+    
+    -- UI über Animation-Änderung informieren
+    SendNUIMessage({
+        action = "phoneAnimationChanged",
+        animationType = "speaker",
+        speakerMode = true
+    })
+    
+    if Config.Debug then
+        print("^2[DEBUG][Speaker] ^7Lautsprecher-Modus aktiviert")
+    end
+end
+
+function StopSpeakerMode()
+    if not isSpeakerMode then 
+        if Config.Debug then
+            print("^3[DEBUG][Speaker] ^7Nicht im Lautsprecher-Modus")
+        end
+        return 
+    end
+    
+    isSpeakerMode = false
+    
+    if Config.Debug then
+        print("^3[DEBUG][Speaker] ^7Stoppe Lautsprecher-Modus (Telefon rausholen)...")
+    end
+    
+    -- Server über Telefon rausholen informieren
+    TriggerServerEvent('phone:takePhoneOut', isInCall)
+    
+    -- Zurück zur entsprechenden Animation
+    if isInCall then
+        -- Zurück zur Anruf-Animation mit Prop
+        CreatePhoneProp("calling")
+        PlayPhoneAnimation("calling")
+        
+        if Config.Debug then
+            print("^2[DEBUG][Speaker] ^7Zurück zur Anruf-Animation")
+        end
+    elseif isPhoneOpen then
+        -- Zurück zur normalen Halte-Animation
+        PlayPhoneAnimation("holding")
+        
+        if Config.Debug then
+            print("^2[DEBUG][Speaker] ^7Zurück zur Halte-Animation")
+        end
+    else
+        -- Telefon komplett ausblenden
+        StopPhoneAnimation()
+        
+        if Config.Debug then
+            print("^3[DEBUG][Speaker] ^7Alle Animationen gestoppt")
+        end
+    end
+    
+    -- UI über Animation-Änderung informieren
+    SendNUIMessage({
+        action = "phoneAnimationChanged",
+        animationType = isInCall and "calling" or (isPhoneOpen and "holding" or "none"),
+        speakerMode = false
+    })
+    
+    if Config.Debug then
+        print("^3[DEBUG][Speaker] ^7Lautsprecher-Modus deaktiviert")
+    end
+end
+
+-- STATUS-FUNKTIONEN
 function IsPlayingPhoneAnimation()
     return currentPhoneAnimation ~= nil
 end
 
--- Status-Funktionen
 function IsPhoneOpen()
     return isPhoneOpen
 end
@@ -376,7 +528,11 @@ function IsInCall()
     return isInCall
 end
 
--- Events für das Hauptskript
+function IsSpeakerMode()
+    return isSpeakerMode
+end
+
+-- EVENTS FÜR DAS HAUPTSKRIPT
 RegisterNetEvent('phone:startHoldingAnimation')
 AddEventHandler('phone:startHoldingAnimation', function()
     StartPhoneHoldingAnimation()
@@ -397,7 +553,31 @@ AddEventHandler('phone:stopCallAnimation', function()
     StopCallAnimation()
 end)
 
--- NUI Callbacks für direkte Animation-Steuerung
+-- NEUE EVENTS FÜR LAUTSPRECHER-SYSTEM
+RegisterNetEvent('phone:enableSpeaker')
+AddEventHandler('phone:enableSpeaker', function()
+    if isInCall then
+        StartSpeakerMode()
+    end
+end)
+
+RegisterNetEvent('phone:disableSpeaker')
+AddEventHandler('phone:disableSpeaker', function()
+    if isSpeakerMode then
+        StopSpeakerMode()
+    end
+end)
+
+RegisterNetEvent('phone:speakerStatusChanged')
+AddEventHandler('phone:speakerStatusChanged', function(enabled)
+    if enabled and isInCall and not isSpeakerMode then
+        StartSpeakerMode()
+    elseif not enabled and isSpeakerMode then
+        StopSpeakerMode()
+    end
+end)
+
+-- NUI CALLBACKS
 RegisterNUICallback('startPhoneAnimation', function(data, cb)
     local animationType = data.type or "holding"
     
@@ -405,6 +585,8 @@ RegisterNUICallback('startPhoneAnimation', function(data, cb)
         StartPhoneHoldingAnimation()
     elseif animationType == "calling" then
         StartCallAnimation()
+    elseif animationType == "speaker" then
+        StartSpeakerMode()
     end
     
     cb({success = true})
@@ -417,61 +599,165 @@ RegisterNUICallback('stopPhoneAnimation', function(data, cb)
         StopPhoneHoldingAnimation()
     elseif animationType == "calling" then
         StopCallAnimation()
+    elseif animationType == "speaker" then
+        StopSpeakerMode()
     elseif animationType == "all" then
-        StopPhoneHoldingAnimation()
+        -- KORRIGIERT: Nur stoppen wenn nicht im Anruf
+        if not isInCall then
+            StopPhoneHoldingAnimation()
+        else
+            StartSpeakerMode() -- Im Anruf automatisch Lautsprecher
+        end
     end
     
     cb({success = true})
 end)
 
--- Aufräumen beim Ressource-Stopp
-AddEventHandler('onResourceStop', function(resource)
-    if resource == GetCurrentResourceName() then
-        StopPhoneHoldingAnimation()
+RegisterNUICallback('toggleSpeaker', function(data, cb)
+    if isInCall then
+        if isSpeakerMode then
+            StopSpeakerMode()
+        else
+            StartSpeakerMode()
+        end
+    end
+    
+    cb({
+        success = true,
+        speakerMode = isSpeakerMode
+    })
+end)
+
+-- KEYBOARD-CONTROLS FÜR LAUTSPRECHER
+Citizen.CreateThread(function()
+    while true do
+        Citizen.Wait(0)
+        
+        -- Nur wenn im Anruf
+        if isInCall then
+            -- 'H' zum Telefon wegstecken/rausholen (Hide/Hold)
+            if IsControlJustPressed(0, 74) then -- H key
+                if isSpeakerMode then
+                    StopSpeakerMode()
+                else
+                    StartSpeakerMode()
+                end
+            end
+        end
     end
 end)
 
--- Aufräumen beim Spieler-Disconnect
-AddEventHandler('playerDropped', function()
-    StopPhoneHoldingAnimation()
-end)
-
--- Automatisches Aufräumen bei besonderen Situationen
+-- AUTOMATISCHES AUFRÄUMEN
 Citizen.CreateThread(function()
     while true do
-        Citizen.Wait(1000) -- Jede Sekunde prüfen
+        Citizen.Wait(1000)
         
         local playerPed = PlayerPedId()
         
-        -- Prüfen, ob der Spieler tot ist
-        if IsEntityDead(playerPed) and (isPhoneOpen or isInCall) then
+        -- Bei Tod alle Modi beenden
+        if IsEntityDead(playerPed) and (isPhoneOpen or isInCall or isSpeakerMode) then
             if Config.Debug then
-                print("^1[DEBUG][Animation] ^7Spieler ist tot - Animationen werden gestoppt")
+                print("^1[DEBUG][Animation] ^7Spieler ist tot - alle Modi werden gestoppt")
             end
-            StopPhoneHoldingAnimation()
+            
+            isSpeakerMode = false
+            isInCall = false
+            isPhoneOpen = false
+            StopPhoneAnimation()
+            RemovePhoneProp()
         end
         
-        -- Prüfen, ob der Spieler in einem Fahrzeug ist
-        if IsPedInAnyVehicle(playerPed, false) and isPhoneOpen then
-            -- Optional: Animation im Fahrzeug anpassen oder beibehalten
-            -- Hier können Sie entscheiden, ob das Telefon im Auto anders gehalten werden soll
-        end
-        
-        -- Prüfen, ob der Spieler schwimmt
-        if IsPedSwimming(playerPed) and (isPhoneOpen or isInCall) then
+        -- Beim Schwimmen alle Modi beenden
+        if IsPedSwimming(playerPed) and (isPhoneOpen or isInCall or isSpeakerMode) then
             if Config.Debug then
-                print("^1[DEBUG][Animation] ^7Spieler schwimmt - Animationen werden gestoppt")
+                print("^1[DEBUG][Animation] ^7Spieler schwimmt - alle Modi werden gestoppt")
             end
-            StopPhoneHoldingAnimation()
+            
+            isSpeakerMode = false
+            isInCall = false
+            isPhoneOpen = false
+            StopPhoneAnimation()
+            RemovePhoneProp()
         end
     end
 end)
 
--- Export-Funktionen für andere Ressourcen
+-- AUFRÄUMEN BEI RESSOURCE-STOPP
+AddEventHandler('onResourceStop', function(resource)
+    if resource == GetCurrentResourceName() then
+        isSpeakerMode = false
+        isInCall = false
+        isPhoneOpen = false
+        StopPhoneAnimation()
+        RemovePhoneProp()
+    end
+end)
+
+-- EXPORT-FUNKTIONEN FÜR ANDERE RESSOURCEN
 exports('StartPhoneHoldingAnimation', StartPhoneHoldingAnimation)
 exports('StopPhoneHoldingAnimation', StopPhoneHoldingAnimation)
 exports('StartCallAnimation', StartCallAnimation)
 exports('StopCallAnimation', StopCallAnimation)
+exports('StartSpeakerMode', StartSpeakerMode)
+exports('StopSpeakerMode', StopSpeakerMode)
 exports('IsPlayingPhoneAnimation', IsPlayingPhoneAnimation)
 exports('IsPhoneOpen', IsPhoneOpen)
 exports('IsInCall', IsInCall)
+exports('IsSpeakerMode', IsSpeakerMode)
+
+-- DEBUG-COMMANDS FÜR ENTWICKLUNG
+RegisterCommand('debuganimations', function()
+    if Config.Debug then
+        print("^3[DEBUG] ^7=== ANIMATION STATUS ===")
+        print("^7isPhoneOpen: " .. tostring(isPhoneOpen))
+        print("^7isInCall: " .. tostring(isInCall))
+        print("^7isSpeakerMode: " .. tostring(isSpeakerMode))
+        print("^7currentPhoneAnimation: " .. tostring(currentPhoneAnimation))
+        print("^7phoneProps exists: " .. tostring(phoneProps ~= nil))
+        
+        if phoneProps then
+            print("^7phoneProps entity: " .. tostring(phoneProps))
+            print("^7phoneProps exists: " .. tostring(DoesEntityExist(phoneProps)))
+        end
+        
+        print("^3[DEBUG] ^7========================")
+    end
+end, false)
+
+RegisterCommand('forcespeaker', function(source, args)
+    if Config.Debug then
+        if args[1] == "on" then
+            StartSpeakerMode()
+            print("^2[DEBUG] ^7Lautsprecher-Modus FORCE aktiviert")
+        elseif args[1] == "off" then
+            StopSpeakerMode()
+            print("^3[DEBUG] ^7Lautsprecher-Modus FORCE deaktiviert")
+        else
+            print("^1[DEBUG] ^7Verwendung: /forcespeaker [on|off]")
+        end
+    end
+end, false)
+
+RegisterCommand('phonestate', function()
+    if Config.Debug then
+        print("^3[DEBUG] ^7=== PHONE STATE ===")
+        print("^7isPhoneOpen: " .. tostring(isPhoneOpen))
+        print("^7isInCall: " .. tostring(isInCall))  
+        print("^7isSpeakerMode: " .. tostring(isSpeakerMode))
+        print("^7currentAnimation: " .. tostring(currentPhoneAnimation))
+        print("^7phoneProps exists: " .. tostring(phoneProps ~= nil))
+        
+        -- Status-Zusammenfassung
+        print("^3[DEBUG] ^7--- STATUS ZUSAMMENFASSUNG ---")
+        if isInCall and isSpeakerMode then
+            print("^2[STATUS] ^7Im Anruf - Lautsprecher AN - Kann frei laufen")
+        elseif isInCall and not isSpeakerMode then
+            print("^2[STATUS] ^7Im Anruf - Telefon am Ohr - Animation aktiv")
+        elseif isPhoneOpen and not isInCall then
+            print("^2[STATUS] ^7Telefon offen - Halte-Animation")
+        else
+            print("^2[STATUS] ^7Telefon geschlossen - Keine Animation")
+        end
+        print("^3[DEBUG] ^7==================")
+    end
+end, false)

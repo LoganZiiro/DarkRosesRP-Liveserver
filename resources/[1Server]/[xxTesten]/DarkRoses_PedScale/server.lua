@@ -1,22 +1,24 @@
 -- server.lua - Database Height Scaling Script für ESX
--- Basierend auf tgiann-ped-scale Funktionalität
+-- 180cm = Standard Größe (Scale 1.0)
 
 ESX = exports["es_extended"]:getSharedObject()
 local scaledPlayers = {}
 local isScalingEnabled = true
 
--- Konfiguration
+-- Konfiguration - ANGEPASST für 180cm Standard
 local Config = {
     -- Datenbank Spalten
     heightColumn = 'height', -- Name der Spalte in der users Tabelle
-    defaultHeight = 180,     -- Standard Größe in cm wenn kein Wert in DB
+    defaultHeight = 180,     -- Standard Größe in cm (Scale 1.0)
     
     -- Skalierungs Parameter
-    baseHeight = 180,        -- Basis Größe (180cm = 1.0 scale)
-    minHeight = 160,         -- Minimum Größe (160cm = 0.8 scale)
-    maxHeight = 200,         -- Maximum Größe (200cm = 1.2 scale)
-    scaleStep = 5,           -- Alle 5cm = 1% Unterschied
-    maxScalePercent = 20,    -- Maximum 20% Abweichung
+    baseHeight = 180,        -- Basis Größe (180cm = 1.0 scale) - NORMAL GROSS
+    minHeight = 150,         -- Minimum Größe (150cm = 0.75 scale) - SEHR KLEIN
+    maxHeight = 210,         -- Maximum Größe (210cm = 1.25 scale) - SEHR GROSS
+    
+    -- Skalierungs-Berechnung
+    scaleRange = 0.5,        -- +/- 0.5 scale range (0.5 bis 1.5)
+    heightRange = 60,        -- 60cm range (150cm bis 210cm)
     
     -- Update Intervall
     updateInterval = 5000,   -- Alle 5 Sekunden prüfen
@@ -32,78 +34,48 @@ local function debugPrint(message)
     end
 end
 
--- Zentimeter zu Skalierung umrechnen
+-- KORRIGIERTE Zentimeter zu Skalierung Umrechnung
 local function cmToScale(heightCm)
     if not heightCm or heightCm <= 0 then
         heightCm = Config.defaultHeight
     end
     
-    -- Auf nächste 5cm runden
-    heightCm = math.floor((heightCm + 2.5) / Config.scaleStep) * Config.scaleStep
+    -- Auf nächste 5cm runden für saubere Werte
+    heightCm = math.floor((heightCm + 2.5) / 5) * 5
     
     -- Limits anwenden
-    if heightCm <= Config.minHeight then
+    if heightCm < Config.minHeight then
         heightCm = Config.minHeight
         debugPrint("Größe begrenzt auf Minimum: " .. heightCm .. "cm")
-    elseif heightCm >= Config.maxHeight then
+    elseif heightCm > Config.maxHeight then
         heightCm = Config.maxHeight
         debugPrint("Größe begrenzt auf Maximum: " .. heightCm .. "cm")
     end
     
-    -- Skalierung berechnen
-    local heightDifference = heightCm - Config.baseHeight
-    local scalePercent = (heightDifference / Config.scaleStep) * 1 -- 1% pro 5cm
-    local scale = 1.0 + (scalePercent / 100)
+    -- KORREKTE Skalierung: 180cm = 1.0 als Basis
+    -- 150cm = 0.83 scale (etwa 17% kleiner)
+    -- 180cm = 1.0 scale (Standard)
+    -- 210cm = 1.17 scale (etwa 17% größer)
     
-    debugPrint("Umrechnung: " .. heightCm .. "cm -> " .. scalePercent .. "% -> Scale: " .. scale)
-    return scale, heightCm, scalePercent
+    local scale = heightCm / Config.baseHeight -- Einfache proportionale Skalierung
+    
+    -- Sicherheitsgrenzen
+    scale = math.max(0.75, math.min(1.25, scale))
+    
+    -- Prozent-Anzeige relativ zu 180cm
+    local percentFromBase = ((heightCm - Config.baseHeight) / Config.baseHeight) * 100
+    
+    debugPrint("KORRIGIERTE Umrechnung: " .. heightCm .. "cm -> Scale: " .. string.format("%.3f", scale) .. " (" .. string.format("%.1f", percentFromBase) .. "% von 180cm)")
+    debugPrint("Berechnung: " .. heightCm .. " / " .. Config.baseHeight .. " = " .. string.format("%.3f", scale))
+    
+    return scale, heightCm, math.floor(percentFromBase)
 end
 
+-- Skalierung mit Sicherheitsgrenzen
 local function clampScale(scale)
-    local minScale = 1.0 - (Config.maxScalePercent / 100) -- 0.8
-    local maxScale = 1.0 + (Config.maxScalePercent / 100) -- 1.2
+    local minScale = 0.75  -- 150cm entspricht
+    local maxScale = 1.25  -- 210cm entspricht
     return math.max(minScale, math.min(maxScale, scale))
-end
-
--- Haupt Skalierungsfunktion
-local function scalePlayerHeight(playerId, scale)
-    local playerPed = GetPlayerPed(playerId)
-    if not DoesEntityExist(playerPed) then
-        return false
-    end
-    
-    scale = clampScale(scale)
-    
-    -- Entity Matrix für Größenänderung verwenden
-    local matrix = {
-        GetEntityMatrix(playerPed)
-    }
-    
-    -- Skalierungsmatrix anwenden
-    local scaleMatrix = {
-        matrix[1] * scale,    -- Right vector X
-        matrix[2] * scale,    -- Right vector Y  
-        matrix[3] * scale,    -- Right vector Z
-        matrix[4],            -- Forward vector X
-        matrix[5],            -- Forward vector Y
-        matrix[6],            -- Forward vector Z
-        matrix[7],            -- Up vector X
-        matrix[8],            -- Up vector Y
-        matrix[9] * scale,    -- Up vector Z (Höhe)
-        matrix[10],           -- Position X
-        matrix[11],           -- Position Y
-        matrix[12]            -- Position Z
-    }
-    
-    SetEntityMatrix(playerPed, table.unpack(scaleMatrix))
-    
-    scaledPlayers[playerId] = {
-        scale = scale,
-        lastUpdate = GetGameTimer()
-    }
-    
-    debugPrint("Spieler " .. playerId .. " auf Größe " .. scale .. " skaliert")
-    return true
 end
 
 -- Größe aus Datenbank abrufen
@@ -119,7 +91,7 @@ local function getPlayerHeightFromDB(identifier, callback)
         
         local scale, actualHeight, scalePercent = cmToScale(heightCm)
         
-        debugPrint("DB-Abfrage für " .. identifier .. ": " .. heightCm .. "cm -> " .. actualHeight .. "cm (" .. scalePercent .. "%) -> Scale: " .. scale)
+        debugPrint("DB-Abfrage für " .. identifier .. ": " .. heightCm .. "cm -> " .. actualHeight .. "cm (" .. scalePercent .. "%) -> Scale: " .. string.format("%.3f", scale))
         callback(scale, actualHeight, scalePercent)
     end)
 end
@@ -132,11 +104,10 @@ local function initializePlayer(source)
     getPlayerHeightFromDB(xPlayer.identifier, function(scale, heightCm, scalePercent)
         TriggerClientEvent('height-scale:applyScale', source, scale)
         
-        -- Info an Spieler senden (optional)
-        if Config.debug then
-            TriggerClientEvent('esx:showNotification', source, 
-                'Größe gesetzt: ' .. heightCm .. 'cm (' .. scalePercent .. '%)')
-        end
+        -- Info an Spieler senden
+        local scaleText = scalePercent >= 0 and "+" .. scalePercent .. "%" or scalePercent .. "%"
+        TriggerClientEvent('esx:showNotification', source, 
+            '~b~Charaktergröße: ' .. heightCm .. 'cm (' .. scaleText .. ' von Standard)')
     end)
 end
 
@@ -167,13 +138,17 @@ RegisterCommand('setheight', function(source, args, rawCommand)
     
     if not targetId or not heightCm then
         TriggerClientEvent('esx:showNotification', source, 
-            '~r~Verwendung: /setheight [ID] [Größe in cm]~n~Beispiel: /setheight 1 185')
+            '~r~Verwendung: /setheight [ID] [Größe in cm]~n~' ..
+            '~w~Bereich: ' .. Config.minHeight .. 'cm - ' .. Config.maxHeight .. 'cm~n~' ..
+            '~y~Standard: ' .. Config.baseHeight .. 'cm~n~' ..
+            '~g~Beispiel: /setheight 1 175')
         return
     end
     
     if heightCm < 140 or heightCm > 220 then
         TriggerClientEvent('esx:showNotification', source, 
-            '~r~Größe muss zwischen 140cm und 220cm liegen!')
+            '~r~Größe muss zwischen 140cm und 220cm liegen!~n~' ..
+            '~w~Empfohlen: ' .. Config.minHeight .. 'cm - ' .. Config.maxHeight .. 'cm')
         return
     end
     
@@ -192,15 +167,18 @@ RegisterCommand('setheight', function(source, args, rawCommand)
     }, function(rowsChanged)
         if rowsChanged > 0 then
             TriggerClientEvent('height-scale:applyScale', targetId, scale)
+            
+            local scaleText = scalePercent >= 0 and "+" .. scalePercent .. "%" or scalePercent .. "%"
             TriggerClientEvent('esx:showNotification', source, 
-                '~g~Größe gesetzt: ' .. actualHeight .. 'cm (' .. scalePercent .. '%)')
+                '~g~Größe gesetzt: ' .. actualHeight .. 'cm (' .. scaleText .. ')~n~' ..
+                '~w~Scale: ' .. string.format("%.3f", scale))
             TriggerClientEvent('esx:showNotification', targetId, 
-                '~b~Deine Größe wurde auf ' .. actualHeight .. 'cm gesetzt (' .. scalePercent .. '%)')
+                '~b~Deine Größe wurde auf ' .. actualHeight .. 'cm gesetzt (' .. scaleText .. ')')
         end
     end)
 end, true)
 
--- Command zum Zurücksetzen der Größe
+-- Command zum Zurücksetzen der Größe auf Standard (180cm)
 RegisterCommand('resetheight', function(source, args, rawCommand)
     local xPlayer = ESX.GetPlayerFromId(source)
     if not xPlayer then return end
@@ -212,8 +190,25 @@ RegisterCommand('resetheight', function(source, args, rawCommand)
     end
     
     local targetId = tonumber(args[1]) or source
-    TriggerClientEvent('height-scale:resetScale', targetId)
-    TriggerClientEvent('esx:showNotification', source, '~g~Größe zurückgesetzt')
+    local targetPlayer = ESX.GetPlayerFromId(targetId)
+    if not targetPlayer then
+        TriggerClientEvent('esx:showNotification', source, '~r~Spieler nicht gefunden!')
+        return
+    end
+    
+    -- Auf Standard-Größe (180cm) setzen
+    MySQL.Async.execute('UPDATE users SET ' .. Config.heightColumn .. ' = ? WHERE identifier = ?', {
+        Config.defaultHeight,
+        targetPlayer.identifier
+    }, function(rowsChanged)
+        if rowsChanged > 0 then
+            TriggerClientEvent('height-scale:applyScale', targetId, 1.0)
+            TriggerClientEvent('esx:showNotification', source, 
+                '~g~Größe auf Standard zurückgesetzt: ' .. Config.defaultHeight .. 'cm')
+            TriggerClientEvent('esx:showNotification', targetId, 
+                '~b~Deine Größe wurde auf Standard zurückgesetzt: ' .. Config.defaultHeight .. 'cm')
+        end
+    end)
 end, true)
 
 -- ESX Callback für Client
@@ -237,8 +232,45 @@ RegisterCommand('myheight', function(source, args, rawCommand)
     getPlayerHeightFromDB(xPlayer.identifier, function(scale, heightCm, scalePercent)
         local scaleText = scalePercent >= 0 and "+" .. scalePercent .. "%" or scalePercent .. "%"
         TriggerClientEvent('esx:showNotification', source, 
-            '~b~Deine Größe: ' .. heightCm .. 'cm (' .. scaleText .. ')')
+            '~b~Deine Größe: ' .. heightCm .. 'cm (' .. scaleText .. ')~n~' ..
+            '~w~Scale: ' .. string.format("%.3f", scale) .. '~n~' ..
+            '~y~Standard: ' .. Config.baseHeight .. 'cm')
     end)
 end)
 
+-- Admin Command für Größen-Übersicht
+RegisterCommand('heightinfo', function(source, args, rawCommand)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if not xPlayer then return end
+    
+    -- Admin Check
+    if xPlayer.getGroup() ~= 'admin' and xPlayer.getGroup() ~= 'superadmin' then
+        return
+    end
+    
+    TriggerClientEvent('esx:showNotification', source, 
+        '~b~Größen-System Übersicht:~n~' ..
+        '~w~Standard: ' .. Config.baseHeight .. 'cm (Scale 1.0)~n~' ..
+        '~g~Minimum: ' .. Config.minHeight .. 'cm (Scale 0.75)~n~' ..
+        '~r~Maximum: ' .. Config.maxHeight .. 'cm (Scale 1.25)~n~' ..
+        '~y~Commands: /setheight, /resetheight, /myheight')
+end, true)
+
+-- Automatische Datenbank-Spalten Erstellung (falls nicht vorhanden)
+CreateThread(function()
+    Wait(5000) -- Warten bis MySQL bereit ist
+    
+    MySQL.Async.execute([[
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS ]] .. Config.heightColumn .. [[ INT DEFAULT ]] .. Config.defaultHeight .. [[
+    ]], {}, function(result)
+        if Config.debug then
+            print("^2[HEIGHT-SCALE]^7 Datenbank-Spalte '" .. Config.heightColumn .. "' überprüft/erstellt")
+        end
+    end)
+end)
+
+-- Export für andere Scripts
+exports('getPlayerHeightFromDB', getPlayerHeightFromDB)
+
 print("^2[HEIGHT-SCALE]^7 ESX Database Height Scaling Script geladen")
+print("^3[HEIGHT-SCALE]^7 Standard: " .. Config.baseHeight .. "cm, Bereich: " .. Config.minHeight .. "-" .. Config.maxHeight .. "cm")

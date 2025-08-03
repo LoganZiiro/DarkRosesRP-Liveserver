@@ -122,7 +122,7 @@ Config.Animations = {
 -- Voice-Chat-Einstellungen (YACA)
 Config.EnableVoiceChat = true -- Voice-Chat für Telefonate aktivieren
 
--- YACA Voice System Settings - ERWEITERT MIT LAUTSPRECHER
+-- YACA Voice System Settings - ERWEITERT MIT LAUTSPRECHER (KORRIGIERT)
 Config.YacaVoice = {
     -- Welcher Filter soll für Telefonate verwendet werden?
     -- "PHONE" = Moderner Telefonfilter
@@ -156,15 +156,15 @@ Config.YacaVoice = {
     -- Debug-Logs für YACA-Voice-Calls anzeigen?
     debugCalls = true,
     
-    -- Erweiterte Animation-Integration
+    -- Erweiterte Animation-Integration - KORRIGIERT FÜR FREIE BEWEGUNG
     animation = {
         -- Soll sich die Animation ändern wenn Lautsprecher an ist?
-        differentAnimationOnSpeaker = true,
+        differentAnimationOnSpeaker = false, -- DEAKTIVIERT für freie Bewegung
         
-        -- Animation für Lautsprecher-Modus (Telefon wird hingelegt/weggesteckt)
+        -- Animation für Lautsprecher-Modus (wird nicht verwendet wenn differentAnimationOnSpeaker = false)
         speakerAnimation = {
-            type = "scenario",
-            scenario = "WORLD_HUMAN_HANG_OUT_STREET", -- Entspanntes Stehen
+            type = "none", -- Keine Animation für freie Bewegung
+            scenario = nil,
             dict = nil,
             anim = nil,
             flag = nil,
