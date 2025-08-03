@@ -1,4 +1,3 @@
-
 -- server.lua
 
 local ESX = nil
@@ -284,3 +283,210 @@ ESX.RegisterServerCallback('phone:getPlayerInfo', function(source, cb)
         end
     )
 end)
+
+-- Admin-Command zum Hinzufügen von Telefonguthaben
+RegisterCommand('addphonebalance', function(source, args, rawCommand)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    
+    if not xPlayer then
+        return
+    end
+    
+    -- Prüfen, ob der Spieler Admin-Rechte hat
+    if xPlayer.getGroup() ~= 'admin' and xPlayer.getGroup() ~= 'superadmin' then
+        TriggerClientEvent('esx:showNotification', source, '~r~Du hast keine Berechtigung für diesen Befehl!')
+        return
+    end
+    
+    -- Argumente prüfen
+    if #args < 2 then
+        TriggerClientEvent('esx:showNotification', source, '~o~Verwendung: /addphonebalance [ID] [Betrag]')
+        return
+    end
+    
+    local targetId = tonumber(args[1])
+    local amount = tonumber(args[2])
+    
+    if not targetId or not amount then
+        TriggerClientEvent('esx:showNotification', source, '~r~Ungültige ID oder Betrag!')
+        return
+    end
+    
+    local targetPlayer = ESX.GetPlayerFromId(targetId)
+    
+    if not targetPlayer then
+        TriggerClientEvent('esx:showNotification', source, '~r~Spieler nicht gefunden!')
+        return
+    end
+    
+    -- Guthaben hinzufügen
+    TriggerEvent('phone:addBalance', targetId, amount)
+    
+    -- Bestätigungen senden
+    TriggerClientEvent('esx:showNotification', source, 
+        '~g~' .. amount .. '$ Telefonguthaben zu ' .. targetPlayer.getName() .. ' hinzugefügt!')
+    
+    if Config.Debug then
+        print("^2[ADMIN] ^7" .. xPlayer.getName() .. " hat " .. amount .. "$ Telefonguthaben zu " .. targetPlayer.getName() .. " hinzugefügt")
+    end
+end, false)
+
+-- Admin-Command zum Anzeigen des Telefonguthabens
+RegisterCommand('checkphonebalance', function(source, args, rawCommand)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    
+    if not xPlayer then
+        return
+    end
+    
+    -- Prüfen, ob der Spieler Admin-Rechte hat
+    if xPlayer.getGroup() ~= 'admin' and xPlayer.getGroup() ~= 'superadmin' then
+        TriggerClientEvent('esx:showNotification', source, '~r~Du hast keine Berechtigung für diesen Befehl!')
+        return
+    end
+    
+    local targetId = source -- Standard: eigenes Guthaben
+    
+    -- Wenn eine ID angegeben wurde
+    if #args >= 1 then
+        targetId = tonumber(args[1])
+        
+        if not targetId then
+            TriggerClientEvent('esx:showNotification', source, '~r~Ungültige Spieler-ID!')
+            return
+        end
+        
+        local targetPlayer = ESX.GetPlayerFromId(targetId)
+        
+        if not targetPlayer then
+            TriggerClientEvent('esx:showNotification', source, '~r~Spieler nicht gefunden!')
+            return
+        end
+    end
+    
+    -- Guthaben abrufen
+    local balance = exports.DarkRoses_Phone:getPhoneBalance(targetId)
+    local targetPlayerName = ESX.GetPlayerFromId(targetId).getName()
+    
+    TriggerClientEvent('esx:showNotification', source, 
+        '~b~Telefonguthaben von ' .. targetPlayerName .. ': ~g~' .. balance .. '$')
+    
+end, false)
+
+-- Admin-Command zum Setzen des Telefonguthabens (auf einen bestimmten Wert)
+RegisterCommand('setphonebalance', function(source, args, rawCommand)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    
+    if not xPlayer then
+        return
+    end
+    
+    -- Prüfen, ob der Spieler Admin-Rechte hat
+    if xPlayer.getGroup() ~= 'admin' and xPlayer.getGroup() ~= 'superadmin' then
+        TriggerClientEvent('esx:showNotification', source, '~r~Du hast keine Berechtigung für diesen Befehl!')
+        return
+    end
+    
+    -- Argumente prüfen
+    if #args < 2 then
+        TriggerClientEvent('esx:showNotification', source, '~o~Verwendung: /setphonebalance [ID] [Betrag]')
+        return
+    end
+    
+    local targetId = tonumber(args[1])
+    local amount = tonumber(args[2])
+    
+    if not targetId or not amount then
+        TriggerClientEvent('esx:showNotification', source, '~r~Ungültige ID oder Betrag!')
+        return
+    end
+    
+    if amount < 0 then
+        TriggerClientEvent('esx:showNotification', source, '~r~Betrag kann nicht negativ sein!')
+        return
+    end
+    
+    local targetPlayer = ESX.GetPlayerFromId(targetId)
+    
+    if not targetPlayer then
+        TriggerClientEvent('esx:showNotification', source, '~r~Spieler nicht gefunden!')
+        return
+    end
+    
+    local identifier = targetPlayer.getIdentifier()
+    
+    -- Aktuelles Guthaben abrufen
+    local currentBalance = exports.DarkRoses_Phone:getPhoneBalance(targetId)
+    
+    -- Differenz berechnen
+    local difference = amount - currentBalance
+    
+    -- Guthaben auf den gewünschten Wert setzen
+    if difference ~= 0 then  -- KORRIGIERT: ~= statt !=
+        TriggerEvent('phone:addBalance', targetId, difference)
+    end
+    
+    -- Bestätigung senden
+    TriggerClientEvent('esx:showNotification', source, 
+        '~g~Telefonguthaben von ' .. targetPlayer.getName() .. ' auf ' .. amount .. '$ gesetzt!')
+    
+    if Config.Debug then
+        print("^2[ADMIN] ^7" .. xPlayer.getName() .. " hat das Telefonguthaben von " .. targetPlayer.getName() .. " auf " .. amount .. "$ gesetzt")
+    end
+end, false)
+
+-- Admin-Command um alle Spieler mit niedrigem Guthaben zu finden
+RegisterCommand('lowphonebalance', function(source, args, rawCommand)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    
+    if not xPlayer then
+        return
+    end
+    
+    -- Prüfen, ob der Spieler Admin-Rechte hat
+    if xPlayer.getGroup() ~= 'admin' and xPlayer.getGroup() ~= 'superadmin' then
+        TriggerClientEvent('esx:showNotification', source, '~r~Du hast keine Berechtigung für diesen Befehl!')
+        return
+    end
+    
+    local threshold = 5.0 -- Standard: unter 5$
+    
+    -- Schwellenwert aus Argumenten übernehmen, falls angegeben
+    if #args >= 1 then
+        threshold = tonumber(args[1]) or 5.0
+    end
+    
+    local lowBalancePlayers = {}
+    
+    -- Alle online Spieler durchgehen
+    for _, playerId in ipairs(GetPlayers()) do
+        local targetPlayer = ESX.GetPlayerFromId(tonumber(playerId))
+        
+        if targetPlayer then
+            local balance = exports.DarkRoses_Phone:getPhoneBalance(tonumber(playerId))
+            
+            if balance < threshold then
+                table.insert(lowBalancePlayers, {
+                    id = playerId,
+                    name = targetPlayer.getName(),
+                    balance = balance
+                })
+            end
+        end
+    end
+    
+    -- Ergebnisse anzeigen
+    if #lowBalancePlayers == 0 then
+        TriggerClientEvent('esx:showNotification', source, 
+            '~g~Alle Spieler haben mindestens ' .. threshold .. '$ Telefonguthaben!')
+    else
+        TriggerClientEvent('esx:showNotification', source, 
+            '~o~' .. #lowBalancePlayers .. ' Spieler haben weniger als ' .. threshold .. '$ Telefonguthaben!')
+        
+        -- Liste in der Konsole ausgeben
+        print("^3[ADMIN] ^7Spieler mit niedrigem Telefonguthaben (unter " .. threshold .. "$):")
+        for _, player in ipairs(lowBalancePlayers) do
+            print("^7ID: " .. player.id .. " | Name: " .. player.name .. " | Guthaben: " .. player.balance .. "$")
+        end
+    end
+end, false)

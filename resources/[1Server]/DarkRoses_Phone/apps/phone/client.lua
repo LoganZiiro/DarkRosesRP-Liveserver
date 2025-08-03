@@ -1,10 +1,9 @@
--- apps/phone/client.lua
+-- apps/phone/client.lua - MODULARE VERSION
 
 -- ESX initialisieren
 local ESX = nil
 local currentCall = nil
 local callActive = false
-local phoneProps = nil
 
 Citizen.CreateThread(function()
     while ESX == nil do
@@ -20,7 +19,7 @@ RegisterNUICallback('getCallHistory', function(data, cb)
     end)
 end)
 
--- Anruf starten
+-- Anruf starten - MIT MODULARER ANIMATION
 RegisterNUICallback('startCall', function(data, cb)
     local number = data.number
     if not number or number == '' then
@@ -37,8 +36,13 @@ RegisterNUICallback('startCall', function(data, cb)
             -- Benachrichtigung anzeigen
             ESX.ShowNotification('Anruf gestartet: ' .. number)
             
-            -- Hier könnten Animationen oder andere Effekte gestartet werden
-            StartCallAnimation()
+            -- MODULAR: Animation-Event senden
+            if Config.PhoneApp and Config.PhoneApp.EnableAnimations then
+                if Config.Debug then
+                    print("^2[DEBUG][PhoneApp] ^7Trigger Call-Animation Event")
+                end
+                TriggerEvent('phone:startCallAnimation')
+            end
         else
             cb({success = false})
             
@@ -48,7 +52,7 @@ RegisterNUICallback('startCall', function(data, cb)
     end, number)
 end)
 
--- Anruf annehmen
+-- Anruf annehmen - MIT MODULARER ANIMATION
 RegisterNUICallback('acceptCall', function(data, cb)
     if not currentCall then
         cb({success = false})
@@ -64,8 +68,13 @@ RegisterNUICallback('acceptCall', function(data, cb)
             -- Benachrichtigung anzeigen
             ESX.ShowNotification('Anruf angenommen')
             
-            -- Animation starten
-            StartCallAnimation()
+            -- MODULAR: Animation-Event senden
+            if Config.PhoneApp and Config.PhoneApp.EnableAnimations then
+                if Config.Debug then
+                    print("^2[DEBUG][PhoneApp] ^7Trigger Call-Animation Event (Accept)")
+                end
+                TriggerEvent('phone:startCallAnimation')
+            end
         else
             cb({success = false})
             
@@ -75,7 +84,7 @@ RegisterNUICallback('acceptCall', function(data, cb)
     end, currentCall.id)
 end)
 
--- Anruf ablehnen
+-- Anruf ablehnen - MODULARE ANIMATION STOPPEN
 RegisterNUICallback('rejectCall', function(data, cb)
     if not currentCall then
         cb({success = false})
@@ -91,8 +100,13 @@ RegisterNUICallback('rejectCall', function(data, cb)
             -- Benachrichtigung anzeigen
             ESX.ShowNotification('Anruf abgelehnt')
             
-            -- Animation stoppen
-            StopCallAnimation()
+            -- MODULAR: Animation-Event senden
+            if Config.PhoneApp and Config.PhoneApp.EnableAnimations then
+                if Config.Debug then
+                    print("^3[DEBUG][PhoneApp] ^7Trigger Stop-Call-Animation Event (Reject)")
+                end
+                TriggerEvent('phone:stopCallAnimation')
+            end
         else
             cb({success = false})
             
@@ -102,7 +116,7 @@ RegisterNUICallback('rejectCall', function(data, cb)
     end, currentCall.id)
 end)
 
--- Anruf beenden
+-- Anruf beenden - MODULARE ANIMATION STOPPEN
 RegisterNUICallback('endCall', function(data, cb)
     if not currentCall then
         cb({success = false})
@@ -118,8 +132,13 @@ RegisterNUICallback('endCall', function(data, cb)
             -- Benachrichtigung anzeigen
             ESX.ShowNotification('Anruf beendet')
             
-            -- Animation stoppen
-            StopCallAnimation()
+            -- MODULAR: Animation-Event senden
+            if Config.PhoneApp and Config.PhoneApp.EnableAnimations then
+                if Config.Debug then
+                    print("^3[DEBUG][PhoneApp] ^7Trigger Stop-Call-Animation Event (End)")
+                end
+                TriggerEvent('phone:stopCallAnimation')
+            end
         else
             cb({success = false})
             
@@ -158,11 +177,13 @@ AddEventHandler('phone:incomingCall', function(callData)
         id = callData.id
     })
     
-    -- Klingelton abspielen
-    PlayCallSound()
+    -- OPTIONAL: Anruf-Animation für eingehende Anrufe (manche bevorzugen erst beim Annehmen)
+    -- if Config.PhoneApp and Config.PhoneApp.EnableAnimations then
+    --     TriggerEvent('phone:startCallAnimation')
+    -- end
 end)
 
--- Anruf angenommen (für ausgehende Anrufe)
+-- Anruf angenommen (für ausgehende Anrufe) - MIT MODULARER ANIMATION
 RegisterNetEvent('phone:callAccepted')
 AddEventHandler('phone:callAccepted', function(callId)
     if currentCall and currentCall.id == callId then
@@ -176,10 +197,18 @@ AddEventHandler('phone:callAccepted', function(callId)
         
         -- Benachrichtigung anzeigen
         ESX.ShowNotification('Anruf verbunden')
+        
+        -- MODULAR: Animation-Event senden
+        if Config.PhoneApp and Config.PhoneApp.EnableAnimations then
+            if Config.Debug then
+                print("^2[DEBUG][PhoneApp] ^7Trigger Call-Animation Event (Accepted)")
+            end
+            TriggerEvent('phone:startCallAnimation')
+        end
     end
 end)
 
--- Anruf beendet
+-- Anruf beendet - MODULARE ANIMATION STOPPEN
 RegisterNetEvent('phone:callEnded')
 AddEventHandler('phone:callEnded', function(callId)
     if currentCall and currentCall.id == callId then
@@ -195,12 +224,17 @@ AddEventHandler('phone:callEnded', function(callId)
         -- Benachrichtigung anzeigen
         ESX.ShowNotification('Anruf beendet')
         
-        -- Animation stoppen
-        StopCallAnimation()
+        -- MODULAR: Animation-Event senden
+        if Config.PhoneApp and Config.PhoneApp.EnableAnimations then
+            if Config.Debug then
+                print("^3[DEBUG][PhoneApp] ^7Trigger Stop-Call-Animation Event (Ended)")
+            end
+            TriggerEvent('phone:stopCallAnimation')
+        end
     end
 end)
 
--- Anruf abgelehnt
+-- Anruf abgelehnt - MODULARE ANIMATION STOPPEN
 RegisterNetEvent('phone:callRejected')
 AddEventHandler('phone:callRejected', function(callId)
     if currentCall and currentCall.id == callId then
@@ -216,8 +250,13 @@ AddEventHandler('phone:callRejected', function(callId)
         -- Benachrichtigung anzeigen
         ESX.ShowNotification('Anruf wurde abgelehnt')
         
-        -- Animation stoppen
-        StopCallAnimation()
+        -- MODULAR: Animation-Event senden
+        if Config.PhoneApp and Config.PhoneApp.EnableAnimations then
+            if Config.Debug then
+                print("^3[DEBUG][PhoneApp] ^7Trigger Stop-Call-Animation Event (Rejected)")
+            end
+            TriggerEvent('phone:stopCallAnimation')
+        end
     end
 end)
 
@@ -228,112 +267,6 @@ AddEventHandler('phone:updateCallHistory', function()
     SendNUIMessage({
         action = "updateCallHistory"
     })
-end)
-
--- Telefonieren Animation starten
-function StartCallAnimation()
-    -- Hier könnte eine Animation gestartet werden
-    -- z.B. Telefon ans Ohr halten
-    if Config.Debug then
-        print("^3[DEBUG][phone:StartCallAnimation] ^7Animation gestartet")
-    end
-    
-    -- Beispiel für eine einfache Animation
-    local playerPed = PlayerPedId()
-    
-    -- Animation Dictionary und Name setzen
-    RequestAnimDict("cellphone@")
-    while not HasAnimDictLoaded("cellphone@") do
-        Citizen.Wait(0)
-    end
-    
-    -- Animation spielen
-    TaskPlayAnim(playerPed, "cellphone@", "cellphone_call_listen_base", 2.0, 2.0, -1, 51, 0, false, false, false)
-    
-    -- Telefonprop erstellen
-    local x, y, z = table.unpack(GetEntityCoords(playerPed))
-    local propName = "prop_amb_phone"
-    phoneModel = GetHashKey(propName)
-    
-    RequestModel(phoneModel)
-    while not HasModelLoaded(phoneModel) do
-        Citizen.Wait(0)
-    end
-    
-    local phoneObject = CreateObject(phoneModel, x, y, z + 0.2, true, true, true)
-    AttachEntityToEntity(phoneObject, playerPed, GetPedBoneIndex(playerPed, 28422), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, true, true, false, true, 1, true)
-    SetModelAsNoLongerNeeded(phoneModel)
-    
-    -- Prop in Variable speichern, um ihn später entfernen zu können
-    phoneProps = phoneObject
-end
-
--- Telefonieren Animation stoppen
-function StopCallAnimation()
-    -- Hier könnte eine Animation gestoppt werden
-    if Config.Debug then
-        print("^3[DEBUG][phone:StopCallAnimation] ^7Animation gestoppt")
-    end
-    
-    -- Animation stoppen
-    local playerPed = PlayerPedId()
-    ClearPedTasks(playerPed)
-    
-    -- Telefonprop entfernen, wenn er existiert
-    if phoneProps then
-        DeleteObject(phoneProps)
-        phoneProps = nil
-    end
-end
-
--- Klingelton abspielen
-function PlayCallSound()
-    -- Hier könnte ein Klingelton abgespielt werden
-    if Config.Debug then
-        print("^3[DEBUG][phone:PlayCallSound] ^7Klingelton abgespielt")
-    end
-    
-    -- Beispiel für das Abspielen eines Tons
-    -- PlaySoundFrontend(-1, "Remote_Ring", "Phone_SoundSet_Michael", 1)
-end
-
--- Registriere die App in der Konfiguration
-Citizen.CreateThread(function()
-    Citizen.Wait(2000) -- Warten bis ESX geladen ist
-    
-    -- Füge die Telefon-App zur Konfiguration hinzu (falls sie noch nicht existiert)
-    if Config.Apps then
-        local exists = false
-        for _, app in ipairs(Config.Apps) do
-            if app.screen == "phone" then
-                exists = true
-                break
-            end
-        end
-        
-        if not exists then
-            -- ID finden, die noch nicht verwendet wird
-            local maxId = 0
-            for _, app in ipairs(Config.Apps) do
-                if app.id > maxId then
-                    maxId = app.id
-                end
-            end
-            
-            -- App zur Konfiguration hinzufügen
-            table.insert(Config.Apps, {
-                id = maxId + 1,
-                name = "Telefon",
-                icon = "img/phone-app.png",
-                screen = "phone",
-                enabled = true
-            })
-            
-            if Config.Debug then
-                print("^2[DarkRoses_Phone] ^7Telefon-App zur Konfiguration hinzugefügt")
-            end
-        end
-    end
 end)
 
 -- Prüfen, ob der Spieler einen aktiven Anruf hat (für andere Ressourcen)
@@ -353,14 +286,9 @@ exports('hasIncomingCall', HasIncomingCall)
 -- Aufräumen bei Ressource-Stopp
 AddEventHandler('onResourceStop', function(resource)
     if resource == GetCurrentResourceName() then
-        -- Animation stoppen und Props entfernen
-        if phoneProps then
-            DeleteObject(phoneProps)
-            phoneProps = nil
+        -- MODULAR: Animation stoppen
+        if callActive and Config.PhoneApp and Config.PhoneApp.EnableAnimations then
+            TriggerEvent('phone:stopCallAnimation')
         end
-        
-        -- Animation stoppen
-        local playerPed = PlayerPedId()
-        ClearPedTasks(playerPed)
     end
 end)

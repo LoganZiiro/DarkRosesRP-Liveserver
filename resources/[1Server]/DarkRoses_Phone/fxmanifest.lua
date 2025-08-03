@@ -2,16 +2,16 @@ fx_version 'cerulean'
 game 'gta5'
 
 name 'DarkRoses_Phone'
-description 'Endlich ist es soweit'
+description 'Endlich ist es soweit - Mit Animationen!'
 author 'Logan'
-version '1.0.0'
+version '1.1.0'
 
 client_scripts {
     '@es_extended/locale.lua',
     'config.lua',
     'client/client.lua',
-    'apps/**/client.lua',
-    'modules/**/client.lua'  -- Neue modulare Struktur
+    'modules/**/client.lua',  -- Animation-Module zuerst laden
+    'apps/**/client.lua'
 }
 
 server_scripts {
@@ -19,8 +19,8 @@ server_scripts {
     '@mysql-async/lib/MySQL.lua',
     'config.lua',
     'server/server.lua',
-    'apps/**/server.lua',
-    'modules/**/server.lua'  -- Neue modulare Struktur
+    'modules/**/server.lua',  -- Animation-Module zuerst laden
+    'apps/**/server.lua'
 }
 
 ui_page 'html/index.html'
@@ -47,10 +47,21 @@ dependencies {
 }
 
 exports {
-    'getPhoneStatus'
+    'getPhoneStatus',
+    -- Animation Exports
+    'StartPhoneHoldingAnimation',
+    'StopPhoneHoldingAnimation',
+    'StartCallAnimation',
+    'StopCallAnimation',
+    'IsPlayingPhoneAnimation',
+    'IsPhoneOpen',
+    'IsInCall'
 }
 
 server_exports {
     'getPhoneBalance',
-    'addPhoneBalance'
+    'addPhoneBalance',
+    -- Animation Server Exports
+    'SetPlayerAnimationState',
+    'GetPlayerAnimationState'
 }

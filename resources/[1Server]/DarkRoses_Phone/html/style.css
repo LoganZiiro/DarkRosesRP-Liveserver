@@ -402,3 +402,117 @@ body {
 .light-mode .slider-value {
     color: #666;
 }
+
+/* ==================== CSS-FIX FÜR APP-SWITCHING ==================== */
+
+/* WICHTIGER CSS-FIX: Spezifische Sichtbarkeitsregeln für jede App */
+
+/* Alle phone-tab Elemente sind standardmäßig versteckt */
+.phone-tab {
+    display: none !important;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    padding-bottom: 30px; /* Platz für den Home-Indikator lassen */
+}
+
+/* Nur AKTIVE phone-tab Elemente werden angezeigt */
+.phone-tab.active {
+    display: block !important;
+}
+
+/* SPEZIFISCHE REGELN FÜR JEDE APP - um Konflikte zu vermeiden */
+
+/* Home Screen */
+#home-screen {
+    display: none !important;
+}
+
+#home-screen.active {
+    display: block !important;
+}
+
+/* Phone/Dialer App - spezifische ID */
+#phone-dialer-screen {
+    display: none !important;
+}
+
+#phone-dialer-screen.active {
+    display: flex !important; /* Phone App verwendet flex Layout */
+    flex-direction: column;
+}
+
+/* Contacts App - spezifische ID */
+#contacts-screen {
+    display: none !important;
+}
+
+#contacts-screen.active {
+    display: flex !important; /* Contacts App verwendet flex Layout */
+    flex-direction: column;
+}
+
+/* Settings App - spezifische ID */
+#settings-screen {
+    display: none !important;
+}
+
+#settings-screen.active {
+    display: block !important;
+}
+
+/* Sicherstellen, dass App-Container die richtige Höhe hat */
+#app-container {
+    height: 100%;
+    position: relative;
+}
+
+/* ZUSÄTZLICHE FIXES für überlappende Elemente */
+
+/* Verhindere, dass Contacts-App über Phone-App liegt */
+#contacts-screen:not(.active) {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    z-index: -1 !important;
+}
+
+#phone-dialer-screen:not(.active) {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    z-index: -1 !important;
+}
+
+/* Aktive Apps haben höhere z-index Priorität */
+.phone-tab.active {
+    z-index: 10 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+/* WICHTIG: Überschreibe alle anderen CSS-Regeln */
+#phone-dialer-screen.phone-tab.active {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 10 !important;
+}
+
+#contacts-screen.phone-tab.active {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 10 !important;
+}
+
+/* Verhindere CSS-Überschreibungen durch App-spezifische CSS-Dateien */
+#phone-dialer-screen.phone-tab:not(.active) {
+    display: none !important;
+}
+
+#contacts-screen.phone-tab:not(.active) {
+    display: none !important;
+}

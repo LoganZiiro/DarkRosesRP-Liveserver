@@ -7,7 +7,7 @@ Config.AvailableWallpapers = {
     {id = "test2", name = "Test 2", url = "img/wallpapers/test2.png"}
 }
 
--- App-Konfiguration
+-- App-Konfiguration - KORRIGIERT: Verschiedene IDs für jede App
 Config.Apps = {
     {
         id = 1,
@@ -17,16 +17,16 @@ Config.Apps = {
         enabled = true
     },
     {
-        id = 2, -- Eine verfügbare ID verwenden
+        id = 2,
         name = "Kontakte",
-        icon = "img/contacts-app.png", -- Icon-Datei hinzufügen
+        icon = "img/contacts-app.png",
         screen = "contacts",
         enabled = true
     },
     {
-        id = 3, -- Wähle eine ID, die noch nicht verwendet wird
+        id = 3, -- Phone-App bekommt ID 3
         name = "Telefon",
-        icon = "img/phone-app.png", -- Stelle sicher, dass dieses Icon existiert
+        icon = "img/phone-app.png",
         screen = "phone",
         enabled = true
     },
@@ -59,8 +59,125 @@ Config.PhoneApp = {
     }
 }
 
--- Voice-Chat-Einstellungen
+-- NEU: Animation-Konfiguration
+Config.Animations = {
+    -- Telefon-Halte-Animation (beim Öffnen des Telefons)
+    PhoneHolding = {
+        enabled = true,
+        dict = "cellphone@",
+        anim = "cellphone_text_read_base",
+        flag = 49, -- ANIM_FLAG_ENABLE_PLAYER_CONTROL
+        blendIn = 2.0,
+        blendOut = 2.0,
+        duration = -1, -- Unendlich
+        playbackRate = 0,
+        lockX = false,
+        lockY = false,
+        lockZ = false
+    },
+    
+    -- Telefonat-Animation (am Ohr)
+    PhoneCalling = {
+        enabled = true,
+        dict = "cellphone@",
+        anim = "cellphone_call_listen_base",
+        flag = 49, -- ANIM_FLAG_ENABLE_PLAYER_CONTROL
+        blendIn = 2.0,
+        blendOut = 2.0,
+        duration = -1, -- Unendlich
+        playbackRate = 0,
+        lockX = false,
+        lockY = false,
+        lockZ = false
+    },
+    
+    -- Prop-Konfiguration
+    Props = {
+        -- Telefon-Prop beim Halten
+        holding = {
+            model = "prop_phone_ing",
+            bone = 28422, -- Rechte Hand (SKEL_R_Hand)
+            offset = {x = 0.0, y = 0.0, z = 0.0},
+            rotation = {x = 0.0, y = 0.0, z = 0.0}
+        },
+        
+        -- Telefon-Prop beim Telefonieren
+        calling = {
+            model = "prop_phone_ing",
+            bone = 28422, -- Rechte Hand (SKEL_R_Hand)
+            offset = {x = 0.0, y = 0.0, z = 0.0},
+            rotation = {x = 0.0, y = 0.0, z = 0.0}
+        }
+    },
+    
+    -- Situationen, in denen Animationen automatisch gestoppt werden
+    AutoStop = {
+        onDeath = true,        -- Animation stoppen wenn Spieler stirbt
+        onSwimming = true,     -- Animation stoppen beim Schwimmen
+        onVehicleEnter = false, -- Animation beim Einsteigen ins Fahrzeug stoppen (optional)
+        onCombat = true        -- Animation im Kampf stoppen
+    }
+}
+
+-- Voice-Chat-Einstellungen (YACA)
 Config.EnableVoiceChat = true -- Voice-Chat für Telefonate aktivieren
+
+-- YACA Voice System Settings - ERWEITERT MIT LAUTSPRECHER
+Config.YacaVoice = {
+    -- Welcher Filter soll für Telefonate verwendet werden?
+    -- "PHONE" = Moderner Telefonfilter
+    -- "PHONE_HISTORICAL" = Älterer Telefonfilter (mehr Rauschen)
+    phoneFilter = "PHONE",
+    
+    -- NEUE LAUTSPRECHER-FUNKTIONEN
+    speaker = {
+        -- Soll der Telefon-Lautsprecher automatisch unterstützt werden?
+        autoSpeaker = true,
+        
+        -- Automatisch Lautsprecher aktivieren wenn Handy weggesteckt wird?
+        autoOnPhonePutAway = true,
+        
+        -- Automatisch Lautsprecher deaktivieren wenn Handy wieder rausgeholt wird?
+        autoOffPhoneTakeOut = true,
+        
+        -- Sollen andere Spieler den Lautsprecher hören können?
+        enableAmbientSound = true,
+        
+        -- Distanz in der andere Spieler den Lautsprecher hören können
+        ambientDistance = 10.0,
+        
+        -- Sound-Benachrichtigungen für Lautsprecher?
+        enableSoundNotifications = true,
+        
+        -- Visual UI-Indikator für Lautsprecher anzeigen?
+        showSpeakerIndicator = true
+    },
+    
+    -- Debug-Logs für YACA-Voice-Calls anzeigen?
+    debugCalls = true,
+    
+    -- Erweiterte Animation-Integration
+    animation = {
+        -- Soll sich die Animation ändern wenn Lautsprecher an ist?
+        differentAnimationOnSpeaker = true,
+        
+        -- Animation für Lautsprecher-Modus (Telefon wird hingelegt/weggesteckt)
+        speakerAnimation = {
+            type = "scenario",
+            scenario = "WORLD_HUMAN_HANG_OUT_STREET", -- Entspanntes Stehen
+            dict = nil,
+            anim = nil,
+            flag = nil,
+            blendIn = nil,
+            blendOut = nil,
+            duration = -1,
+            playbackRate = nil,
+            lockX = false,
+            lockY = false,
+            lockZ = false
+        }
+    }
+}
 
 -- Debug-Modus bitte im Livebetrieb rausnehmen
 Config.Debug = true

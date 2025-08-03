@@ -1,10 +1,26 @@
-/* Phone App Styles - With Dark/Light Mode Support */
-#phone-app-screen {
+/* Phone App Styles - With Dark/Light Mode Support, Solid Background & YACA Speaker */
+#phone-dialer-screen {
+    background-color: #111; /* Solider dunkler Hintergrund */
+    color: white;
     display: flex;
     flex-direction: column;
+    /* Wichtig: KEINE absolute Positionierung hier, damit die App-Navigation funktioniert */
+    width: 100%;
     height: 100%;
-    color: white;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
     transition: all 0.3s ease; /* Smooth transition for theme changes */
+}
+
+/* Korrektur für den Header */
+#phone-dialer-screen .app-header {
+    background-color: #000; /* Vollständig undurchsichtig */
+    border-bottom: 1px solid #333;
+    width: 100%; /* Volle Breite */
+    margin: 0; /* Keine Abstände */
+    padding: 10px 15px; /* Innenabstände beibehalten */
+    box-sizing: border-box; /* Padding nach innen rechnen */
 }
 
 /* Tabs für Anrufliste/Tastatur */
@@ -14,6 +30,8 @@
     height: 40px;
     margin-bottom: 10px;
     transition: background-color 0.3s ease;
+    width: 100%; /* Volle Breite */
+    box-sizing: border-box; /* Padding nach innen rechnen */
 }
 
 .tab-btn {
@@ -38,6 +56,9 @@
     overflow-y: auto;
     padding: 0 10px 65px 10px; /* Platz am unteren Rand für den Home-Button */
     transition: background-color 0.3s ease;
+    background-color: #111; /* Solider Hintergrund für Content */
+    width: 100%; /* Volle Breite */
+    box-sizing: border-box; /* Padding nach innen rechnen */
 }
 
 .phone-content.active {
@@ -54,6 +75,8 @@
     margin-bottom: 15px;
     height: 35px;
     transition: background-color 0.3s ease;
+    width: 100%; /* Volle Breite */
+    box-sizing: border-box; /* Padding nach innen rechnen */
 }
 
 .search-icon {
@@ -80,10 +103,12 @@
 /* Anrufliste */
 .call-list {
     position: relative;
+    width: 100%; /* Volle Breite */
 }
 
 .call-group {
     margin-bottom: 10px;
+    width: 100%; /* Volle Breite */
 }
 
 .call-group-header {
@@ -95,6 +120,8 @@
     margin-bottom: 5px;
     font-weight: bold;
     transition: all 0.3s ease;
+    width: 100%; /* Volle Breite */
+    box-sizing: border-box; /* Padding nach innen rechnen */
 }
 
 .call-item {
@@ -104,6 +131,8 @@
     border-bottom: 1px solid #333;
     position: relative;
     transition: border-color 0.3s ease;
+    width: 100%; /* Volle Breite */
+    box-sizing: border-box; /* Padding nach innen rechnen */
 }
 
 .call-avatar {
@@ -224,6 +253,8 @@
     border-radius: 8px;
     position: relative;
     transition: background-color 0.3s ease;
+    width: 100%; /* Volle Breite */
+    box-sizing: border-box; /* Padding nach innen rechnen */
 }
 
 #dialed-number {
@@ -256,6 +287,8 @@
     grid-template-columns: repeat(3, 1fr);
     grid-gap: 15px;
     padding: 0 10px;
+    width: 100%; /* Volle Breite */
+    box-sizing: border-box; /* Padding nach innen rechnen */
 }
 
 .keypad-btn {
@@ -371,6 +404,115 @@
     transition: color 0.3s ease;
 }
 
+/* NEU: YACA Lautsprecher UI Styles */
+
+/* Lautsprecher-Indikator */
+.speaker-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(46, 204, 113, 0.2);
+    border: 1px solid #2ecc71;
+    border-radius: 20px;
+    padding: 5px 10px;
+    margin: 10px 0;
+    transition: all 0.3s ease;
+}
+
+.speaker-indicator img {
+    width: 16px;
+    height: 16px;
+    margin-right: 5px;
+}
+
+.speaker-indicator span {
+    color: #2ecc71;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.speaker-indicator.active {
+    background-color: rgba(46, 204, 113, 0.3);
+    animation: pulse-speaker 2s infinite;
+}
+
+@keyframes pulse-speaker {
+    0% { opacity: 1; }
+    50% { opacity: 0.7; }
+    100% { opacity: 1; }
+}
+
+/* Lautsprecher Toggle Button */
+.speaker-toggle-btn {
+    width: 50px;
+    height: 50px;
+    background-color: #555;
+    border: none;
+    border-radius: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin: 0 5px;
+}
+
+.speaker-toggle-btn img {
+    width: 24px;
+    height: 24px;
+    transition: all 0.3s ease;
+}
+
+.speaker-toggle-btn:hover {
+    background-color: #666;
+    transform: scale(1.1);
+}
+
+.speaker-toggle-btn.active {
+    background-color: #2ecc71;
+}
+
+.speaker-toggle-btn.active:hover {
+    background-color: #27ae60;
+}
+
+/* Angepasste Call Actions für 3 Buttons */
+.call-actions {
+    display: flex;
+    justify-content: center;
+    gap: 15px; /* Weniger Abstand für 3 Buttons */
+    flex-wrap: wrap; /* Falls zu wenig Platz */
+}
+
+/* Lautsprecher-Hinweis */
+.speaker-hint {
+    background-color: rgba(52, 152, 219, 0.1);
+    border: 1px solid rgba(52, 152, 219, 0.3);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-top: 15px;
+    transition: all 0.3s ease;
+}
+
+.speaker-hint p {
+    color: #3498db;
+    font-size: 11px;
+    margin: 0;
+    text-align: center;
+    line-height: 1.3;
+}
+
+/* Animation für Button-Zustandswechsel */
+.speaker-toggle-btn.switching {
+    animation: speaker-switch 0.5s ease;
+}
+
+@keyframes speaker-switch {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); background-color: #f39c12; }
+    100% { transform: scale(1); }
+}
+
 .call-status {
     margin-bottom: 30px;
     text-align: center;
@@ -387,12 +529,6 @@
     color: white;
     margin-top: 5px;
     transition: color 0.3s ease;
-}
-
-.call-actions {
-    display: flex;
-    justify-content: center;
-    gap: 30px; /* Abstand zwischen den Buttons */
 }
 
 .accept-call-btn {
@@ -444,10 +580,52 @@
     display: none !important;
 }
 
+/* Responsive Anpassungen */
+@media (max-width: 300px) {
+    .call-actions {
+        gap: 10px;
+    }
+    
+    .speaker-toggle-btn,
+    .accept-call-btn,
+    .end-call-btn {
+        width: 45px;
+        height: 45px;
+    }
+    
+    .speaker-toggle-btn img,
+    .accept-call-btn img,
+    .end-call-btn img {
+        width: 20px;
+        height: 20px;
+    }
+    
+    .speaker-hint p {
+        font-size: 10px;
+    }
+}
+
 /* LIGHT MODE STYLES */
-.light-mode #phone-app-screen {
+.light-mode #phone-dialer-screen {
+    background-color: #f8f9fa; /* Heller Hintergrund für Light Mode */
     color: #333;
-    background-color: #f8f9fa;
+}
+
+.light-mode #phone-dialer-screen .app-header {
+    background-color: #f0f0f0;
+    border-bottom: 1px solid #ddd;
+}
+
+.light-mode #phone-dialer-screen .app-header h2 {
+    color: #333;
+}
+
+.light-mode .phone-content {
+    background-color: #f8f9fa; /* Heller Hintergrund für Content */
+}
+
+.light-mode .back-icon {
+    filter: brightness(0.3); /* Macht das Icon dunkler für Light-Mode */
 }
 
 .light-mode .phone-tabs {
@@ -559,6 +737,56 @@
     color: #212529;
 }
 
+/* Light Mode Anpassungen für Lautsprecher */
+.light-mode .speaker-indicator {
+    background-color: rgba(46, 204, 113, 0.1);
+    border-color: #2ecc71;
+}
+
+.light-mode .speaker-indicator span {
+    color: #27ae60;
+}
+
+.light-mode .speaker-toggle-btn {
+    background-color: #e9ecef;
+    border: 1px solid #dee2e6;
+}
+
+.light-mode .speaker-toggle-btn:hover {
+    background-color: #dee2e6;
+}
+
+.light-mode .speaker-toggle-btn.active {
+    background-color: #28a745;
+}
+
+.light-mode .speaker-toggle-btn.active:hover {
+    background-color: #218838;
+}
+
+.light-mode .speaker-hint {
+    background-color: rgba(0, 123, 255, 0.1);
+    border-color: rgba(0, 123, 255, 0.3);
+}
+
+.light-mode .speaker-hint p {
+    color: #0056b3;
+}
+
+/* Icon Filter für Light Mode */
+.light-mode .speaker-toggle-btn img {
+    filter: brightness(0.4);
+}
+
+.light-mode .speaker-toggle-btn.active img {
+    filter: brightness(1);
+}
+
+/* Spezielle Lautsprecher-Animation im Light Mode */
+.light-mode .speaker-indicator.active {
+    background-color: rgba(46, 204, 113, 0.2);
+}
+
 /* Ensure icons are visible in light mode */
 .light-mode .call-action img,
 .light-mode .accept-call-btn img,
@@ -577,4 +805,54 @@
 
 .light-mode .call-type-missed {
     color: #dc3545;
+}
+
+/* Spezielle Stilanpassungen für die Phone-App Integration */
+.phone-tab {
+    /* Rücksetzen von potenziellen ursprünglichen Stilen */
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: auto !important;
+}
+
+/* Wichtig: Dies stellt sicher, dass die Tabs nicht absolut positioniert sind */
+#phone-dialer-screen .phone-tab.active {
+    position: static !important;
+}
+
+/* Wenn die Phone-App aktiv ist, nehme den vollen verfügbaren Platz ein */
+#phone-dialer-screen.phone-tab.active {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: #111; /* Dunkel für Dark Mode */
+}
+
+/* Spezifischer Hintergrund für Light-Mode */
+.light-mode #phone-dialer-screen.phone-tab.active {
+    background-color: #f8f9fa;
+}
+
+/* Das phone-screen Element ist bereits korrekt positioniert */
+#phone-screen {
+    padding: 0 !important; /* Entferne Innenabstände */
+}
+
+/* Sorge dafür, dass Überschriften und Tabs die volle Breite einnehmen */
+.app-header {
+    width: 100% !important;
+}
+
+/* Spezifische Anpassung für die Darstellung, wenn die App aktiv ist */
+.phone-tab.active #phone-dialer-screen {
+    width: 100%;
+    height: 100%;
 }
