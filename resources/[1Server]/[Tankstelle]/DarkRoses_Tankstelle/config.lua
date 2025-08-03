@@ -9,7 +9,7 @@ Config.NPCModel = "a_m_y_business_03" --only used if qb or ox_target
 
 Config.MinFuelLevelForRefuelViaPump = 95
 Config.MinFuelLevelForRefuelViaPetrolCan = 95
-Config.NearestVehicleSearchMeters = 5.0
+Config.NearestVehicleSearchMeters = 6.0
 
 Config.BuyStuffDirectlyFromPlayer = true --buys fuel and updates for gas station direktly from user
 Config.RemoveMoneyFromAccount = "bank" -- money or bank
