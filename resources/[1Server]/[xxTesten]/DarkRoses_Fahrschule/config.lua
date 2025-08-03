@@ -39,19 +39,19 @@ Config.PracticalTest = {
     }
 }
 
--- Lizenz-Typen und ihre Einstellungen
+-- Lizenz-Typen und ihre Einstellungen (GEÄNDERTE REIHENFOLGE: A, B, C)
 Config.LicenseTypes = {
-    ['auto'] = {
-        label = 'PKW Führerschein (Klasse B)',
-        price = 1500,
-        vehicle = 'blista',
-        license = 'drive'
-    },
     ['motorrad'] = {
         label = 'Motorrad Führerschein (Klasse A)',
         price = 1200,
         vehicle = 'bati',
         license = 'drive_bike'
+    },
+    ['auto'] = {
+        label = 'PKW Führerschein (Klasse B)',
+        price = 1500,
+        vehicle = 'blista',
+        license = 'drive'
     },
     ['lkw'] = {
         label = 'LKW Führerschein (Klasse C)',
@@ -61,8 +61,56 @@ Config.LicenseTypes = {
     }
 }
 
--- Theorietest Fragen nach Fahrzeugtyp
+-- Theorietest Fragen nach Fahrzeugtyp (GEÄNDERTE REIHENFOLGE: A, B, C)
 Config.Questions = {
+    ['motorrad'] = {
+        {
+            label = "Ab welchem Alter darf man ein Motorrad der Klasse A fahren?",
+            options = {
+                {label = "16 Jahre", correct = false},
+                {label = "18 Jahre", correct = false},
+                {label = "21 Jahre", correct = false},
+                {label = "24 Jahre", correct = true}
+            }
+        },
+        {
+            label = "Was ist beim Motorradfahren besonders wichtig?",
+            options = {
+                {label = "Geschwindigkeit", correct = false},
+                {label = "Schutzkleidung", correct = true},
+                {label = "Laute Musik", correct = false},
+                {label = "Offene Kleidung", correct = false}
+            }
+        },
+        {
+            label = "Welche Schutzausrüstung ist beim Motorradfahren Pflicht?",
+            options = {
+                {label = "Nur Helm", correct = true},
+                {label = "Helm und Handschuhe", correct = false},
+                {label = "Komplette Schutzkleidung", correct = false},
+                {label = "Nichts davon", correct = false}
+            }
+        },
+        {
+            label = "Wie sollten Sie in Kurven fahren?",
+            options = {
+                {label = "Schnell", correct = false},
+                {label = "Konstante Geschwindigkeit", correct = false},
+                {label = "Vor der Kurve bremsen", correct = true},
+                {label = "In der Kurve beschleunigen", correct = false}
+            }
+        },
+        {
+            label = "Was ist der größte Risikofaktor für Motorradfahrer?",
+            options = {
+                {label = "Regen", correct = false},
+                {label = "Andere Verkehrsteilnehmer", correct = true},
+                {label = "Geschwindigkeit", correct = false},
+                {label = "Seitenwind", correct = false}
+            }
+        }
+    },
+    
     ['auto'] = {
         {
             label = "Was ist die Höchstgeschwindigkeit innerhalb geschlossener Ortschaften?",
@@ -152,54 +200,6 @@ Config.Questions = {
                 {label = "Vollständig anhalten", correct = true},
                 {label = "Vorfahrt beachten", correct = false},
                 {label = "Hupen", correct = false}
-            }
-        }
-    },
-    
-    ['motorrad'] = {
-        {
-            label = "Ab welchem Alter darf man ein Motorrad der Klasse A fahren?",
-            options = {
-                {label = "16 Jahre", correct = false},
-                {label = "18 Jahre", correct = false},
-                {label = "21 Jahre", correct = false},
-                {label = "24 Jahre", correct = true}
-            }
-        },
-        {
-            label = "Was ist beim Motorradfahren besonders wichtig?",
-            options = {
-                {label = "Geschwindigkeit", correct = false},
-                {label = "Schutzkleidung", correct = true},
-                {label = "Laute Musik", correct = false},
-                {label = "Offene Kleidung", correct = false}
-            }
-        },
-        {
-            label = "Welche Schutzausrüstung ist beim Motorradfahren Pflicht?",
-            options = {
-                {label = "Nur Helm", correct = true},
-                {label = "Helm und Handschuhe", correct = false},
-                {label = "Komplette Schutzkleidung", correct = false},
-                {label = "Nichts davon", correct = false}
-            }
-        },
-        {
-            label = "Wie sollten Sie in Kurven fahren?",
-            options = {
-                {label = "Schnell", correct = false},
-                {label = "Konstante Geschwindigkeit", correct = false},
-                {label = "Vor der Kurve bremsen", correct = true},
-                {label = "In der Kurve beschleunigen", correct = false}
-            }
-        },
-        {
-            label = "Was ist der größte Risikofaktor für Motorradfahrer?",
-            options = {
-                {label = "Regen", correct = false},
-                {label = "Andere Verkehrsteilnehmer", correct = true},
-                {label = "Geschwindigkeit", correct = false},
-                {label = "Seitenwind", correct = false}
             }
         }
     },

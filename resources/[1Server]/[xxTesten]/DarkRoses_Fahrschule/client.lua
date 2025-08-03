@@ -78,7 +78,7 @@ Citizen.CreateThread(function()
     end
 end)
 
--- DMV Interface öffnen - KORRIGIERT
+-- DMV Interface öffnen - KORRIGIERT für A-B-C Reihenfolge
 function OpenDMVInterface()
     if uiOpen then 
         print("^3[DMV]^7 UI bereits offen")
@@ -96,35 +96,48 @@ function OpenDMVInterface()
         ESX.TriggerServerCallback('dmv:getPlayerMoney', function(money)
             print("^2[DMV]^7 Geld erhalten:", json.encode(money))
             
-            -- Config zuerst senden - KORRIGIERT mit richtiger Struktur
+            -- KORRIGIERT: Alle Fragen nach Führerschein-Typ organisieren
+            local questionsData = {}
+            for licenseType, questions in pairs(Config.Questions) do
+                questionsData[licenseType] = questions
+            end
+            
+            -- Config zuerst senden - KORRIGIERT mit Timer und allen Fragen
             local configData = {
                 type = 'SET_CONFIG',
                 config = {
                     Lang = Config.Translations,
                     Language = 'de',
-                    Question = {Config.Questions.auto}, -- Als Array für das original UI
-                    PuntiMinimi = math.ceil(#Config.Questions.auto * 0.8), -- 80% zum Bestehen
+                    Questions = questionsData, -- GEÄNDERT: Alle Fragen nach Typ
+                    TimePerQuestion = Config.TheoryTest.timePerQuestion or 30, -- TIMER HINZUGEFÜGT
+                    PuntiMinimi = 8, -- Wird dynamisch berechnet
                     MaxErrors = 3 -- Maximale Fehler bei praktischer Prüfung
                 }
             }
             
             SendNUIMessage(configData)
-            print("^2[DMV]^7 Config gesendet")
+            print("^2[DMV]^7 Config gesendet mit Timer:", Config.TheoryTest.timePerQuestion or 30, "Sekunden")
             
             Citizen.Wait(200)
             
-            -- Lizenz-Daten korrekt formatieren
+            -- Lizenz-Daten korrekt formatieren mit A-B-C Reihenfolge
             local licenseData = {}
-            for key, data in pairs(Config.LicenseTypes) do
-                table.insert(licenseData, {
-                    id = key,
-                    label = data.label,
-                    img = key .. '.png',
-                    pricing = {
-                        theory = Config.TheoryTest.price,
-                        practice = Config.PracticalTest.price
-                    }
-                })
+            -- Spezifische Reihenfolge: A, B, C (Motorrad, Auto, LKW)
+            local order = {'motorrad', 'auto', 'lkw'}
+            
+            for _, key in ipairs(order) do
+                local data = Config.LicenseTypes[key]
+                if data then
+                    table.insert(licenseData, {
+                        id = key,
+                        label = data.label,
+                        img = key .. '.png',
+                        pricing = {
+                            theory = Config.TheoryTest.price,
+                            practice = Config.PracticalTest.price
+                        }
+                    })
+                end
             end
             
             -- UI öffnen mit korrekten Daten
@@ -153,18 +166,19 @@ function OpenDMVInterface()
     end)
 end
 
--- Fallback-Funktion für wenn Server-Callbacks nicht funktionieren
+-- Fallback-Funktion für wenn Server-Callbacks nicht funktionieren - KORRIGIERT für A-B-C Reihenfolge
 function OpenDMVInterfaceFallback()
     uiOpen = true
     SetNuiFocus(true, true)
     
-    -- Config senden
+    -- Config senden mit Timer und allen Fragen
     SendNUIMessage({
         type = 'SET_CONFIG',
         config = {
             Lang = Config.Translations,
             Language = 'de',
-            Question = {Config.Questions.auto},
+            Questions = Config.Questions, -- GEÄNDERT: Alle Fragen
+            TimePerQuestion = Config.TheoryTest.timePerQuestion or 30, -- TIMER HINZUGEFÜGT
             PuntiMinimi = 8,
             MaxErrors = 3
         }
@@ -172,25 +186,25 @@ function OpenDMVInterfaceFallback()
     
     Citizen.Wait(200)
     
-    -- UI öffnen mit Fallback-Daten
+    -- UI öffnen mit Fallback-Daten in A-B-C Reihenfolge
     SendNUIMessage({
         type = 'OPEN',
         licenses = {
-            {id = "auto", theory = false, practice = false},
             {id = "motorrad", theory = false, practice = false},
+            {id = "auto", theory = false, practice = false},
             {id = "lkw", theory = false, practice = false}
         },
         license = {
             {
-                id = "auto",
-                label = "PKW Führerschein (Klasse B)",
-                img = "auto.png",
-                pricing = {theory = 500, practice = 1000}
-            },
-            {
                 id = "motorrad", 
                 label = "Motorrad Führerschein (Klasse A)",
                 img = "motorrad.png",
+                pricing = {theory = 500, practice = 1000}
+            },
+            {
+                id = "auto",
+                label = "PKW Führerschein (Klasse B)",
+                img = "auto.png",
                 pricing = {theory = 500, practice = 1000}
             },
             {
@@ -452,17 +466,6 @@ Citizen.CreateThread(function()
             end
         end
     end
-end)
-
--- Test Commands für Debugging
-RegisterCommand('dmvtest', function()
-    print("^2[DMV]^7 Test Command ausgeführt")
-    OpenDMVInterface()
-end)
-
-RegisterCommand('dmvfallback', function()
-    print("^2[DMV]^7 Fallback Test Command ausgeführt")
-    OpenDMVInterfaceFallback()
 end)
 
 -- Console Logs für Debugging
