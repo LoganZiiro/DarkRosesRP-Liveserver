@@ -5,7 +5,7 @@ var AppInput = new Vue({
 	data:
 	{
         identifier: null,
-	    titleMenu: "rcore",
+	    titleMenu: "Bierpong",
 	    float: "middle_screen",
 	    position: "middle_screen",
 	    ChooseText: "Accept",
@@ -18,13 +18,13 @@ var AppInput = new Vue({
 
     methods: {
         Choose: function(){
-            $.post('http://rcore_beerpong/inputmethod', JSON.stringify({
+            $.post('http://DarkRoses_Beerpong_beerpong/inputmethod', JSON.stringify({
                 identifier: this.identifier,
                 message: this.message,
             }));
         },
         Close: function(){
-            $.post('http://rcore_beerpong/close', JSON.stringify({
+            $.post('http://DarkRoses_Beerpong_beerpong/close', JSON.stringify({
                 identifier: this.identifier,
             }));
         },
@@ -36,7 +36,7 @@ var App = new Vue({
 	data:
 	{
         identifier: null,
-	    titleMenu: "rcore",
+	    titleMenu: "Bierpong",
 	    float: "left",
 	    position: "middle",
 	    visible: false,
@@ -74,7 +74,7 @@ function changePage(page){
 	if(page == 3){
 		$("#modal-container").addClass('out');
 		$('body').removeClass('modal-active');
-		$.post("http://rcore_beerpong/closefocus")
+		$.post("http://DarkRoses_Beerpong_beerpong/closefocus")
 	}
 }
 
@@ -162,7 +162,7 @@ $(function(){
 
 	    if(App.visible && !AppInput.visible){
             if (item.type_menu === "enter"){
-                $.post('http://rcore_beerpong/clickItem', JSON.stringify({
+                $.post('http://DarkRoses_Beerpong_beerpong/clickItem', JSON.stringify({
                     index: App.menu[index].number,
                     identifier: App.identifier,
                 }));
@@ -179,7 +179,7 @@ $(function(){
                 }
                 setActiveMenuIndex(index, true)
 
-                $.post('http://rcore_beerpong/selectNew', JSON.stringify({
+                $.post('http://DarkRoses_Beerpong_beerpong/selectNew', JSON.stringify({
                     index: App.menu[index].number,
                     identifier: App.identifier,
                     newIndex: App.menu[index].number,
@@ -199,7 +199,7 @@ $(function(){
 
                 setActiveMenuIndex(index, true)
 
-                $.post('http://rcore_beerpong/selectNew', JSON.stringify({
+                $.post('http://DarkRoses_Beerpong_beerpong/selectNew', JSON.stringify({
                     index: App.menu[index].number,
                     identifier: App.identifier,
                     newIndex: App.menu[index].number,
