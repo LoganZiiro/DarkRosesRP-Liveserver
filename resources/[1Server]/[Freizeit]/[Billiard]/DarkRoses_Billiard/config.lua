@@ -23,7 +23,7 @@ Config = {
 	UseQBTarget = false,
 
 	-- OX-Target
-	UseOXTarget = false,
+	UseOXTarget = true,
 
     --[[
         Uses esx/qbcore notifications. Set to false for native GTA notifications
@@ -164,15 +164,4 @@ if Config.UseFrameworkNotification then
     end
 end
 
-if Config.UseQTarget then
-	Config.TargetResourceName = 'qtarget'
-end
-if Config.UseBTTarget then
-	Config.TargetResourceName = 'bt-target'
-end
-if Config.UseQBTarget then
-	Config.TargetResourceName = 'qb-target'
-end
-if Config.UseOXTarget then
-	Config.TargetResourceName = 'ox_target'
-end
+Config.TargetResourceName = 'ox_target'
