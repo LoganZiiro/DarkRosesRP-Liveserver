@@ -27,7 +27,7 @@ server_scripts {
 dependencies {
     '/server:4752',
     '/onesync',
-    'rcore_basketball_assets'
+    'DarkRoses_Basketball_Assets'
 }
 
 ui_page 'assets/index.html'
