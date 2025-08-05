@@ -54,7 +54,7 @@ Citizen.CreateThread(function()
         {
             event = "rcore_pool:target:setup8ball",
             icon = "fas arrow-left",
-            label = (Config.Text.POOL_SETUP or 'Setup: ') .. Config.Text.TYPE_9_BALL .. costSuffix,
+            label = (Config.Text.POOL_SETUP or 'Setup: ') .. Config.Text.TYPE_8_BALL .. costSuffix,
             canInteract = function() 
                 return ClosestTableAddress and CurrentState == STATE_NONE and HasPoolCueInHand and not TableData[ClosestTableAddress].player
             end,

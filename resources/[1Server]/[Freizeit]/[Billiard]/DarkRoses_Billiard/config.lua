@@ -122,7 +122,7 @@ Config = {
         POOL = "Billard",
         POOL_GAME = 'Billardspiel',
         POOL_SUBMENU = 'Spielkonfiguration auswählen',
-        TYPE_8_BALL = '8-Ball',
+        TYPE_8_BALL = '9-Ball',
         TYPE_STRAIGHT = 'Normales Billard',
 
         HINT_SETUP = 'Tisch aufbauen',
