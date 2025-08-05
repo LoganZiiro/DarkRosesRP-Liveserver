@@ -1,11 +1,11 @@
 Config = {
-	Framework = 0, --[ 1 = ESX / 2 = QBCore / 3 = Other ] Choose your framework
-	SocietySystem = 0, --[ 1 = esx_addonaccount / 2 = qb-bossmenu / 3 = qb-management ]
+	Framework = 1, --[ 1 = ESX / 2 = QBCore / 3 = Other ] Choose your framework
+	SocietySystem = 1, --[ 1 = esx_addonaccount / 2 = qb-bossmenu / 3 = qb-management ]
 
 	FrameworkTriggers = {
-		notify = '', -- [ ESX = 'esx:showNotification' / QBCore = 'QBCore:Notify' ] Set the notification event, if left blank, default will be used
-		object = '', --[ ESX = 'esx:getSharedObject' / QBCore = 'QBCore:GetObject' ] Set the shared object event, if left blank, default will be used (deprecated for QBCore)
-		resourceName = '', -- [ ESX = 'es_extended' / QBCore = 'qb-core' ] Set the resource name, if left blank, automatic detection will be performed
+		notify = 'ESX', -- [ ESX = 'esx:showNotification' / QBCore = 'QBCore:Notify' ] Set the notification event, if left blank, default will be used
+		object = 'ESX', --[ ESX = 'esx:getSharedObject' / QBCore = 'QBCore:GetObject' ] Set the shared object event, if left blank, default will be used (deprecated for QBCore)
+		resourceName = 'ESX', -- [ ESX = 'es_extended' / QBCore = 'qb-core' ] Set the resource name, if left blank, automatic detection will be performed
 	},
 
 	SocietyPrefix = "society_", -- How societies are named in your city. For example society_mechanic.
