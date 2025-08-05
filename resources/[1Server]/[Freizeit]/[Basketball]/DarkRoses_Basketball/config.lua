@@ -450,15 +450,4 @@ STATUS_THROWN = 'thrown'
 
 C_PLAYERS = 'players'
 
-if Config.UseQTarget then
-	Config.TargetResourceName = 'qtarget'
-end
-if Config.UseBTTarget then
-	Config.TargetResourceName = 'bt-target'
-end
-if Config.UseQBTarget then
-	Config.TargetResourceName = 'qb-target'
-end
-if Config.UseOxTarget then
-	Config.TargetResourceName = 'ox_target'
-end
+Config.TargetResourceName = 'ox_target'
