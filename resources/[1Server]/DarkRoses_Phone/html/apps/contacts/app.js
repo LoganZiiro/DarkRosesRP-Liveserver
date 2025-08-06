@@ -1,4 +1,5 @@
-// Contacts App Functionality
+
+// Contacts App Functionality - KOMPLETT mit Anruf-Fix
 $(document).ready(function() {
     // Dem System mitteilen, dass wir die Kontakte-App sind
     window.contactsAppLoaded = true;
@@ -454,7 +455,7 @@ $(document).ready(function() {
         }
     }
     
-    // Kontakt anrufen
+    // KORRIGIERTE callContact Funktion - Wechselt automatisch zur Phone App
     function callContact(phoneNumber) {
         if (!phoneNumber || safeString(phoneNumber).trim() === '') {
             debugLog("Leere Telefonnummer, Anruf nicht möglich");
@@ -462,9 +463,39 @@ $(document).ready(function() {
         }
         
         debugLog("Rufe an:", phoneNumber);
-        $.post('https://DarkRoses_Phone/callNumber', JSON.stringify({
-            number: phoneNumber
-        }));
+        
+        // Direkt zur Phone App wechseln und Anruf starten
+        try {
+            // Alle Tabs ausblenden
+            $(".phone-tab").removeClass("active");
+            
+            // Phone App aktivieren  
+            $("#phone-dialer-screen").addClass("active");
+            
+            // Kurz warten und dann Anruf starten
+            setTimeout(() => {
+                const dialedNumber = $("#dialed-number");
+                const callBtn = $("#call-btn");
+                const keypadBtn = $("#keypad-tab-btn");
+                
+                if (dialedNumber.length > 0 && callBtn.length > 0) {
+                    // Zur Keypad-Ansicht wechseln
+                    if (keypadBtn.length > 0) {
+                        keypadBtn.click();
+                    }
+                    
+                    // Nummer eingeben und anrufen
+                    dialedNumber.val(phoneNumber);
+                    
+                    setTimeout(() => {
+                        callBtn.click();
+                    }, 200);
+                }
+            }, 300);
+            
+        } catch (error) {
+            debugLog("Fehler beim Anruf:", error);
+        }
     }
     
     // Event-Listener für die Suche

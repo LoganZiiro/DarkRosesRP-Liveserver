@@ -1,4 +1,4 @@
-<!-- WICHTIG: ID wurde geändert, um Konflikte zu lösen -->
+<!-- apps/phone/app.html - KOMPLETT MIT LAUTSPRECHER UI -->
 <div id="phone-dialer-screen" class="phone-tab">
     <div class="app-header">
         <button class="back-btn"><img src="img/back-icon.png" alt="Zurück" class="back-icon"></button>
@@ -51,7 +51,7 @@
         </button>
     </div>
     
-    <!-- Anruf-Info Dialog (versteckt) -->
+    <!-- Anruf-Info Dialog (erweitert mit Lautsprecher) -->
     <div id="call-info-dialog" class="dialog hidden">
         <div class="dialog-content">
             <div class="call-avatar">
@@ -59,19 +59,38 @@
             </div>
             <h3 id="call-info-name">Name</h3>
             <p id="call-info-number">Nummer</p>
+            
+            <!-- NEU: Lautsprecher-Indikator -->
+            <div class="speaker-indicator hidden" id="speaker-indicator">
+                <img src="img/speaker-on.png" alt="Lautsprecher">
+                <span>Lautsprecher aktiv</span>
+            </div>
+            
             <div class="call-status">
                 <span id="call-status-text">Anrufen...</span>
                 <div class="call-timer hidden" id="call-timer">00:00</div>
             </div>
+            
             <div class="call-actions">
                 <!-- Accept Call Button (nur für eingehende Anrufe) -->
                 <button id="accept-call-btn" class="accept-call-btn hidden">
                     <img src="img/accept-call-icon.png" alt="Annehmen">
                 </button>
+                
+                <!-- NEU: Speaker Toggle Button (nur während aktiven Anrufs) -->
+                <button id="speaker-toggle-btn" class="speaker-toggle-btn hidden">
+                    <img src="img/speaker-off.png" alt="Lautsprecher" id="speaker-icon">
+                </button>
+                
                 <!-- End Call Button (für alle Anrufzustände) -->
                 <button id="end-call-btn" class="end-call-btn">
                     <img src="img/end-call-icon.png" alt="Auflegen">
                 </button>
+            </div>
+            
+            <!-- NEU: Lautsprecher-Hinweis -->
+            <div class="speaker-hint hidden" id="speaker-hint">
+                <p>💡 Tipp: Telefon wegstecken (ESC) aktiviert automatisch den Lautsprecher</p>
             </div>
         </div>
     </div>

@@ -1,4 +1,4 @@
-// Phone App Functionality with Theme Support
+// Phone App Functionality with Theme Support & YACA Speaker
 $(document).ready(function() {
     // Variablen
     let callHistory = [];
@@ -10,6 +10,10 @@ $(document).ready(function() {
     let currentThemeMode = 'dark'; // Default theme
     let ownPhoneNumber = "(555) 618-3489"; // Default
     let phoneAppInitialized = false; // Flag zur Kontrolle der Initialisierung
+    
+    // YACA Lautsprecher Variablen
+    let isSpeakerMode = false;
+    let speakerAvailable = false;
     
     // Debug-Modus prüfen
     $.post('https://DarkRoses_Phone/checkDebugMode', JSON.stringify({}), function(response) {
@@ -52,6 +56,73 @@ $(document).ready(function() {
         });
     }
     
+    // YACA Lautsprecher-Status laden
+    function loadSpeakerStatus() {
+        $.post('https://DarkRoses_Phone/getSpeakerStatus', JSON.stringify({}), function(response) {
+            if (response) {
+                isSpeakerMode = response.enabled || false;
+                speakerAvailable = response.available || false;
+                
+                updateSpeakerUI();
+                
+                if (isDebugMode) {
+                    console.log('[Speaker] Status geladen:', response);
+                }
+            }
+        });
+    }
+    
+    // Lautsprecher-UI aktualisieren
+    function updateSpeakerUI() {
+        const speakerBtn = $("#speaker-toggle-btn");
+        const speakerIcon = $("#speaker-icon");
+        const speakerIndicator = $("#speaker-indicator");
+        const speakerHint = $("#speaker-hint");
+        
+        if (activeCall && activeCall.status === 'active') {
+            // Lautsprecher-Button nur bei aktiven Anrufen anzeigen
+            if (speakerAvailable) {
+                speakerBtn.removeClass('hidden');
+                
+                // Button-Status aktualisieren
+                if (isSpeakerMode) {
+                    speakerBtn.addClass('active');
+                    speakerIcon.attr('src', 'img/speaker-on-icon.png');
+                    speakerIcon.attr('alt', 'Lautsprecher aus');
+                    
+                    // Indikator anzeigen
+                    speakerIndicator.removeClass('hidden').addClass('active');
+                } else {
+                    speakerBtn.removeClass('active');
+                    speakerIcon.attr('src', 'img/speaker-off-icon.png');
+                    speakerIcon.attr('alt', 'Lautsprecher an');
+                    
+                    // Indikator verstecken
+                    speakerIndicator.addClass('hidden').removeClass('active');
+                }
+                
+                // Hinweis nur am Anfang des Anrufs zeigen
+                if (!isSpeakerMode && !speakerHint.hasClass('shown-once')) {
+                    speakerHint.removeClass('hidden');
+                    
+                    // Nach 5 Sekunden wieder verstecken
+                    setTimeout(() => {
+                        speakerHint.addClass('hidden').addClass('shown-once');
+                    }, 5000);
+                }
+            } else {
+                speakerBtn.addClass('hidden');
+                speakerIndicator.addClass('hidden');
+                speakerHint.addClass('hidden');
+            }
+        } else {
+            // Bei inaktiven Anrufen alles verstecken
+            speakerBtn.addClass('hidden');
+            speakerIndicator.addClass('hidden');
+            speakerHint.addClass('hidden');
+        }
+    }
+    
     // Initialisierungsfunktion für die App
     function initializePhoneApp() {
         if (phoneAppInitialized) return; // Vermeide mehrfache Initialisierung
@@ -66,6 +137,9 @@ $(document).ready(function() {
         
         // Eigene Nummer laden
         loadOwnPhoneNumber();
+        
+        // Lautsprecher-Status laden
+        loadSpeakerStatus();
         
         // Initial den History-Tab aktivieren
         switchTab('history');
@@ -113,6 +187,7 @@ $(document).ready(function() {
         // Button-Sichtbarkeit anpassen für eingehenden Anruf
         $("#accept-call-btn").removeClass('hidden'); // Annahme-Button anzeigen
         $("#end-call-btn").removeClass('hidden');     // Ablehnungs-Button anzeigen
+        $("#speaker-toggle-btn").addClass('hidden');  // Lautsprecher-Button verstecken
         
         // Dialog anzeigen
         $("#call-info-dialog").removeClass('hidden');
@@ -125,7 +200,8 @@ $(document).ready(function() {
             status: 'ringing'
         };
         
-        // Anrufer-Ton abspielen (wäre im Hintergrund zu implementieren)
+        // Lautsprecher-Status laden für zukünftige Verwendung
+        loadSpeakerStatus();
     }
     
     // Ausgehenden Anruf starten
@@ -157,6 +233,7 @@ $(document).ready(function() {
             // Button-Sichtbarkeit anpassen für ausgehenden Anruf
             $("#accept-call-btn").addClass('hidden');  // Annahme-Button ausblenden
             $("#end-call-btn").removeClass('hidden');  // Nur Auflegen anzeigen
+            $("#speaker-toggle-btn").addClass('hidden'); // Lautsprecher-Button verstecken
             
             // Dialog anzeigen
             $("#call-info-dialog").removeClass('hidden');
@@ -173,6 +250,9 @@ $(document).ready(function() {
             $.post('https://DarkRoses_Phone/startCall', JSON.stringify({
                 number: number
             }));
+            
+            // Lautsprecher-Status laden
+            loadSpeakerStatus();
         });
     }
     
@@ -198,6 +278,12 @@ $(document).ready(function() {
         $.post('https://DarkRoses_Phone/acceptCall', JSON.stringify({
             number: activeCall.number
         }));
+        
+        // Lautsprecher-UI aktualisieren
+        setTimeout(() => {
+            loadSpeakerStatus();
+            updateSpeakerUI();
+        }, 500);
     }
     
     // Anruf beenden
@@ -217,6 +303,10 @@ $(document).ready(function() {
         
         // Dialog ausblenden
         $("#call-info-dialog").addClass('hidden');
+        
+        // Lautsprecher-Status zurücksetzen
+        isSpeakerMode = false;
+        updateSpeakerUI();
         
         // Anruf zurücksetzen
         activeCall = null;
@@ -542,6 +632,40 @@ $(document).ready(function() {
         }
     });
     
+    // YACA LAUTSPRECHER EVENT-LISTENER
+    
+    // Lautsprecher-Toggle Event
+    $("#speaker-toggle-btn").click(function() {
+        if (!activeCall || activeCall.status !== 'active') {
+            return;
+        }
+        
+        // Button-Animation
+        $(this).addClass('switching');
+        setTimeout(() => {
+            $(this).removeClass('switching');
+        }, 500);
+        
+        // Toggle-Request an Server senden
+        $.post('https://DarkRoses_Phone/toggleSpeaker', JSON.stringify({}), function(response) {
+            if (response && response.success) {
+                isSpeakerMode = response.speakerMode;
+                updateSpeakerUI();
+                
+                if (isDebugMode) {
+                    console.log('[Speaker] Toggle erfolgreich:', isSpeakerMode);
+                }
+            }
+        });
+    });
+    
+    // Tooltip für Lautsprecher-Button
+    $("#speaker-toggle-btn").hover(
+        function() {
+            $(this).attr('title', isSpeakerMode ? 'Lautsprecher ausschalten' : 'Lautsprecher einschalten');
+        }
+    );
+    
     // Nachrichten vom Server empfangen
     window.addEventListener('message', function(event) {
         const data = event.data;
@@ -575,13 +699,59 @@ $(document).ready(function() {
                 initializePhoneApp();
                 applyThemeMode(currentThemeMode);
             }, 100);
+        } else if (data.action === "speakerStatusChanged") {
+            // Lautsprecher-Status vom Server aktualisiert
+            isSpeakerMode = data.enabled || false;
+            updateSpeakerUI();
+            
+            if (isDebugMode) {
+                console.log('[Speaker] Status vom Server aktualisiert:', isSpeakerMode);
+            }
+        } else if (data.action === "phoneAnimationChanged") {
+            // Animation-Änderung vom Animation-System
+            if (data.animationType === 'speaker') {
+                // Telefon wurde weggesteckt - UI entsprechend anpassen
+                if (activeCall && activeCall.status === 'active') {
+                    // Kurze Verzögerung für Lautsprecher-Aktivierung
+                    setTimeout(() => {
+                        loadSpeakerStatus();
+                    }, 200);
+                }
+            } else if (data.animationType === 'calling' && isSpeakerMode) {
+                // Telefon wurde wieder rausgeholt - Lautsprecher deaktiviert
+                setTimeout(() => {
+                    loadSpeakerStatus();
+                }, 200);
+            }
         }
     });
     
     // Keyboard-Eingabe für Tastatur
     $(document).keydown(function(e) {
         // Nur wenn die Tastatur aktiv ist
-        if (currentTab !== 'keypad') return;
+        if (currentTab !== 'keypad') {
+            // Keyboard-Shortcuts für Lautsprecher
+            if (activeCall && activeCall.status === 'active') {
+                // 'S' für Speaker Toggle
+                if (e.key.toLowerCase() === 's' && speakerAvailable) {
+                    e.preventDefault();
+                    $("#speaker-toggle-btn").click();
+                }
+                
+                // 'L' für Lautsprecher Toggle (alternative)
+                if (e.key.toLowerCase() === 'l' && speakerAvailable) {
+                    e.preventDefault();
+                    $("#speaker-toggle-btn").click();
+                }
+                
+                // 'H' für Hide/Hold (Telefon wegstecken/rausholen)
+                if (e.key.toLowerCase() === 'h') {
+                    e.preventDefault();
+                    $("#speaker-toggle-btn").click();
+                }
+            }
+            return;
+        }
         
         const key = e.key;
         
@@ -601,17 +771,37 @@ $(document).ready(function() {
         }
     });
     
+    // Debug-Funktionen für Lautsprecher
+    if (isDebugMode) {
+        window.debugSpeaker = function() {
+            console.log('=== SPEAKER DEBUG ===');
+            console.log('isSpeakerMode:', isSpeakerMode);
+            console.log('speakerAvailable:', speakerAvailable);
+            console.log('activeCall:', activeCall);
+            console.log('Button visible:', !$("#speaker-toggle-btn").hasClass('hidden'));
+            console.log('Indicator visible:', !$("#speaker-indicator").hasClass('hidden'));
+            console.log('====================');
+        };
+        
+        // Tastenkombination Alt+S für Speaker-Debug
+        $(document).keydown(function(e) {
+            if (e.altKey && e.key.toLowerCase() === 's') {
+                window.debugSpeaker();
+            }
+        });
+    }
+    
     // Force-Initialisierung, wenn alles geladen ist
     $(window).on('load', function() {
         debugLog('Window load event - checking if phone app is visible');
-        if ($("#phone-app-screen").is(":visible")) {
+        if ($("#phone-dialer-screen").is(":visible")) {
             debugLog('Phone App ist sichtbar beim Window load');
             initializePhoneApp();
         }
         
         // Zusätzliche Verzögerung, um sicherzustellen, dass die Initialisierung durchgeführt wird
         setTimeout(function() {
-            if ($("#phone-app-screen").is(":visible") && !phoneAppInitialized) {
+            if ($("#phone-dialer-screen").is(":visible") && !phoneAppInitialized) {
                 debugLog('Phone App ist sichtbar nach Verzögerung - initialisiere jetzt');
                 initializePhoneApp();
             }
@@ -620,9 +810,16 @@ $(document).ready(function() {
     
     // WICHTIG: Sofort versuchen zu initialisieren, wenn das DOM bereit ist
     setTimeout(function() {
-        if ($("#phone-app-screen").is(":visible")) {
+        if ($("#phone-dialer-screen").is(":visible")) {
             debugLog('Phone App ist sichtbar beim Dokument ready');
             initializePhoneApp();
         }
     }, 100);
+    
+    // Global verfügbare Funktionen für externe Nutzung
+    window.showIncomingCall = showIncomingCall;
+    window.acceptCall = acceptCall;
+    window.endCall = endCall;
+    window.rejectCall = rejectCall;
+    window.initializePhoneApp = initializePhoneApp;
 });
