@@ -61,7 +61,7 @@ Citizen.CreateThread(function()
         
         local success, result = pcall(function()
             if GetResourceState('yaca-voice') == 'started' then
-                st
+                
                 local isRadioEnabled = exports['yaca-voice']:isRadioEnabled()
                 
                 if isRadioEnabled then
