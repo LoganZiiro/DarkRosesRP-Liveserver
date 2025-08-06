@@ -2,32 +2,51 @@ fx_version 'cerulean'
 games { 'gta5' }
 
 author 'Logan'
-description 'Craftingsystem'
-version '1.0.0'
+description 'Craftingsystem mit ESX-Integration, Workbench-Haltbarkeitssystem und Platzierungssystem'
+version '2.0.0'
 
 shared_scripts {
-    '@mysql-async/lib/MySQL.lua',
-    'config.lua'
+    '@oxmysql/lib/MySQL.lua',
+    'config.lua',
+    'workbench_placement_config.lua'
 }
 
 client_scripts {
     '@NativeUILua_Reloaded/src/NativeUIReloaded.lua',
-    'client.lua'
+    'client.lua',
+    'workbench_placement_client.lua'
 }
 
 server_scripts {
-    'server.lua'
+    'server.lua',
+    'workbench_placement_server.lua'
 }
 
 dependencies {
     'oxmysql',
-    'NativeUILua_Reloaded'
+    'NativeUILua_Reloaded',
+    'es_extended'
 }
 
 -- Client Exports
 exports {
-    'LearnRecipeWithAnimation',  -- Lernt ein bestimmtes Rezept mit Animation
-    'LearnRandomRecipe'          -- Lernt ein zufälliges unbekanntes Rezept mit Animation
+    'LearnRecipeWithAnimation',
+    'LearnRandomRecipe'
+}
+
+-- Server Exports
+server_exports {
+    'LearnRecipe',
+    'GetPlayerRecipes',
+    'AddItem',
+    'RemoveItem',
+    'HasMaterials',
+    'RepairWorkbench',
+    'GetWorkbenchStatus',
+    'GetWorkbenchData',
+    'GetAllWorkbenches',
+    'OnCraftingFinished',
+    'UseWorkbench'
 }
 
 lua54 'yes'

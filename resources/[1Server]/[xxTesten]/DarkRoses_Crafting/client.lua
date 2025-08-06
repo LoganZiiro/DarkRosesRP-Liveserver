@@ -19,9 +19,11 @@ end)
 -- Client-Variablen
 local PlayerData = {}
 local learnedRecipes = {}
-local craftedRecipes = {}  -- Neue Variable für gecraftete Rezepte
+local craftedRecipes = {}  -- Variable für gecraftete Rezepte
 local nearbyStation = nil
+local nearbyWorkbench = nil  -- Für platzierbare Workbenches
 local stationProps = {}
+local placedWorkbenches = {} -- [entity] = { type, durability, uniqueId }
 local displayingCrafting = false
 local isCrafting = false
 
@@ -41,7 +43,7 @@ end)
 RegisterNetEvent('crafting:client:SetRecipes')
 AddEventHandler('crafting:client:SetRecipes', function(recipes, crafted)
     learnedRecipes = recipes
-    craftedRecipes = crafted or {}  -- Fallback, falls die Variable nicht gesendet wird
+    craftedRecipes = crafted or {}
     if Config.Debug then
         print("Erhaltene Rezepte: " .. json.encode(learnedRecipes))
         print("Gecraftete Rezepte: " .. json.encode(craftedRecipes))
@@ -60,6 +62,121 @@ RegisterNetEvent('crafting:client:RecipeCrafted')
 AddEventHandler('crafting:client:RecipeCrafted', function(recipe)
     if not HasValueInTable(craftedRecipes, recipe) then
         table.insert(craftedRecipes, recipe)
+    end
+end)
+
+-- Event: Workbench ist kaputt gegangen
+RegisterNetEvent('crafting:client:WorkbenchBroken')
+AddEventHandler('crafting:client:WorkbenchBroken', function(entityNetId)
+    local entity = NetworkGetEntityFromNetworkId(entityNetId)
+    if DoesEntityExist(entity) then
+        -- Visual feedback - Rauch/Partikel Effekt
+        CreateBrokenWorkbenchEffect(entity)
+        
+        ShowNotification("Die Werkbank ist kaputt gegangen und kann nicht mehr verwendet werden!", "error")
+    end
+end)
+
+-- Event: Workbench wurde platziert
+RegisterNetEvent('workbench:client:workbenchPlaced')
+AddEventHandler('workbench:client:workbenchPlaced', function(workbenchData)
+    print("^2[WORKBENCH DEBUG] Workbench-Placed Event empfangen^7")
+    
+    local coords = workbenchData.coords
+    local workbenchConfig = Config.PlaceableWorkbenches[workbenchData.type]
+    
+    if not workbenchConfig then
+        print("^1[WORKBENCH ERROR] Workbench-Config nicht gefunden: " .. tostring(workbenchData.type) .. "^7")
+        return
+    end
+    
+    local modelHash = workbenchConfig.model
+    if type(modelHash) == "string" then
+        modelHash = GetHashKey(modelHash)
+    end
+    
+    -- Model anfordern
+    RequestModel(modelHash)
+    local attempts = 0
+    while not HasModelLoaded(modelHash) and attempts < 50 do
+        Citizen.Wait(100)
+        attempts = attempts + 1
+    end
+    
+    if not HasModelLoaded(modelHash) then
+        print("^1[WORKBENCH ERROR] Model konnte nicht geladen werden!^7")
+        return
+    end
+    
+    -- Entity erstellen
+    local entity = CreateObject(modelHash, coords.x, coords.y, coords.z, false, false, true)
+    
+    -- Warten bis Entity existiert
+    local waitCount = 0
+    while not DoesEntityExist(entity) and waitCount < 50 do
+        Citizen.Wait(100)
+        waitCount = waitCount + 1
+    end
+    
+    if not DoesEntityExist(entity) then
+        print("^1[WORKBENCH ERROR] Entity wurde nicht erstellt!^7")
+        return
+    end
+    
+    -- Entity-Eigenschaften setzen
+    SetEntityHeading(entity, workbenchData.heading)
+    SetEntityVisible(entity, true, false)
+    SetEntityCollision(entity, true, true)
+    FreezeEntityPosition(entity, true)
+    SetEntityCanBeDamaged(entity, false)
+    
+    -- In lokaler Liste speichern
+    placedWorkbenches[entity] = {
+        type = workbenchData.type,
+        durability = workbenchData.durability,
+        uniqueId = workbenchData.uniqueId,
+        coords = coords
+    }
+    
+    print("^2[WORKBENCH DEBUG] Workbench erfolgreich platziert: " .. entity .. "^7")
+    ShowNotification("Workbench erfolgreich platziert!", "success")
+end)
+
+-- Event: Workbench entfernen
+RegisterNetEvent('workbench:client:removeWorkbench')
+AddEventHandler('workbench:client:removeWorkbench', function(uniqueId)
+    for entity, data in pairs(placedWorkbenches) do
+        if data.uniqueId == uniqueId then
+            if DoesEntityExist(entity) then
+                DeleteEntity(entity)
+            end
+            placedWorkbenches[entity] = nil
+            break
+        end
+    end
+end)
+
+-- Event: Workbench-Daten aktualisieren
+RegisterNetEvent('workbench:client:updateWorkbenchData')
+AddEventHandler('workbench:client:updateWorkbenchData', function(uniqueId, newDurability)
+    for entity, data in pairs(placedWorkbenches) do
+        if data.uniqueId == uniqueId then
+            data.durability = newDurability
+            break
+        end
+    end
+end)
+
+-- Event: Workbench ist kaputt gegangen (platzierbare)
+RegisterNetEvent('workbench:client:workbenchBrokenPlaceable')
+AddEventHandler('workbench:client:workbenchBrokenPlaceable', function(uniqueId)
+    for entity, data in pairs(placedWorkbenches) do
+        if data.uniqueId == uniqueId then
+            data.durability.broken = true
+            CreateBrokenWorkbenchEffect(entity)
+            ShowNotification("Die Werkbank ist kaputt gegangen!", "error")
+            break
+        end
     end
 end)
 
@@ -105,6 +222,7 @@ function StartPropDetection()
             local playerPed = PlayerPedId()
             local playerCoords = GetEntityCoords(playerPed)
             nearbyStation = nil
+            nearbyWorkbench = nil
             
             -- Statische Props prüfen
             for stationType, props in pairs(stationProps) do
@@ -118,71 +236,159 @@ function StartPropDetection()
                 if nearbyStation then break end
             end
             
+            -- Platzierte Workbenches prüfen
+            for entity, workbenchData in pairs(placedWorkbenches) do
+                if DoesEntityExist(entity) then
+                    local entityCoords = GetEntityCoords(entity)
+                    local dist = #(playerCoords - entityCoords)
+                    local workbenchConfig = Config.PlaceableWorkbenches[workbenchData.type]
+                    local stationType = workbenchConfig.craftingStation
+                    local station = Config.CraftingStations[stationType]
+                    
+                    if dist < (station.radius or 2.0) then
+                        nearbyWorkbench = {
+                            entity = entity,
+                            data = workbenchData,
+                            stationType = stationType
+                        }
+                        break
+                    end
+                end
+            end
+            
             -- Dynamische Props in der Umgebung prüfen
-            if not nearbyStation then
-                for stationType, station in pairs(Config.CraftingStations) do
-                    local modelHash = station.model
-                    if DoesObjectOfTypeExistAtCoords(playerCoords, 10.0, modelHash, true) then
-                        local closestEntity = GetClosestObjectOfType(playerCoords, 10.0, modelHash, false, false, false)
-                        if closestEntity ~= 0 then
-                            local entityCoords = GetEntityCoords(closestEntity)
-                            local dist = #(playerCoords - entityCoords)
-                            if dist < station.radius then
-                                nearbyStation = stationType
-                                -- Dynamisches Prop zur Liste hinzufügen, falls noch nicht vorhanden
-                                local found = false
-                                for _, prop in ipairs(stationProps[stationType]) do
-                                    if #(prop.coords - entityCoords) < 0.5 then
-                                        found = true
-                                        break
-                                    end
+            for stationType, station in pairs(Config.CraftingStations) do
+                local modelHash = station.model
+                if DoesObjectOfTypeExistAtCoords(playerCoords, 15.0, modelHash, true) then
+                    local closestEntity = GetClosestObjectOfType(playerCoords, 15.0, modelHash, false, false, false)
+                    if closestEntity ~= 0 then
+                        local entityCoords = GetEntityCoords(closestEntity)
+                        local dist = #(playerCoords - entityCoords)
+                        
+                        if dist < station.radius then
+                            nearbyStation = stationType
+                            -- Dynamisches Prop zur Liste hinzufügen, falls noch nicht vorhanden
+                            local found = false
+                            for _, prop in ipairs(stationProps[stationType]) do
+                                if #(prop.coords - entityCoords) < 0.5 then
+                                    found = true
+                                    break
                                 end
-                                if not found then
-                                    table.insert(stationProps[stationType], {
-                                        coords = entityCoords,
-                                        type = stationType,
-                                        static = false,
-                                        entity = closestEntity
-                                    })
-                                end
-                                break
                             end
+                            if not found then
+                                table.insert(stationProps[stationType], {
+                                    coords = entityCoords,
+                                    type = stationType,
+                                    static = false,
+                                    entity = closestEntity
+                                })
+                            end
+                            break
                         end
                     end
                 end
             end
             
             -- Crafting-UI anzeigen oder verstecken
-            if nearbyStation and not displayingCrafting and not isCrafting then
-                DisplayCraftingPrompt(nearbyStation)
-            elseif (not nearbyStation or isCrafting) and displayingCrafting then
+            if (nearbyStation or nearbyWorkbench) and not displayingCrafting and not isCrafting then
+                DisplayCraftingPrompt()
+            elseif (not nearbyStation and not nearbyWorkbench) and displayingCrafting then
                 HideCraftingPrompt()
             end
             
-            Citizen.Wait(1000) -- Prüfungsintervall (1 Sekunde)
+            Citizen.Wait(1000)
         end
     end)
 end
 
--- Crafting-Prompt anzeigen
-function DisplayCraftingPrompt(stationType)
+-- Crafting-Prompt anzeigen (erweitert für Workbenches)
+function DisplayCraftingPrompt()
     displayingCrafting = true
     
     Citizen.CreateThread(function()
         while displayingCrafting do
-            local station = Config.CraftingStations[stationType]
+            local promptText = ""
+            local canCraft = false
+            local canPickup = false
+            
+            if nearbyStation then
+                local station = Config.CraftingStations[nearbyStation]
+                promptText = "Drücke ~g~E~w~ zum Craften (" .. station.label .. ")"
+                canCraft = true
+            end
+            
+            if nearbyWorkbench then
+                local workbenchConfig = Config.PlaceableWorkbenches[nearbyWorkbench.data.type]
+                local station = Config.CraftingStations[nearbyWorkbench.stationType]
+                
+                if nearbyWorkbench.data.durability.broken then
+                    promptText = "~r~Werkbank ist kaputt~w~\nDrücke ~g~G~w~ zum Einpacken (" .. workbenchConfig.label .. ")"
+                    canPickup = true
+                else
+                    promptText = "Drücke ~g~E~w~ zum Craften (" .. workbenchConfig.label .. ")\nDrücke ~g~G~w~ zum Einpacken"
+                    canCraft = true
+                    canPickup = true
+                end
+            end
             
             -- UI-Prompt anzeigen
-            DrawTextOnScreen("Drücke ~g~E~w~ zum Craften", 0.5, 0.9, 0.4, 4)
+            DrawTextOnScreen(promptText, 0.5, 0.9, 0.4, 4)
             
             -- Taste abfragen
-            if IsControlJustReleased(0, 38) then -- E Taste
-                OpenCraftingMenu(stationType)
+            if IsControlJustReleased(0, 38) and canCraft then -- E Taste
+                if nearbyStation then
+                    OpenCraftingMenu(nearbyStation, nil)
+                elseif nearbyWorkbench then
+                    OpenCraftingMenu(nearbyWorkbench.stationType, nearbyWorkbench.entity)
+                end
+            end
+            
+            if IsControlJustReleased(0, 47) and canPickup then -- G Taste
+                if nearbyWorkbench then
+                    PickupWorkbench(nearbyWorkbench.entity, nearbyWorkbench.data)
+                end
             end
             
             Citizen.Wait(0)
         end
     end)
+end
+
+-- Workbench einpacken
+function PickupWorkbench(entity, workbenchData)
+    if not DoesEntityExist(entity) then return end
+    
+    local playerPed = PlayerPedId()
+    local workbenchConfig = Config.PlaceableWorkbenches[workbenchData.type]
+    
+    -- Animation spielen
+    RequestAnimDict("anim@heists@box_carry@")
+    while not HasAnimDictLoaded("anim@heists@box_carry@") do
+        Citizen.Wait(1)
+    end
+    
+    TaskPlayAnim(playerPed, "anim@heists@box_carry@", "idle", 8.0, -8.0, 5000, 50, 0, false, false, false)
+    
+    -- Fortschrittsbalken
+    exports['DarkRoses_Progressbar']:startUI(5000, "Packe " .. workbenchConfig.label .. " ein...")
+    
+    Citizen.Wait(5000)
+    ClearPedTasks(playerPed)
+    
+    -- Aus lokaler Liste entfernen
+    placedWorkbenches[entity] = nil
+    
+    -- Entity löschen
+    DeleteEntity(entity)
+    
+    -- Server benachrichtigen
+    TriggerServerEvent('workbench:server:pickupWorkbench', {
+        uniqueId = workbenchData.uniqueId,
+        type = workbenchData.type,
+        durability = workbenchData.durability
+    })
+    
+    ShowNotification(workbenchConfig.label .. " wurde eingepackt!", "success")
 end
 
 -- Crafting-Prompt verstecken
@@ -202,71 +408,44 @@ function DrawTextOnScreen(text, x, y, scale, font)
     DrawText(x, y)
 end
 
--- Crafting-Menü mit NativeUI öffnen
-function OpenCraftingMenu(stationType)
+-- Crafting-Menü mit NativeUI öffnen (erweitert für Workbench-Entity)
+function OpenCraftingMenu(stationType, workbenchEntity)
     local station = Config.CraftingStations[stationType]
-    
-    -- Zusätzliche Debug-Meldung
-    print("^2[DEBUG] OpenCraftingMenu für Station: " .. stationType .. "^7")
     
     -- Initialize menu pool if not already done
     if _menuPool == nil then
         _menuPool = NativeUI.CreatePool()
     else
-        -- Menüpool zurücksetzen, um mögliche Konflikte zu vermeiden
+        -- Menüpool zurücksetzen
         _menuPool:CloseAllMenus()
         _menuPool = NativeUI.CreatePool()
-        print("^2[DEBUG] Menüpool wurde zurückgesetzt^7")
     end
     
     -- Create a new menu
     craftingMenu = NativeUI.CreateMenu(station.label, "Wähle ein Rezept zum Craften")
     _menuPool:Add(craftingMenu)
-    print("^2[DEBUG] Neues Craftingmenü erstellt^7")
     
     -- Add menu items for available recipes
     local hasRecipesAvailable = false
     
     -- Verfügbare Rezepte filtern
     for recipeName, recipe in pairs(Config.Recipes) do
-        -- Debug-Ausgabe für alle möglichen Rezepte
-        print("^3[CRAFTING DEBUG] Prüfe Rezept: " .. recipeName .. "^7")
-        
         -- Nur Rezepte anzeigen, die an dieser Station erlaubt sind
         if HasValueInTable(station.allowedRecipes, recipeName) then
-            print("^2[CRAFTING DEBUG] Rezept " .. recipeName .. " ist an dieser Station erlaubt^7")
-            
             -- Überprüfen ob der Spieler die benötigten Materialien hat
             local hasIngredients = HasAllIngredients(recipe.ingredients)
-            
-            -- Debug: Zutaten-Status
-            if hasIngredients then
-                print("^2[CRAFTING DEBUG] Alle Zutaten für " .. recipeName .. " vorhanden^7")
-            else
-                print("^1[CRAFTING DEBUG] Fehlende Zutaten für " .. recipeName .. "^7")
-            end
             
             -- Überprüfen, ob das Rezept angezeigt werden soll
             local showRecipe = false
             
-            -- Fall 1: showAlways = true - Immer anzeigen, unabhängig von Materialien
             if recipe.showAlways == true then
                 showRecipe = true
-                print("^2[CRAFTING DEBUG] " .. recipeName .. " wird immer angezeigt (showAlways)^7")
-            -- Fall 2: Rezept ohne showAlways - Nur anzeigen wenn Spieler die Materialien hat UND
-            -- entweder kein Rezept benötigt wird ODER das Rezept bereits erlernt wurde
             elseif hasIngredients then
                 if not recipe.requiresRecipe then
                     showRecipe = true
-                    print("^2[CRAFTING DEBUG] " .. recipeName .. " benötigt kein Rezept und wird angezeigt^7")
                 elseif HasValueInTable(learnedRecipes, recipeName) then
                     showRecipe = true
-                    print("^2[CRAFTING DEBUG] " .. recipeName .. " ist erlernt und wird angezeigt^7")
-                else
-                    print("^1[CRAFTING DEBUG] " .. recipeName .. " benötigt ein Rezept, aber ist nicht erlernt^7")
                 end
-            else
-                print("^1[CRAFTING DEBUG] " .. recipeName .. " wird nicht angezeigt (fehlende Zutaten)^7")
             end
             
             if showRecipe then
@@ -286,38 +465,24 @@ function OpenCraftingMenu(stationType)
                 -- Add the item to the menu
                 craftingMenu:AddItem(newItem)
                 
-                -- Debug-Info für Menüeintrag
-                print("^2[DEBUG] Menüeintrag hinzugefügt für: " .. recipeName .. "^7")
-                
                 -- Variable für globale Referenz auf dieses Rezept
                 local recipeRef = recipeName
                 
                 -- Add item selection event for this specific item
                 newItem.Activated = function(menu, index)
-                    print("^2[DEBUG] Menüeintrag aktiviert für: " .. recipeRef .. "^7")
-                    
-                    -- Extra check to ensure player is still near the station
-                    if nearbyStation == stationType then
-                        if hasIngredients then
-                            if not isCrafting then  -- Make sure we're not already crafting
-                                print("^2[DEBUG] Starte Crafting für: " .. recipeRef .. "^7")
-                                TriggerEvent('crafting:client:CraftItem', {
-                                    recipe = recipeRef,
-                                    station = stationType
-                                })
-                                craftingMenu:Visible(false)
-                            else
-                                print("^1[DEBUG] Crafting läuft bereits^7")
-                                ShowNotification("Du stellst bereits etwas her!", "error")
-                            end
+                    if hasIngredients then
+                        if not isCrafting then
+                            TriggerEvent('crafting:client:CraftItem', {
+                                recipe = recipeRef,
+                                station = stationType,
+                                workbenchEntity = workbenchEntity
+                            })
+                            craftingMenu:Visible(false)
                         else
-                            print("^1[DEBUG] Fehlende Materialien für: " .. recipeRef .. "^7")
-                            ShowNotification("Du hast nicht genügend Materialien!", "error")
+                            ShowNotification("Du stellst bereits etwas her!", "error")
                         end
                     else
-                        print("^1[DEBUG] Nicht mehr in der Nähe der Station^7")
-                        ShowNotification("Du bist zu weit von der Craftingstation entfernt!", "error")
-                        craftingMenu:Visible(false)
+                        ShowNotification("Du hast nicht genügend Materialien!", "error")
                     end
                 end
             end
@@ -334,48 +499,14 @@ function OpenCraftingMenu(stationType)
     _menuPool:RefreshIndex()
     _menuPool:MouseControlsEnabled(false)
     _menuPool:MouseEdgeEnabled(false)
-    _menuPool:ControlDisablingEnabled(true) -- Changed from false to true
+    _menuPool:ControlDisablingEnabled(true)
     craftingMenu:Visible(true)
-    
-    print("^2[DEBUG] Menü wird angezeigt^7")
     
     -- Process menu in a new thread
     Citizen.CreateThread(function()
         while craftingMenu ~= nil and craftingMenu:Visible() do
             Citizen.Wait(0)
             _menuPool:ProcessMenus()
-            
-            -- Debug-Info: Zeigt aktuelle Auswahl an
-            if craftingMenu:CurrentSelection() ~= nil then
-                local currentIndex = craftingMenu:CurrentSelection()
-                -- Holte den Text auf die richtige Weise
-                local currentItem = craftingMenu:GetItemAt(currentIndex)
-                
-                -- Nur anzeigen wenn sich die Auswahl ändert (um Spam zu vermeiden)
-                if not lastSelection or lastSelection ~= currentIndex then
-                    print("^3[DEBUG] Aktuelle Auswahl: Index " .. currentIndex .. "^7")
-                    lastSelection = currentIndex
-                end
-            end
-            
-            -- Zusätzliche Debug-Info für Tasteneingaben
-            if IsControlJustPressed(0, 201) then -- Enter-Taste
-                print("^2[DEBUG] Enter-Taste wurde gedrückt^7")
-                
-                -- Manuell die Aktivierung auslösen
-                if craftingMenu:CurrentSelection() ~= nil then
-                    local currentIndex = craftingMenu:CurrentSelection()
-                    local selectedItem = craftingMenu:GetItemAt(currentIndex)
-                    print("^2[DEBUG] Versuche Menüeintrag manuell zu aktivieren (Index: " .. currentIndex .. ")^7")
-                    
-                    -- Hier Aktivierungsfunktion aufrufen
-                    if selectedItem.Activated then
-                        selectedItem.Activated(craftingMenu, currentIndex)
-                    else
-                        print("^1[DEBUG] Keine Aktivierungsfunktion für dieses Item gefunden!^7")
-                    end
-                end
-            end
             
             -- Disable other controls while menu is open
             DisableControlAction(0, 18, true) -- Enter
@@ -385,18 +516,12 @@ function OpenCraftingMenu(stationType)
             
             -- Add an additional way to select menu items using space bar
             if IsControlJustReleased(0, 22) then -- Space key
-                print("^2[DEBUG] Leertaste wurde gedrückt^7")
-                
                 if craftingMenu:CurrentSelection() then
                     local currentIndex = craftingMenu:CurrentSelection()
                     local selectedItem = craftingMenu:GetItemAt(currentIndex)
-                    print("^2[DEBUG] Aktiviere Menüeintrag mit Leertaste (Index: " .. currentIndex .. ")^7")
                     
-                    -- Direkt die Aktivierungsfunktion aufrufen
                     if selectedItem.Activated then
                         selectedItem.Activated(craftingMenu, currentIndex)
-                    else
-                        print("^1[DEBUG] Keine Aktivierungsfunktion für dieses Item gefunden!^7")
                     end
                 end
             end
@@ -429,7 +554,7 @@ function ShowLearnedRecipes()
             -- Nur bei nicht gecrafteten Rezepten ein Fragezeichen anzeigen
             local itemTitle = recipe.label
             if not isCrafted then
-                itemTitle = itemTitle .. " ❓"  -- Nur Fragezeichen für unbekannte Rezepte
+                itemTitle = itemTitle .. " ❓"
             end
             
             -- Create a new menu item
@@ -450,7 +575,7 @@ function ShowLearnedRecipes()
     _menuPool:RefreshIndex()
     _menuPool:MouseControlsEnabled(false)
     _menuPool:MouseEdgeEnabled(false)
-    _menuPool:ControlDisablingEnabled(true) -- Changed from false to true
+    _menuPool:ControlDisablingEnabled(true)
     recipesMenu:Visible(true)
     
     -- Process menu in a new thread
@@ -460,12 +585,11 @@ function ShowLearnedRecipes()
             _menuPool:ProcessMenus()
             
             -- Disable other controls while menu is open
-            DisableControlAction(0, 18, true) -- Enter
-            DisableControlAction(0, 176, true) -- Enter for phone
-            DisableControlAction(0, 191, true) -- Enter for interaction menu
-            DisableControlAction(0, 201, true) -- Enter for pause menu
+            DisableControlAction(0, 18, true)
+            DisableControlAction(0, 176, true)
+            DisableControlAction(0, 191, true)
+            DisableControlAction(0, 201, true)
             
-            -- Add an additional way to select menu items using space bar
             if IsControlJustReleased(0, 22) then -- Space key
                 if recipesMenu:CurrentSelection() then
                     local selectedItem = recipesMenu:GetItemAt(recipesMenu:CurrentSelection())
@@ -552,21 +676,6 @@ function HasAllIngredients(ingredients)
     return hasAll
 end
 
--- Anzahl eines Items im Inventar ermitteln
-function GetItemCount(inventory, itemName)
-    for _, item in pairs(inventory) do
-        if item.name == itemName then
-            return item.count
-        end
-    end
-    return 0
-end
-
--- Spielerinventar abrufen
-function GetPlayerInventory()
-    return ESX.GetPlayerData().inventory
-end
-
 -- Helferfunktion: Prüft, ob ein Wert in einer Tabelle vorhanden ist
 function HasValueInTable(tab, val)
     if type(tab) ~= "table" then return false end
@@ -583,37 +692,29 @@ RegisterNetEvent('crafting:client:CraftItem')
 AddEventHandler('crafting:client:CraftItem', function(data)
     local recipeName = data.recipe
     local stationType = data.station
+    local workbenchEntity = data.workbenchEntity
     local recipe = Config.Recipes[recipeName]
     
-    print("^3[CRAFTING DEBUG] craftingEvent ausgelöst für: " .. recipeName .. "^7")
-    
-    -- Nochmal prüfen, ob das Crafting gültig ist
-    if not nearbyStation or nearbyStation ~= stationType then
-        print("^1[CRAFTING DEBUG] Fehler: Nicht mehr an der richtigen Station^7")
+    -- Validierung
+    if not nearbyStation and not nearbyWorkbench then
         return
     end
     if not recipe then
-        print("^1[CRAFTING DEBUG] Fehler: Rezept nicht gefunden: " .. recipeName .. "^7")
         return
     end
     if recipe.requiresRecipe and not HasValueInTable(learnedRecipes, recipeName) then
-        print("^1[CRAFTING DEBUG] Fehler: Rezept nicht erlernt: " .. recipeName .. "^7")
         return
     end
     if not HasAllIngredients(recipe.ingredients) then
-        print("^1[CRAFTING DEBUG] Fehler: Fehlende Zutaten für: " .. recipeName .. "^7")
         return
     end
     
-    print("^2[CRAFTING DEBUG] Starte Crafting-Prozess für: " .. recipeName .. "^7")
-    
     -- Crafting-Animation starten
-    StartCraftingProcess(recipe, recipeName)
+    StartCraftingProcess(recipe, recipeName, workbenchEntity)
 end)
 
 -- Crafting-Prozess starten
-function StartCraftingProcess(recipe, recipeName)
-    -- Verhindere mehrfaches Crafting
+function StartCraftingProcess(recipe, recipeName, workbenchEntity)
     if isCrafting then 
         return 
     end
@@ -631,23 +732,55 @@ function StartCraftingProcess(recipe, recipeName)
             end
             TaskPlayAnim(PlayerPedId(), recipe.animation.dict, recipe.animation.anim, 8.0, -8.0, -1, recipe.animation.flag or 1, 0, false, false, false)
         else
-            -- Fallback auf Standard-Animation
             TaskStartScenarioInPlace(PlayerPedId(), "PROP_HUMAN_BUM_BIN", 0, true)
         end
     else
-        -- Fallback auf Standard-Animation
         TaskStartScenarioInPlace(PlayerPedId(), "PROP_HUMAN_BUM_BIN", 0, true)
     end
     
-    -- Fortschrittsbalken anzeigen (DarkRoses_Progressbar verwenden)
+    -- Fortschrittsbalken anzeigen
     exports['DarkRoses_Progressbar']:startUI(recipe.time * 1000, "Stelle " .. recipe.label .. " her...")
     
     Citizen.CreateThread(function()
         Citizen.Wait(recipe.time * 1000)
         ClearPedTasks(PlayerPedId())
-        TriggerServerEvent('crafting:server:FinishCrafting', recipeName)
+        
+        -- Workbench-Entity an Server übermitteln, falls vorhanden
+        if workbenchEntity then
+            local netId = NetworkGetNetworkIdFromEntity(workbenchEntity)
+            TriggerServerEvent('crafting:server:FinishCrafting', recipeName, netId)
+        else
+            TriggerServerEvent('crafting:server:FinishCrafting', recipeName)
+        end
+        
         isCrafting = false
     end)
+end
+
+-- Visuelle Effekte für kaputte Workbench
+function CreateBrokenWorkbenchEffect(entity)
+    if not DoesEntityExist(entity) then return end
+    
+    local coords = GetEntityCoords(entity)
+    
+    -- Partikel-Effekt für Rauch
+    Citizen.CreateThread(function()
+        RequestNamedPtfxAsset("core")
+        while not HasNamedPtfxAssetLoaded("core") do
+            Citizen.Wait(1)
+        end
+        
+        -- Rauch-Effekt
+        local smoke = StartParticleFxLoopedAtCoord("exp_grd_bzgas_smoke", coords.x, coords.y, coords.z + 0.5, 0.0, 0.0, 0.0, 1.0, false, false, false)
+        
+        -- Rauch nach 10 Sekunden stoppen
+        Citizen.Wait(10000)
+        StopParticleFxLooped(smoke, 0)
+        RemoveNamedPtfxAsset("core")
+    end)
+    
+    -- Sound-Effekt
+    PlaySoundFromCoord(-1, "CHECKPOINT_MISSED", coords.x, coords.y, coords.z, "HUD_MINI_GAME_SOUNDSET", 0, 0, 0)
 end
 
 -- Benachrichtigung anzeigen
@@ -676,38 +809,30 @@ end)
 RegisterNetEvent('crafting:client:CraftingFailed')
 AddEventHandler('crafting:client:CraftingFailed', function(reason)
     ShowNotification("Herstellung fehlgeschlagen: " .. reason, "error")
-    -- Stellen Sie sicher, dass isCrafting zurückgesetzt wird, wenn das Crafting fehlschlägt
     isCrafting = false
 end)
 
--- Ein Rezeptbuch verwenden (z.B. durch Item-Nutzung)
+-- Ein Rezeptbuch verwenden
 RegisterNetEvent('crafting:client:UseRecipeBook')
 AddEventHandler('crafting:client:UseRecipeBook', function(recipe)
     TriggerServerEvent('crafting:server:LearnRecipe', recipe)
 end)
 
--- Rezeptbuch-Menü anzeigen (für ein Item, das mehrere Rezepte enthält)
+-- Rezeptbuch-Menü anzeigen
 function ShowRecipeBookMenu(recipes)
-    -- Initialize menu pool if not already done
     if _menuPool == nil then
         _menuPool = NativeUI.CreatePool()
     end
     
-    -- Create a new menu
     local recipeBookMenu = NativeUI.CreateMenu("Rezeptbuch", "Wähle ein Rezept zum Lernen")
     _menuPool:Add(recipeBookMenu)
     
-    -- Add menu items for recipes
     for _, recipe in ipairs(recipes) do
         local recipeConfig = Config.Recipes[recipe]
         if recipeConfig then
-            -- Create a new menu item
             local newItem = NativeUI.CreateItem(recipeConfig.label, "Dieses Rezept lernen")
-            
-            -- Add the item to the menu
             recipeBookMenu:AddItem(newItem)
             
-            -- Add item selection event
             recipeBookMenu.OnItemSelect = function(sender, item, index)
                 if item == newItem then
                     TriggerEvent('crafting:client:UseRecipeBook', recipe)
@@ -717,27 +842,23 @@ function ShowRecipeBookMenu(recipes)
         end
     end
     
-    -- Set menu controls and show the menu
     _menuPool:RefreshIndex()
     _menuPool:MouseControlsEnabled(false)
     _menuPool:MouseEdgeEnabled(false)
-    _menuPool:ControlDisablingEnabled(true) -- Changed from false to true
+    _menuPool:ControlDisablingEnabled(true)
     recipeBookMenu:Visible(true)
     
-    -- Process menu in a new thread
     Citizen.CreateThread(function()
         while recipeBookMenu ~= nil and recipeBookMenu:Visible() do
             Citizen.Wait(0)
             _menuPool:ProcessMenus()
             
-            -- Disable other controls while menu is open
-            DisableControlAction(0, 18, true) -- Enter
-            DisableControlAction(0, 176, true) -- Enter for phone
-            DisableControlAction(0, 191, true) -- Enter for interaction menu
-            DisableControlAction(0, 201, true) -- Enter for pause menu
+            DisableControlAction(0, 18, true)
+            DisableControlAction(0, 176, true)
+            DisableControlAction(0, 191, true)
+            DisableControlAction(0, 201, true)
             
-            -- Add an additional way to select menu items using space bar
-            if IsControlJustReleased(0, 22) then -- Space key
+            if IsControlJustReleased(0, 22) then
                 if recipeBookMenu:CurrentSelection() then
                     local selectedItem = recipeBookMenu:GetItemAt(recipeBookMenu:CurrentSelection())
                     if selectedItem then
@@ -797,7 +918,7 @@ function LearnRecipeWithAnimation(recipeName, callback)
     
     -- Timer für die Dauer der Animation
     Citizen.CreateThread(function()
-        isCrafting = true -- Nutze die vorhandene Variable, um andere Aktionen zu blockieren
+        isCrafting = true
         
         -- Warte 30 Sekunden
         Citizen.Wait(30000)
@@ -810,10 +931,8 @@ function LearnRecipeWithAnimation(recipeName, callback)
         TriggerServerEvent('crafting:server:LearnRecipe', recipeName)
         TriggerServerEvent('removeRecipeItem', recipeName)
         
-        -- Crafting-Status zurücksetzen
         isCrafting = false
         
-        -- Callback aufrufen, wenn vorhanden
         if callback then callback(true) end
     end)
 end
@@ -822,16 +941,13 @@ end
 function GetRandomUnlearnedRecipe()
     local unlearnedRecipes = {}
     
-    -- Alle Rezepte durchgehen, die requiresRecipe = true haben
     for recipeName, recipe in pairs(Config.Recipes) do
         if recipe.requiresRecipe and not HasValueInTable(learnedRecipes, recipeName) then
             table.insert(unlearnedRecipes, recipeName)
         end
     end
     
-    -- Prüfen, ob es unbekannte Rezepte gibt
     if #unlearnedRecipes > 0 then
-        -- Zufälliges Rezept auswählen
         local randomIndex = math.random(1, #unlearnedRecipes)
         return unlearnedRecipes[randomIndex]
     else
@@ -869,10 +985,8 @@ end, false)
 AddEventHandler('onResourceStart', function(resourceName)
     if (GetCurrentResourceName() ~= resourceName) then return end
     
-    -- Kurze Verzögerung, um sicherzustellen, dass das Framework geladen ist
     Citizen.Wait(2000)
     
-    -- ESX erneut abrufen, falls noch nicht geladen
     if ESX == nil then
         TriggerEvent('esx:getSharedObject', function(obj) ESX = obj end)
     end
@@ -888,13 +1002,25 @@ end)
 
 -- Spieler respawnt
 AddEventHandler('playerSpawned', function()
-    Citizen.Wait(2000) -- Kurze Verzögerung
+    Citizen.Wait(2000)
     TriggerServerEvent('crafting:server:RequestRecipes')
 end)
 
--- Hilfsfunktion um den Status des Craftingsystems zurückzusetzen, falls es hängen bleibt
+-- Hilfsfunktion um den Status des Craftingsystems zurückzusetzen
 RegisterCommand('reset_crafting', function()
     isCrafting = false
     ClearPedTasks(PlayerPedId())
     ShowNotification("Craftingsystem wurde zurückgesetzt", "info")
 end, false)
+
+-- Aufräumen beim Resource Stop
+AddEventHandler('onResourceStop', function(resourceName)
+    if GetCurrentResourceName() ~= resourceName then return end
+    
+    -- Alle platzierten Workbenches aufräumen
+    for entity, _ in pairs(placedWorkbenches) do
+        if DoesEntityExist(entity) then
+            DeleteEntity(entity)
+        end
+    end
+end)

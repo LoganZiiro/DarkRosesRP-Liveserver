@@ -5,10 +5,14 @@
 -- - Stationsspezifische Crafting-Möglichkeiten
 -- - Rezeptsystem mit Datenbankanbindung
 -- - Dynamische Anzeige basierend auf erlernten Rezepten
+-- - Workbench-Haltbarkeitssystem
 -- - Vollständig konfigurierbar
 
 -- Framework initialisieren
 local ESX = exports["es_extended"]:getSharedObject()
+
+-- Workbench-Tracking für Haltbarkeitssystem
+local workbenchUsage = {} -- [netId] = { uses = 0, broken = false }
 
 -- SQL-Initialisierung (führe dies beim Server-Start aus)
 local function InitDatabase()
@@ -26,13 +30,44 @@ local function InitDatabase()
             print("^2Rezept-Datenbank initialisiert^7")
         end
     end)
+    
+    -- Workbench-Tabelle für persistente Haltbarkeit
+    MySQL.Async.execute([[
+        CREATE TABLE IF NOT EXISTS workbench_durability (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            entity_net_id INT NOT NULL,
+            uses_count INT DEFAULT 0,
+            is_broken TINYINT(1) DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE(entity_net_id)
+        )
+    ]], {}, function(rowsChanged)
+        if Config.Debug then
+            print("^2Workbench-Haltbarkeitsdatenbank initialisiert^7")
+        end
+    end)
 end
 
 -- Server initialisieren
 AddEventHandler('onResourceStart', function(resourceName)
     if (GetCurrentResourceName() ~= resourceName) then return end
     InitDatabase()
-    print("^2" .. resourceName .. " Craftingsystem gestartet^7")
+    
+    -- Workbench-Daten aus Datenbank laden
+    MySQL.Async.fetchAll('SELECT entity_net_id, uses_count, is_broken FROM workbench_durability', {}, function(results)
+        for _, row in ipairs(results) do
+            workbenchUsage[row.entity_net_id] = {
+                uses = row.uses_count,
+                broken = row.is_broken == 1
+            }
+        end
+        if Config.Debug then
+            print("^2" .. #results .. " Workbench-Datensätze aus Datenbank geladen^7")
+        end
+    end)
+    
+    print("^2" .. resourceName .. " Craftingsystem mit Haltbarkeitssystem gestartet^7")
 end)
 
 -- Event: Spieler fordert seine Rezepte an
@@ -86,6 +121,104 @@ AddEventHandler('crafting:server:RequestRecipes', function()
     end)
 end)
 
+-- Event: Prüfe Workbench-Status
+RegisterNetEvent('crafting:server:CheckWorkbenchStatus')
+AddEventHandler('crafting:server:CheckWorkbenchStatus', function(entityNetId, callback)
+    local src = source
+    
+    -- Workbench-Status aus Cache oder Datenbank abrufen
+    if workbenchUsage[entityNetId] then
+        local status = workbenchUsage[entityNetId]
+        if callback then
+            callback(not status.broken, status.uses)
+        end
+    else
+        -- Von Datenbank laden, falls nicht im Cache
+        MySQL.Async.fetchScalar('SELECT is_broken FROM workbench_durability WHERE entity_net_id = @netId', {
+            ['@netId'] = entityNetId
+        }, function(isBroken)
+            local isWorking = (isBroken == nil or isBroken == 0)
+            if callback then
+                callback(isWorking, 0)
+            end
+        end)
+    end
+end)
+
+-- Workbench-Haltbarkeit initialisieren
+function InitializeWorkbench(entityNetId)
+    if not workbenchUsage[entityNetId] then
+        workbenchUsage[entityNetId] = {
+            uses = 0,
+            broken = false
+        }
+        
+        -- In Datenbank eintragen
+        MySQL.Async.execute('INSERT INTO workbench_durability (entity_net_id, uses_count, is_broken) VALUES (@netId, 0, 0) ON DUPLICATE KEY UPDATE updated_at = CURRENT_TIMESTAMP', {
+            ['@netId'] = entityNetId
+        })
+        
+        if Config.Debug then
+            print("^2Workbench " .. entityNetId .. " initialisiert^7")
+        end
+    end
+end
+
+-- Workbench-Nutzung erhöhen und Haltbarkeit prüfen
+function UseWorkbench(entityNetId)
+    InitializeWorkbench(entityNetId)
+    
+    local workbench = workbenchUsage[entityNetId]
+    if workbench.broken then
+        return false -- Workbench ist bereits kaputt
+    end
+    
+    workbench.uses = workbench.uses + 1
+    
+    if Config.Debug then
+        print("^3Workbench " .. entityNetId .. " wurde " .. workbench.uses .. " mal verwendet^7")
+    end
+    
+    -- Haltbarkeitslogik
+    local breakChance = 0
+    if workbench.uses > Config.WorkbenchDurability.maxFreeCrafts then
+        -- Nach 20 Nutzungen: 1% pro zusätzliche Nutzung
+        breakChance = (workbench.uses - Config.WorkbenchDurability.maxFreeCrafts)
+        
+        if Config.Debug then
+            print("^3Wahrscheinlichkeit für Kaputtgehen: " .. breakChance .. "%^7")
+        end
+    end
+    
+    -- Würfeln ob die Workbench kaputt geht
+    if breakChance > 0 then
+        local roll = math.random(1, 100)
+        if roll <= breakChance then
+            workbench.broken = true
+            
+            if Config.Debug then
+                print("^1Workbench " .. entityNetId .. " ist kaputt gegangen! (Würfel: " .. roll .. " <= " .. breakChance .. ")^7")
+            end
+            
+            -- In Datenbank aktualisieren
+            MySQL.Async.execute('UPDATE workbench_durability SET uses_count = @uses, is_broken = 1 WHERE entity_net_id = @netId', {
+                ['@uses'] = workbench.uses,
+                ['@netId'] = entityNetId
+            })
+            
+            return false -- Workbench ist jetzt kaputt
+        end
+    end
+    
+    -- In Datenbank aktualisieren (nicht kaputt)
+    MySQL.Async.execute('UPDATE workbench_durability SET uses_count = @uses WHERE entity_net_id = @netId', {
+        ['@uses'] = workbench.uses,
+        ['@netId'] = entityNetId
+    })
+    
+    return true -- Workbench funktioniert noch
+end
+
 -- Event: Spieler lernt ein Rezept
 RegisterNetEvent('crafting:server:LearnRecipe')
 AddEventHandler('crafting:server:LearnRecipe', function(recipeName)
@@ -123,9 +256,9 @@ AddEventHandler('crafting:server:LearnRecipe', function(recipeName)
     end)
 end)
 
--- Event: Crafting abschließen
+-- Event: Crafting abschließen (erweitert für Workbench-Haltbarkeit)
 RegisterNetEvent('crafting:server:FinishCrafting')
-AddEventHandler('crafting:server:FinishCrafting', function(recipeName)
+AddEventHandler('crafting:server:FinishCrafting', function(recipeName, workbenchNetId)
     local src = source
     local recipe = Config.Recipes[recipeName]
     local xPlayer = ESX.GetPlayerFromId(src)
@@ -133,6 +266,19 @@ AddEventHandler('crafting:server:FinishCrafting', function(recipeName)
     if not recipe then 
         SendNotification(src, "Dieses Rezept existiert nicht.", "error")
         return 
+    end
+    
+    -- Prüfe Workbench-Haltbarkeit, falls eine Workbench verwendet wird
+    if workbenchNetId then
+        local workbenchStillWorking = UseWorkbench(workbenchNetId)
+        
+        if not workbenchStillWorking then
+            -- Workbench ist kaputt gegangen - informiere alle Clients in der Nähe
+            TriggerClientEvent('crafting:client:WorkbenchBroken', -1, workbenchNetId)
+            
+            -- Crafting trotzdem erfolgreich, aber Workbench ist kaputt
+            SendNotification(src, "Die Werkbank ist während der Herstellung kaputt gegangen!", "warning")
+        end
     end
     
     -- Zutaten entfernen
@@ -230,6 +376,87 @@ AddEventHandler('crafting:server:UseRecipeBook', function(itemName)
         end
     end
 end)
+
+-- Admin-Befehl: Workbench reparieren
+RegisterCommand('repairworkbench', function(source, args, rawCommand)
+    local entityNetId = tonumber(args[1])
+    
+    -- Nur für Admins
+    if source > 0 then  -- Spieler-Befehl
+        local xPlayer = ESX.GetPlayerFromId(source)
+        if not xPlayer.getGroup() == 'admin' then return end
+    end
+    
+    if not entityNetId then
+        if source > 0 then
+            SendNotification(source, "Verwendung: /repairworkbench [entityNetId]", "error")
+        else
+            print("Verwendung: repairworkbench [entityNetId]")
+        end
+        return
+    end
+    
+    -- Workbench reparieren
+    if workbenchUsage[entityNetId] then
+        workbenchUsage[entityNetId].broken = false
+        workbenchUsage[entityNetId].uses = 0
+        
+        -- In Datenbank aktualisieren
+        MySQL.Async.execute('UPDATE workbench_durability SET uses_count = 0, is_broken = 0 WHERE entity_net_id = @netId', {
+            ['@netId'] = entityNetId
+        })
+        
+        if source > 0 then
+            SendNotification(source, "Workbench " .. entityNetId .. " wurde repariert.", "success")
+        else
+            print("Workbench " .. entityNetId .. " wurde repariert.")
+        end
+    else
+        if source > 0 then
+            SendNotification(source, "Workbench nicht gefunden.", "error")
+        else
+            print("Workbench nicht gefunden.")
+        end
+    end
+end, true)
+
+-- Admin-Befehl: Workbench-Status anzeigen
+RegisterCommand('workbenchstatus', function(source, args, rawCommand)
+    local entityNetId = tonumber(args[1])
+    
+    -- Nur für Admins
+    if source > 0 then  -- Spieler-Befehl
+        local xPlayer = ESX.GetPlayerFromId(source)
+        if not xPlayer.getGroup() == 'admin' then return end
+    end
+    
+    if not entityNetId then
+        if source > 0 then
+            SendNotification(source, "Verwendung: /workbenchstatus [entityNetId]", "error")
+        else
+            print("Verwendung: workbenchstatus [entityNetId]")
+        end
+        return
+    end
+    
+    -- Workbench-Status anzeigen
+    if workbenchUsage[entityNetId] then
+        local status = workbenchUsage[entityNetId]
+        local statusText = "Workbench " .. entityNetId .. ": " .. status.uses .. " Nutzungen, " .. (status.broken and "KAPUTT" or "FUNKTIONSFÄHIG")
+        
+        if source > 0 then
+            SendNotification(source, statusText, "info")
+        else
+            print(statusText)
+        end
+    else
+        if source > 0 then
+            SendNotification(source, "Workbench nicht gefunden.", "error")
+        else
+            print("Workbench nicht gefunden.")
+        end
+    end
+end, true)
 
 -- Item zum Spielerinventar hinzufügen
 function AddPlayerItem(source, item, amount)
@@ -339,6 +566,34 @@ exports('GetPlayerRecipes', function(source)
     return { learned = {}, crafted = {} }
 end)
 
+-- Export: Workbench reparieren
+exports('RepairWorkbench', function(entityNetId)
+    if workbenchUsage[entityNetId] then
+        workbenchUsage[entityNetId].broken = false
+        workbenchUsage[entityNetId].uses = 0
+        
+        -- In Datenbank aktualisieren
+        MySQL.Async.execute('UPDATE workbench_durability SET uses_count = 0, is_broken = 0 WHERE entity_net_id = @netId', {
+            ['@netId'] = entityNetId
+        })
+        
+        return true
+    end
+    return false
+end)
+
+-- Export: Workbench-Status abrufen
+exports('GetWorkbenchStatus', function(entityNetId)
+    if workbenchUsage[entityNetId] then
+        return {
+            uses = workbenchUsage[entityNetId].uses,
+            broken = workbenchUsage[entityNetId].broken,
+            maxFreeCrafts = Config.WorkbenchDurability.maxFreeCrafts
+        }
+    end
+    return nil
+end)
+
 -- Export: Item zum Inventar hinzufügen
 exports('AddItem', function(source, item, amount)
     return AddPlayerItem(source, item, amount)
@@ -416,6 +671,29 @@ ESX.RegisterServerCallback('crafting:server:getPlayerRecipes', function(source, 
         
         cb(recipes)
     end)
+end)
+
+-- Callback für Workbench-Status
+ESX.RegisterServerCallback('crafting:server:getWorkbenchStatus', function(source, cb, entityNetId)
+    if workbenchUsage[entityNetId] then
+        cb(workbenchUsage[entityNetId])
+    else
+        -- Von Datenbank laden, falls nicht im Cache
+        MySQL.Async.fetchAll('SELECT uses_count, is_broken FROM workbench_durability WHERE entity_net_id = @netId', {
+            ['@netId'] = entityNetId
+        }, function(results)
+            if results and #results > 0 then
+                local result = results[1]
+                workbenchUsage[entityNetId] = {
+                    uses = result.uses_count,
+                    broken = result.is_broken == 1
+                }
+                cb(workbenchUsage[entityNetId])
+            else
+                cb({ uses = 0, broken = false })
+            end
+        end)
+    end
 end)
 
 -- Admin-Befehle (falls Admins Rezepte für Spieler freischalten möchten) 
