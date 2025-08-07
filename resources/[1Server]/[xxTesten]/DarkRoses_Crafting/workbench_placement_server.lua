@@ -255,6 +255,27 @@ AddEventHandler('workbench:server:useWorkbench', function(uniqueId, recipeName)
     return not isBroken -- Gibt zurück ob die Workbench noch funktioniert
 end)
 
+-- FIX: Event für neue Spieler, um alle platzierten Workbenches zu erhalten
+RegisterNetEvent('workbench:server:requestPlacedWorkbenches')
+AddEventHandler('workbench:server:requestPlacedWorkbenches', function()
+    local src = source
+    
+    if Config.Debug then
+        print("^2[WORKBENCH DEBUG] Spieler " .. src .. " fordert platzierte Workbenches an^7")
+    end
+    
+    -- Alle aktuell platzierten Workbenches an den neuen Spieler senden
+    if GlobalWorkbenches then
+        for uniqueId, workbenchData in pairs(GlobalWorkbenches) do
+            TriggerClientEvent('workbench:client:workbenchPlaced', src, workbenchData)
+            
+            if Config.Debug then
+                print("^2[WORKBENCH DEBUG] Sende Workbench " .. uniqueId .. " an Spieler " .. src .. "^7")
+            end
+        end
+    end
+end)
+
 -- Unique ID für Workbench generieren
 function GenerateUniqueWorkbenchId()
     return "wb_" .. os.time() .. "_" .. math.random(1000, 9999)
@@ -510,6 +531,27 @@ AddEventHandler('onResourceStart', function(resourceName)
     end)
 end)
 
+-- FIX: Spieler joined dem Server - sende alle Workbenches
+AddEventHandler('esx:playerLoaded', function(source)
+    -- Kurz warten, damit der Spieler vollständig geladen ist
+    Citizen.Wait(2000)
+    
+    if Config.Debug then
+        print("^2[WORKBENCH DEBUG] Spieler " .. source .. " ist dem Server beigetreten - sende Workbenches^7")
+    end
+    
+    -- Alle aktuell platzierten Workbenches an den neuen Spieler senden
+    if GlobalWorkbenches then
+        for uniqueId, workbenchData in pairs(GlobalWorkbenches) do
+            TriggerClientEvent('workbench:client:workbenchPlaced', source, workbenchData)
+            
+            if Config.Debug then
+                print("^2[WORKBENCH DEBUG] Sende Workbench " .. uniqueId .. " an neuen Spieler " .. source .. "^7")
+            end
+        end
+    end
+end)
+
 -- Platzierte Workbenches aus Datenbank laden
 function LoadPlacedWorkbenches()
     MySQL.Async.fetchAll('SELECT * FROM placed_workbenches WHERE is_active = 1', {}, function(results)
@@ -527,8 +569,9 @@ function LoadPlacedWorkbenches()
                 
                 GlobalWorkbenches[row.unique_id] = workbenchData
                 
-                -- Alle Clients benachrichtigen
-                TriggerClientEvent('workbench:client:workbenchPlaced', -1, workbenchData)
+                if Config.Debug then
+                    print("^2[WORKBENCH DEBUG] Workbench aus DB geladen: " .. row.unique_id .. "^7")
+                end
             end
             
             print("^2[WORKBENCH] " .. #results .. " Workbenches aus Datenbank geladen^7")
@@ -669,6 +712,10 @@ RegisterCommand('removeworkbench', function(source, args, rawCommand)
     end
     
     if GlobalWorkbenches and GlobalWorkbenches[uniqueId] then
+        -- Aus Datenbank entfernen
+        RemoveWorkbenchFromDatabase(uniqueId)
+        
+        -- Aus globaler Liste entfernen
         GlobalWorkbenches[uniqueId] = nil
         
         -- Clients informieren, die Workbench zu entfernen

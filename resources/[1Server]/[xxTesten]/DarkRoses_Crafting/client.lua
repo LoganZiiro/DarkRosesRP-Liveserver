@@ -11,6 +11,8 @@ Citizen.CreateThread(function()
     end
     -- Fordern Sie Rezepte sofort nach dem Laden des ESX an
     TriggerServerEvent('crafting:server:RequestRecipes')
+    -- FIX: Platzierte Workbenches anfordern
+    TriggerServerEvent('workbench:server:requestPlacedWorkbenches')
     if Config.Debug then
         print("ESX geladen, Rezepte angefordert")
     end
@@ -32,6 +34,8 @@ RegisterNetEvent('esx:playerLoaded')
 AddEventHandler('esx:playerLoaded', function(xPlayer)
     PlayerData = xPlayer
     TriggerServerEvent('crafting:server:RequestRecipes')
+    -- FIX: Platzierte Workbenches anfordern
+    TriggerServerEvent('workbench:server:requestPlacedWorkbenches')
     CreateStationBlips()
     StartPropDetection()
     if Config.Debug then
@@ -80,13 +84,31 @@ end)
 -- Event: Workbench wurde platziert
 RegisterNetEvent('workbench:client:workbenchPlaced')
 AddEventHandler('workbench:client:workbenchPlaced', function(workbenchData)
-    print("^2[WORKBENCH DEBUG] Workbench-Placed Event empfangen^7")
+    if Config.Debug then
+        print("^2[WORKBENCH DEBUG] Workbench-Placed Event empfangen für: " .. workbenchData.uniqueId .. "^7")
+    end
     
     local coords = workbenchData.coords
     local workbenchConfig = Config.PlaceableWorkbenches[workbenchData.type]
     
     if not workbenchConfig then
         print("^1[WORKBENCH ERROR] Workbench-Config nicht gefunden: " .. tostring(workbenchData.type) .. "^7")
+        return
+    end
+    
+    -- FIX: Prüfen ob diese Workbench bereits existiert
+    local alreadyExists = false
+    for entity, data in pairs(placedWorkbenches) do
+        if data.uniqueId == workbenchData.uniqueId then
+            if Config.Debug then
+                print("^3[WORKBENCH DEBUG] Workbench " .. workbenchData.uniqueId .. " existiert bereits, überspringe^7")
+            end
+            alreadyExists = true
+            break
+        end
+    end
+    
+    if alreadyExists then
         return
     end
     
@@ -138,17 +160,25 @@ AddEventHandler('workbench:client:workbenchPlaced', function(workbenchData)
         coords = coords
     }
     
-    print("^2[WORKBENCH DEBUG] Workbench erfolgreich platziert: " .. entity .. "^7")
-    ShowNotification("Workbench erfolgreich platziert!", "success")
+    if Config.Debug then
+        print("^2[WORKBENCH DEBUG] Workbench erfolgreich platziert: " .. entity .. " (UniqueId: " .. workbenchData.uniqueId .. ")^7")
+    end
 end)
 
 -- Event: Workbench entfernen
 RegisterNetEvent('workbench:client:removeWorkbench')
 AddEventHandler('workbench:client:removeWorkbench', function(uniqueId)
+    if Config.Debug then
+        print("^3[WORKBENCH DEBUG] Entferne Workbench: " .. uniqueId .. "^7")
+    end
+    
     for entity, data in pairs(placedWorkbenches) do
         if data.uniqueId == uniqueId then
             if DoesEntityExist(entity) then
                 DeleteEntity(entity)
+                if Config.Debug then
+                    print("^3[WORKBENCH DEBUG] Entity " .. entity .. " gelöscht^7")
+                end
             end
             placedWorkbenches[entity] = nil
             break
@@ -162,6 +192,9 @@ AddEventHandler('workbench:client:updateWorkbenchData', function(uniqueId, newDu
     for entity, data in pairs(placedWorkbenches) do
         if data.uniqueId == uniqueId then
             data.durability = newDurability
+            if Config.Debug then
+                print("^3[WORKBENCH DEBUG] Haltbarkeit aktualisiert für: " .. uniqueId .. "^7")
+            end
             break
         end
     end
@@ -992,6 +1025,8 @@ AddEventHandler('onResourceStart', function(resourceName)
     end
     
     TriggerServerEvent('crafting:server:RequestRecipes')
+    -- FIX: Platzierte Workbenches anfordern
+    TriggerServerEvent('workbench:server:requestPlacedWorkbenches')
     CreateStationBlips()
     StartPropDetection()
     
@@ -1004,6 +1039,8 @@ end)
 AddEventHandler('playerSpawned', function()
     Citizen.Wait(2000)
     TriggerServerEvent('crafting:server:RequestRecipes')
+    -- FIX: Platzierte Workbenches anfordern
+    TriggerServerEvent('workbench:server:requestPlacedWorkbenches')
 end)
 
 -- Hilfsfunktion um den Status des Craftingsystems zurückzusetzen
