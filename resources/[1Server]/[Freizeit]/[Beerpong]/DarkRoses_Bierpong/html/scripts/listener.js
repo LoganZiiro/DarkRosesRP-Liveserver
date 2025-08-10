@@ -84,29 +84,6 @@ function ResetGuideView(){
 	$("#last").hide();
 }
 
-// Guide
-$(function(){
-    function display(bool) {
-        AppInput.visible = bool;
-    }
-    display(false);
-	window.addEventListener('message', function(event) {
-        var item = event.data;
-
-		if(item.type === "play_sound"){
-            var audio = new Audio('./sounds/' + item.file);
-            audio.volume = 0.2;
-            audio.play();
-		}
-
-		if(item.type === "show_guide"){
-            $('#modal-container').removeAttr('class').addClass("one");
-            $('body').addClass('modal-active');
-            ResetGuideView();
-		}
-	})
-});
-
 
 // Notification
 $(function(){

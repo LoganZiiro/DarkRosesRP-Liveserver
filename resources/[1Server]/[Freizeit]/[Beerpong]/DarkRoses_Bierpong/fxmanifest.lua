@@ -55,6 +55,7 @@ server_scripts {
     "server/payment.lua",
     "server/SpawnGameWithItem.lua",
     "server/stats.lua",
+    "server/playerNames.lua",
 }
 
 escrow_ignore {

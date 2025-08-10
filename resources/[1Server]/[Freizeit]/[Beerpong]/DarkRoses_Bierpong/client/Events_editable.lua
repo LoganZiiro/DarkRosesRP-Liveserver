@@ -2,6 +2,68 @@
 -- Variables
 --------------------------------------------------------
 PlayerPingBallInHand = nil
+ESXNameCache = {} -- Cache für ESX-Namen
+
+--------------------------------------------------------
+-- ESX Helper Functions
+--------------------------------------------------------
+function GetESXPlayerName(source)
+    -- Prüfe Cache erst
+    if ESXNameCache[source] then
+        return ESXNameCache[source]
+    end
+    
+    -- Falls nicht im Cache, vom Server anfordern
+    TriggerServerEvent(TriggerName("RequestESXName"), source)
+    return nil -- Vorerst nil, wird später durch Server-Response gefüllt
+end
+
+function UpdateScoreboardWithESXNames(scoreList)
+    local pendingRequests = {}
+    
+    -- Sammle alle Sources die ESX-Namen benötigen
+    for _, val in pairs(scoreList) do
+        if not ESXNameCache[val.source] then
+            table.insert(pendingRequests, val.source)
+        end
+    end
+    
+    -- Wenn wir pending requests haben, frage Server ab
+    if #pendingRequests > 0 then
+        TriggerServerEvent(TriggerName("RequestMultipleESXNames"), pendingRequests)
+        
+        -- Warte kurz auf Antwort (max 500ms)
+        local timeout = 0
+        while timeout < 5 and #pendingRequests > 0 do
+            Wait(100)
+            timeout = timeout + 1
+            
+            -- Entferne resolved requests
+            for i = #pendingRequests, 1, -1 do
+                if ESXNameCache[pendingRequests[i]] then
+                    table.remove(pendingRequests, i)
+                end
+            end
+        end
+    end
+    
+    -- Jetzt sende UI-Updates mit verfügbaren Namen
+    SendNUIMessage({ type = "clear" })
+    
+    for _, val in pairs(scoreList) do
+        local displayName = ESXNameCache[val.source] or val.name
+        
+        SendNUIMessage({
+            type = "update",
+            name = displayName,
+            score = val.score,
+            you = GetPlayerServerId(PlayerId()) == val.source,
+            source = val.source,
+        })
+    end
+    
+    SendNUIMessage({ type = "refresh" })
+end
 
 --------------------------------------------------------
 -- Functions
@@ -24,19 +86,8 @@ function OnPlayerEnterGameZone(game)
         game.CreateCupsFromCache()
 
         if game.IsPlayerInThisGame() then
-            SendNUIMessage({ type = "clear" })
-
-            for _, val in pairs(game.GetScoreList()) do
-                SendNUIMessage({
-                    type = "update",
-                    name = val.name,
-                    score = val.score,
-                    you = GetPlayerServerId(PlayerId()) == val.source,
-                    source = val.source,
-                })
-            end
-
-            SendNUIMessage({ type = "refresh" })
+            -- Verwende neue Funktion für ESX-Namen
+            UpdateScoreboardWithESXNames(game.GetScoreList())
             TriggerServerEvent(TriggerName("VisibleScoreStatusForPlayer"), game.GetIdentifier(), true)
         end
 
@@ -152,6 +203,18 @@ RegisterNUICallback("closefocus", function(data, cb)
     if cb then cb('ok') end
 end)
 
+-- ESX Namen vom Server empfangen (einzeln)
+RegisterNetEvent(TriggerName("ReceiveESXName"), function(source, esxName)
+    ESXNameCache[source] = esxName
+end)
+
+-- ESX Namen vom Server empfangen (mehrere)
+RegisterNetEvent(TriggerName("ReceiveMultipleESXNames"), function(nameData)
+    for source, esxName in pairs(nameData) do
+        ESXNameCache[source] = esxName
+    end
+end)
+
 RegisterNetEvent(TriggerName("VisibleScoreStatusForPlayer"), function(identifier, status, source)
     if ActiveGame then
         if ActiveGame.GetIdentifier() == identifier then
@@ -231,19 +294,8 @@ RegisterNetEvent(TriggerName("UpdateGame"), function(data)
             ActiveGame.SetCupInfoTable(data.CupEntityPositions)
             ActiveGame.SetScoreList(data.Score)
 
-            SendNUIMessage({ type = "clear" })
-
-            for _, val in pairs(data.Score) do
-                SendNUIMessage({
-                    type = "update",
-                    name = val.name,
-                    score = val.score,
-                    you = GetPlayerServerId(PlayerId()) == val.source,
-                    source = val.source,
-                })
-            end
-
-            SendNUIMessage({ type = "refresh" })
+            -- Verwende neue Funktion für ESX-Namen
+            UpdateScoreboardWithESXNames(data.Score)
         end
     end
 end)
