@@ -1,0 +1,49 @@
+<!-- Account Card Component -->
+<template id="account-card-template">
+    <div class="account-card" data-iban="">
+        <div class="account-header">
+            <div class="account-icon">
+                <i class="fas fa-credit-card"></i>
+            </div>
+            <div class="account-type-badge">
+                <span class="badge">Standard</span>
+            </div>
+        </div>
+        
+        <div class="account-info">
+            <h3 class="account-name">Kontoname</h3>
+            <div class="account-iban">IBAN: LS000000</div>
+            
+            <div class="account-balance">
+                <span class="currency">$</span>
+                <span class="amount">0</span>
+            </div>
+            
+            <div class="account-details">
+                <div class="detail-item">
+                    <span class="label">Wöchentliche Gebühr:</span>
+                    <span class="value fee">$10</span>
+                </div>
+                <div class="detail-item">
+                    <span class="label">Erstellt:</span>
+                    <span class="value date">01.01.2024</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="account-actions">
+            <button class="action-btn deposit" data-action="deposit">
+                <i class="fas fa-plus"></i>
+                Einzahlen
+            </button>
+            <button class="action-btn withdraw" data-action="withdraw">
+                <i class="fas fa-minus"></i>
+                Abheben
+            </button>
+            <button class="action-btn transfer" data-action="transfer">
+                <i class="fas fa-exchange-alt"></i>
+                Überweisen
+            </button>
+        </div>
+    </div>
+</template>
