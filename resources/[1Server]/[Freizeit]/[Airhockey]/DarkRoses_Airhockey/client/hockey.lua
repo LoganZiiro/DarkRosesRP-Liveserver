@@ -1,3 +1,52 @@
+-- ESX Name Management
+local playerNames = {} -- Cache für Spielernamen
+local ESX = nil
+
+-- ESX initialisieren
+CreateThread(function()
+    while ESX == nil do
+        TriggerEvent('esx:getSharedObject', function(obj) ESX = obj end)
+        Wait(0)
+    end
+end)
+
+-- Event zum Empfangen von ESX-Namen vom Server
+RegisterNetEvent('airhockey:receivePlayerName')
+AddEventHandler('airhockey:receivePlayerName', function(playerId, firstName, lastName)
+    playerNames[playerId] = firstName .. " " .. lastName
+end)
+
+-- Funktion zum Anfordern eines Spielernamens vom Server
+local function requestPlayerName(playerId)
+    if not playerNames[playerId] then
+        TriggerServerEvent('airhockey:requestPlayerName', playerId)
+    end
+end
+
+-- Funktion zum Abrufen des ESX-Namens
+local function getESXPlayerName(playerId)
+    -- Prüfe Cache zuerst
+    if playerNames[playerId] then
+        return playerNames[playerId]
+    end
+    
+    -- Lokaler Spieler - nur wenn ESX verfügbar ist
+    if playerId == PlayerId() and ESX then
+        local playerData = ESX.GetPlayerData()
+        if playerData and playerData.firstname and playerData.lastname then
+            local fullName = playerData.firstname .. " " .. playerData.lastname
+            playerNames[playerId] = fullName
+            return fullName
+        end
+    end
+    
+    -- Fordere Namen vom Server an für andere Spieler
+    requestPlayerName(playerId)
+    
+    -- Fallback auf CFX-Name
+    return GetPlayerName(playerId) or "Laden..."
+end
+
 -- save table data
 function CreateAirHockeyTable(coords, heading)
     local o = {}
@@ -186,8 +235,10 @@ function CreateAirHockeyTable(coords, heading)
                 end
 
                 if Config.DrawTableScore then
-                    DrawText3Ds(textWorldPos.x, textWorldPos.y, textWorldPos.z, o.players[1].name .. "(" ..
-                        o.players[1].score .. ") vs " .. o.players[2].name .. "(" .. o.players[2].score .. ")")
+                    local player1Name = getESXPlayerName(o.players[1].playerId) or o.players[1].name
+                    local player2Name = getESXPlayerName(o.players[2].playerId) or o.players[2].name
+                    
+                    DrawText3Ds(textWorldPos.x, textWorldPos.y, textWorldPos.z, player1Name .. "(" .. o.players[1].score .. ") vs " .. player2Name .. "(" .. o.players[2].score .. ")")
                 end
                 Wait(0)
             end
