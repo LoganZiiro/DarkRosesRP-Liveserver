@@ -1,8 +1,5 @@
 fx_version 'cerulean'
 game 'gta5'
-author 'International systems'
-description 'Current Weather'
-version '1.3.1'
 lua54 'yes'
 
 client_scripts {
@@ -20,6 +17,7 @@ shared_scripts {
 ui_page {
     'html/index.html'
 }
+
 files {
         'html/index.html',
         'html/icons/extrasunny.png',

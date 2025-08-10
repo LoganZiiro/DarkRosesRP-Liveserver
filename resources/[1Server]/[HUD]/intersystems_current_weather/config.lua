@@ -1,5 +1,6 @@
 -- If you enjoyed my free systems, please consider supporting me by purchasing my other paid releases. https://international-systems.tebex.io/
 Config = {
+    CheckVersion = true,
     debug = false,
     TimeZone = 0,                           -- Time zone: adjust your server's time if it doesn't match your local time.
     ChangeTime = true,                     -- Set to true for in-game time, or false for server time.
