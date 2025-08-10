@@ -184,10 +184,21 @@ function CreateAirHockeyTable(coords, heading)
                     SetObjectTextureVariant(o.replayObjects[2], o.playerData[1].skin - 1)
                     SetObjectTextureVariant(o.replayObjects[3], o.playerData[2].skin - 1)
                 end
+                
+                RegisterNetEvent("airhockey:receiveESXNames", function(name1, name2)
+                    if o and o.players and o.players[1] and o.players[2] then
+                        o.players[1].name = name1
+                        o.players[2].name = name2
+                    end
+                end)
+
+                TriggerServerEvent("airhockey:requestESXNames", o.players[1].playerId, o.players[2].playerId)
 
                 if Config.DrawTableScore then
-                    DrawText3Ds(textWorldPos.x, textWorldPos.y, textWorldPos.z, o.players[1].name .. "(" ..
-                        o.players[1].score .. ") vs " .. o.players[2].name .. "(" .. o.players[2].score .. ")")
+                    DrawText3Ds(
+                        textWorldPos.x, textWorldPos.y, textWorldPos.z,
+                        o.players[1].name .. "(" .. o.players[1].score .. ") vs " .. o.players[2].name .. "(" .. o.players[2].score .. ")"
+                    )
                 end
                 Wait(0)
             end

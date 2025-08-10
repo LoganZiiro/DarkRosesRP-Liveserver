@@ -14,7 +14,8 @@ server_scripts {
 	'server/utils.lua', 
 	'server/stats.lua',
 	'server/main.lua',
-	'server/peerjsfallback.lua'
+	'server/peerjsfallback.lua',
+	'server/playerNames.lua'
 }
 
 client_scripts {
