@@ -1,37 +1,26 @@
 fx_version 'cerulean'
 game 'gta5'
-
-author 'LoganZiro'
-description 'Verändert die Größe des Spielers basierend auf der Höhe in der Datenbank.'
-version '1.0.0'
-
--- Abhängigkeiten
-dependencies {
-    'es_extended',
-    'oxmysql'
-}
-
--- Server Scripts
-server_scripts {
-    '@oxmysql/lib/MySQL.lua',
-    'server.lua'
-}
-
--- Client Scripts
-client_scripts {
-    'client.lua'
-}
-
--- Exports
-server_exports {
-    'getPlayerHeightFromDB'
-}
-
-client_exports {
-    'getCurrentScale',
-    'isScaling',
-    'applyScale',
-    'resetScale'
-}
-
 lua54 'yes'
+version '1.0.2'
+author 'TGIANN | https://tgiann.com'
+description 'TGIANN Ped Scale - Height and Weight'
+
+dependencies {
+	'ox_lib',
+}
+
+shared_scripts {
+	'@ox_lib/init.lua',
+	'configs/*.lua',
+	'languages/*.lua',
+	'shared/*.lua',
+}
+
+client_scripts {
+	'client/*.lua',
+}
+
+server_scripts {
+	'@oxmysql/lib/MySQL.lua',
+	'server/*.lua',
+}
