@@ -1,5 +1,5 @@
 -- ===========================
--- BANK SYSTEM - UI MANAGER (MODULAR)
+-- BANK SYSTEM - UI MANAGER (MODULAR) - KORRIGIERT
 -- ===========================
 
 UIManager = {}
@@ -64,9 +64,20 @@ function UIManager.OpenBank()
         bankName = currentBankName
     })
     
-    -- Daten von Server anfordern
-    UIManager.RequestAccountData()
-    UIManager.RequestSavingsData()
+    -- WICHTIG: Warten bis UI geladen ist, dann Daten anfordern
+    Citizen.SetTimeout(500, function()
+        if Config.Debug then
+            print("[BANK UI] Fordere Kontodaten an...")
+        end
+        UIManager.RequestAccountData()
+        
+        Citizen.SetTimeout(200, function()
+            if Config.Debug then
+                print("[BANK UI] Fordere Sparbuch-Daten an...")
+            end
+            UIManager.RequestSavingsData()
+        end)
+    end)
     
     if Config.Debug then
         print("[BANK UI] NUI Message gesendet")
@@ -93,7 +104,7 @@ function UIManager.IsOpen()
 end
 
 -- ===========================
--- DATEN ANFRAGEN
+-- DATEN ANFRAGEN (KORRIGIERT)
 -- ===========================
 function UIManager.RequestAccountData()
     if Config.Debug then
@@ -112,18 +123,25 @@ end
 function UIManager.RefreshAllData()
     if isUIOpen then
         UIManager.RequestAccountData()
-        UIManager.RequestSavingsData()
+        Citizen.SetTimeout(100, function()
+            UIManager.RequestSavingsData()
+        end)
     end
 end
 
 -- ===========================
--- UI DATEN UPDATES
+-- UI DATEN UPDATES (KORRIGIERT)
 -- ===========================
 function UIManager.UpdateAccounts(accounts)
-    if not isUIOpen then return end
+    if not isUIOpen then 
+        if Config.Debug then
+            print("[BANK UI] UI nicht offen, ignoriere Account-Update")
+        end
+        return 
+    end
     
     if Config.Debug then
-        print("[BANK UI] Sende Konto-Update an UI...")
+        print("[BANK UI] Sende " .. #accounts .. " Konten an UI...")
     end
     
     SendNUIMessage({
@@ -133,10 +151,15 @@ function UIManager.UpdateAccounts(accounts)
 end
 
 function UIManager.UpdateSavings(savings)
-    if not isUIOpen then return end
+    if not isUIOpen then 
+        if Config.Debug then
+            print("[BANK UI] UI nicht offen, ignoriere Savings-Update")
+        end
+        return 
+    end
     
     if Config.Debug then
-        print("[BANK UI] Sende Sparbuch-Update an UI...")
+        print("[BANK UI] Sende " .. #savings .. " Sparbücher an UI...")
     end
     
     SendNUIMessage({
@@ -288,18 +311,24 @@ function UIManager.RegisterCallbacks()
 end
 
 -- ===========================
--- CLIENT EVENTS
+-- CLIENT EVENTS (KORRIGIERT)
 -- ===========================
 
 -- Konto-Daten Update
 RegisterNetEvent('bank:accountsData')
 AddEventHandler('bank:accountsData', function(accounts)
+    if Config.Debug then
+        print("[BANK UI] Empfange Account-Daten: " .. #accounts .. " Konten")
+    end
     UIManager.UpdateAccounts(accounts)
 end)
 
 -- Sparbuch-Daten Update
 RegisterNetEvent('bank:savingsData')
 AddEventHandler('bank:savingsData', function(savings)
+    if Config.Debug then
+        print("[BANK UI] Empfange Savings-Daten: " .. #savings .. " Sparbücher")
+    end
     UIManager.UpdateSavings(savings)
 end)
 
@@ -315,7 +344,7 @@ AddEventHandler('bank:transactionHistory', function(transactions)
     if not isUIOpen then return end
     
     if Config.Debug then
-        print("[BANK UI] Sende Transaction History an UI...")
+        print("[BANK UI] Empfange Transaction History: " .. #transactions .. " Transaktionen")
     end
     
     SendNUIMessage({
@@ -324,45 +353,8 @@ AddEventHandler('bank:transactionHistory', function(transactions)
     })
 end)
 
--- Erfolgreiche Aktionen
-RegisterNetEvent('bank:actionSuccess')
-AddEventHandler('bank:actionSuccess', function(action, message)
-    UIManager.ShowNotification(message or "Aktion erfolgreich", 'success')
-    
-    -- Daten nach erfolgreicher Aktion aktualisieren
-    Citizen.SetTimeout(500, function()
-        UIManager.RefreshAllData()
-    end)
-end)
-
--- Fehler-Events
-RegisterNetEvent('bank:actionError')
-AddEventHandler('bank:actionError', function(action, message)
-    UIManager.ShowNotification(message or "Fehler bei der Aktion", 'error')
-end)
-
 -- ===========================
--- UTILITY FUNCTIONS
--- ===========================
-function UIManager.ForceClose()
-    if isUIOpen then
-        UIManager.CloseBank()
-        if Config.Debug then
-            print("[BANK UI] UI wurde erzwungen geschlossen")
-        end
-    end
-end
-
-function UIManager.GetCurrentPlayerName()
-    return currentPlayerName
-end
-
-function UIManager.GetCurrentBankName()
-    return currentBankName
-end
-
--- ===========================
--- EXPORT FUNCTIONS
+-- EXPORT FUNKTIONEN
 -- ===========================
 exports('openBankUI', function()
     UIManager.OpenBank()
@@ -374,32 +366,4 @@ end)
 
 exports('isUIOpen', function()
     return UIManager.IsOpen()
-end)
-
-exports('showNotification', function(message, type)
-    UIManager.ShowNotification(message, type)
-end)
-
--- ===========================
--- GLOBALE FUNKTIONEN (FALLBACK)
--- ===========================
-_G.OpenBankUI = UIManager.OpenBank
-_G.CloseBankUI = UIManager.CloseBank
-
--- ===========================
--- ESC-KEY HANDLER
--- ===========================
-Citizen.CreateThread(function()
-    while true do
-        Citizen.Wait(0)
-        
-        if isUIOpen then
-            -- ESC-Taste abfangen
-            if IsControlJustPressed(0, 322) then -- ESC key
-                UIManager.CloseBank()
-            end
-        else
-            Citizen.Wait(500) -- Weniger CPU-Last wenn UI geschlossen
-        end
-    end
 end)

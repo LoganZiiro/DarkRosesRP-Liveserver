@@ -1,5 +1,5 @@
 // ===========================
-// BANK SYSTEM - MAIN SCRIPT
+// BANK SYSTEM - COMPLETE SCRIPT
 // ===========================
 
 let isUIOpen = false;
@@ -12,7 +12,7 @@ let currentSavings = [];
 // UI MANAGEMENT
 // ===========================
 
-// UI öffnen
+// UI öffnen - KRITISCHE FUNKTION
 function openBankUI(playerName, bankName) {
     console.log('[BANK UI] UI wird geöffnet...');
     
@@ -20,11 +20,16 @@ function openBankUI(playerName, bankName) {
     currentBankName = bankName || "Bank";
     isUIOpen = true;
     
-    // UI Container anzeigen
+    // UI Container finden und anzeigen
     const bankContainer = document.getElementById('bank-container');
     if (bankContainer) {
         bankContainer.style.display = 'block';
+        bankContainer.classList.remove('hidden');
         bankContainer.classList.add('fade-in');
+        console.log('[BANK UI] Bank Container angezeigt');
+    } else {
+        console.error('[BANK UI] Bank Container nicht gefunden!');
+        return;
     }
     
     // Spieler-Informationen aktualisieren
@@ -50,6 +55,7 @@ function closeBankUI() {
         
         setTimeout(() => {
             bankContainer.style.display = 'none';
+            bankContainer.classList.add('hidden');
             bankContainer.classList.remove('fade-out');
         }, 300);
     }
@@ -71,6 +77,8 @@ function updatePlayerInfo() {
     
     if (playerNameEl) playerNameEl.textContent = currentPlayerName;
     if (bankNameEl) bankNameEl.textContent = currentBankName;
+    
+    console.log('[BANK UI] Player Info aktualisiert:', currentPlayerName);
 }
 
 // ===========================
@@ -93,11 +101,14 @@ function showTab(tabName) {
     });
     
     // Gewünschten Tab-Inhalt anzeigen
-    const targetContent = document.getElementById(tabName);
+    const targetContent = document.getElementById(tabName + '-tab');
     const targetButton = document.querySelector(`[onclick="showTab('${tabName}')"]`);
     
     if (targetContent) {
         targetContent.classList.add('active');
+        console.log(`[BANK UI] Tab ${tabName} aktiviert`);
+    } else {
+        console.error(`[BANK UI] Tab-Content für ${tabName} nicht gefunden`);
     }
     
     if (targetButton) {
@@ -130,19 +141,27 @@ function updateAccountsList(accounts) {
     
     currentAccounts = accounts || [];
     refreshAccountsList();
+    updateTotalBalance();
 }
 
 function refreshAccountsList() {
     const accountsList = document.getElementById('accounts-list');
-    if (!accountsList) return;
+    if (!accountsList) {
+        console.error('[BANK UI] accounts-list Element nicht gefunden');
+        return;
+    }
     
     if (currentAccounts.length === 0) {
         accountsList.innerHTML = `
             <div class="no-data">
-                <p>Keine Konten vorhanden</p>
-                <button onclick="showCreateAccountModal()" class="btn btn-primary">
-                    Konto erstellen
-                </button>
+                <div class="no-data-content">
+                    <i class="fas fa-university"></i>
+                    <h3>Keine Konten vorhanden</h3>
+                    <p>Erstellen Sie Ihr erstes Bankkonto</p>
+                    <button onclick="showCreateAccountModal()" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Konto erstellen
+                    </button>
+                </div>
             </div>
         `;
         return;
@@ -154,21 +173,22 @@ function refreshAccountsList() {
         html += `
             <div class="account-card" data-account-id="${account.id}">
                 <div class="account-header">
-                    <h3>${account.account_name}</h3>
-                    <span class="account-number">#${account.account_number}</span>
+                    <h3>${account.account_name || account.accountName}</h3>
+                    <span class="account-number">${account.iban || account.account_number}</span>
                 </div>
                 <div class="account-balance">
+                    <span class="balance-label">Kontostand</span>
                     <span class="balance-amount">$${formatMoney(account.balance)}</span>
                 </div>
                 <div class="account-actions">
                     <button onclick="showDepositModal(${account.id})" class="btn btn-success btn-sm">
-                        Einzahlen
+                        <i class="fas fa-arrow-down"></i> Einzahlen
                     </button>
                     <button onclick="showWithdrawModal(${account.id})" class="btn btn-warning btn-sm">
-                        Abheben
+                        <i class="fas fa-arrow-up"></i> Abheben
                     </button>
                     <button onclick="deleteAccount(${account.id})" class="btn btn-danger btn-sm">
-                        Löschen
+                        <i class="fas fa-trash"></i> Löschen
                     </button>
                 </div>
             </div>
@@ -181,12 +201,21 @@ function refreshAccountsList() {
     html += `
         <div class="create-account-section">
             <button onclick="showCreateAccountModal()" class="btn btn-primary">
-                Neues Konto erstellen
+                <i class="fas fa-plus"></i> Neues Konto erstellen
             </button>
         </div>
     `;
     
     accountsList.innerHTML = html;
+    console.log('[BANK UI] Konten-Liste aktualisiert:', currentAccounts.length, 'Konten');
+}
+
+function updateTotalBalance() {
+    const totalBalanceEl = document.getElementById('total-balance');
+    if (totalBalanceEl && currentAccounts.length > 0) {
+        const total = currentAccounts.reduce((sum, account) => sum + (account.balance || 0), 0);
+        totalBalanceEl.textContent = '$' + formatMoney(total);
+    }
 }
 
 // ===========================
@@ -202,15 +231,22 @@ function updateSavingsList(savings) {
 
 function refreshSavingsList() {
     const savingsList = document.getElementById('savings-list');
-    if (!savingsList) return;
+    if (!savingsList) {
+        console.error('[BANK UI] savings-list Element nicht gefunden');
+        return;
+    }
     
     if (currentSavings.length === 0) {
         savingsList.innerHTML = `
             <div class="no-data">
-                <p>Keine Sparbücher vorhanden</p>
-                <button onclick="showCreateSavingsModal()" class="btn btn-primary">
-                    Sparbuch erstellen
-                </button>
+                <div class="no-data-content">
+                    <i class="fas fa-piggy-bank"></i>
+                    <h3>Keine Sparbücher vorhanden</h3>
+                    <p>Erstellen Sie Ihr erstes Sparbuch und profitieren Sie von Zinsen</p>
+                    <button onclick="showCreateSavingsModal()" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Sparbuch erstellen
+                    </button>
+                </div>
             </div>
         `;
         return;
@@ -219,29 +255,30 @@ function refreshSavingsList() {
     let html = '<div class="savings-grid">';
     
     currentSavings.forEach(savings => {
-        const interestRate = (savings.interest_rate * 100).toFixed(2);
+        const interestRate = ((savings.interest_rate || 0.02) * 100).toFixed(2);
         html += `
             <div class="savings-card" data-savings-id="${savings.id}">
                 <div class="savings-header">
-                    <h3>${savings.savings_name}</h3>
+                    <h3>${savings.savings_name || savings.savingsName}</h3>
                     <span class="savings-rate">${interestRate}% p.a.</span>
                 </div>
                 <div class="savings-balance">
+                    <span class="balance-label">Sparguthaben</span>
                     <span class="balance-amount">$${formatMoney(savings.balance)}</span>
                 </div>
                 <div class="savings-info">
-                    <p>Erstellt: ${formatDate(savings.created_at)}</p>
-                    <p>Letzte Zinsen: ${formatDate(savings.last_interest)}</p>
+                    <p><i class="fas fa-calendar"></i> Erstellt: ${formatDate(savings.created_at)}</p>
+                    <p><i class="fas fa-percent"></i> Letzte Zinsen: ${formatDate(savings.last_interest_update)}</p>
                 </div>
                 <div class="savings-actions">
                     <button onclick="showSavingsDepositModal(${savings.id})" class="btn btn-success btn-sm">
-                        Einzahlen
+                        <i class="fas fa-arrow-down"></i> Einzahlen
                     </button>
                     <button onclick="showSavingsWithdrawModal(${savings.id})" class="btn btn-warning btn-sm">
-                        Abheben
+                        <i class="fas fa-arrow-up"></i> Abheben
                     </button>
                     <button onclick="deleteSavings(${savings.id})" class="btn btn-danger btn-sm">
-                        Löschen
+                        <i class="fas fa-trash"></i> Löschen
                     </button>
                 </div>
             </div>
@@ -254,12 +291,13 @@ function refreshSavingsList() {
     html += `
         <div class="create-savings-section">
             <button onclick="showCreateSavingsModal()" class="btn btn-primary">
-                Neues Sparbuch erstellen
+                <i class="fas fa-plus"></i> Neues Sparbuch erstellen
             </button>
         </div>
     `;
     
     savingsList.innerHTML = html;
+    console.log('[BANK UI] Sparbücher-Liste aktualisiert:', currentSavings.length, 'Sparbücher');
 }
 
 // ===========================
@@ -270,8 +308,11 @@ function showCreateAccountModal() {
     const modal = document.getElementById('create-account-modal');
     if (modal) {
         modal.style.display = 'block';
-        document.getElementById('account-name-input').value = '';
-        document.getElementById('account-name-input').focus();
+        const input = document.getElementById('account-name-input');
+        if (input) {
+            input.value = '';
+            input.focus();
+        }
     }
 }
 
@@ -284,7 +325,7 @@ function hideCreateAccountModal() {
 
 function createAccount() {
     const accountNameInput = document.getElementById('account-name-input');
-    const accountName = accountNameInput.value.trim();
+    const accountName = accountNameInput ? accountNameInput.value.trim() : '';
     
     if (!accountName) {
         showNotification('Bitte geben Sie einen Kontonamen ein', 'error');
@@ -305,7 +346,6 @@ function createAccount() {
     hideCreateAccountModal();
 }
 
-// Einzahlungsmodal
 function showDepositModal(accountId) {
     const account = currentAccounts.find(acc => acc.id === accountId);
     if (!account) return;
@@ -313,11 +353,15 @@ function showDepositModal(accountId) {
     const modal = document.getElementById('deposit-modal');
     if (modal) {
         modal.style.display = 'block';
-        document.getElementById('deposit-account-name').textContent = account.account_name;
-        document.getElementById('deposit-amount-input').value = '';
-        document.getElementById('deposit-amount-input').focus();
+        const accountNameEl = document.getElementById('deposit-account-name');
+        const amountInput = document.getElementById('deposit-amount-input');
         
-        // Account ID speichern
+        if (accountNameEl) accountNameEl.textContent = account.account_name || account.accountName;
+        if (amountInput) {
+            amountInput.value = '';
+            amountInput.focus();
+        }
+        
         modal.setAttribute('data-account-id', accountId);
     }
 }
@@ -333,7 +377,7 @@ function processDeposit() {
     const modal = document.getElementById('deposit-modal');
     const accountId = parseInt(modal.getAttribute('data-account-id'));
     const amountInput = document.getElementById('deposit-amount-input');
-    const amount = parseFloat(amountInput.value);
+    const amount = parseFloat(amountInput ? amountInput.value : 0);
     
     if (!amount || amount <= 0) {
         showNotification('Bitte geben Sie einen gültigen Betrag ein', 'error');
@@ -355,6 +399,60 @@ function processDeposit() {
     hideDepositModal();
 }
 
+// Weitere Modal-Funktionen für Abhebungen, Transfers etc...
+function showWithdrawModal(accountId) {
+    const account = currentAccounts.find(acc => acc.id === accountId);
+    if (!account) return;
+    
+    const modal = document.getElementById('withdraw-modal');
+    if (modal) {
+        modal.style.display = 'block';
+        const accountNameEl = document.getElementById('withdraw-account-name');
+        const amountInput = document.getElementById('withdraw-amount-input');
+        
+        if (accountNameEl) accountNameEl.textContent = account.account_name || account.accountName;
+        if (amountInput) {
+            amountInput.value = '';
+            amountInput.focus();
+        }
+        
+        modal.setAttribute('data-account-id', accountId);
+    }
+}
+
+function hideWithdrawModal() {
+    const modal = document.getElementById('withdraw-modal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+function processWithdraw() {
+    const modal = document.getElementById('withdraw-modal');
+    const accountId = parseInt(modal.getAttribute('data-account-id'));
+    const amountInput = document.getElementById('withdraw-amount-input');
+    const amount = parseFloat(amountInput ? amountInput.value : 0);
+    
+    if (!amount || amount <= 0) {
+        showNotification('Bitte geben Sie einen gültigen Betrag ein', 'error');
+        return;
+    }
+    
+    // An Server senden
+    fetch(`https://${GetParentResourceName()}/withdrawMoney`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            accountId: accountId,
+            amount: amount
+        })
+    });
+    
+    hideWithdrawModal();
+}
+
 // ===========================
 // TRANSFER FUNKTIONEN
 // ===========================
@@ -372,7 +470,7 @@ function refreshTransferForm() {
     currentAccounts.forEach(account => {
         const option = document.createElement('option');
         option.value = account.id;
-        option.textContent = `${account.account_name} (Balance: $${formatMoney(account.balance)})`;
+        option.textContent = `${account.account_name || account.accountName} (Balance: $${formatMoney(account.balance)})`;
         fromAccountSelect.appendChild(option);
     });
     
@@ -382,9 +480,9 @@ function refreshTransferForm() {
 }
 
 function processTransfer() {
-    const fromAccountId = parseInt(document.getElementById('transfer-from-account').value);
-    const toAccountNumber = document.getElementById('transfer-to-account').value.trim();
-    const amount = parseFloat(document.getElementById('transfer-amount').value);
+    const fromAccountId = parseInt(document.getElementById('transfer-from-account')?.value || 0);
+    const toAccountNumber = document.getElementById('transfer-to-account')?.value.trim();
+    const amount = parseFloat(document.getElementById('transfer-amount')?.value || 0);
     
     if (!fromAccountId) {
         showNotification('Bitte wählen Sie ein Ausgangskonto', 'error');
@@ -392,7 +490,7 @@ function processTransfer() {
     }
     
     if (!toAccountNumber) {
-        showNotification('Bitte geben Sie die Zielkontonummer ein', 'error');
+        showNotification('Bitte geben Sie eine Ziel-IBAN ein', 'error');
         return;
     }
     
@@ -416,57 +514,122 @@ function processTransfer() {
 }
 
 // ===========================
-// UTILITY FUNKTIONEN
+// TRANSACTION HISTORY
 // ===========================
 
-function formatMoney(amount) {
-    return new Intl.NumberFormat('de-DE', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    }).format(amount);
+function refreshTransactionHistory() {
+    const accountSelect = document.getElementById('account-select');
+    const transactionsList = document.getElementById('transactions-list');
+    
+    if (!accountSelect) return;
+    
+    // Account-Select füllen
+    accountSelect.innerHTML = '<option value="">Konto wählen...</option>';
+    
+    currentAccounts.forEach(account => {
+        const option = document.createElement('option');
+        option.value = account.iban || account.account_number;
+        option.textContent = account.account_name || account.accountName;
+        accountSelect.appendChild(option);
+    });
+    
+    // Transaktionen zurücksetzen
+    if (transactionsList) {
+        transactionsList.innerHTML = `
+            <div class="no-transactions">
+                <i class="fas fa-receipt"></i>
+                <p>Wählen Sie ein Konto aus, um Transaktionen anzuzeigen</p>
+            </div>
+        `;
+    }
 }
 
-function formatDate(dateString) {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('de-DE', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit'
+function loadTransactionHistory() {
+    const accountSelect = document.getElementById('account-select');
+    const selectedIban = accountSelect ? accountSelect.value : '';
+    
+    if (!selectedIban) {
+        showNotification('Bitte wählen Sie ein Konto aus', 'error');
+        return;
+    }
+    
+    // Server um Transaktionen bitten
+    fetch(`https://${GetParentResourceName()}/requestTransactionHistory`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            accountIban: selectedIban
+        })
     });
 }
+
+// ===========================
+// NOTIFICATION SYSTEM
+// ===========================
 
 function showNotification(message, type = 'info') {
     console.log(`[BANK UI] Notification: ${message} (${type})`);
     
-    // Einfache Notification erstellen
+    const container = document.getElementById('notification-container') || document.body;
     const notification = document.createElement('div');
-    notification.className = `notification notification-${type}`;
-    notification.textContent = message;
+    notification.className = `notification ${type}`;
     
-    // Notification Container
-    let notificationContainer = document.getElementById('notification-container');
-    if (!notificationContainer) {
-        notificationContainer = document.createElement('div');
-        notificationContainer.id = 'notification-container';
-        notificationContainer.style.cssText = `
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            z-index: 10000;
-        `;
-        document.body.appendChild(notificationContainer);
-    }
+    const iconMap = {
+        success: 'fa-check-circle',
+        error: 'fa-exclamation-circle',
+        warning: 'fa-exclamation-triangle',
+        info: 'fa-info-circle'
+    };
     
-    notificationContainer.appendChild(notification);
+    notification.innerHTML = `
+        <div class="notification-content">
+            <i class="fas ${iconMap[type] || iconMap.info}"></i>
+            <span>${message}</span>
+        </div>
+    `;
     
-    // Nach 3 Sekunden entfernen
+    container.appendChild(notification);
+    
+    // Show animation
     setTimeout(() => {
-        if (notification.parentNode) {
-            notification.parentNode.removeChild(notification);
-        }
-    }, 3000);
+        notification.classList.add('show');
+    }, 100);
+    
+    // Remove after 5 seconds
+    setTimeout(() => {
+        notification.classList.remove('show');
+        setTimeout(() => {
+            if (notification.parentNode) {
+                container.removeChild(notification);
+            }
+        }, 400);
+    }, 5000);
+}
+
+// ===========================
+// HELPER FUNCTIONS
+// ===========================
+
+function formatMoney(amount) {
+    const num = parseFloat(amount) || 0;
+    return num.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'Unbekannt';
+    
+    try {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('de-DE') + ' ' + date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+        return dateString;
+    }
+}
+
+function GetParentResourceName() {
+    return 'darkroses_bank'; // Muss mit eurem Ressourcennamen übereinstimmen
 }
 
 // ===========================
@@ -474,9 +637,9 @@ function showNotification(message, type = 'info') {
 // ===========================
 
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('[BANK UI] DOM vollständig geladen');
+    console.log('[BANK UI] DOM geladen, Event Listeners registriert');
     
-    // ESC-Taste zum Schließen
+    // ESC zum Schließen
     document.addEventListener('keydown', function(event) {
         if (event.key === 'Escape' && isUIOpen) {
             closeBankUI();
@@ -527,7 +690,6 @@ window.addEventListener('message', function(event) {
         case 'refreshData':
             // Alle Daten neu laden
             if (isUIOpen) {
-                // Server-Events triggern um Daten zu aktualisieren
                 fetch(`https://${GetParentResourceName()}/requestAccountsData`, {
                     method: 'POST',
                     headers: {
@@ -550,11 +712,3 @@ window.addEventListener('message', function(event) {
             console.warn('[BANK UI] Unbekannter Message-Type:', data.type);
     }
 });
-
-// ===========================
-// HELPER FUNCTIONS - GetParentResourceName
-// ===========================
-
-function GetParentResourceName() {
-    return 'DarkRoses_Bank'; // Hardcoded für Konsistenz
-}

@@ -1,84 +1,107 @@
--- Bank System - Client Core Main
+-- ===========================
+-- BANK SYSTEM - CLIENT MAIN (MODULAR) - KORRIGIERT
+-- ===========================
 
--- ESX Framework laden
+-- ESX Framework
 ESX = exports["es_extended"]:getSharedObject()
 
-local PlayerData = {}
+-- Globale Variablen
+PlayerData = {}
+BankSystem = {
+    isUIOpen = false,
+    currentData = {
+        accounts = {},
+        savings = {},
+        transactions = {}
+    }
+}
 
--- Initialisierung
-Citizen.CreateThread(function()
-    while ESX.GetPlayerData().job == nil do
-        Citizen.Wait(10)
-    end
-    
-    PlayerData = ESX.GetPlayerData()
-    
-    if Config.Debug then
-        print("[BANK CLIENT] ESX geladen, PlayerData initialisiert")
-    end
-end)
+-- Debug-Ausgaben
+if Config.Debug then
+    print("[BANK CLIENT] Client wird initialisiert...")
+end
 
--- Player Data Updates
+-- ===========================
+-- ESX PLAYER EVENTS
+-- ===========================
+
+-- ESX Ready Event
 RegisterNetEvent('esx:playerLoaded')
 AddEventHandler('esx:playerLoaded', function(xPlayer)
     PlayerData = xPlayer
     
     if Config.Debug then
-        print("[BANK CLIENT] Spieler geladen: " .. (PlayerData.name or "Unbekannt"))
+        print("[BANK CLIENT] ESX geladen, PlayerData initialisiert")
+        print("[BANK CLIENT] Spieler: " .. (PlayerData.name or "Unbekannt"))
+        print("[BANK CLIENT] Identifier: " .. (PlayerData.identifier or "Unbekannt"))
     end
+    
+    -- Kurz warten bis alle Systeme geladen sind
+    Citizen.SetTimeout(2000, function()
+        if UIManager and UIManager.Initialize then
+            if Config.Debug then
+                print("[BANK CLIENT] Initialisiere UI Manager...")
+            end
+            UIManager.Initialize()
+        end
+    end)
 end)
 
+-- ESX Player Update Event
 RegisterNetEvent('esx:setJob')
 AddEventHandler('esx:setJob', function(job)
-    PlayerData.job = job
-    
-    if Config.Debug then
-        print("[BANK CLIENT] Job geändert: " .. (job.name or "Unbekannt"))
+    if PlayerData then
+        PlayerData.job = job
     end
 end)
 
--- Globale Client-Variablen
-local BankSystem = {
-    isUIOpen = false,
-    currentData = {
-        accounts = {},
-        savings = {},
-        selectedAccount = nil
-    }
-}
+-- ===========================
+-- BANK SYSTEM EVENTS
+-- ===========================
 
--- Bank UI Event Handler (Fallback für ox_target)
+-- Bank UI öffnen Event
 RegisterNetEvent('bank:openUI')
 AddEventHandler('bank:openUI', function()
     if Config.Debug then
-        print("[BANK CLIENT] bank:openUI Event empfangen")
+        print("[BANK CLIENT] Bank UI öffnen angefordert")
     end
     
-    -- Versuche UIManager.OpenBank zu verwenden
     if UIManager and UIManager.OpenBank then
         UIManager.OpenBank()
     else
-        -- Fallback: Direkte UI-Öffnung
+        if Config.Debug then
+            print("[BANK CLIENT] UIManager nicht verfügbar, verwende Fallback")
+        end
         OpenBankUIFallback()
     end
 end)
 
--- Fallback UI-Öffnung (falls UIManager nicht verfügbar)
+-- Bank UI schließen Event
+RegisterNetEvent('bank:closeUI')
+AddEventHandler('bank:closeUI', function()
+    if UIManager and UIManager.CloseBank then
+        UIManager.CloseBank()
+    else
+        CloseBankUIFallback()
+    end
+end)
+
+-- ===========================
+-- FALLBACK FUNKTIONEN
+-- ===========================
+
+-- Fallback UI öffnen
 function OpenBankUIFallback()
     if BankSystem.isUIOpen then return end
     
     if Config.Debug then
-        print("[BANK CLIENT] Fallback UI wird geöffnet...")
+        print("[BANK CLIENT] Fallback: Öffne Bank UI...")
     end
     
     BankSystem.isUIOpen = true
     SetNuiFocus(true, true)
     
-    -- Konten UND Sparbücher laden
-    TriggerServerEvent('bank:requestAccounts')
-    TriggerServerEvent('bank:requestSavings')
-    
-    local playerName = "Test Spieler" -- Fallback
+    local playerName = "Spieler"
     if PlayerData and PlayerData.firstName and PlayerData.lastName then
         playerName = PlayerData.firstName .. " " .. PlayerData.lastName
     elseif PlayerData and PlayerData.name then
@@ -88,17 +111,25 @@ function OpenBankUIFallback()
     SendNUIMessage({
         type = "openBank",
         playerName = playerName,
-        bankName = Config.BankName or "Dark Roses Bank"
+        bankName = Config.BankName or "DarkRoses Bank"
     })
     
-    if Config.Debug then
-        print("[BANK CLIENT] Fallback NUI Message gesendet")
-    end
+    -- Daten anfordern
+    Citizen.SetTimeout(500, function()
+        TriggerServerEvent('bank:requestAccounts')
+        Citizen.SetTimeout(200, function()
+            TriggerServerEvent('bank:requestSavings')
+        end)
+    end)
 end
 
--- Bank UI schließen (Fallback)
+-- Fallback UI schließen
 function CloseBankUIFallback()
     if not BankSystem.isUIOpen then return end
+    
+    if Config.Debug then
+        print("[BANK CLIENT] Fallback: Schließe Bank UI...")
+    end
     
     BankSystem.isUIOpen = false
     SetNuiFocus(false, false)
@@ -106,27 +137,119 @@ function CloseBankUIFallback()
     SendNUIMessage({
         type = "closeBank"
     })
+end
+
+-- ===========================
+-- THREAD FÜR ESX INITIALISIERUNG
+-- ===========================
+
+-- Warten bis ESX Ready ist
+Citizen.CreateThread(function()
+    while ESX.GetPlayerData().identifier == nil do
+        if Config.Debug then
+            print("[BANK CLIENT] Warte auf ESX PlayerData...")
+        end
+        Citizen.Wait(1000)
+    end
+    
+    PlayerData = ESX.GetPlayerData()
     
     if Config.Debug then
-        print("[BANK CLIENT] Fallback UI geschlossen")
+        print("[BANK CLIENT] ESX PlayerData erhalten:")
+        print("[BANK CLIENT] Name: " .. (PlayerData.name or "Unbekannt"))
+        print("[BANK CLIENT] Identifier: " .. (PlayerData.identifier or "Unbekannt"))
+    end
+    
+    -- UI Manager initialisieren
+    Citizen.SetTimeout(1000, function()
+        if UIManager and UIManager.Initialize then
+            UIManager.Initialize()
+        end
+    end)
+end)
+
+-- ===========================
+-- NUI CALLBACKS (FALLBACK)
+-- ===========================
+
+-- UI schließen
+RegisterNUICallback('closeBank', function(data, cb)
+    if UIManager and UIManager.CloseBank then
+        UIManager.CloseBank()
+    else
+        CloseBankUIFallback()
+    end
+    cb('ok')
+end)
+
+-- Fallback für direkte NUI Callbacks (falls UIManager nicht verfügbar)
+RegisterNUICallback('createAccount', function(data, cb)
+    if Config.Debug then
+        print("[BANK CLIENT] Konto erstellen: " .. (data.accountName or "Unbekannt"))
+    end
+    TriggerServerEvent('bank:createAccount', data.accountName)
+    cb('ok')
+end)
+
+RegisterNUICallback('depositMoney', function(data, cb)
+    if Config.Debug then
+        print("[BANK CLIENT] Geld einzahlen: " .. (data.amount or 0) .. " auf Konto " .. (data.accountId or 0))
+    end
+    TriggerServerEvent('bank:depositMoney', data.accountId, data.amount)
+    cb('ok')
+end)
+
+RegisterNUICallback('withdrawMoney', function(data, cb)
+    if Config.Debug then
+        print("[BANK CLIENT] Geld abheben: " .. (data.amount or 0) .. " von Konto " .. (data.accountId or 0))
+    end
+    TriggerServerEvent('bank:withdrawMoney', data.accountId, data.amount)
+    cb('ok')
+end)
+
+RegisterNUICallback('requestAccountsData', function(data, cb)
+    TriggerServerEvent('bank:requestAccounts')
+    cb('ok')
+end)
+
+RegisterNUICallback('requestSavingsData', function(data, cb)
+    TriggerServerEvent('bank:requestSavings')
+    cb('ok')
+end)
+
+-- ===========================
+-- GLOBALE HILFSFUNKTIONEN
+-- ===========================
+
+-- PlayerData abrufen
+function GetPlayerData()
+    return PlayerData
+end
+
+-- Bank System Data abrufen
+function GetBankSystemData()
+    return BankSystem
+end
+
+-- Bank System Data aktualisieren
+function UpdateBankSystemData(key, value)
+    if BankSystem.currentData[key] ~= nil then
+        BankSystem.currentData[key] = value
+        
+        if Config.Debug then
+            print("[BANK CLIENT] Daten aktualisiert: " .. key)
+        end
     end
 end
 
--- ESC Key Handler
-Citizen.CreateThread(function()
-    while true do
-        if BankSystem.isUIOpen then
-            if IsControlJustReleased(0, 322) then -- ESC
-                if UIManager and UIManager.CloseBank then
-                    UIManager.CloseBank()
-                else
-                    CloseBankUIFallback()
-                end
-            end
-        end
-        Citizen.Wait(0)
-    end
-end)
+-- UI Status setzen
+function SetUIStatus(status)
+    BankSystem.isUIOpen = status
+end
+
+-- ===========================
+-- CHAT COMMANDS (DEBUG)
+-- ===========================
 
 -- Chat Command für Tests (nur im Debug-Modus)
 if Config.Debug then
@@ -144,75 +267,25 @@ if Config.Debug then
             print("Sparbücher: " .. #BankSystem.currentData.savings)
             print("UIManager verfügbar: " .. (UIManager and "Ja" or "Nein"))
             print("===========================")
+        else
+            print("PlayerData nicht verfügbar")
+        end
+    end, false)
+    
+    RegisterCommand('banktest', function()
+        if Config.Debug then
+            print("[BANK CLIENT] Test-Modus: Fordere Daten an...")
+            TriggerServerEvent('bank:requestAccounts')
+            Citizen.SetTimeout(1000, function()
+                TriggerServerEvent('bank:requestSavings')
+            end)
         end
     end, false)
 end
 
--- NUI Message Listener
-RegisterNUICallback('closeBank', function(data, cb)
-    if UIManager and UIManager.CloseBank then
-        UIManager.CloseBank()
-    else
-        CloseBankUIFallback()
-    end
-    cb('ok')
-end)
-
--- NUI Callbacks für Bank-Operationen
-RegisterNUICallback('createAccount', function(data, cb)
-    if Config.Debug then
-        print("[BANK CLIENT] Konto erstellen: " .. (data.accountName or "Unbekannt"))
-    end
-    TriggerServerEvent('bank:createAccount', data.accountName)
-    cb('ok')
-end)
-
-RegisterNUICallback('depositMoney', function(data, cb)
-    if Config.Debug then
-        print("[BANK CLIENT] Geld einzahlen: " .. data.amount .. " auf " .. data.iban)
-    end
-    TriggerServerEvent('bank:depositMoney', data.iban, data.amount)
-    cb('ok')
-end)
-
-RegisterNUICallback('withdrawMoney', function(data, cb)
-    if Config.Debug then
-        print("[BANK CLIENT] Geld abheben: " .. data.amount .. " von " .. data.iban)
-    end
-    TriggerServerEvent('bank:withdrawMoney', data.iban, data.amount)
-    cb('ok')
-end)
-
-RegisterNUICallback('getTransactionHistory', function(data, cb)
-    if Config.Debug then
-        print("[BANK CLIENT] Transaktionshistorie anfordern für: " .. data.iban)
-    end
-    TriggerServerEvent('bank:getTransactionHistory', data.iban)
-    cb('ok')
-end)
-
--- Globale Funktionen für andere Module
-function GetPlayerData()
-    return PlayerData
-end
-
-function GetBankSystemData()
-    return BankSystem
-end
-
-function UpdateBankSystemData(key, value)
-    if BankSystem.currentData[key] ~= nil then
-        BankSystem.currentData[key] = value
-        
-        if Config.Debug then
-            print("[BANK CLIENT] Daten aktualisiert: " .. key)
-        end
-    end
-end
-
-function SetUIStatus(status)
-    BankSystem.isUIOpen = status
-end
+-- ===========================
+-- RESOURCE CLEANUP
+-- ===========================
 
 -- Resource Stop Handler
 AddEventHandler('onResourceStop', function(resourceName)
@@ -230,4 +303,25 @@ AddEventHandler('onResourceStop', function(resourceName)
             end
         end
     end
+end)
+
+-- ===========================
+-- EXPORT FUNKTIONEN
+-- ===========================
+
+-- Funktionen für andere Resources exportieren
+exports('openBankUI', function()
+    TriggerEvent('bank:openUI')
+end)
+
+exports('closeBankUI', function()
+    TriggerEvent('bank:closeUI')
+end)
+
+exports('isUIOpen', function()
+    return BankSystem.isUIOpen
+end)
+
+exports('getPlayerBankData', function()
+    return BankSystem.currentData
 end)

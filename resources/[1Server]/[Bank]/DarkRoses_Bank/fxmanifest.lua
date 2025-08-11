@@ -2,11 +2,13 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-description 'Modulares Bank System mit ox_target - Finale Version'
+description 'Modulares Bank System mit ox_target'
 author 'LoganZiro'
-version '2.2.0'
+version '2.3.0'
 
--- Shared Scripts (zuerst laden)
+-- ===========================
+-- SHARED SCRIPTS (zuerst laden!)
+-- ===========================
 shared_scripts {
     'config/main.lua',
     'config/locations.lua',
@@ -15,60 +17,75 @@ shared_scripts {
     'config/fees.lua'
 }
 
--- Server Scripts (Reihenfolge wichtig!)
+-- ===========================
+-- SERVER SCRIPTS (kritische Reihenfolge!)
+-- ===========================
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
     
-    -- Core System (zuerst)
+    -- 1. Core Database (absolut zuerst!)
     'server/core/database.lua',
+    
+    -- 2. Core Main (nach Database)
     'server/core/main.lua',
     
-    -- Account System
+    -- 3. Account System (nach Core)
     'server/accounts/account_system.lua',
     'server/accounts/account_creation.lua',
     'server/accounts/account_management.lua',
     'server/accounts/balance_operations.lua',
     
-    -- Transaction System
+    -- 4. Transaction System (nach Accounts)
     'server/transactions/transaction_manager.lua',
     'server/transactions/transaction_history.lua',
     
-    -- Savings System
+    -- 5. Savings System (nach Accounts & Transactions)
     'server/savings/savings_system.lua',
     'server/savings/savings_creation.lua',
     'server/savings/savings_management.lua',
     'server/savings/savings_interest.lua',
     
-    -- Banking Features
+    -- 6. Banking Features (nach Core Systems)
     'server/banking/fees_system.lua',
     'server/banking/transfer_system.lua',
     
-    -- Admin & Utils
-    'server/admin/admin_commands.lua',
-    'server/utils/notifications.lua'
+    -- 7. Utils & Bridge (vor Banking Features!)
+    'server/utils/data_bridge.lua',
+    'server/utils/notifications.lua',
+    
+    -- 8. Banking Features (nach DataBridge!)
+    'server/banking/fees_system.lua',
+    'server/banking/transfer_system.lua',
+    
+    -- 9. Admin (zuletzt)
+    'server/admin/admin_commands.lua'
 }
 
--- Client Scripts (KRITISCHE Reihenfolge!)
+-- ===========================
+-- CLIENT SCRIPTS (KRITISCHSTE Reihenfolge!)
+-- ===========================
 client_scripts {
-    -- 1. Core System (absolut zuerst)
+    -- 1. Core Main (ESX + Basis) - ABSOLUT ZUERST
     'client/core/main.lua',
     
-    -- 2. UI Manager (vor allen anderen UI-abhängigen Modulen)
+    -- 2. UI Manager (vor allen UI-abhängigen Modulen!) - KRITISCH
     'client/core/ui_manager.lua',
     
-    -- 3. Bank Features (nach UI Manager)
+    -- 3. Helper Functions (nach Core, vor Banking)
+    'client/utils/helpers.lua',
+    
+    -- 4. Banking Features (nach UI Manager verfügbar ist)
     'client/banking/account_manager.lua',
     'client/banking/transaction_handler.lua',
     'client/banking/savings_handler.lua',
     
-    -- 4. Target System (nach UI Manager, damit UIManager verfügbar ist)
-    'client/target/bank_targets.lua',
-    
-    -- 5. Utils (zuletzt)
-    'client/utils/helpers.lua'
+    -- 5. Target System (ganz zuletzt, braucht alle anderen Module)
+    'client/target/bank_targets.lua'
 }
 
--- UI Files (NUR die korrigierten Dateien!)
+-- ===========================
+-- UI FILES (nur das funktionierende Frontend)
+-- ===========================
 ui_page 'html/index.html'
 
 files {
@@ -76,26 +93,31 @@ files {
     'html/style.css',
     'html/script.js'
     
-    -- WICHTIG: Keine zusätzlichen HTML/CSS/JS Dateien einbinden!
-    -- Das verursacht Konflikte und SyntaxErrors
+    -- WICHTIG: Keine anderen HTML/CSS/JS Files!
+    -- Sonst entstehen Konflikte
 }
 
--- Dependencies
+-- ===========================
+-- DEPENDENCIES
+-- ===========================
 dependencies {
     'oxmysql',
     'ox_target',
     'es_extended'
 }
 
--- Lua 5.4 spezifische Einstellungen
-lua54 'yes'
-
--- Provide exports
-provide {
+-- ===========================
+-- EXPORTS (für andere Scripts)
+-- ===========================
+client_exports {
     'openBankUI',
     'closeBankUI',
-    'isUIOpen',
-    'initializeBankTargets',
-    'removeBankTargets',
-    'getBankTargetsStatus'
+    'isUIOpen'
+}
+
+server_exports {
+    'getBankAccounts',
+    'getBankSavings',
+    'createBankAccount',
+    'transferMoney'
 }
