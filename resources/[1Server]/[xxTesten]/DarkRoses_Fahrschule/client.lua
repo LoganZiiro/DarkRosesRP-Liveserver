@@ -3,9 +3,19 @@ local uiOpen = false
 local testInProgress = false
 local currentTest = nil
 local currentVehicle = nil
+local examinerNpc = nil
+local followVehicle = nil
+local followNpc = nil
 local currentRoute = {}
 local routeBlips = {}
 local practiceErrors = 0
+
+-- NEU: Erweiterte Test-Variablen
+local currentWaypoint = 1
+local currentSpeedLimit = 50
+local speedCheckTimer = 0
+local lastVehicleHealth = 1000
+local testStartTime = 0
 
 -- Framework initialisieren (moderne ESX Methode)
 Citizen.CreateThread(function()
@@ -204,138 +214,565 @@ function CloseDMVInterface()
     SetNuiFocus(false, false)
 end
 
--- Praktischen Test starten
+-- NEU: Spawn-Platz prüfen
+function IsSpawnLocationClear(coords, radius)
+    radius = radius or 5.0
+    local vehicles = GetGamePool('CVehicle')
+    local blockedCount = 0
+    
+    for _, vehicle in ipairs(vehicles) do
+        if DoesEntityExist(vehicle) then
+            local vehicleCoords = GetEntityCoords(vehicle)
+            local distance = #(vector3(coords.x, coords.y, coords.z) - vehicleCoords)
+            if distance < radius then
+                blockedCount = blockedCount + 1
+                print("^3[DMV]^7 Fahrzeug im Spawn-Bereich gefunden - Distance:", distance)
+            end
+        end
+    end
+    
+    local isClear = blockedCount == 0
+    print("^2[DMV]^7 Spawn-Platz Check - Blockierte Fahrzeuge:", blockedCount, "Frei:", isClear)
+    return isClear
+end
+
+-- NEU: Praktischen Test starten mit erweiterten Features
 function StartPracticalTest(licenseType)
-    print("^2[DMV]^7 Starte praktischen Test für:", licenseType)
+    print("^2[DMV]^7 === STARTE PRAKTISCHEN TEST ===")
+    print("^2[DMV]^7 Lizenz-Typ:", licenseType)
+    print("^2[DMV]^7 Test bereits aktiv:", testInProgress)
+    
+    if testInProgress then
+        print("^3[DMV]^7 Test bereits aktiv - beende aktuellen Test erst")
+        EndPracticalTest(currentTest or licenseType, false, 'restart')
+        Citizen.Wait(1000)
+    end
+    
+    -- Spawn-Plätze prüfen
+    local spawnCoords = nil
+    local spawnRotation = nil
+    
+    print("^2[DMV]^7 Prüfe Primary Spawn:", Config.PracticalTest.spawnLocations.primary)
+    if IsSpawnLocationClear(Config.PracticalTest.spawnLocations.primary) then
+        spawnCoords = Config.PracticalTest.spawnLocations.primary
+        spawnRotation = Config.PracticalTest.spawnLocations.primary.w
+        print("^2[DMV]^7 Primärer Spawn-Platz ist frei")
+    else
+        print("^3[DMV]^7 Primärer Spawn-Platz belegt, prüfe Backup")
+        if IsSpawnLocationClear(Config.PracticalTest.spawnLocations.backup) then
+            spawnCoords = Config.PracticalTest.spawnLocations.backup
+            spawnRotation = Config.PracticalTest.spawnLocations.backup.w
+            ESX.ShowNotification(Config.Translations['spawn_blocked_primary'])
+            ESX.ShowNotification(Config.Translations['vehicle_spawned_backup'])
+            print("^2[DMV]^7 Backup Spawn-Platz wird verwendet")
+        else
+            ESX.ShowNotification(Config.Translations['spawn_blocked_both'])
+            print("^1[DMV]^7 Beide Spawn-Plätze sind blockiert")
+            return
+        end
+    end
+    
+    print("^2[DMV]^7 Spawn-Koordinaten:", spawnCoords)
+    
+    -- Test-Variablen initialisieren
     testInProgress = true
     currentTest = licenseType
     practiceErrors = 0
+    currentWaypoint = 1
+    testStartTime = GetGameTimer()
+    speedCheckTimer = GetGameTimer()
+    
+    print("^2[DMV]^7 Test-Variablen initialisiert")
     
     -- Fahrzeug spawnen
     local vehicleModel = Config.LicenseTypes[licenseType] and Config.LicenseTypes[licenseType].vehicle or 'blista'
+    print("^2[DMV]^7 Lade Fahrzeug-Model:", vehicleModel)
+    
     RequestModel(GetHashKey(vehicleModel))
-    while not HasModelLoaded(GetHashKey(vehicleModel)) do
-        Wait(1)
+    local modelLoadAttempts = 0
+    while not HasModelLoaded(GetHashKey(vehicleModel)) and modelLoadAttempts < 100 do
+        Wait(50)
+        modelLoadAttempts = modelLoadAttempts + 1
+        if modelLoadAttempts % 20 == 0 then
+            print("^3[DMV]^7 Warte auf Model... Versuch", modelLoadAttempts)
+        end
     end
     
-    currentVehicle = CreateVehicle(GetHashKey(vehicleModel), Config.PracticalTest.spawnLocation.x, Config.PracticalTest.spawnLocation.y, Config.PracticalTest.spawnLocation.z, Config.PracticalTest.spawnLocation.w, true, false)
+    if not HasModelLoaded(GetHashKey(vehicleModel)) then
+        print("^1[DMV]^7 FEHLER: Model konnte nicht geladen werden:", vehicleModel)
+        ESX.ShowNotification("Fehler beim Laden des Fahrzeug-Models!")
+        testInProgress = false
+        return
+    end
+    
+    print("^2[DMV]^7 Model geladen, erstelle Fahrzeug...")
+    
+    currentVehicle = CreateVehicle(GetHashKey(vehicleModel), spawnCoords.x, spawnCoords.y, spawnCoords.z, spawnRotation, true, false)
+    
+    if not currentVehicle or currentVehicle == 0 then
+        print("^1[DMV]^7 FEHLER: Fahrzeug konnte nicht erstellt werden!")
+        ESX.ShowNotification("Fehler beim Erstellen des Fahrzeugs!")
+        testInProgress = false
+        return
+    end
+    
+    print("^2[DMV]^7 Fahrzeug erstellt - Entity ID:", currentVehicle)
+    
     SetEntityAsMissionEntity(currentVehicle, true, true)
     SetVehicleOnGroundProperly(currentVehicle)
+    SetVehicleEngineOn(currentVehicle, true, true, false)
+    SetVehicleDoorsLocked(currentVehicle, 1) -- Entsperrt
+    
+    -- Fahrzeug-Gesundheit merken
+    lastVehicleHealth = GetVehicleBodyHealth(currentVehicle)
+    print("^2[DMV]^7 Fahrzeug-Gesundheit:", lastVehicleHealth)
+    
+    -- NPC Prüfer erstellen (für Auto und LKW)
+    if licenseType == 'auto' or licenseType == 'lkw' then
+        print("^2[DMV]^7 Erstelle NPC Prüfer für:", licenseType)
+        CreateExaminerNPC(licenseType)
+    end
+    
+    -- Folge-Fahrzeug für Motorrad erstellen
+    if licenseType == 'motorrad' then
+        print("^2[DMV]^7 Erstelle Folge-Fahrzeug für Motorrad")
+        CreateFollowVehicle()
+    end
     
     -- Spieler ins Fahrzeug setzen
-    TaskWarpPedIntoVehicle(PlayerPedId(), currentVehicle, -1)
+    print("^2[DMV]^7 Setze Spieler ins Fahrzeug...")
+    local playerPed = PlayerPedId()
+    TaskWarpPedIntoVehicle(playerPed, currentVehicle, -1)
+    
+    -- Warten bis Spieler im Fahrzeug ist
+    local attempts = 0
+    while GetVehiclePedIsIn(playerPed, false) ~= currentVehicle and attempts < 50 do
+        Citizen.Wait(100)
+        TaskWarpPedIntoVehicle(playerPed, currentVehicle, -1)
+        attempts = attempts + 1
+    end
+    
+    if GetVehiclePedIsIn(playerPed, false) ~= currentVehicle then
+        print("^1[DMV]^7 FEHLER: Spieler konnte nicht ins Fahrzeug gesetzt werden!")
+        ESX.ShowNotification("Fehler: Konnte nicht ins Fahrzeug einsteigen!")
+        EndPracticalTest(licenseType, false, 'spawn_error')
+        return
+    end
+    
+    print("^2[DMV]^7 Spieler erfolgreich ins Fahrzeug gesetzt")
     
     -- Route erstellen
+    print("^2[DMV]^7 Erstelle Route...")
     CreateRoute()
     
+    -- Erste Geschwindigkeitsbegrenzung setzen
+    if #Config.PracticalTest.route > 0 then
+        currentSpeedLimit = Config.PracticalTest.route[1].speedLimit
+        ESX.ShowNotification(string.format(Config.Translations['current_speed_limit'], currentSpeedLimit))
+        print("^2[DMV]^7 Erste Geschwindigkeitsbegrenzung:", currentSpeedLimit)
+    end
+    
     ESX.ShowNotification(Config.Translations['follow_route'])
+    ESX.ShowNotification(Config.Translations['examiner_intro'])
+    
+    print("^2[DMV]^7 === PRAKTISCHER TEST GESTARTET ===")
     
     -- Praktischen Test überwachen
     MonitorPracticalTest(licenseType)
 end
 
--- Route für praktischen Test erstellen
-function CreateRoute()
-    currentRoute = Config.PracticalTest.route
-    routeBlips = {}
+-- NEU: NPC Prüfer erstellen
+function CreateExaminerNPC(licenseType)
+    print("^2[DMV]^7 === ERSTELLE NPC PRÜFER ===")
+    local examinerModel = Config.PracticalTest.examinerNpc.model
+    print("^2[DMV]^7 NPC Model:", examinerModel)
     
-    for i, point in ipairs(currentRoute) do
-        local blip = AddBlipForCoord(point.x, point.y, point.z)
-        SetBlipSprite(blip, 1)
-        SetBlipColour(blip, 5) -- Gelb
-        SetBlipScale(blip, 0.8)
-        SetBlipRoute(blip, true)
-        table.insert(routeBlips, blip)
+    RequestModel(GetHashKey(examinerModel))
+    local attempts = 0
+    while not HasModelLoaded(GetHashKey(examinerModel)) and attempts < 100 do
+        Wait(50)
+        attempts = attempts + 1
+        if attempts % 20 == 0 then
+            print("^3[DMV]^7 Warte auf NPC Model... Versuch", attempts)
+        end
+    end
+    
+    if not HasModelLoaded(GetHashKey(examinerModel)) then
+        print("^1[DMV]^7 FEHLER: NPC Model konnte nicht geladen werden")
+        return
+    end
+    
+    print("^2[DMV]^7 NPC Model geladen, erstelle Ped...")
+    
+    examinerNpc = CreatePed(4, GetHashKey(examinerModel), 0, 0, 0, 0, false, true)
+    
+    if not examinerNpc or examinerNpc == 0 then
+        print("^1[DMV]^7 FEHLER: NPC konnte nicht erstellt werden")
+        return
+    end
+    
+    print("^2[DMV]^7 NPC erstellt - Entity ID:", examinerNpc)
+    
+    local seatIndex = Config.PracticalTest.vehicleSettings[licenseType].examinerSeat
+    print("^2[DMV]^7 Setze NPC in Sitz:", seatIndex)
+    
+    SetPedIntoVehicle(examinerNpc, currentVehicle, seatIndex)
+    SetPedKeepTask(examinerNpc, true)
+    SetBlockingOfNonTemporaryEvents(examinerNpc, true)
+    SetEntityInvincible(examinerNpc, true)
+    
+    -- Warten bis NPC im Fahrzeug ist
+    local npcAttempts = 0
+    while GetVehiclePedIsIn(examinerNpc, false) ~= currentVehicle and npcAttempts < 50 do
+        Citizen.Wait(100)
+        SetPedIntoVehicle(examinerNpc, currentVehicle, seatIndex)
+        npcAttempts = npcAttempts + 1
+    end
+    
+    if GetVehiclePedIsIn(examinerNpc, false) == currentVehicle then
+        print("^2[DMV]^7 NPC Prüfer erfolgreich im Fahrzeug platziert")
+    else
+        print("^1[DMV]^7 WARNUNG: NPC konnte nicht ins Fahrzeug gesetzt werden")
     end
 end
 
--- Praktischen Test überwachen
+-- NEU: Folge-Fahrzeug für Motorrad erstellen
+function CreateFollowVehicle()
+    print("^2[DMV]^7 === ERSTELLE FOLGE-FAHRZEUG ===")
+    local followSettings = Config.PracticalTest.vehicleSettings['motorrad'].followVehicle
+    local followModel = followSettings.model
+    print("^2[DMV]^7 Folge-Fahrzeug Model:", followModel)
+    
+    RequestModel(GetHashKey(followModel))
+    local attempts = 0
+    while not HasModelLoaded(GetHashKey(followModel)) and attempts < 100 do
+        Wait(50)
+        attempts = attempts + 1
+        if attempts % 20 == 0 then
+            print("^3[DMV]^7 Warte auf Folge-Fahrzeug Model... Versuch", attempts)
+        end
+    end
+    
+    if not HasModelLoaded(GetHashKey(followModel)) then
+        print("^1[DMV]^7 FEHLER: Folge-Fahrzeug Model konnte nicht geladen werden")
+        return
+    end
+    
+    -- Folge-Fahrzeug hinter dem Motorrad spawnen
+    local playerCoords = GetEntityCoords(currentVehicle)
+    local playerHeading = GetEntityHeading(currentVehicle)
+    local behindCoords = GetOffsetFromEntityInWorldCoords(currentVehicle, 0.0, -15.0, 0.0)
+    
+    print("^2[DMV]^7 Erstelle Folge-Fahrzeug bei:", behindCoords)
+    
+    followVehicle = CreateVehicle(GetHashKey(followModel), behindCoords.x, behindCoords.y, behindCoords.z, playerHeading, true, false)
+    
+    if not followVehicle or followVehicle == 0 then
+        print("^1[DMV]^7 FEHLER: Folge-Fahrzeug konnte nicht erstellt werden")
+        return
+    end
+    
+    print("^2[DMV]^7 Folge-Fahrzeug erstellt - Entity ID:", followVehicle)
+    
+    SetEntityAsMissionEntity(followVehicle, true, true)
+    SetVehicleOnGroundProperly(followVehicle)
+    SetVehicleEngineOn(followVehicle, true, true, false)
+    
+    -- NPC Fahrer für Folge-Fahrzeug
+    RequestModel(GetHashKey(Config.PracticalTest.examinerNpc.model))
+    while not HasModelLoaded(GetHashKey(Config.PracticalTest.examinerNpc.model)) do
+        Wait(50)
+    end
+    
+    followNpc = CreatePed(4, GetHashKey(Config.PracticalTest.examinerNpc.model), 0, 0, 0, 0, false, true)
+    
+    if followNpc and followNpc ~= 0 then
+        SetPedIntoVehicle(followNpc, followVehicle, -1)
+        SetBlockingOfNonTemporaryEvents(followNpc, true)
+        SetEntityInvincible(followNpc, true)
+        print("^2[DMV]^7 Folge-Fahrzeug NPC erfolgreich erstellt")
+    else
+        print("^1[DMV]^7 WARNUNG: Folge-Fahrzeug NPC konnte nicht erstellt werden")
+    end
+end
+
+-- Route für praktischen Test erstellen
+function CreateRoute()
+    print("^2[DMV]^7 === ERSTELLE ROUTE ===")
+    currentRoute = Config.PracticalTest.route
+    routeBlips = {}
+    
+    if not currentRoute or #currentRoute == 0 then
+        print("^1[DMV]^7 FEHLER: Keine Route in Config gefunden!")
+        return
+    end
+    
+    print("^2[DMV]^7 Route mit", #currentRoute, "Wegpunkten")
+    
+    for i, point in ipairs(currentRoute) do
+        local blip = AddBlipForCoord(point.coords.x, point.coords.y, point.coords.z)
+        if i == 1 then
+            SetBlipSprite(blip, 1) -- Aktueller Wegpunkt
+            SetBlipColour(blip, 5) -- Gelb
+            SetBlipScale(blip, 1.0)
+            SetBlipRoute(blip, true)
+        else
+            SetBlipSprite(blip, 1)
+            SetBlipColour(blip, 0) -- Weiß
+            SetBlipScale(blip, 0.6)
+        end
+        BeginTextCommandSetBlipName("STRING")
+        AddTextComponentString(point.description or "Wegpunkt " .. i)
+        EndTextCommandSetBlipName(blip)
+        table.insert(routeBlips, blip)
+        print("^2[DMV]^7 Blip", i, "erstellt:", point.description)
+    end
+    
+    print("^2[DMV]^7 Route erfolgreich erstellt")
+end
+
+-- NEU: Erweiterte praktische Test Überwachung
 function MonitorPracticalTest(licenseType)
+    print("^2[DMV]^7 === STARTE TEST ÜBERWACHUNG ===")
+    
     Citizen.CreateThread(function()
-        local currentWaypoint = 1
-        local testStartTime = GetGameTimer()
-        
         while testInProgress do
             Citizen.Wait(100)
             
             local playerPed = PlayerPedId()
             local vehicle = GetVehiclePedIsIn(playerPed, false)
             
+            -- Prüfen ob Spieler noch im richtigen Fahrzeug ist
             if vehicle ~= currentVehicle then
+                print("^3[DMV]^7 Spieler nicht mehr im Test-Fahrzeug")
                 EndPracticalTest(licenseType, false, 'vehicle_exit')
                 break
             end
             
-            -- Geschwindigkeit prüfen
-            local speed = GetEntitySpeed(vehicle) * 3.6 -- m/s zu km/h
-            if speed > Config.PracticalTest.speedLimit then
-                practiceErrors = practiceErrors + 1
-                ESX.ShowNotification(Config.Translations['speed_limit_exceeded'])
-                
-                if practiceErrors >= 3 then
-                    EndPracticalTest(licenseType, false, 'speed')
-                    break
-                end
+            -- Prüfen ob Spieler der Fahrer ist
+            if GetPedInVehicleSeat(vehicle, -1) ~= playerPed then
+                print("^3[DMV]^7 Spieler ist nicht der Fahrer")
+                ESX.ShowNotification(Config.Translations['not_driver'])
+                EndPracticalTest(licenseType, false, 'not_driver')
+                break
             end
             
-            -- Unfall prüfen
-            if HasEntityCollidedWithAnything(vehicle) then
-                local damage = GetVehicleBodyHealth(vehicle) + GetVehicleEngineHealth(vehicle)
-                if damage < 1800 then -- Erheblicher Schaden
-                    practiceErrors = practiceErrors + 1
-                    if practiceErrors >= 3 then
-                        EndPracticalTest(licenseType, false, 'collision')
-                        break
-                    end
-                end
+            -- Geschwindigkeitsprüfung alle 3 Sekunden
+            if GetGameTimer() - speedCheckTimer >= Config.PracticalTest.speedCheckInterval then
+                CheckSpeed(vehicle, licenseType)
+                speedCheckTimer = GetGameTimer()
             end
+            
+            -- Fahrzeugschaden prüfen
+            CheckVehicleDamage(vehicle, licenseType)
             
             -- Zeit prüfen
             if GetGameTimer() - testStartTime > Config.PracticalTest.timeLimit * 1000 then
+                print("^3[DMV]^7 Test-Zeit abgelaufen")
                 EndPracticalTest(licenseType, false, 'time')
                 break
             end
             
             -- Wegpunkt prüfen
-            if currentWaypoint <= #currentRoute then
-                local playerCoords = GetEntityCoords(playerPed)
-                local waypointCoords = currentRoute[currentWaypoint]
-                local distance = #(playerCoords - waypointCoords)
-                
-                if distance < 15.0 then
-                    RemoveBlip(routeBlips[currentWaypoint])
-                    currentWaypoint = currentWaypoint + 1
-                    
-                    if currentWaypoint > #currentRoute then
-                        EndPracticalTest(licenseType, true, 'completed')
-                        break
-                    end
-                end
+            CheckWaypoints(playerPed, licenseType)
+            
+            -- Folge-Fahrzeug für Motorrad steuern
+            if licenseType == 'motorrad' and followVehicle and DoesEntityExist(followVehicle) then
+                ControlFollowVehicle()
+            end
+            
+            -- Maximale Fehler prüfen
+            if practiceErrors >= Config.PracticalTest.maxErrors then
+                print("^3[DMV]^7 Maximale Fehler erreicht:", practiceErrors)
+                EndPracticalTest(licenseType, false, 'max_errors')
+                break
             end
         end
     end)
 end
 
--- GEÄNDERT: Praktischen Test beenden mit 24h Cooldown
+-- NEU: Geschwindigkeitsprüfung
+function CheckSpeed(vehicle, licenseType)
+    if not vehicle or not DoesEntityExist(vehicle) then return end
+    
+    local speed = GetEntitySpeed(vehicle) * 3.6 -- m/s zu km/h
+    local speedLimit = currentSpeedLimit
+    local tolerance = 5 -- 5 km/h Toleranz
+    
+    if speed > speedLimit + tolerance then
+        practiceErrors = practiceErrors + 1
+        local speedMessage = string.format(Config.Translations['speed_limit_exceeded'], math.floor(speed), speedLimit)
+        ESX.ShowNotification(speedMessage)
+        
+        -- NPC Prüfer Kommentar
+        if examinerNpc and DoesEntityExist(examinerNpc) then
+            PlayNPCComment('speed_warning')
+        end
+        
+        print("^3[DMV]^7 Geschwindigkeitsüberschreitung:", math.floor(speed), "km/h (Limit:", speedLimit, "km/h) - Fehler:", practiceErrors)
+    end
+end
+
+-- NEU: Fahrzeugschaden prüfen
+function CheckVehicleDamage(vehicle, licenseType)
+    if not vehicle or not DoesEntityExist(vehicle) then return end
+    
+    local currentHealth = GetVehicleBodyHealth(vehicle)
+    local healthDifference = lastVehicleHealth - currentHealth
+    
+    if healthDifference > 50 then -- Erheblicher Schaden
+        practiceErrors = practiceErrors + 1
+        ESX.ShowNotification(Config.Translations['vehicle_damaged'])
+        lastVehicleHealth = currentHealth
+        
+        -- NPC Prüfer Kommentar
+        if examinerNpc and DoesEntityExist(examinerNpc) then
+            PlayNPCComment('damage_warning')
+        end
+        
+        print("^3[DMV]^7 Fahrzeugschaden erkannt:", healthDifference, "- Fehler:", practiceErrors)
+    end
+end
+
+-- NEU: Wegpunkte prüfen
+function CheckWaypoints(playerPed, licenseType)
+    if currentWaypoint <= #currentRoute then
+        local playerCoords = GetEntityCoords(playerPed)
+        local waypointCoords = currentRoute[currentWaypoint].coords
+        local distance = #(playerCoords - waypointCoords)
+        
+        if distance < 20.0 then
+            -- Wegpunkt erreicht
+            local waypointMessage = string.format(Config.Translations['waypoint_reached'], currentRoute[currentWaypoint].description or "Wegpunkt " .. currentWaypoint)
+            ESX.ShowNotification(waypointMessage)
+            
+            -- Blip aktualisieren
+            if routeBlips[currentWaypoint] then
+                SetBlipColour(routeBlips[currentWaypoint], 2) -- Grün (erreicht)
+                SetBlipRoute(routeBlips[currentWaypoint], false)
+            end
+            
+            currentWaypoint = currentWaypoint + 1
+            
+            if currentWaypoint <= #currentRoute then
+                -- Nächster Wegpunkt
+                currentSpeedLimit = currentRoute[currentWaypoint].speedLimit
+                local speedMessage = string.format(Config.Translations['current_speed_limit'], currentSpeedLimit)
+                ESX.ShowNotification(speedMessage)
+                
+                -- Nächsten Blip aktivieren
+                if routeBlips[currentWaypoint] then
+                    SetBlipColour(routeBlips[currentWaypoint], 5) -- Gelb (aktiv)
+                    SetBlipRoute(routeBlips[currentWaypoint], true)
+                    SetBlipScale(routeBlips[currentWaypoint], 1.0)
+                end
+                
+                -- NPC Prüfer positive Rückmeldung
+                if examinerNpc and DoesEntityExist(examinerNpc) and practiceErrors == 0 then
+                    PlayNPCComment('good_driving')
+                end
+            else
+                -- Alle Wegpunkte erreicht - Test bestanden
+                print("^2[DMV]^7 Alle Wegpunkte erreicht - Test bestanden!")
+                EndPracticalTest(licenseType, true, 'completed')
+            end
+            
+            print("^2[DMV]^7 Wegpunkt erreicht:", currentWaypoint - 1, "/", #currentRoute)
+        end
+    end
+end
+
+-- NEU: Folge-Fahrzeug für Motorrad steuern
+function ControlFollowVehicle()
+    if not followVehicle or not DoesEntityExist(followVehicle) or not followNpc or not DoesEntityExist(followNpc) then return end
+    
+    local playerCoords = GetEntityCoords(currentVehicle)
+    local followCoords = GetEntityCoords(followVehicle)
+    local distance = #(playerCoords - followCoords)
+    local followSettings = Config.PracticalTest.vehicleSettings['motorrad'].followVehicle
+    
+    if distance > followSettings.distance + 5 then
+        -- Zu weit entfernt - aufholen
+        TaskVehicleDriveToCoord(followNpc, followVehicle, playerCoords.x, playerCoords.y, playerCoords.z, 
+                               GetEntitySpeed(currentVehicle) * followSettings.speed + 5, 0, GetHashKey(GetEntityModel(followVehicle)), 
+                               786603, 15.0, -1)
+    elseif distance < followSettings.distance - 5 then
+        -- Zu nah - verlangsamen
+        TaskVehicleTempAction(followNpc, followVehicle, 27, 2000) -- Bremsen
+    end
+end
+
+-- NEU: NPC Kommentare abspielen
+function PlayNPCComment(commentType)
+    if not examinerNpc or not DoesEntityExist(examinerNpc) then return end
+    
+    local comments = {
+        ['speed_warning'] = Config.Translations['examiner_speed_warning'] or 'Bitte halten Sie die Geschwindigkeitsbegrenzung ein!',
+        ['damage_warning'] = 'Vorsicht! Achten Sie auf andere Verkehrsteilnehmer.',
+        ['good_driving'] = Config.Translations['examiner_good_driving'] or 'Sehr gut! Weiter so.'
+    }
+    
+    if comments[commentType] then
+        -- Chat-Nachricht vom NPC
+        TriggerEvent('chat:addMessage', {
+            template = '<div style="padding: 0.5vw; margin: 0.5vw; background-color: rgba(0, 100, 0, 0.6); border-radius: 3px;"><b>Fahrprüfer:</b> {0}</div>',
+            args = { comments[commentType] }
+        })
+        
+        print("^2[DMV]^7 NPC Kommentar:", commentType, "-", comments[commentType])
+    end
+end
+
+-- GEÄNDERT: Praktischen Test beenden mit erweiterten Features
 function EndPracticalTest(licenseType, passed, reason)
+    print("^2[DMV]^7 === BEENDE PRAKTISCHEN TEST ===")
+    print("^2[DMV]^7 Bestanden:", passed, "Grund:", reason, "Fehler:", practiceErrors)
+    
     testInProgress = false
     
     -- Blips entfernen
-    for _, blip in ipairs(routeBlips) do
-        RemoveBlip(blip)
+    for i, blip in ipairs(routeBlips) do
+        if DoesBlipExist(blip) then
+            RemoveBlip(blip)
+        end
     end
     routeBlips = {}
+    print("^2[DMV]^7 Blips entfernt")
     
-    -- Fahrzeug entfernen
-    if currentVehicle then
+    -- NPC Prüfer entfernen
+    if examinerNpc and DoesEntityExist(examinerNpc) then
+        DeletePed(examinerNpc)
+        examinerNpc = nil
+        print("^2[DMV]^7 NPC Prüfer entfernt")
+    end
+    
+    -- Folge-Fahrzeug und NPC entfernen (Motorrad)
+    if followNpc and DoesEntityExist(followNpc) then
+        DeletePed(followNpc)
+        followNpc = nil
+        print("^2[DMV]^7 Folge-NPC entfernt")
+    end
+    
+    if followVehicle and DoesEntityExist(followVehicle) then
+        DeleteVehicle(followVehicle)
+        followVehicle = nil
+        print("^2[DMV]^7 Folge-Fahrzeug entfernt")
+    end
+    
+    -- Test-Fahrzeug entfernen
+    if currentVehicle and DoesEntityExist(currentVehicle) then
         DeleteVehicle(currentVehicle)
         currentVehicle = nil
+        print("^2[DMV]^7 Test-Fahrzeug entfernt")
     end
     
     -- Spieler zurück zum DMV teleportieren
-    SetEntityCoords(PlayerPedId(), Config.DMVPed.coords.x, Config.DMVPed.coords.y, Config.DMVPed.coords.z)
+    local playerPed = PlayerPedId()
+    SetEntityCoords(playerPed, Config.DMVPed.coords.x, Config.DMVPed.coords.y, Config.DMVPed.coords.z)
+    print("^2[DMV]^7 Spieler zurück zum DMV teleportiert")
     
     -- UI wieder öffnen und Ergebnis anzeigen
+    Citizen.Wait(1000) -- Kurz warten
     uiOpen = true
     SetNuiFocus(true, true)
     
@@ -346,18 +783,35 @@ function EndPracticalTest(licenseType, passed, reason)
     
     if passed then
         ESX.ShowNotification(Config.Translations['practical_passed'])
+        -- NPC finale positive Rückmeldung
+        TriggerEvent('chat:addMessage', {
+            template = '<div style="padding: 0.5vw; margin: 0.5vw; background-color: rgba(0, 150, 0, 0.8); border-radius: 3px;"><b>Fahrprüfer:</b> {0}</div>',
+            args = { Config.Translations['examiner_final_comment_pass'] or 'Ausgezeichnete Fahrt! Sie haben bestanden.' }
+        })
     else
-        -- NEU: Server über fehlgeschlagene praktische Prüfung informieren (für 24h Cooldown)
+        -- Server über fehlgeschlagene praktische Prüfung informieren (für 24h Cooldown)
         TriggerServerEvent('dmv:practiceFailed', licenseType, practiceErrors, reason)
         
         local failureMessages = {
             ['speed'] = Config.Translations['test_failed_speed'],
             ['collision'] = Config.Translations['test_failed_collision'],
             ['time'] = Config.Translations['test_failed_time'],
-            ['vehicle_exit'] = 'Test abgebrochen: Fahrzeug verlassen.'
+            ['vehicle_exit'] = 'Test abgebrochen: Fahrzeug verlassen.',
+            ['not_driver'] = Config.Translations['test_failed_not_driver'],
+            ['max_errors'] = Config.Translations['test_failed_max_errors'],
+            ['spawn_error'] = 'Test abgebrochen: Spawn-Fehler.'
         }
+        
         ESX.ShowNotification(failureMessages[reason] or Config.Translations['practical_failed'])
+        
+        -- NPC finale negative Rückmeldung
+        TriggerEvent('chat:addMessage', {
+            template = '<div style="padding: 0.5vw; margin: 0.5vw; background-color: rgba(150, 0, 0, 0.8); border-radius: 3px;"><b>Fahrprüfer:</b> {0}</div>',
+            args = { Config.Translations['examiner_final_comment_fail'] or 'Leider haben Sie zu viele Fehler gemacht.' }
+        })
     end
+    
+    print("^2[DMV]^7 === PRAKTISCHER TEST BEENDET ===")
 end
 
 -- 3D Text anzeigen (nur wenn ox_target nicht verwendet wird)
@@ -416,6 +870,14 @@ end)
 -- Server Events
 RegisterNetEvent('dmv:startPracticalTest')
 AddEventHandler('dmv:startPracticalTest', function(licenseType)
+    print("^2[DMV]^7 CLIENT EVENT: startPracticalTest für Lizenz:", licenseType)
+    
+    -- Sicherstellen dass UI geschlossen ist
+    if uiOpen then
+        CloseDMVInterface()
+        Citizen.Wait(500)
+    end
+    
     StartPracticalTest(licenseType)
 end)
 
@@ -427,6 +889,14 @@ AddEventHandler('dmv:updateLicenses', function(licenses)
             licenses = licenses
         })
     end
+end)
+
+-- NEU: Event für UI wieder öffnen
+RegisterNetEvent('dmv:reopenUI')
+AddEventHandler('dmv:reopenUI', function()
+    print("^2[DMV]^7 CLIENT EVENT: reopenUI")
+    Citizen.Wait(1000) -- Kurz warten
+    OpenDMVInterface()
 end)
 
 -- ESC-Taste um Interface zu schließen
@@ -442,6 +912,91 @@ Citizen.CreateThread(function()
     end
 end)
 
+-- Debug-Befehle für praktische Prüfung (nur wenn Debug aktiviert)
+if Config.Debug then
+    RegisterCommand('dmv:testroute', function()
+        if not testInProgress then
+            print("^2[DMV]^7 Debug: Starte Test-Route")
+            StartPracticalTest('auto')
+        else
+            print("^3[DMV]^7 Debug: Test bereits aktiv")
+        end
+    end, false)
+    
+    RegisterCommand('dmv:stoptest', function()
+        if testInProgress then
+            print("^2[DMV]^7 Debug: Stoppe Test")
+            EndPracticalTest(currentTest or 'auto', false, 'debug')
+        else
+            print("^3[DMV]^7 Debug: Kein Test aktiv")
+        end
+    end, false)
+    
+    RegisterCommand('dmv:adderror', function()
+        if testInProgress then
+            practiceErrors = practiceErrors + 1
+            print("^2[DMV]^7 Debug: Fehler hinzugefügt. Total:", practiceErrors)
+            ESX.ShowNotification("Debug: Fehler hinzugefügt (" .. practiceErrors .. "/" .. Config.PracticalTest.maxErrors .. ")")
+        end
+    end, false)
+end
+
+-- Test-Befehle für Debugging
+RegisterCommand('dmvopen', function()
+    print("^2[DMV]^7 Test: Öffne DMV Interface")
+    OpenDMVInterface()
+end, false)
+
+RegisterCommand('dmvpractice', function(source, args)
+    local licenseType = args[1] or 'auto'
+    print("^2[DMV]^7 Test: Starte praktische Prüfung direkt - Typ:", licenseType)
+    
+    -- UI schließen falls offen
+    if uiOpen then
+        CloseDMVInterface()
+        Citizen.Wait(500)
+    end
+    
+    StartPracticalTest(licenseType)
+end, false)
+
+RegisterCommand('dmvtest', function()
+    print("^2[DMV]^7 Test: Teste Server Events")
+    
+    -- Test getUserLicenses
+    ESX.TriggerServerCallback('dmv:getUserLicenses', function(licenses)
+        print("^2[DMV]^7 getUserLicenses Callback erfolgreich:", json.encode(licenses))
+    end)
+    
+    -- Test getPlayerMoney
+    ESX.TriggerServerCallback('dmv:getPlayerMoney', function(money)
+        print("^2[DMV]^7 getPlayerMoney Callback erfolgreich:", json.encode(money))
+    end)
+    
+    TriggerEvent('chatMessage', 'DMV Test', {0, 255, 0}, 'Server-Tests ausgeführt! Prüfe Konsole für Details.')
+end, false)
+
+RegisterCommand('dmvstatus', function()
+    local status = {
+        uiOpen = uiOpen,
+        testInProgress = testInProgress,
+        currentTest = currentTest,
+        currentVehicle = currentVehicle,
+        examinerNpc = examinerNpc,
+        followVehicle = followVehicle,
+        practiceErrors = practiceErrors,
+        currentWaypoint = currentWaypoint,
+        routeBlips = #routeBlips
+    }
+    
+    print("^2[DMV]^7 === DMV STATUS ===")
+    for k, v in pairs(status) do
+        print("^2[DMV]^7", k, ":", v)
+    end
+    
+    TriggerEvent('chatMessage', 'DMV Status', {255, 255, 0}, 'Status in Konsole ausgegeben!')
+end, false)
+
 -- Console Logs für Debugging
 AddEventHandler('onResourceStart', function(resourceName)
     if (GetCurrentResourceName() ~= resourceName) then
@@ -453,5 +1008,10 @@ AddEventHandler('onResourceStart', function(resourceName)
     else
         print('^2[DMV]^7 Interface wird über E-Taste geöffnet')
     end
+    print('^2[DMV]^7 Erweiterte praktische Prüfung: AKTIVIERT')
+    print('^2[DMV]^7 - Geschwindigkeitsprüfung alle ' .. (Config.PracticalTest.speedCheckInterval/1000) .. ' Sekunden')
+    print('^2[DMV]^7 - ' .. #Config.PracticalTest.route .. ' Wegpunkte in der Route')
+    print('^2[DMV]^7 - NPC Prüfer für Auto/LKW, Folge-Fahrzeug für Motorrad')
+    print('^2[DMV]^7 - Spawn-Platz Prüfung und Backup-Location')
     print('^2[DMV]^7 24h Praktische Prüfung Cooldown: AKTIVIERT')
 end)

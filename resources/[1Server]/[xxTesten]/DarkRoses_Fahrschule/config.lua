@@ -18,7 +18,7 @@ Config.PracticeCooldown = {
 -- NPC und Standort Einstellungen
 Config.DMVPed = {
     model = 'a_m_y_business_03',
-    coords = vector4(240.32, -1379.89, 33.74, 138.9),
+    coords = vector4(297.4955, -1160.9581, 29.2897, 269.1913),
     scenario = 'WORLD_HUMAN_CLIPBOARD'
 }
 
@@ -30,23 +30,63 @@ Config.TheoryTest = {
     price = 500 -- Kosten für den Theorietest
 }
 
--- Praktischer Test Einstellungen
+-- ERWEITERTE Praktischer Test Einstellungen
 Config.PracticalTest = {
-    timeLimit = 300, -- 5 Minuten
-    speedLimit = 50, -- km/h
+    timeLimit = 600, -- 10 Minuten (in Sekunden)
     price = 1000, -- Kosten für den praktischen Test
-    vehicle = 'blista', -- Standard Fahrzeug für praktischen Test
-    spawnLocation = vector4(240.0, -1400.0, 30.0, 0.0),
-    route = {
-        vector3(240.0, -1400.0, 30.0),
-        vector3(350.0, -1400.0, 30.0),
-        vector3(350.0, -1300.0, 30.0),
-        vector3(240.0, -1300.0, 30.0),
-        vector3(240.0, -1379.0, 30.0)
-    },
-    -- NEU: Fehlschlag Einstellungen
     maxErrors = 3, -- Maximale Fehler bevor Test fehlschlägt
-    cooldownOnFail = true -- Cooldown bei Fehlschlag aktivieren
+    speedCheckInterval = 3000, -- Alle 3 Sekunden Geschwindigkeit prüfen (in ms)
+    cooldownOnFail = true, -- Cooldown bei Fehlschlag aktivieren
+    
+    -- Spawn-Locations (Primary und Backup)
+    spawnLocations = {
+        primary = vector4(316.8874, -1163.5779, 29.5255, 0.9055),
+        backup = vector4(313.1059, -1163.6683, 29.5256, 0.1474)
+    },
+    
+    -- DETAILLIERTE ROUTE mit Geschwindigkeitsbegrenzungen
+    route = {
+        {
+            coords = vector3(267.8291, -1133.9264, 29.5921),
+            speedLimit = 20, -- km/h für diesen Abschnitt
+            description = "Startpunkt - Langsam anfahren"
+        },
+        {
+            coords = vector3(262.4147, -1155.6210, 29.5133),
+            speedLimit = 50,
+            description = "Erste Gerade - Geschwindigkeit erhöhen"
+        }
+    },
+    
+    -- NPC Prüfer Einstellungen
+    examinerNpc = {
+        model = 'a_m_m_business_01',
+        animations = {
+            normal = 'anim@amb@business@bgen@bgen_no_work@',
+            checkClipboard = 'sit_phone_phoneputdown_idle_nowork',
+            disappointed = 'react_shock_variations@'
+        }
+    },
+    
+    -- Fahrzeug-spezifische Einstellungen
+    vehicleSettings = {
+        ['motorrad'] = {
+            -- Für Motorrad: NPC Auto folgt dem Spieler
+            followVehicle = {
+                model = 'police2',
+                distance = 15.0, -- Meter Abstand
+                speed = 1.0 -- Relative Geschwindigkeit
+            }
+        },
+        ['auto'] = {
+            -- Für Auto: NPC Prüfer als Beifahrer
+            examinerSeat = 0 -- Beifahrersitz
+        },
+        ['lkw'] = {
+            -- Für LKW: NPC Prüfer als Beifahrer
+            examinerSeat = 0 -- Beifahrersitz
+        }
+    }
 }
 
 -- Lizenz-Typen und ihre Einstellungen (GEÄNDERTE REIHENFOLGE: A, B, C)
@@ -298,14 +338,34 @@ Config.Translations = {
     ['practice_cooldown_active'] = 'Sie müssen noch %s Stunde(n) warten, bevor Sie die praktische Prüfung wiederholen können.',
     ['practice_failed_cooldown'] = 'Praktische Prüfung nicht bestanden! Sie müssen 24 Stunden warten, bevor Sie es erneut versuchen können.',
     
-    -- Praktische Prüfung
+    -- Praktische Prüfung - ERWEITERT
     ['follow_route'] = 'Folgen Sie der gelben Route auf der Karte.',
-    ['speed_limit_exceeded'] = 'Geschwindigkeitsbegrenzung überschritten!',
+    ['speed_limit_exceeded'] = 'Geschwindigkeitsbegrenzung überschritten! (%s/%s km/h)',
+    ['vehicle_damaged'] = 'Fahrzeugschaden! Vorsichtiger fahren.',
+    ['not_driver'] = 'Sie sind nicht der Fahrer! Test beendet.',
+    ['waypoint_reached'] = 'Wegpunkt erreicht: %s',
+    ['current_speed_limit'] = 'Aktuelle Geschwindigkeitsbegrenzung: %s km/h',
+    
+    -- Spawn Fehler
+    ['spawn_blocked_primary'] = 'Primärer Spawn-Platz ist blockiert. Versuche Ausweichplatz...',
+    ['spawn_blocked_both'] = 'Beide Spawn-Plätze sind blockiert! Bitte warten Sie einen Moment.',
+    ['vehicle_spawned_backup'] = 'Fahrzeug am Ausweichplatz gespawnt.',
+    
+    -- Test Fehler Gründe
     ['test_failed_speed'] = 'Test aufgrund von Geschwindigkeitsüberschreitung fehlgeschlagen.',
     ['test_failed_collision'] = 'Test aufgrund eines Unfalls fehlgeschlagen.',
     ['test_failed_time'] = 'Test aufgrund von Zeitüberschreitung fehlgeschlagen.',
+    ['test_failed_not_driver'] = 'Test aufgrund falschen Fahrers fehlgeschlagen.',
+    ['test_failed_max_errors'] = 'Test aufgrund zu vieler Fehler fehlgeschlagen.',
     ['practical_passed'] = 'Praktische Prüfung bestanden! Herzlichen Glückwunsch!',
     ['practical_failed'] = 'Praktische Prüfung nicht bestanden. Mehr Übung erforderlich.',
+    
+    -- NPC Prüfer
+    ['examiner_intro'] = 'Guten Tag! Ich bin Ihr Fahrprüfer. Folgen Sie bitte der Route und fahren Sie vorsichtig.',
+    ['examiner_speed_warning'] = 'Bitte halten Sie die Geschwindigkeitsbegrenzung ein!',
+    ['examiner_good_driving'] = 'Sehr gut! Weiter so.',
+    ['examiner_final_comment_pass'] = 'Ausgezeichnete Fahrt! Sie haben bestanden.',
+    ['examiner_final_comment_fail'] = 'Leider haben Sie zu viele Fehler gemacht.',
     
     -- Blip
     ['dmv_blip'] = 'Fahrschule'
