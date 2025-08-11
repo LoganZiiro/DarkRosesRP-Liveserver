@@ -6,7 +6,14 @@ Config.Framework = 'esx' -- 'esx' oder 'qb-core'
 -- Allgemeine Einstellungen
 Config.Debug = false
 Config.UseMythicNotify = false -- Wenn du Mythic Notify verwendest
-Config.UseOxTarget = false -- Wenn du ox_target verwendest
+Config.UseOxTarget = true -- Wenn du ox_target verwendest
+
+-- NEU: Cooldown Einstellungen
+Config.PracticeCooldown = {
+    enabled = true, -- 24h Cooldown aktivieren/deaktivieren
+    hours = 24, -- Anzahl Stunden für Cooldown
+    showRemainingTime = true -- Verbleibende Zeit in Fehlermeldung anzeigen
+}
 
 -- NPC und Standort Einstellungen
 Config.DMVPed = {
@@ -36,7 +43,10 @@ Config.PracticalTest = {
         vector3(350.0, -1300.0, 30.0),
         vector3(240.0, -1300.0, 30.0),
         vector3(240.0, -1379.0, 30.0)
-    }
+    },
+    -- NEU: Fehlschlag Einstellungen
+    maxErrors = 3, -- Maximale Fehler bevor Test fehlschlägt
+    cooldownOnFail = true -- Cooldown bei Fehlschlag aktivieren
 }
 
 -- Lizenz-Typen und ihre Einstellungen (GEÄNDERTE REIHENFOLGE: A, B, C)
@@ -256,7 +266,7 @@ Config.Questions = {
 -- UI Übersetzungen (nur Deutsch)
 Config.Translations = {
     -- Allgemeine Texte
-    ['dmv'] = 'Deutsche Fahrschule',
+    ['dmv'] = 'Fahrschule Los Santos',
     ['welcome'] = 'Willkommen bei der Fahrschule',
     ['select_license'] = 'Wählen Sie den gewünschten Führerschein:',
     ['press_e'] = 'Drücken Sie [E] um mit dem Fahrlehrer zu sprechen',
@@ -283,6 +293,10 @@ Config.Translations = {
     ['money_error'] = 'Sie benötigen noch %s$ mehr!',
     ['not_enough_money'] = 'Sie haben nicht genug Geld.',
     ['already_have_license'] = 'Sie besitzen bereits diese Lizenz.',
+    
+    -- NEU: Cooldown Meldungen
+    ['practice_cooldown_active'] = 'Sie müssen noch %s Stunde(n) warten, bevor Sie die praktische Prüfung wiederholen können.',
+    ['practice_failed_cooldown'] = 'Praktische Prüfung nicht bestanden! Sie müssen 24 Stunden warten, bevor Sie es erneut versuchen können.',
     
     -- Praktische Prüfung
     ['follow_route'] = 'Folgen Sie der gelben Route auf der Karte.',

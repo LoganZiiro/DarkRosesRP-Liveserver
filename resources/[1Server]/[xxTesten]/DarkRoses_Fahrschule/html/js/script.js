@@ -17,13 +17,15 @@ const app = new Vue({
         puntiMinimi: 1,
         facendoTeoria: false,
         facendoPratica: false,
-        // TIMER HINZUGEFÜGT
+        // TIMER HINZUGEFÜGT - KORRIGIERT: Initialisierung
         timeLeft: 30,
         timerInterval: null,
         timePerQuestion: 30,
+        // NEU: Cooldown Status für praktische Prüfungen
+        practiceCooldowns: {}, // { licenseType: { active: true, hoursLeft: 12 } }
         config: {
             Lang: {
-                dmv: 'Deutsche Fahrschule',
+                dmv: 'Fahrschule Los Santos',
                 point: 'Punkte',
                 error: 'Fehler',
                 ok: 'OK',
@@ -36,7 +38,9 @@ const app = new Vue({
                 theory_error: 'Theorieprüfung nicht bestanden!',
                 practice_success: 'Praktische Prüfung bestanden!',
                 practice_error: 'Praktische Prüfung nicht bestanden!',
-                money_error: 'Sie benötigen noch %s$ mehr!'
+                money_error: 'Sie benötigen noch %s$ mehr!',
+                practice_cooldown_active: 'Sie müssen noch %s Stunde(n) warten!',
+                practice_blocked: 'Gesperrt für %s Std.'
             },
             MaxErrors: 3
         },
@@ -49,7 +53,17 @@ const app = new Vue({
             $.post(`https://${this.nomeRisorsa}/${type}`, JSON.stringify(data));
         },
 
+        // GEÄNDERT: Cooldown-Status berücksichtigen
         checkLicense(license) {
+            if (!this.userLicense || !Array.isArray(this.userLicense)) {
+                return "theory";
+            }
+            
+            // Prüfen ob praktische Prüfung im Cooldown ist
+            if (this.practiceCooldowns[license] && this.practiceCooldowns[license].active) {
+                return "cooldown";
+            }
+            
             for(const[k,v] of Object.entries(this.userLicense)) {
                 if(v.id == license) {
                     if(v.theory && !v.practice) {
@@ -64,8 +78,21 @@ const app = new Vue({
             return "theory"; // Default: theory verfügbar
         },
 
+        // NEU: Cooldown-Status für Anzeige formatieren
+        getCooldownText(license) {
+            if (!this.practiceCooldowns[license]) return "";
+            
+            const cooldown = this.practiceCooldowns[license];
+            if (cooldown.active && cooldown.hoursLeft) {
+                return this.config.Lang.practice_blocked.replace("%s", cooldown.hoursLeft);
+            }
+            return "";
+        },
+
         getNotAttr() {
             var cosi = []
+            if (!this.currentQuestions) return cosi;
+            
             for(const[k,v] of Object.entries(this.currentQuestions)) {
                 if(!v.attr) {
                     cosi.push(k)
@@ -74,7 +101,7 @@ const app = new Vue({
             return cosi
         },
 
-        // TIMER FUNKTIONEN HINZUGEFÜGT
+        // TIMER FUNKTIONEN HINZUGEFÜGT - KORRIGIERT
         startTimer() {
             this.stopTimer(); // Vorherigen Timer stoppen
             this.timeLeft = this.timePerQuestion;
@@ -97,9 +124,9 @@ const app = new Vue({
             }
         },
 
-        // TIMER STATUS ANZEIGEN
+        // TIMER STATUS ANZEIGEN - KORRIGIERT
         getTimerColor() {
-            if (this.timeLeft <= 5) return '#ff4444'; // Rot
+            if (!this.timeLeft || this.timeLeft <= 5) return '#ff4444'; // Rot
             if (this.timeLeft <= 10) return '#ff8800'; // Orange
             return '#00ff00'; // Grün
         },
@@ -111,7 +138,9 @@ const app = new Vue({
             $("input[type='radio']").prop('checked', false);
             if(!disableupdate) {
                 if(this.selectedIndex !== false) {
-                    if(this.currentQuestion.options[this.selectedIndex].correct) {
+                    if(this.currentQuestion && this.currentQuestion.options && 
+                       this.currentQuestion.options[this.selectedIndex] && 
+                       this.currentQuestion.options[this.selectedIndex].correct) {
                         this.correctAnswers = this.correctAnswers + 1
                     }
                 }
@@ -130,11 +159,19 @@ const app = new Vue({
                 } else {
                     this.descriptionTitle = this.config.Lang.theory_error
                 }
-                for(const[k,v] of Object.entries(this.currentQuestions)) {
-                    v.attr = false
+                if (this.currentQuestions) {
+                    for(const[k,v] of Object.entries(this.currentQuestions)) {
+                        v.attr = false
+                    }
                 }
                 return
             }
+            
+            if (!this.domande || this.domande.length === 0) {
+                console.error('Keine Fragen verfügbar');
+                return;
+            }
+            
             var randomNumber = Math.floor(Math.random() * this.domande.length);
             for(const[k,v] of Object.entries(this.currentQuestions)) {
                 if(k == randomNumber && v.attr) {
@@ -146,20 +183,22 @@ const app = new Vue({
                 if(k == randomNumber) {
                     v.attr = true
                     this.currentQuestion = this.domande[randomNumber]
-                    this.descriptionTitle = this.currentQuestion.label
+                    this.descriptionTitle = this.currentQuestion ? this.currentQuestion.label : ""
                 }
             }
             this.updateSelectedQuestion(false)
             
-            // TIMER STARTEN für neue Frage
-            this.startTimer();
+            // TIMER STARTEN für neue Frage - nur wenn Theorie aktiv
+            if (this.facendoTeoria) {
+                this.startTimer();
+            }
         },  
 
         updateSelectedQuestion(index) {
             this.selectedIndex = index
         },
 
-        // GEÄNDERT: Führerschein-spezifische Fragen laden
+        // GEÄNDERT: Führerschein-spezifische Fragen laden - KORRIGIERT
         startTheory(id, question) {
             console.log('Starting theory for license:', id);
             console.log('Available questions:', this.allQuestions);
@@ -178,6 +217,8 @@ const app = new Vue({
             
             console.log('Using questions for license type:', id, licenseQuestions);
             
+            // Geld prüfen und abziehen
+            let canAfford = false;
             for(const[k,v] of Object.entries(this.license)) {
                 if(v.id == id) {
                     if(this.contanti >= v.pricing.theory) {
@@ -185,11 +226,13 @@ const app = new Vue({
                             account: "money",
                             amount: v.pricing.theory
                         })
+                        canAfford = true;
                     } else if(this.banca >= v.pricing.theory) {
                         this.postMessage('removeMoney', {
                             account: "bank",
                             amount: v.pricing.theory
                         })
+                        canAfford = true;
                     } else {
                         var missingMoney = v.pricing.theory - this.contanti
                         this.descriptionTitle = this.config.Lang.money_error.replace("%s", missingMoney)
@@ -198,7 +241,16 @@ const app = new Vue({
                         }, 5000);
                         return
                     }
+                    break;
                 }
+            }
+            
+            if (!canAfford) {
+                this.descriptionTitle = "Nicht genug Geld verfügbar";
+                setTimeout(() => {
+                    this.descriptionTitle = ""
+                }, 3000);
+                return;
             }
             
             this.facendoTeoria = true
@@ -220,7 +272,19 @@ const app = new Vue({
             this.updateQuestion()
         },
 
+        // GEÄNDERT: Cooldown-Check für praktische Prüfung
         startPractice(id) {
+            // Prüfen ob praktische Prüfung im Cooldown ist
+            if (this.practiceCooldowns[id] && this.practiceCooldowns[id].active) {
+                const hoursLeft = this.practiceCooldowns[id].hoursLeft || 0;
+                this.descriptionTitle = this.config.Lang.practice_cooldown_active.replace("%s", hoursLeft);
+                setTimeout(() => {
+                    this.descriptionTitle = ""
+                }, 5000);
+                return;
+            }
+
+            let canAfford = false;
             for(const[k,v] of Object.entries(this.license)) {
                 if(v.id == id) {
                     if(this.contanti >= v.pricing.practice) {
@@ -228,11 +292,13 @@ const app = new Vue({
                             account: "money",
                             amount: v.pricing.practice
                         })
+                        canAfford = true;
                     } else if(this.banca >= v.pricing.practice) {
                         this.postMessage('removeMoney', {
                             account: "bank",
                             amount: v.pricing.practice
                         })
+                        canAfford = true;
                     } else {
                         var missingMoney = v.pricing.practice - this.contanti
                         this.descriptionTitle = this.config.Lang.money_error.replace("%s", missingMoney)
@@ -241,8 +307,18 @@ const app = new Vue({
                         }, 5000);
                         return
                     }
+                    break;
                 }
             }
+            
+            if (!canAfford) {
+                this.descriptionTitle = "Nicht genug Geld verfügbar";
+                setTimeout(() => {
+                    this.descriptionTitle = ""
+                }, 3000);
+                return;
+            }
+            
             this.licenseSelected = id
             this.facendoTeoria = false 
             this.facendoPratica = true
@@ -254,7 +330,7 @@ const app = new Vue({
         },
 
         updateDescription(msg) {
-            this.descriptionTitle = msg
+            this.descriptionTitle = msg || ""
         },
 
         close() {
@@ -276,9 +352,14 @@ const app = new Vue({
         }
     },
 
-    // VUE LIFECYCLE - Timer cleanup
+    // VUE LIFECYCLE - Timer cleanup - KORRIGIERT
     beforeDestroy() {
         this.stopTimer();
+    },
+    
+    // HINZUGEFÜGT: Mounted lifecycle
+    mounted() {
+        console.log('Vue app mounted');
     }
 });
 
@@ -311,7 +392,7 @@ window.addEventListener('message', function(event) {
         console.log('Setting config:', data.config);
         // Config-Daten sicher übernehmen
         if(data.config && data.config.Lang) {
-            app.config.Lang = data.config.Lang;
+            app.config.Lang = Object.assign(app.config.Lang, data.config.Lang);
         }
         
         // GEÄNDERT: Alle Fragen nach Führerschein-Typ speichern
@@ -323,6 +404,7 @@ window.addEventListener('message', function(event) {
         // TIMER KONFIGURATION HINZUGEFÜGT
         if(data.config && data.config.TimePerQuestion) {
             app.timePerQuestion = data.config.TimePerQuestion;
+            app.timeLeft = app.timePerQuestion; // Initialisierung korrigiert
         }
         
         if(data.config && data.config.PuntiMinimi) {
@@ -334,6 +416,15 @@ window.addEventListener('message', function(event) {
     } else if(data.type === "SET_MONEY") {
         app.contanti = data.contanti || 0;
         app.banca = data.banca || 0;
+    } else if(data.type === "SET_PRACTICE_COOLDOWN") {
+        // NEU: Cooldown-Status für praktische Prüfungen setzen
+        console.log('Setting practice cooldown:', data);
+        if (data.licenseType && data.cooldown) {
+            app.practiceCooldowns[data.licenseType] = {
+                active: data.cooldown.active || false,
+                hoursLeft: data.cooldown.hoursLeft || 0
+            };
+        }
     }
 });
 

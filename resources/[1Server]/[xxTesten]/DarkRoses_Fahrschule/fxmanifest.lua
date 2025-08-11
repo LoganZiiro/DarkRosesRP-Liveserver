@@ -8,7 +8,8 @@ version '1.0.0'
 -- Abhängigkeiten
 dependencies {
     'es_extended',
-    'oxmysql'
+    'oxmysql',
+    'ox_target'
 }
 
 -- Server Scripts

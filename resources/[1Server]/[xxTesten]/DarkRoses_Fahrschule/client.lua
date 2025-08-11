@@ -43,6 +43,26 @@ Citizen.CreateThread(function()
         TaskStartScenarioInPlace(dmvPed, Config.DMVPed.scenario, 0, true)
     end
 
+    -- ox_target für den Ped hinzufügen
+    if Config.UseOxTarget then
+        exports.ox_target:addLocalEntity(dmvPed, {
+            {
+                name = 'dmv_instructor',
+                icon = 'fas fa-car',
+                label = 'Mit Fahrlehrer sprechen',
+                onSelect = function()
+                    if not testInProgress and not uiOpen then
+                        print("^2[DMV]^7 ox_target ausgewählt, öffne Interface")
+                        OpenDMVInterface()
+                    end
+                end,
+                canInteract = function()
+                    return not testInProgress and not uiOpen
+                end
+            }
+        })
+    end
+
     -- Blip erstellen
     if Config.Blip.enabled then
         local blip = AddBlipForCoord(Config.DMVPed.coords.x, Config.DMVPed.coords.y, Config.DMVPed.coords.z)
@@ -59,26 +79,33 @@ Citizen.CreateThread(function()
     print("^2[DMV]^7 Ped und Blip erstellt")
 end)
 
--- Interaktion mit DMV Ped
+-- Interaktion mit DMV Ped (nur wenn ox_target nicht aktiviert ist)
 Citizen.CreateThread(function()
     while true do
         Citizen.Wait(0)
-        local playerPed = PlayerPedId()
-        local playerCoords = GetEntityCoords(playerPed)
-        local distance = #(playerCoords - vector3(Config.DMVPed.coords.x, Config.DMVPed.coords.y, Config.DMVPed.coords.z))
+        
+        -- Nur ausführen wenn ox_target NICHT verwendet wird
+        if not Config.UseOxTarget then
+            local playerPed = PlayerPedId()
+            local playerCoords = GetEntityCoords(playerPed)
+            local distance = #(playerCoords - vector3(Config.DMVPed.coords.x, Config.DMVPed.coords.y, Config.DMVPed.coords.z))
 
-        if distance < 3.0 and not testInProgress and not uiOpen then
-            DrawText3D(Config.DMVPed.coords.x, Config.DMVPed.coords.y, Config.DMVPed.coords.z + 1.0, Config.Translations['press_e'])
-            
-            if IsControlJustPressed(0, 38) then -- E key
-                print("^2[DMV]^7 E gedrückt, öffne Interface")
-                OpenDMVInterface()
+            if distance < 3.0 and not testInProgress and not uiOpen then
+                DrawText3D(Config.DMVPed.coords.x, Config.DMVPed.coords.y, Config.DMVPed.coords.z + 1.0, Config.Translations['press_e'])
+                
+                if IsControlJustPressed(0, 38) then -- E key
+                    print("^2[DMV]^7 E gedrückt, öffne Interface")
+                    OpenDMVInterface()
+                end
             end
+        else
+            -- Wenn ox_target verwendet wird, können wir den Thread pausieren
+            Citizen.Wait(1000)
         end
     end
 end)
 
--- DMV Interface öffnen - KORRIGIERT für A-B-C Reihenfolge
+-- DMV Interface öffnen
 function OpenDMVInterface()
     if uiOpen then 
         print("^3[DMV]^7 UI bereits offen")
@@ -89,40 +116,41 @@ function OpenDMVInterface()
     uiOpen = true
     SetNuiFocus(true, true)
     
-    -- Spieler-Daten abrufen
+    -- ERST Config senden mit allen Fragen
+    local questionsData = {}
+    for licenseType, questions in pairs(Config.Questions) do
+        questionsData[licenseType] = questions
+        print("^2[DMV]^7 Lade Fragen für " .. licenseType .. ": " .. #questions .. " Fragen")
+    end
+    
+    -- Config zuerst senden
+    local configData = {
+        type = 'SET_CONFIG',
+        config = {
+            Lang = Config.Translations,
+            Language = 'de',
+            Questions = questionsData,
+            TimePerQuestion = Config.TheoryTest.timePerQuestion or 30,
+            PuntiMinimi = 8,
+            MaxErrors = 3
+        }
+    }
+    
+    SendNUIMessage(configData)
+    print("^2[DMV]^7 Config gesendet mit " .. (Config.TheoryTest.timePerQuestion or 30) .. " Sekunden pro Frage")
+    
+    -- Warten bis Config verarbeitet wurde
+    Citizen.Wait(500)
+    
+    -- Server-Callbacks verwenden
     ESX.TriggerServerCallback('dmv:getUserLicenses', function(licenses)
         print("^2[DMV]^7 Lizenzen erhalten:", json.encode(licenses))
         
         ESX.TriggerServerCallback('dmv:getPlayerMoney', function(money)
             print("^2[DMV]^7 Geld erhalten:", json.encode(money))
             
-            -- KORRIGIERT: Alle Fragen nach Führerschein-Typ organisieren
-            local questionsData = {}
-            for licenseType, questions in pairs(Config.Questions) do
-                questionsData[licenseType] = questions
-            end
-            
-            -- Config zuerst senden - KORRIGIERT mit Timer und allen Fragen
-            local configData = {
-                type = 'SET_CONFIG',
-                config = {
-                    Lang = Config.Translations,
-                    Language = 'de',
-                    Questions = questionsData, -- GEÄNDERT: Alle Fragen nach Typ
-                    TimePerQuestion = Config.TheoryTest.timePerQuestion or 30, -- TIMER HINZUGEFÜGT
-                    PuntiMinimi = 8, -- Wird dynamisch berechnet
-                    MaxErrors = 3 -- Maximale Fehler bei praktischer Prüfung
-                }
-            }
-            
-            SendNUIMessage(configData)
-            print("^2[DMV]^7 Config gesendet mit Timer:", Config.TheoryTest.timePerQuestion or 30, "Sekunden")
-            
-            Citizen.Wait(200)
-            
             -- Lizenz-Daten korrekt formatieren mit A-B-C Reihenfolge
             local licenseData = {}
-            -- Spezifische Reihenfolge: A, B, C (Motorrad, Auto, LKW)
             local order = {'motorrad', 'auto', 'lkw'}
             
             for _, key in ipairs(order) do
@@ -140,90 +168,31 @@ function OpenDMVInterface()
                 end
             end
             
+            print("^2[DMV]^7 Lizenz-Daten erstellt: " .. json.encode(licenseData))
+            
             -- UI öffnen mit korrekten Daten
             local openData = {
                 type = 'OPEN',
-                licenses = licenses,
+                licenses = licenses or {},
                 license = licenseData
             }
             
             SendNUIMessage(openData)
-            print("^2[DMV]^7 UI OPEN gesendet mit Lizenz-Daten:", json.encode(licenseData))
+            print("^2[DMV]^7 UI OPEN gesendet")
             
             Citizen.Wait(200)
             
             -- Geld-Info senden
             local moneyData = {
                 type = 'SET_MONEY',
-                contanti = money.money,
-                banca = money.bank
+                contanti = money.money or 0,
+                banca = money.bank or 0
             }
             
             SendNUIMessage(moneyData)
-            print("^2[DMV]^7 Geld-Info gesendet")
-            
+            print("^2[DMV]^7 Alle Daten gesendet - UI sollte jetzt funktionieren")
         end)
     end)
-end
-
--- Fallback-Funktion für wenn Server-Callbacks nicht funktionieren - KORRIGIERT für A-B-C Reihenfolge
-function OpenDMVInterfaceFallback()
-    uiOpen = true
-    SetNuiFocus(true, true)
-    
-    -- Config senden mit Timer und allen Fragen
-    SendNUIMessage({
-        type = 'SET_CONFIG',
-        config = {
-            Lang = Config.Translations,
-            Language = 'de',
-            Questions = Config.Questions, -- GEÄNDERT: Alle Fragen
-            TimePerQuestion = Config.TheoryTest.timePerQuestion or 30, -- TIMER HINZUGEFÜGT
-            PuntiMinimi = 8,
-            MaxErrors = 3
-        }
-    })
-    
-    Citizen.Wait(200)
-    
-    -- UI öffnen mit Fallback-Daten in A-B-C Reihenfolge
-    SendNUIMessage({
-        type = 'OPEN',
-        licenses = {
-            {id = "motorrad", theory = false, practice = false},
-            {id = "auto", theory = false, practice = false},
-            {id = "lkw", theory = false, practice = false}
-        },
-        license = {
-            {
-                id = "motorrad", 
-                label = "Motorrad Führerschein (Klasse A)",
-                img = "motorrad.png",
-                pricing = {theory = 500, practice = 1000}
-            },
-            {
-                id = "auto",
-                label = "PKW Führerschein (Klasse B)",
-                img = "auto.png",
-                pricing = {theory = 500, practice = 1000}
-            },
-            {
-                id = "lkw",
-                label = "LKW Führerschein (Klasse C)", 
-                img = "lkw.png",
-                pricing = {theory = 500, practice = 1000}
-            }
-        }
-    })
-    
-    Citizen.Wait(200)
-    
-    -- Geld senden
-    SendNUIMessage({
-        type = 'SET_MONEY',
-        contanti = 10000,
-        banca = 50000
-    })
 end
 
 -- Interface schließen
@@ -347,7 +316,7 @@ function MonitorPracticalTest(licenseType)
     end)
 end
 
--- Praktischen Test beenden
+-- GEÄNDERT: Praktischen Test beenden mit 24h Cooldown
 function EndPracticalTest(licenseType, passed, reason)
     testInProgress = false
     
@@ -378,6 +347,9 @@ function EndPracticalTest(licenseType, passed, reason)
     if passed then
         ESX.ShowNotification(Config.Translations['practical_passed'])
     else
+        -- NEU: Server über fehlgeschlagene praktische Prüfung informieren (für 24h Cooldown)
+        TriggerServerEvent('dmv:practiceFailed', licenseType, practiceErrors, reason)
+        
         local failureMessages = {
             ['speed'] = Config.Translations['test_failed_speed'],
             ['collision'] = Config.Translations['test_failed_collision'],
@@ -388,8 +360,10 @@ function EndPracticalTest(licenseType, passed, reason)
     end
 end
 
--- 3D Text anzeigen
+-- 3D Text anzeigen (nur wenn ox_target nicht verwendet wird)
 function DrawText3D(x, y, z, text)
+    if Config.UseOxTarget then return end -- Nicht anzeigen wenn ox_target aktiv ist
+    
     local onScreen, _x, _y = World3dToScreen2d(x, y, z)
     local px, py, pz = table.unpack(GetGameplayCamCoords())
     local scale = 0.35
@@ -474,4 +448,10 @@ AddEventHandler('onResourceStart', function(resourceName)
         return
     end
     print('^2[DMV]^7 Resource gestartet: ' .. resourceName)
+    if Config.UseOxTarget then
+        print('^2[DMV]^7 ox_target Integration aktiviert')
+    else
+        print('^2[DMV]^7 Interface wird über E-Taste geöffnet')
+    end
+    print('^2[DMV]^7 24h Praktische Prüfung Cooldown: AKTIVIERT')
 end)
