@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DarkRoses Banking</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app" style="display: none;">
+        <div class="banking-container">
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    <span>DarkRoses Banking</span>
+                </div>
+                <button class="close-btn" onclick="closeUI()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Navigation -->
+            <div class="navigation">
+                <button class="nav-btn active" onclick="switchTab('overview')">
+                    <i class="fas fa-home"></i>
+                    <span>Übersicht</span>
+                </button>
+                <button class="nav-btn" onclick="switchTab('deposit')">
+                    <i class="fas fa-arrow-down"></i>
+                    <span>Einzahlen</span>
+                </button>
+                <button class="nav-btn" onclick="switchTab('withdraw')">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>Abheben</span>
+                </button>
+                <button class="nav-btn" onclick="switchTab('transfer')">
+                    <i class="fas fa-exchange-alt"></i>
+                    <span>Überweisen</span>
+                </button>
+                <button class="nav-btn" onclick="switchTab('transactions')">
+                    <i class="fas fa-history"></i>
+                    <span>Verlauf</span>
+                </button>
+                <button class="nav-btn" onclick="switchTab('settings')">
+                    <i class="fas fa-cog"></i>
+                    <span>Verwaltung</span>
+                </button>
+            </div>
+
+            <!-- Content Area -->
+            <div class="content">
+                <!-- Overview Tab -->
+                <div id="overview-tab" class="tab-content active">
+                    <h2>Kontoübersicht</h2>
+                    <div class="accounts-grid" id="accounts-overview">
+                        <!-- Dynamisch gefüllt -->
+                    </div>
+                    <div class="quick-stats">
+                        <div class="stat-card">
+                            <i class="fas fa-wallet"></i>
+                            <div class="stat-info">
+                                <span class="stat-label">Gesamtvermögen</span>
+                                <span class="stat-value" id="total-balance">$0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-credit-card"></i>
+                            <div class="stat-info">
+                                <span class="stat-label">Anzahl Konten</span>
+                                <span class="stat-value" id="account-count">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Deposit Tab -->
+                <div id="deposit-tab" class="tab-content">
+                    <h2>Geld einzahlen</h2>
+                    <div class="form-container">
+                        <div class="form-group">
+                            <label>Konto auswählen</label>
+                            <select id="deposit-account" class="form-select">
+                                <!-- Dynamisch gefüllt -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Betrag</label>
+                            <div class="input-group">
+                                <span class="input-prefix">$</span>
+                                <input type="number" id="deposit-amount" class="form-input" placeholder="0" min="1">
+                            </div>
+                        </div>
+                        <div class="quick-amounts">
+                            <button class="quick-btn" onclick="setAmount('deposit', 100)">$100</button>
+                            <button class="quick-btn" onclick="setAmount('deposit', 500)">$500</button>
+                            <button class="quick-btn" onclick="setAmount('deposit', 1000)">$1,000</button>
+                            <button class="quick-btn" onclick="setAmount('deposit', 5000)">$5,000</button>
+                        </div>
+                        <button class="submit-btn" onclick="performDeposit()">
+                            <i class="fas fa-arrow-down"></i>
+                            Einzahlen
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Withdraw Tab -->
+                <div id="withdraw-tab" class="tab-content">
+                    <h2>Geld abheben</h2>
+                    <div class="form-container">
+                        <div class="form-group">
+                            <label>Konto auswählen</label>
+                            <select id="withdraw-account" class="form-select">
+                                <!-- Dynamisch gefüllt -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Betrag</label>
+                            <div class="input-group">
+                                <span class="input-prefix">$</span>
+                                <input type="number" id="withdraw-amount" class="form-input" placeholder="0" min="1">
+                            </div>
+                        </div>
+                        <div class="quick-amounts">
+                            <button class="quick-btn" onclick="setAmount('withdraw', 100)">$100</button>
+                            <button class="quick-btn" onclick="setAmount('withdraw', 500)">$500</button>
+                            <button class="quick-btn" onclick="setAmount('withdraw', 1000)">$1,000</button>
+                            <button class="quick-btn" onclick="setAmount('withdraw', 5000)">$5,000</button>
+                        </div>
+                        <button class="submit-btn withdraw" onclick="performWithdraw()">
+                            <i class="fas fa-arrow-up"></i>
+                            Abheben
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Transfer Tab -->
+                <div id="transfer-tab" class="tab-content">
+                    <h2>Überweisung</h2>
+                    <div class="form-container">
+                        <div class="form-group">
+                            <label>Von Konto</label>
+                            <select id="transfer-from" class="form-select">
+                                <!-- Dynamisch gefüllt -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Empfänger IBAN</label>
+                            <input type="text" id="transfer-to" class="form-input" placeholder="LSXXXXXX" maxlength="8">
+                        </div>
+                        <div class="form-group">
+                            <label>Betrag</label>
+                            <div class="input-group">
+                                <span class="input-prefix">$</span>
+                                <input type="number" id="transfer-amount" class="form-input" placeholder="0" min="1">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Verwendungszweck</label>
+                            <input type="text" id="transfer-description" class="form-input" placeholder="Optional">
+                        </div>
+                        <button class="submit-btn transfer" onclick="performTransfer()">
+                            <i class="fas fa-exchange-alt"></i>
+                            Überweisen
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Transactions Tab -->
+                <div id="transactions-tab" class="tab-content">
+                    <h2>Transaktionsverlauf</h2>
+                    <div class="form-group">
+                        <select id="transaction-account" class="form-select" onchange="loadTransactions()">
+                            <!-- Dynamisch gefüllt -->
+                        </select>
+                    </div>
+                    <div class="transactions-list" id="transactions-list">
+                        <!-- Dynamisch gefüllt -->
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div id="settings-tab" class="tab-content">
+                    <h2>Kontoverwaltung</h2>
+                    <div class="settings-grid">
+                        <div class="setting-card">
+                            <h3><i class="fas fa-plus-circle"></i> Neues Konto</h3>
+                            <p>Erstelle ein zusätzliches Bankkonto</p>
+                            <div class="form-group">
+                                <input type="text" id="new-account-name" class="form-input" placeholder="Kontoname (optional)">
+                            </div>
+                            <button class="action-btn primary" onclick="createAccount()">
+                                Konto erstellen
+                            </button>
+                            <small class="info-text" id="account-cost-info"></small>
+                        </div>
+                        
+                        <div class="setting-card">
+                            <h3><i class="fas fa-trash"></i> Konto löschen</h3>
+                            <p>Lösche ein leeres Zweitkonto</p>
+                            <select id="delete-account" class="form-select">
+                                <!-- Dynamisch gefüllt -->
+                            </select>
+                            <button class="action-btn danger" onclick="deleteAccount()">
+                                Konto löschen
+                            </button>
+                        </div>
+
+                        <div class="setting-card">
+                            <h3><i class="fas fa-unlock"></i> Konto entsperren</h3>
+                            <p>Entsperre ein eingefrorenes Konto</p>
+                            <select id="unfreeze-account" class="form-select">
+                                <!-- Dynamisch gefüllt -->
+                            </select>
+                            <button class="action-btn warning" onclick="unfreezeAccount()">
+                                Konto entsperren
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ATM Interface -->
+        <div class="atm-container" style="display: none;">
+            <div class="atm-header">
+                <h1><i class="fas fa-credit-card"></i> ATM</h1>
+                <button class="close-btn" onclick="closeUI()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="atm-content">
+                <div class="atm-accounts" id="atm-accounts">
+                    <!-- Dynamisch gefüllt -->
+                </div>
+                <div class="atm-actions">
+                    <button class="atm-btn" onclick="showATMWithdraw()">
+                        <i class="fas fa-money-bill-wave"></i>
+                        Geld abheben
+                    </button>
+                    <button class="atm-btn" onclick="showATMBalance()">
+                        <i class="fas fa-wallet"></i>
+                        Kontostand
+                    </button>
+                    <button class="atm-btn" onclick="showATMTransfer()">
+                        <i class="fas fa-exchange-alt"></i>
+                        Überweisung
+                    </button>
+                </div>
+                <div class="atm-operation" id="atm-operation" style="display: none;">
+                    <!-- Dynamisch gefüllt -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Panel -->
+        <div class="admin-container" style="display: none;">
+            <div class="admin-header">
+                <h1><i class="fas fa-user-shield"></i> Admin Panel</h1>
+                <button class="close-btn" onclick="closeUI()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="admin-content">
+                <div class="admin-stats">
+                    <div class="admin-stat">
+                        <span>Gesamtkonten:</span>
+                        <strong id="admin-total-accounts">0</strong>
+                    </div>
+                    <div class="admin-stat">
+                        <span>Gesamtvermögen:</span>
+                        <strong id="admin-total-balance">$0</strong>
+                    </div>
+                </div>
+                <div class="admin-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>IBAN</th>
+                                <th>Besitzer</th>
+                                <th>Balance</th>
+                                <th>Typ</th>
+                                <th>Status</th>
+                                <th>Transaktionen</th>
+                                <th>Erstellt</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-accounts-list">
+                            <!-- Dynamisch gefüllt -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="notifications" id="notifications"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
