@@ -1,0 +1,5 @@
+RegisterCommand("testcolor", function(source, args)
+    local vehicle = GetVehiclePedIsIn(PlayerPedId(), false)
+    SetVehicleModKit(vehicle, 0)
+    SetVehicleColours(vehicle, tonumber(args[1]), tonumber(args[1]))
+end)
