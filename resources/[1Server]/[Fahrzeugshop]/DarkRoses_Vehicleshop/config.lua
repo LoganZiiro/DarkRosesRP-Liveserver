@@ -64,62 +64,239 @@ Config.defaultType = 'car'
 
 Config.vehicleShops = {
     {
-     name = 'PDM',
-     license = 'drive',
-     requiredJob = nil,
-     location = {x = -57.88, y = -1096.43, z = 26.42},
-     notificationPicture = 'CHAR_CARSITE',
-     banner = {dict = 'cardealerbanner', bannername = 'motorsportbanner'}, -- nil means default
-     useMarker = false,
+        name = 'PDM',
+        requiredJob = nil,
+        license = 'drive',
+        location = {x = -57.88, y = -1096.43, z = 26.42},
+        notificationPicture = 'CHAR_CARSITE',
+        banner = {dict = 'cardealerbanner', bannername = 'motorsportbanner'}, -- nil means default
+        useMarker = true,
+   
+        useNPC = true,
+        npc = {x = -56.69, y = -1098.84, z = 26.42, rot = 16.11}, -- only when useNPC = true
+        pedModel = 'cs_carbuyer', -- only when useNPC = true
+   
+        showroom = {x = -44.17, y = -1097.14, z = 26.42, rot = 148.65},
+        showroomCam = {x = -48.73, y = -1100.69, z = 27.42},
+        vehicleSpawn = {x = -27.88, y = -1082.12, z = 26.64, rot = 67.2},
+        sellZone = {x = -46.02, y = -1081.99, z = 26.71},
+   
+        enableTestDrives = true,
+   
+        classes = {
+            'Coupes',
+            'Gelaendewagen',
+            'Klassische Sportwagen',
+            'Kompaktwagen',
+            'Mittelklassewagen',
+            'Musclecars',
+            'Sportwagen',
+            'Supersportwagen',
+            'SUVS',
+            'Vans',
+        },
+   
+        paymentMethods = {
+            cash = true,
+            bank = true,
+            society = true,
+            black_money = false,
+        },
+   
+        defaultGarageID = 1, -- to which garage should vehicles go
+   
+        blip = {
+           hide = false,
+           Sprite = 523,
+           Color = 0,
+           Display = 2,
+           Scale = 1.0,
+        },
+       },
+   
+       {
+           name = 'Motorradhändler',
+           requiredJob = nil,
+           license = 'drive_bike',
+           location = {x = 1224.7668, y = 2732.0276, z = 37.9767},
+           notificationPicture = 'CHAR_CARSITE',
+           banner = {dict = 'cardealerbanner', bannername = 'motorsportbanner'}, -- nil means default
+           useMarker = true,
+      
+           useNPC = true,
+           npc = {x = 1224.4327, y = 2733.6221, z = 37.9767, rot = 184.6758}, -- only when useNPC = true 
+           pedModel = 'cs_carbuyer', -- only when useNPC = true
+      
+           showroom = {x = 1224.1066, y = 2743.5229, z = 38.0056, rot = 336.2294}, 
+           showroomCam = {x = 1223.6202, y = 2747.2769, z = 40.4528}, 
+           vehicleSpawn = {x = 1235.1429, y = 2729.8196, z = 37.4715, rot = 179.1507}, 
+           sellZone = {x = 1213.7345, y = 2730.9539, z = 38.0056}, 
+      
+           enableTestDrives = true,
+      
+           classes = {
+               'Motorraeder',
+           },
+      
+           paymentMethods = {
+               cash = true,
+               bank = true,
+               society = false,
+               black_money = false,
+           },
+      
+           defaultGarageID = 1, -- to which garage should vehicles go
+      
+           blip = {
+              hide = false,
+              Sprite = 348,
+              Color = 0,
+              Display = 2,
+              Scale = 1.0,
+           },
+          },
+   
+       {
+           name = 'Boothändler',
+           requiredJob = nil,
+           license = 'drive_boat',
+           location = {x = -714.68, y = -1297.04, z = 5.1},
+           notificationPicture = 'CHAR_BOATSITE',
+           banner = {dict = 'cardealerbanner', bannername = 'boats'},
+           useMarker = false,
+      
+           useNPC = true,
+           npc = {x = -714.68, y = -1297.04, z = 5.1, rot = 52.8}, -- only when useNPC = true
+           pedModel = 'mp_m_boatstaff_01', -- only when useNPC = true
+      
+           showroom = {x = -715.61, y = -1283.47, z = 5.0, rot = 121.85},
+           showroomCam = {x = -722.25, y = -1284.27, z = 6.8},
+           vehicleSpawn = {x = -714.65, y = -1338.21, z = 1.05, rot = 139.2},
+           sellZone = {x = -718.82, y = -1319.94, z = 1.05},
+      
+           enableTestDrives = true,
+   
+           classes = {
+               'Boot',
+               'Jetski',
+               'UBoot',
+           },
+      
+           paymentMethods = {
+               cash = true,
+               bank = true,
+               society = false,
+               black_money = false,
+           },
+      
+           defaultGarageID = 3, -- to which garage should vehicles go
+      
+           blip = {
+              hide = false,
+              Sprite = 455,
+              Color = 2,
+              Display = 2,
+              Scale = 1.0,
+           },
+       },
 
-     useNPC = true,
-     npc = {x = -56.69, y = -1098.84, z = 26.42, rot = 16.11}, -- only when useNPC = true
-     pedModel = 'cs_carbuyer', -- only when useNPC = true
+       {
+        name = 'Fahrradhändler',
+        requiredJob = nil,
+        location = {x = -776.7904, y = 5596.0454, z = 33.6248},
+        notificationPicture = 'CHAR_CARSITE',
+        banner = {dict = 'cardealerbanner', bannername = 'motorsportbanner'},
+        useMarker = false,
+   
+        useNPC = true,
+        npc = {x = -776.7904, y = 5596.0454, z = 33.6248, rot = 343.6225}, -- only when useNPC = true
+        pedModel = 'cs_carbuyer', -- only when useNPC = true
+   
+        showroom = {x = -775.3839, y = 5577.7681, z = 32.8676, rot = 175.9111},
+        showroomCam = {x = -772.3729, y = 5576.2476, z = 35.5791}, 
+        vehicleSpawn = {x = -777.2992, y = 5587.3750, z = 32.8667, rot = 158.9368}, 
+        sellZone = {x = -769.0021, y = 5596.3550, z = 33.6059},
+   
+        enableTestDrives = false,
 
-     showroom = {x = -44.17, y = -1097.14, z = 26.42, rot = 148.65},
-     showroomCam = {x = -48.73, y = -1100.69, z = 27.42},
-     vehicleSpawn = {x = -27.88, y = -1082.12, z = 26.64, rot = 67.2},
-     sellZone = {x = -46.02, y = -1081.99, z = 26.71},
-
-     enableTestDrives = true,
-
-     classes = {
-         'COMPACTS',
-         'COUPES',
-         'MOTORCYCLES',
-         'MUSCLE',
-         'OFFROAD',
-         'SEDANS',
-         'SPORTS',
-         'SPORTSCLASSICS',
-         'SUPER',
-         'SUVS',
-         'VANS',
-         'BIKE',
-         --'TRANS',
-         'HAUL',
-         'OTHER',
-     },
-
-     paymentMethods = {
-         cash = true,
-         bank = true,
-         society = true,
-         black_money = false,
-     },
-
-     defaultGarageID = 1, -- to which garage should vehicles go
-
-     blip = {
-        hide = false,
-        Sprite = 523,
-        Color = 0,
-        Display = 2,
-        Scale = 1.0,
-     },
+        classes = {
+            'Fahrraeder',
+            'Pocketbikes',
+            'E-Bikes',
+        },
+   
+        paymentMethods = {
+            cash = true,
+            bank = true,
+            society = false,
+            black_money = false,
+        },
+   
+        defaultGarageID = 2, -- to which garage should vehicles go
+   
+        blip = {
+           hide = false,
+           Sprite = 226,
+           Color = 2,
+           Display = 2,
+           Scale = 1.0,
+        },
     },
+   
+       {
+           name = 'Justiz Dealership',
+           requiredJob = {
+               'justiz',
+           },
+           license = 'drive',
+           location = {x = -560.0371, y = -177.5805, z = 38.0556}, 
+           notificationPicture = 'CHAR_CARSITE',
+           banner = {dict = 'cardealerbanner', bannername = 'motorsportbanner'},
+           useMarker = false,
+      
+           useNPC = true,
+           npc = {x = -560.0371, y = -177.5805, z = 38.0556, rot = 21.9781}, -- only when useNPC = true
+           pedModel = 's_m_y_cop_01', -- only when useNPC = true
+      
+           showroom = {x = -575.5740, y = -180.7731, z = 37.0653, rot = 72.6035},
+           showroomCam = {x = -582.5083, y = -173.1204, z = 41.2291}, 
+           vehicleSpawn = {x = -559.9444, y = -162.6381, z = 38.2173, rot = 112.8398}, 
+           sellZone = {x = -567.0135, y = -171.8902, z = 38.1886},
+      
+           classes = {
+               'LSPD',
+               'LSMD',
+               'LSFD',
+               'SASP',
+               'JUSTIZ',
+               'BENNYS',
+               'TAXI',
+               'FBI',
+               'RENNFAHRZEUGE',
+               'MUSSNOCH',
+           },
+      
+           paymentMethods = {
+               cash = true,
+               bank = false,
+               society = false,
+               black_money = false,
+           },
+      
+           defaultGarageID = 2, -- to which garage should vehicles go
+      
+           blip = {
+              hide = false,
+              Sprite = 60,
+              Color = 38,
+              Display = 2,
+              Scale = 0.8,
+           },
+   
+           platePrefix = 'DOJ'
+       },
 
-    {
+        {
         name = 'Vehicle Black Market',
         requiredJob = nil,
         location = {x = 1183.75, y = -3142.45, z = 5.53},
