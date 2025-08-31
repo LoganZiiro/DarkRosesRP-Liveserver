@@ -1,0 +1,279 @@
+endpoint_add_tcp "0.0.0.0:30120"
+endpoint_add_udp "0.0.0.0:30120"
+
+# Set Tags
+sets tags "default, deployer, esx, esx legacy, legacy, official, roleplay"
+sv_licenseKey "cfxk_1XD312RD6o1ff4HXgWwyC_1ffF1"
+sv_hostname "Dark Roses RP | ESX Legacy Server"
+sets sv_projectName " Dark Roses RP | [ESX Legacy]"
+sets sv_projectDesc "The official recipe of the most popular FiveM RP framework, containing Jobs, Housing, Vehicles & more!"
+set steam_webApiKey "FAE4C78F2CC11AAEA75E1D833091331B"
+sets activitypubFeed DarkRoses@fivem.social
+set mysql_connection_string "mysql://darkrosesliveserver:PruegMYE4mhn%vXkATmdjLjfnQ5REWtA@G%Q@localhost/darkroses_liveserver?charset=utf8mb4"
+set mysql_slow_query_warning 500
+load_server_icon Logo.png
+sv_maxclients 8
+set sv_enforceGameBuild 3258
+sets sv_pureLevel 1
+sets locale "de-DE" 
+setr game_enableFlyThroughWindscreen true
+setr cl_customCrosshair false
+setr txAdmin-menuPtfxDisable true
+set onesync_population false
+sv_enableNetworkedSounds false
+sv_enableNetworkedScriptEntityStates false
+sv_enableNetworkedPhoneExplosions false
+sv_filterRequestControl 2
+
+# security-convars
+# ----------------
+sv_enableNetworkedSounds false
+sv_enableNetworkedScriptEntityStates false
+sv_enableNetworkedPhoneExplosions false
+sv_filterRequestControl 2
+
+# System Administrators
+# ---------------------
+# Add system admins
+add_principal group.admin group.user
+add_ace group.admin command allow # allow all commands
+add_ace group.admin command.quit deny # but don't allow quit
+add_ace resource.es_extended command.add_ace allow
+add_ace resource.es_extended command.add_principal allow
+add_ace resource.es_extended command.remove_principal allow
+add_ace resource.es_extended command.stop allow
+add_principal identifier.fivem:1237720 group.admin #Logan.Ziro
+add_principal identifier.discord:348766314585915404 group.admin #Logan.Ziro
+
+
+# Resourcen
+# ------------------------------
+ensure chat
+ensure hardcap
+ensure DarkRoses_Loadingscreen
+ensure oxmysql
+ensure ox_lib
+ensure ox_target
+ensure bob74_ipl
+
+# ESX Legacy Core
+# ----------
+ensure [esx]
+ensure tgiann-core
+
+
+# WichtigeSachenFürAndereScript
+# ----------
+ensure PolyZone
+ensure NativeUI
+ensure NativeUILua_Reloaded
+ensure kimi_callbacks
+ensure screenshot-basic
+ensure DarkRoses_Notify
+ensure DarkRoses_Progressbar
+ensure ContextMenu
+ensure InteractSound
+ensure kq_link
+
+# Bilder
+# ----------
+ensure clothes_images
+ensure inventory_images
+
+# Multichar
+# ----------
+ensure cfx_onx_mp_faces
+ensure tgiann-multichar
+ensure tgiann-clothing
+
+# Inventory
+# ----------
+ensure tgiann-inventory
+ensure DarkRoses_Mulleimer
+ensure tgiann-self-storage-v2
+
+
+# AdvancedParking
+# ----------
+ensure AdvancedParking
+ensure DarkRoses_AquaPlaning
+ensure DarkRoses_Parkklammer
+
+
+# Animationen
+# ----------
+ensure rpemotes
+
+
+# Animationen
+# ----------
+ensure DarkRoses_Ausweise
+
+
+# Autos
+# ----------
+ensure DarkRoses_AddonTuningTeile
+ensure DarkRoses_VanillaCars
+ensure DarkRoses_CarSounds
+ensure DarkRoses_AddonCars
+ensure [Custom]
+
+
+# Bank
+# ----------
+ensure DarkRoses_Bank
+
+
+# Fahrzeugshop
+# ----------
+ensure DarkRoses_Vehicleshop
+
+
+# Freizeit
+# ----------
+ensure DarkRoses_Armdruecken
+ensure DarkRoses_Basketball
+ensure DarkRoses_Basketball_Assets
+ensure DarkRoses_Bierpong
+ensure DarkRoses_Billiard
+ensure DarkRoses_Bowling
+ensure DarkRoses_Darts
+ensure DarkRoses_Tennis
+ensure DarkRoses_Tradingcards
+ensure DarkRoses_Airhockey
+ensure DarkRoses_Graffiti
+ensure DarkRoses_Graffiti_Assets
+
+
+# Garage+Abschlepphof
+# ----------
+ensure 
+ensure DarkRoses_Abschlepphof
+
+
+# Häusersystem
+# ----------
+ensure qs-housing
+ensure [HausProps]
+
+
+# HUD
+# ----------
+ensure DarkRoses_DoorHUD
+ensure DarkRoses_HUD
+ensure DarkRoses_Location_HUD
+ensure DarkRoses_Mileage
+ensure DarkRoses_Tempomat
+ensure intersystems_current_weather
+
+
+# Jobs
+# ----------
+ensure sqz_duty
+ensure emergencydispatch
+ensure emergencydispatch_platzampel
+#ensure DarkRoses_Panikbutton
+# Ambulance
+ensure visn_are
+
+
+# KFZ Funktionen
+# ----------
+ensure DarkRoses_Abschleppseil
+ensure DarkRoses_BikeJump
+ensure DarkRoses_BrakeOverheat
+ensure DarkRoses_DriftSmoke
+ensure DarkRoses_OffroadHandlingRealistic
+ensure DarkRoses_Roofboxes
+
+
+# Kleidung
+# ----------
+ensure DarkRoses_ZiviPack_1
+
+
+# Loader
+# ----------
+ensure DarkRoses_KollisionFinder
+ensure DarkRoses_VehicleLoader
+
+
+# Mapper
+# ----------
+ensure kq_shellbuilder
+ensure kq_shellbuilder_props
+#ensure pixel-mapperlib
+#ensure pixel-mapperv2
+
+
+# Raube
+# --------
+ensure 
+ensure 
+ensure 
+ensure 
+ensure 
+ensure 
+ensure 
+
+
+# Shops
+# ----------
+ensure DarkRoses_Shops
+
+
+# Sternenanzeige 
+# ---------
+ensure DarkRoses_Sternenanzeige
+
+
+# Sync
+# ---------
+ensure DarkRoses_WeatherSync
+ensure VehicleDeformation
+
+
+# Tankstelle
+# ---------
+ensure DarkRoses_Ladestation
+ensure DarkRoses_Tankstelle
+
+
+# Transit+Gondel+Metro
+# ---------
+#ensure DarkRoses_AI_Transport
+
+
+# Vehiclekey
+# ---------
+ensure DarkRoses_FahrzeugInteraktion
+ensure DarkRoses_Schlusselsystem
+
+
+# Voice
+# ---------
+ensure yaca-ui
+ensure yaca-voice
+
+
+# Maps
+# ---------
+ensure DarkRoses_Maps
+ensure [KeymasterMaps]
+
+
+# Testen
+# --------
+ensure [xxTesten]
+#ensure DarkRoses_SoundsServer
+ensure DarkRoses_Phone
+ensure DarkRoses_ExportItemUse
+ensure DarkRoses_ParkMeter
+ensure fivem-yaca-lua-version
+ 
+
+
+## Anticheat ##
+#ensure Darkroses_Animationen
+#ensure Darkroses_AdminPanel
+#ensure [NeuesChocohax]
