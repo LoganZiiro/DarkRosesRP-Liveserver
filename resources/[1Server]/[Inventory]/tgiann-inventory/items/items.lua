@@ -21,5 +21,29 @@ itemsData = {
     money             = { name = 'money', label = 'Dollar', weight = 1, type = 'item', image = 'money.webp', rareName = "geld", unique = false, useable = false, shouldClose = false, description = '' },
     black_money       = { name = 'black_money', label = 'Dollar', weight = 1, type = 'item', image = 'black_money.webp', rareName = "geld", unique = false, useable = false, shouldClose = false, description = '' },
 
-    phone       = { name = 'phone', label = 'Handy', weight = 10, type = 'item', image = 'phone.webp', rareName = "rare", unique = false, useable = true, shouldClose = true, description = '' },
+
+    --Items Beginn
+
+    --Raube
+
+    -- Freizeit
+    beerpong_cups     = { name = 'beerpong_cups', label = 'Bierpong Becher', weight = 10, type = 'item', image = 'beerpong_cups.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Bierpong zu spielen' }, -- Bild einfuegen
+    basketball        = { name = 'basketball', label = 'Basketball', weight = 10, type = 'item', image = 'basketball.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Basketball zu spielen' }, -- Bild einfuegen
+    basketball_hoop   = { name = 'basketball_hoop', label = 'Mobiler Basketball Korb', weight = 10, type = 'item', image = 'basketball_hoop.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Basketball Korb zum aufzustellen' }, -- Bild einfuegen
+    spray             = { name = 'spray', label = 'Sprühdose', weight = 10, type = 'item', image = 'spray.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Graffiti zu sprühen' }, -- Bild einfuegen
+    spray_remover     = { name = 'spray_remover', label = 'Putzmittel für Farbe', weight = 10, type = 'item', image = 'spray_remover.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Graffiti zu entfernen' }, -- Bild einfuegen
+
+    -- Handy, Tablets, Funkgerät und Schlüsselbund
+    phone             = { name = 'phone', label = 'Handy', weight = 10, type = 'item', image = 'phone.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+    funkgerat         = { name = 'funkgerat', label = 'Funkgerät', weight = 10, type = 'item', image = 'funkgerat.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', client = { export = 'DarkRoses_ExportItemUse.DarkRosesOpenRadio', }, }, -- Bild einfuegen
+    schlusselbund     = { name = 'schlusselbund', label = 'Schlüsselbund Fahrzeuge', weight = 10, type = 'item', image = 'schlusselbund.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', client = { export = 'DarkRoses_ExportItemUse.DarkRosesOpenFahrzeugSchlussel', }, }, -- Bild einfuegen
+    
+    -- Crafting Items
+    werkbank_waffen        = { name = 'werkbank_waffen', label = 'Werkbank', weight = 10, type = 'item', image = 'werkbank_waffen.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Eine Werkbank' }, -- Bild einfuegen
+    werkbank_schloss       = { name = 'werkbank_schloss', label = 'Werkbank Schloss', weight = 10, type = 'item', image = 'werkbank_schloss.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Ein Schloss für eine Werkbank' }, -- Bild einfuegen
+
+    -- Rezepte Lernen
+    rezept_random         = { name = 'rezept_random', label = 'Rezept', weight = 10, type = 'item', image = 'rezept_random.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Du lernst ein Random Rezept', client = { export = 'DarkRoses_ExportItemUse.DarkRosesRandomRezept', }, }, -- Bild einfuegen
+
+    --Items Ende
 }

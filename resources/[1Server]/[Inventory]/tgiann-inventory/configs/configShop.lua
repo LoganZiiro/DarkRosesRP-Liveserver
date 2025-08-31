@@ -22,6 +22,27 @@ config.ShopLocations = {
             },
         }
     },
+    {
+        --job = "police",           -- job name or null (delete this line if you want everyone to be able to open it)
+        productsName = "developer", -- config.Products object key name
+        text = "Test Laden",
+        maxDistance = 3,
+        pressDistance = 2,
+        blip = {
+            sprite = 16,
+            scale = 0.7,
+            color = 2,
+            label = "Test Laden"
+        },
+        locations = {
+            {
+                ped = `ig_terry`,
+                coords = vector4(159.6925, -995.6469, 29.3546, 157.9),
+                blipDisable = false
+
+            },
+        }
+    },
 }
 
 --[[
@@ -51,5 +72,10 @@ config.Products = {
         { name = 'weapon_pistol',        price = 2500, amount = 5,   type = 'weapon', requiredLicense = 'weapon' },
         { name = 'weapon_snspistol',     price = 1500, amount = 5,   type = 'weapon', requiredLicense = 'weapon' },
         { name = 'weapon_vintagepistol', price = 4000, amount = 5,   type = 'weapon', requiredLicense = 'weapon' },
+    },
+    ['developer'] = {
+        { name = 'beerpong_cups',          price = 1,  amount = 250, type = 'item'},
+        { name = 'basketball',          price = 1,  amount = 250, type = 'item'},
+        { name = 'basketball_hoop',          price = 1,  amount = 250, type = 'item'},
     }
 }

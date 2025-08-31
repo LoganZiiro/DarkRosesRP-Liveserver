@@ -17,7 +17,7 @@ Config.Marker = {
 Config.Blip = {
     show = true,
     sprite = 59,
-    scale = 1.0,
+    scale = 0.7,
     color = 11, --2
     corporateBlipColor = 17,
     label = 'Shop',
@@ -29,6 +29,7 @@ Config.SpecialBlips = {
     [20] = {sprite = 93, color = 27, label = 'Bar'},
     [21] = {sprite = 93, color = 27, label = 'Bar'},
     [22] = {sprite = 93, color = 27, label = 'Bar'},
+    [26] = {sprite = 729, color = 2, label = 'Freizeitshop'},
 }
 
 -- Buy and sell prices for the shop
@@ -46,16 +47,23 @@ Config.RankList = {
 -- When this is false you can only buy items at shops, which are owned.
 Config.enableDefaultShops = true 
 Config.defaultItems = {
-    {id = 1, Item = 'bread', label = 'Bread', description = 'Hmmh...Tasty!', amount = 99, price = 3, category = 'Food'},
-    {id = 2, Item = 'sandwich', label = 'Sandwich', description = 'Fresh, Fresher, Sandwich!', amount = 99, price = 5, category = 'Food'},
-    {id = 3, Item = 'water', label = 'Water', description = 'FIJI Water with Electrolytes!', amount = 99, price = 4, category = 'Drinks'},
+    --{id = 1, Item = 'bread', label = 'Bread', description = 'Hmmh...Tasty!', amount = 99, price = 3, category = 'Food'},
+    --{id = 2, Item = 'sandwich', label = 'Sandwich', description = 'Fresh, Fresher, Sandwich!', amount = 99, price = 5, category = 'Food'},
+    --{id = 3, Item = 'water', label = 'Water', description = 'FIJI Water with Electrolytes!', amount = 99, price = 4, category = 'Drinks'},
 }
 -- you can set up those special types in the database my247_stores.default_shop_type
 -- Insert 'bar' there f.e. to set up those special default items
 Config.specialShopTypes = {
     ['bar'] = {
-        {id = 1, Item = 'water', label = 'Water', description = 'FIJI Water with Electrolytes!', amount = 99, price = 4, category = 'Drinks'},
-        {id = 2, Item = 'sprunk', label = 'Sprunk', description = 'SPRUUUNK!', amount = 99, price = 6, category = 'Drinks'},
+        --{id = 1, Item = 'water', label = 'Water', description = 'FIJI Water with Electrolytes!', amount = 99, price = 4, category = 'Drinks'},
+        --{id = 2, Item = 'sprunk', label = 'Sprunk', description = 'SPRUUUNK!', amount = 99, price = 6, category = 'Drinks'},
+    },
+    ['freizeit'] = {
+        {id = 1, Item = 'spray', label = 'Sprühdose', description = 'Um Graffitis zu sprühen', amount = 99, price = 4, category = 'Graffiti'},
+        {id = 2, Item = 'spray_remover', label = 'Putzmittel für Farbe', description = 'Um Farbe ab zu kriegen', amount = 99, price = 6, category = 'Graffiti'},
+        {id = 3, Item = 'beerpong_cups', label = 'Set für Bierpong', description = 'Um Bierpong zu spielen', amount = 99, price = 6, category = 'Partyspiele'},
+        {id = 4, Item = 'basketball', label = 'Basketball', description = 'Ball zum basketball spielen', amount = 99, price = 6, category = 'Sport'},
+        {id = 5, Item = 'basketball_hoop', label = 'Basketball Korb', description = 'Einen Basketball Korb für Zuhause', amount = 99, price = 6, category = 'Sport'},
     },
     -- ['custom'] = {
     --     {id = 1, Item = 'bread', label = 'Bread', description = 'Hmmh...Tasty!', amount = 99, price = 3, category = 'Food'},

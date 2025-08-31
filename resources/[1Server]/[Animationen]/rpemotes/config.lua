@@ -120,7 +120,24 @@ Config.KeybindKeys = {
 }
 
 
---- DO NOT REUPLOAD, SELL OR ENCRYPT. ---
---- RPEmotes by TayMcKenzieNZ, Mathu_lmn and MadsL, maintained by TayMcKenzieNZ ---
---- Download OFFICIAL version and updates ONLY a thttps://www.buymeacoffee.com/taymckenzienz/e/235726 ---
---- IT IS NOT ASSOCIATED WITH PRINCEALBERT, NOORS_NAHAS, POPCORN RP OR WHITE CUSTOMS ---
+-- ANIMATION PREVIEW SYSTEM
+Config.EnableEmotePreview = true           -- Aktiviert/Deaktiviert das Vorschau-System
+Config.PreviewTransparency = 150          -- Transparenz des Vorschau-Peds (0-255)
+Config.PreviewDistance = 2.0              -- Entfernung vom Spieler zum Vorschau-Ped
+Config.PreviewNPCDistance = 1.5           -- Entfernung für NPC bei Shared Emotes
+Config.PreviewAutoCleanup = 10.0          -- Maximale Entfernung bevor Auto-Cleanup
+Config.PreviewHoverDelay = 300             -- Verzögerung in ms bevor Vorschau startet (reduziert für bessere Responsivität)
+Config.EnablePreviewToggleKey = true      -- Erlaubt F11 zum Ein-/Ausschalten der Vorschau
+Config.DebugEmotePreview = true           -- Debug-Ausgaben in der Konsole aktivieren
+
+-- Modelle für NPCs bei Shared Emotes
+Config.PreviewNPCModels = {
+    "a_m_y_business_01",
+    "a_f_y_business_01", 
+    "a_m_y_hipster_01",
+    "a_f_y_hipster_01",
+    "a_m_y_downtown_01",
+    "a_f_y_downtown_01",
+    "a_m_y_genstreet_01",
+    "a_f_y_genstreet_01"
+}

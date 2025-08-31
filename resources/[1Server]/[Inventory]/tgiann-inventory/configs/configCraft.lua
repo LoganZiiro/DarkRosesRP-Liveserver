@@ -62,7 +62,7 @@ config.Craft[#config.Craft + 1] = {
 config.defaultCraftJob = {}
 
 -- Example for police
-config.defaultCraftJob.police = {
+config.defaultCraftJob.police222 = {
     label = "Police Crafting",
     items = {
         {
