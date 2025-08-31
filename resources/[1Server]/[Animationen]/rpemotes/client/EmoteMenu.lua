@@ -475,103 +475,6 @@ function AddFaceMenu(menu)
     end
 end
 
-function AddInfoMenu(menu)
-
-    -- if not UpdateAvailable then
-        infomenu = _menuPool:AddSubMenu(menu, Config.Languages[lang]['infoupdate'], "~h~~y~The RPEmotes Team & Collaborators~h~~y~", "",
-            Menuthing, Menuthing)
-    -- else
-    --     infomenu = _menuPool:AddSubMenu(menu, Config.Languages[lang]['infoupdateav'],
-    --         Config.Languages[lang]['infoupdateavtext'], "", Menuthing, Menuthing)
-    -- end
-	
-    infomenu:AddItem(NativeUI.CreateItem("Thank you 🥰",
-        "Your support over the years means everything 🥰 - <font color=\"#FF25B1\"><b>TayMcKenzieNZ<b></font>"))
-    infomenu:AddItem(NativeUI.CreateItem("Download <font color=\"#FF25B1\"><b>RPEmotes<b></font> from 💾",
-        "Download link: <font color=\"#00ceff\">buymeacoffee.com/taymckenzienz/</font>"))
-    infomenu:AddItem(NativeUI.CreateItem("<font color=\"#FF25B1\"><b>TayMcKenzieNZ 🇳🇿<b></font>",
-        "<font color=\"#FF25B1\">TayMcKenzieNZ 🇳🇿</font> Project Manager for RPEmotes."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <b>~o~DullPear 🍐~s~</b>",
-		"<b>~o~DullPear~s~</b> for the original dpemotes ❤️"))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <b>Kibook 🐩</b>",
-        "<b>Kibook</b> for the addition of Animal Emotes 🐩 submenu."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <b>~y~AvaN0x 🇫🇷~s~</b>",
-        "<b>~y~AvaN0x~s~ 🇫🇷</b> for reformatting and assisting with code and additional features 🙏"))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#0e64ed\"><b>Mads 🤖</b></font>",
-        "<font color=\"#0e64ed\"><b>Mads 🤖</b></font> for the addition of Exit Emotes, Crouch & Crawl ⚙️"))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#ff451d\"><b>Mathu_lmn 🇫🇷 </b></font>",
-        "<font color=\"#ff451d\"><b>Mathu_lmn 🇫🇷</b></font>  Additional features and fixes 🛠️"))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#1C9369\"><b>northsqrd ⚙️</b></font>",
-        "<font color=\"#1C9369\"><b>northsqrd</b></font> for assisting with search feature and phone colours 🔎"))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#15BCEC\"><b>GeekGarage 🤓</b></font>",
-        "<font color=\"#15BCEC\"><b>GeekGarage</b></font> for assisting with code and features"))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#3b8eea\"><b>SMGMissy 🪖</b></font>",
-        "<font color=\"#3b8eea\"><b>SMGMissy</b></font> for the custom pride flags 🏳️‍🌈."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#a356fa\"><b>Dollie 👧</b></font>",
-        "<font color=\"#a356fa\"><b>DollieMods</b></font> for the custom emotes 💜."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#ff00c3\"><b>Tigerle 🐯</b></font>",
-        "<font color=\"#ff00c3\"><b>Tigerle</b></font> for assisting with attached Shared Emotes ⚙️."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#7dbf7b\"><b>MissSnowie 🐰</b></font>",
-        "<font color=\"#7dbf7b\"><b>MissSnowie</b></font> for the custom emotes 🐇."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#FF6100\"><b>Smokey 💨</b></font>",
-        "<font color=\"#FF6100\"><b>Smokey</b></font> for the custom emotes 🤙🏼."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <b>~b~Ultrahacx 🧑‍💻~s~</b>",
-	"<b>~b~Ultrahacx~s~</b> for the custom emotes ☺️."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#37DA00\"><b>BzZzi 🤭</b></font>",
-        "<font color=\"#37DA00\"><b>BzZzi</b></font> for the custom props and moral support 🍩."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#C40A7D\"><b>Natty3d 🍭</b></font>",
-        "<font color=\"#C40A7D\"><b>Natty3d</b></font> for the custom lollipop props 🍭."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#ff61a0\"><b>Amnilka 🇵🇱</b></font>",
-        "<font color=\"#ff61a0\"><b>Amnilka</b></font> for the custom emotes ☺️."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#ff058f\"><b>LittleSpoon 🥄</b></font>",
-        "<font color=\"#ff058f\"><b>LittleSpoon</b></font> for the custom emotes 💗."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#1a88c9\"><b>Pupppy 🐶</b></font>",
-        "<font color=\"#1a88c9\"><b>Pupppy</b></font> for the custom emotes 🦴."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#53ba04\"><b>SapphireMods</b></font>",
-        "<font color=\"#53ba04\"><b>SapphireMods</b></font> for the custom emotes ✨."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#8526f0\"><b>QueenSisters Animations 👭</b></font>",
-        "<font color=\"#8526f0\"><b>QueenSistersAnimations</b></font> for the custom emotes 🍧"))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#0acf52\"><b>BoringNeptune 👽</b></font>",
-        "<font color=\"#0acf52\"><b>BoringNeptune</b></font> for the custom emotes 🕺"))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#edae00\"><b>Moses 🐮</b></font>",
-        "<font color=\"#edae00\"><b>-Moses-</b></font> for the custom emotes 🧡"))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#D71196\"><b>PataMods 🍓</b></font>",
-        "<font color=\"#D71196\"><b>PataMods</b></font> for the custom props 🍕"))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#8180E5\"><b>EnchantedBrownie 🍪</b></font>",
-        "<font color=\"#8180E5\"><b>EnchantedBrownie 🍪</b></font> for the custom animations 🍪"))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#eb540e\"><b>Copofiscool 🇦🇺</b></font>",
-        "<font color=\"#eb540e\"><b>Copofiscool</b></font> for the Favorite Emote keybind toggle fix."))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#40E0D0\"><b>iSentrie</b></font>",
-        "<font color=\"#40E0D0\"><b>iSentrie</b></font> for assisting with code 🛠️"))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#7B3F00\"><b>Chocoholic Animations 🍫</b></font>",
-        "<font color=\"#7B3F00\"><b>Chocoholic Animations</b></font> for the custom emotes 🍫"))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#34cf5d\"><b>CrunchyCat 🐱</b></font>",
-        "<font color=\"#34cf5d\"><b>CrunchyCat 🐱</b></font> for the custom emotes 🐱"))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#d10870\"><b>KayKayMods</b></font>",
-        "<font color=\"#d10870\"><b>KayKayMods</b></font> for the custom props 🧋"))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#de1846\"><b>Dark Animations</b></font>",
-        "<font color=\"#de1846\"><b>Dark Animations</b></font> for the custom animations 🖤"))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#00FF12\"><b>Brum 🇬🇧</b></font>",
-        "<font color=\"#00FF12\"><b>Brum</b></font> for the custom props  🇬🇧"))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#017a05\"><b>Chico 💀</b></font>",
-        "<font color=\"#017a05\"><b>Chico 💀</b></font> fixed QB & ESX persistent walks / moods."))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#194ce6\"><b>-EcLiPsE- ✌🏻</b></font>",
-        "<font color=\"#194ce6\"><b>-EcLiPsE- ✌🏻</b> </font> for enabling GTA Online biker animations"))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#3488c8\"><b>MrWitt 🦑️</b></font>",
-        "<font color=\"#3488c8\"><b>MrWitt 🦑</b></font> for the custom animations."))
-  infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#ff96b6\"><b>AdoredRose 🌹</b></font>",
-       "<font color=\"#ff96b6\"><b>AdoredRose 🌹</b></font> for assistance with adding animations."))
-    infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#ff451d\"><b>DRX Animations 👑</b></font>",
-        "<font color=\"#ff451d\"><b>DRX Animations 👑</b></font> for the custom animations"))
-	infomenu:AddItem(NativeUI.CreateItem("Thanks <font color=\"#12ab0a\"><b>Radial 🫡</b></font>",
-       "<font color=\"#12ab0a\"><b>Radial</b></font> on discord for contributing animations code"))
-	infomenu:AddItem(NativeUI.CreateItem("Thank You <font color=\"#d40404\"><b>Noor Nahas 🤡</b></font>",
-       "Thank you <font color=\"#FDEDAD\"></b>PrinceAlbert</b></font> for the BuyMeACoffee customers 💰"))
-        
-  infomenu:AddItem(NativeUI.CreateItem("<b>Thanks to the community<b>", "Translations, bug reports and moral support 🌐"))
-    
-end
-
 function OpenEmoteMenu()
     if IsEntityDead(PlayerPedId()) then
         -- show in chat
@@ -625,7 +528,6 @@ end
 if Config.ExpressionsEnabled then
     AddFaceMenu(mainMenu)
 end
-AddInfoMenu(mainMenu)
 
 _menuPool:RefreshIndex()
 
@@ -639,13 +541,6 @@ function ProcessMenu()
     end
     isMenuProcessing = false
 end
-
-RegisterNetEvent("rp:Update")
-AddEventHandler("rp:Update", function(state)
-    UpdateAvailable = state
-    AddInfoMenu(mainMenu)
-    _menuPool:RefreshIndex()
-end)
 
 RegisterNetEvent("rp:RecieveMenu") -- For opening the emote menu from another resource.
 AddEventHandler("rp:RecieveMenu", function()
