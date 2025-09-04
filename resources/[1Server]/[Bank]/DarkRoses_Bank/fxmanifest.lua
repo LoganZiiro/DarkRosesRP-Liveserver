@@ -3,7 +3,7 @@ game 'gta5'
 
 author 'DarkRoses Development'
 description 'DarkRoses Banking System - Modulares Banking für ESX'
-version '1.0.0'
+version '2.0.0'
 
 lua54 'yes'
 
@@ -14,7 +14,7 @@ shared_scripts {
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
-    'server/functions/database.lua',
+    'server/database/init.lua',
     'server/functions/iban_generator.lua',
     'server/functions/account_creation.lua',
     'server/functions/account_management.lua',

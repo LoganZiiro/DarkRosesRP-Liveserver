@@ -3,6 +3,15 @@ let selectedAccount = null;
 let uiType = 'bank';
 let config = {};
 
+// HARDCODED Resource Name - Das behebt das Problem
+const RESOURCE_NAME = 'DarkRoses_Bank';
+
+// Fallback GetParentResourceName
+function GetParentResourceName() {
+    // Verwende den hardcodierten Namen
+    return RESOURCE_NAME;
+}
+
 // NUI Message Handler
 window.addEventListener('message', function(event) {
     const data = event.data;
@@ -38,14 +47,19 @@ document.addEventListener('keyup', function(event) {
 
 // Open Bank UI
 function openBankUI(accounts, cfg) {
-    currentAccounts = accounts;
-    config = cfg;
+    currentAccounts = accounts || [];
+    config = cfg || {};
     uiType = 'bank';
     
-    document.getElementById('app').style.display = 'flex';
-    document.querySelector('.banking-container').style.display = 'flex';
-    document.querySelector('.atm-container').style.display = 'none';
-    document.querySelector('.admin-container').style.display = 'none';
+    const app = document.getElementById('app');
+    const bankContainer = document.querySelector('.banking-container');
+    const atmContainer = document.querySelector('.atm-container');
+    const adminContainer = document.querySelector('.admin-container');
+    
+    if (app) app.style.display = 'flex';
+    if (bankContainer) bankContainer.style.display = 'flex';
+    if (atmContainer) atmContainer.style.display = 'none';
+    if (adminContainer) adminContainer.style.display = 'none';
     
     updateUI();
     switchTab('overview');
@@ -53,14 +67,19 @@ function openBankUI(accounts, cfg) {
 
 // Open ATM UI
 function openATMUI(accounts, cfg) {
-    currentAccounts = accounts;
-    config = cfg;
+    currentAccounts = accounts || [];
+    config = cfg || {};
     uiType = 'atm';
     
-    document.getElementById('app').style.display = 'flex';
-    document.querySelector('.banking-container').style.display = 'none';
-    document.querySelector('.atm-container').style.display = 'block';
-    document.querySelector('.admin-container').style.display = 'none';
+    const app = document.getElementById('app');
+    const bankContainer = document.querySelector('.banking-container');
+    const atmContainer = document.querySelector('.atm-container');
+    const adminContainer = document.querySelector('.admin-container');
+    
+    if (app) app.style.display = 'flex';
+    if (bankContainer) bankContainer.style.display = 'none';
+    if (atmContainer) atmContainer.style.display = 'block';
+    if (adminContainer) adminContainer.style.display = 'none';
     
     updateATMAccounts();
 }
@@ -69,51 +88,82 @@ function openATMUI(accounts, cfg) {
 function openAdminUI(accounts) {
     uiType = 'admin';
     
-    document.getElementById('app').style.display = 'flex';
-    document.querySelector('.banking-container').style.display = 'none';
-    document.querySelector('.atm-container').style.display = 'none';
-    document.querySelector('.admin-container').style.display = 'block';
+    const app = document.getElementById('app');
+    const bankContainer = document.querySelector('.banking-container');
+    const atmContainer = document.querySelector('.atm-container');
+    const adminContainer = document.querySelector('.admin-container');
     
-    updateAdminPanel(accounts);
+    if (app) app.style.display = 'flex';
+    if (bankContainer) bankContainer.style.display = 'none';
+    if (atmContainer) atmContainer.style.display = 'none';
+    if (adminContainer) adminContainer.style.display = 'block';
+    
+    updateAdminPanel(accounts || []);
 }
 
 // Close UI
 function closeUI() {
-    document.getElementById('app').style.display = 'none';
-    fetch(`https://${GetParentResourceName()}/close`, {
+    const app = document.getElementById('app');
+    if (app) app.style.display = 'none';
+    
+    fetch(`https://${RESOURCE_NAME}/close`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
-    });
+    }).catch(() => {});
 }
 
 // Switch Tabs
-function switchTab(tab) {
-    // Update navigation
-    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
-    event.target.classList.add('active');
+function switchTab(tabName) {
+    console.log('Switching to tab:', tabName);
     
-    // Update content
-    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-    document.getElementById(`${tab}-tab`).classList.add('active');
+    const navButtons = document.querySelectorAll('.nav-btn');
+    navButtons.forEach(btn => btn.classList.remove('active'));
     
-    // Update specific tab data
-    if (tab === 'transactions') {
-        loadTransactions();
+    navButtons.forEach(btn => {
+        const onclickAttr = btn.getAttribute('onclick');
+        if (onclickAttr && onclickAttr.includes(`switchTab('${tabName}')`)) {
+            btn.classList.add('active');
+        }
+    });
+    
+    const tabContents = document.querySelectorAll('.tab-content');
+    tabContents.forEach(content => content.classList.remove('active'));
+    
+    const targetTab = document.getElementById(`${tabName}-tab`);
+    if (targetTab) {
+        targetTab.classList.add('active');
+    }
+    
+    if (tabName === 'transactions') {
+        setTimeout(loadTransactions, 100);
+    } else if (tabName === 'settings') {
+        setTimeout(updateSettingsTab, 100);
     }
 }
 
 // Update UI
 function updateUI() {
-    updateAccountsOverview();
-    updateAccountSelects();
-    updateStats();
-    updateSettingsTab();
+    try {
+        updateAccountsOverview();
+        updateAccountSelects();
+        updateStats();
+        updateSettingsTab();
+    } catch (err) {
+        console.error('Error updating UI:', err);
+    }
 }
 
 // Update Accounts Overview
 function updateAccountsOverview() {
     const container = document.getElementById('accounts-overview');
+    if (!container) return;
+    
     container.innerHTML = '';
+    
+    if (!currentAccounts || currentAccounts.length === 0) {
+        container.innerHTML = '<p style="color: #aaa; text-align: center; padding: 40px;">Keine Konten gefunden. Erstelle dein erstes Konto!</p>';
+        return;
+    }
     
     currentAccounts.forEach(account => {
         const card = document.createElement('div');
@@ -133,167 +183,250 @@ function updateAccountsOverview() {
 
 // Update Account Selects
 function updateAccountSelects() {
+    if (!currentAccounts) return;
+    
     const activeAccounts = currentAccounts.filter(acc => !acc.is_frozen);
     
-    // Deposit select
     const depositSelect = document.getElementById('deposit-account');
-    depositSelect.innerHTML = '';
-    activeAccounts.forEach(account => {
-        depositSelect.innerHTML += `
-            <option value="${account.iban}">${account.account_name} - ${account.iban} ($${formatNumber(account.balance)})</option>
-        `;
-    });
+    if (depositSelect) {
+        depositSelect.innerHTML = '';
+        if (activeAccounts.length === 0) {
+            depositSelect.innerHTML = '<option value="">Keine aktiven Konten</option>';
+        } else {
+            activeAccounts.forEach(account => {
+                depositSelect.innerHTML += `
+                    <option value="${account.iban}">${account.account_name || 'Unbenannt'} - ${account.iban} ($${formatNumber(account.balance)})</option>
+                `;
+            });
+        }
+    }
     
-    // Withdraw select
     const withdrawSelect = document.getElementById('withdraw-account');
-    withdrawSelect.innerHTML = '';
-    activeAccounts.forEach(account => {
-        if (account.balance > 0) {
-            withdrawSelect.innerHTML += `
-                <option value="${account.iban}">${account.account_name} - ${account.iban} ($${formatNumber(account.balance)})</option>
-            `;
+    if (withdrawSelect) {
+        withdrawSelect.innerHTML = '';
+        const accountsWithBalance = activeAccounts.filter(acc => acc.balance > 0);
+        if (accountsWithBalance.length === 0) {
+            withdrawSelect.innerHTML = '<option value="">Keine Konten mit Guthaben</option>';
+        } else {
+            accountsWithBalance.forEach(account => {
+                withdrawSelect.innerHTML += `
+                    <option value="${account.iban}">${account.account_name || 'Unbenannt'} - ${account.iban} ($${formatNumber(account.balance)})</option>
+                `;
+            });
         }
-    });
+    }
     
-    // Transfer from select
     const transferSelect = document.getElementById('transfer-from');
-    transferSelect.innerHTML = '';
-    activeAccounts.forEach(account => {
-        if (account.balance > 0) {
-            transferSelect.innerHTML += `
-                <option value="${account.iban}">${account.account_name} - ${account.iban} ($${formatNumber(account.balance)})</option>
-            `;
+    if (transferSelect) {
+        transferSelect.innerHTML = '';
+        const accountsWithBalance = activeAccounts.filter(acc => acc.balance > 0);
+        if (accountsWithBalance.length === 0) {
+            transferSelect.innerHTML = '<option value="">Keine Konten mit Guthaben</option>';
+        } else {
+            accountsWithBalance.forEach(account => {
+                transferSelect.innerHTML += `
+                    <option value="${account.iban}">${account.account_name || 'Unbenannt'} - ${account.iban} ($${formatNumber(account.balance)})</option>
+                `;
+            });
         }
-    });
+    }
     
-    // Transaction history select
     const transactionSelect = document.getElementById('transaction-account');
-    transactionSelect.innerHTML = '';
-    currentAccounts.forEach(account => {
-        transactionSelect.innerHTML += `
-            <option value="${account.iban}">${account.account_name} - ${account.iban}</option>
-        `;
-    });
+    if (transactionSelect) {
+        transactionSelect.innerHTML = '';
+        if (currentAccounts.length === 0) {
+            transactionSelect.innerHTML = '<option value="">Keine Konten verfügbar</option>';
+        } else {
+            currentAccounts.forEach(account => {
+                transactionSelect.innerHTML += `
+                    <option value="${account.iban}">${account.account_name || 'Unbenannt'} - ${account.iban}</option>
+                `;
+            });
+        }
+    }
 }
 
 // Update Stats
 function updateStats() {
     let totalBalance = 0;
-    currentAccounts.forEach(account => {
-        totalBalance += account.balance;
-    });
+    if (currentAccounts && currentAccounts.length > 0) {
+        currentAccounts.forEach(account => {
+            totalBalance += account.balance || 0;
+        });
+    }
     
-    document.getElementById('total-balance').textContent = `$${formatNumber(totalBalance)}`;
-    document.getElementById('account-count').textContent = currentAccounts.length;
+    const totalBalanceEl = document.getElementById('total-balance');
+    const accountCountEl = document.getElementById('account-count');
+    
+    if (totalBalanceEl) totalBalanceEl.textContent = `$${formatNumber(totalBalance)}`;
+    if (accountCountEl) accountCountEl.textContent = currentAccounts ? currentAccounts.length : 0;
 }
 
 // Update Settings Tab
 function updateSettingsTab() {
-    // Account cost info
+    if (!config || !currentAccounts) return;
+    
     const costInfo = document.getElementById('account-cost-info');
-    if (currentAccounts.length === 0) {
-        costInfo.textContent = 'Erstes Konto ist kostenlos';
-    } else {
-        costInfo.textContent = `Kosten: $${config.additionalAccountCost} + $${config.weeklyFeeSecondary}/Woche`;
+    if (costInfo) {
+        if (currentAccounts.length === 0) {
+            costInfo.textContent = 'Erstes Konto ist kostenlos';
+        } else {
+            costInfo.textContent = `Kosten: $${config.additionalAccountCost || 500} + $${config.weeklyFeeSecondary || 15}/Woche`;
+        }
     }
     
-    // Delete account select
     const deleteSelect = document.getElementById('delete-account');
-    deleteSelect.innerHTML = '<option value="">Konto auswählen...</option>';
-    currentAccounts.forEach(account => {
-        if (account.account_type === 'secondary' && account.balance === 0) {
-            deleteSelect.innerHTML += `
-                <option value="${account.iban}">${account.account_name} - ${account.iban}</option>
-            `;
+    if (deleteSelect) {
+        deleteSelect.innerHTML = '<option value="">Konto auswählen...</option>';
+        const deletableAccounts = currentAccounts.filter(acc => 
+            acc.account_type === 'secondary' && acc.balance === 0
+        );
+        
+        if (deletableAccounts.length > 0) {
+            deletableAccounts.forEach(account => {
+                deleteSelect.innerHTML += `
+                    <option value="${account.iban}">${account.account_name || 'Unbenannt'} - ${account.iban}</option>
+                `;
+            });
         }
-    });
+    }
     
-    // Unfreeze account select
     const unfreezeSelect = document.getElementById('unfreeze-account');
-    unfreezeSelect.innerHTML = '<option value="">Konto auswählen...</option>';
-    currentAccounts.forEach(account => {
-        if (account.is_frozen) {
-            unfreezeSelect.innerHTML += `
-                <option value="${account.iban}">${account.account_name} - ${account.iban}</option>
-            `;
+    if (unfreezeSelect) {
+        unfreezeSelect.innerHTML = '<option value="">Konto auswählen...</option>';
+        const frozenAccounts = currentAccounts.filter(acc => acc.is_frozen);
+        
+        if (frozenAccounts.length > 0) {
+            frozenAccounts.forEach(account => {
+                unfreezeSelect.innerHTML += `
+                    <option value="${account.iban}">${account.account_name || 'Unbenannt'} - ${account.iban}</option>
+                `;
+            });
         }
-    });
+    }
 }
 
-// Banking Operations
+// Banking Operations - Mit hardcodiertem Resource-Namen
 function performDeposit() {
-    const iban = document.getElementById('deposit-account').value;
-    const amount = parseInt(document.getElementById('deposit-amount').value);
+    const ibanEl = document.getElementById('deposit-account');
+    const amountEl = document.getElementById('deposit-amount');
+    
+    if (!ibanEl || !amountEl) {
+        showNotification('UI-Elemente nicht gefunden', 'error');
+        return;
+    }
+    
+    const iban = ibanEl.value;
+    const amount = parseInt(amountEl.value);
     
     if (!iban || !amount || amount <= 0) {
         showNotification('Bitte gültigen Betrag eingeben', 'error');
         return;
     }
     
-    fetch(`https://${GetParentResourceName()}/deposit`, {
+    fetch(`https://${RESOURCE_NAME}/deposit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ iban, amount })
+    }).then(() => {
+        amountEl.value = '';
+    }).catch(err => {
+        console.error('Deposit error:', err);
+        showNotification('Fehler bei der Einzahlung', 'error');
     });
-    
-    document.getElementById('deposit-amount').value = '';
 }
 
 function performWithdraw() {
-    const iban = document.getElementById('withdraw-account').value;
-    const amount = parseInt(document.getElementById('withdraw-amount').value);
+    const ibanEl = document.getElementById('withdraw-account');
+    const amountEl = document.getElementById('withdraw-amount');
+    
+    if (!ibanEl || !amountEl) {
+        showNotification('UI-Elemente nicht gefunden', 'error');
+        return;
+    }
+    
+    const iban = ibanEl.value;
+    const amount = parseInt(amountEl.value);
     
     if (!iban || !amount || amount <= 0) {
         showNotification('Bitte gültigen Betrag eingeben', 'error');
         return;
     }
     
-    fetch(`https://${GetParentResourceName()}/withdraw`, {
+    fetch(`https://${RESOURCE_NAME}/withdraw`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ iban, amount })
+    }).then(() => {
+        amountEl.value = '';
+    }).catch(err => {
+        console.error('Withdraw error:', err);
+        showNotification('Fehler bei der Auszahlung', 'error');
     });
-    
-    document.getElementById('withdraw-amount').value = '';
 }
 
 function performTransfer() {
-    const fromIban = document.getElementById('transfer-from').value;
-    const toIban = document.getElementById('transfer-to').value;
-    const amount = parseInt(document.getElementById('transfer-amount').value);
-    const description = document.getElementById('transfer-description').value;
+    const fromIbanEl = document.getElementById('transfer-from');
+    const toIbanEl = document.getElementById('transfer-to');
+    const amountEl = document.getElementById('transfer-amount');
+    const descEl = document.getElementById('transfer-description');
+    
+    if (!fromIbanEl || !toIbanEl || !amountEl) {
+        showNotification('UI-Elemente nicht gefunden', 'error');
+        return;
+    }
+    
+    const fromIban = fromIbanEl.value;
+    const toIban = toIbanEl.value;
+    const amount = parseInt(amountEl.value);
+    const description = descEl ? descEl.value : '';
     
     if (!fromIban || !toIban || !amount || amount <= 0) {
         showNotification('Bitte alle Felder ausfüllen', 'error');
         return;
     }
     
-    fetch(`https://${GetParentResourceName()}/transfer`, {
+    if (fromIban === toIban) {
+        showNotification('Kann nicht an dasselbe Konto überweisen', 'error');
+        return;
+    }
+    
+    fetch(`https://${RESOURCE_NAME}/transfer`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fromIban, toIban, amount, description })
+    }).then(() => {
+        if (toIbanEl) toIbanEl.value = '';
+        if (amountEl) amountEl.value = '';
+        if (descEl) descEl.value = '';
+    }).catch(err => {
+        console.error('Transfer error:', err);
+        showNotification('Fehler bei der Überweisung', 'error');
     });
-    
-    document.getElementById('transfer-to').value = '';
-    document.getElementById('transfer-amount').value = '';
-    document.getElementById('transfer-description').value = '';
 }
 
 // Load Transactions
 function loadTransactions() {
-    const iban = document.getElementById('transaction-account').value;
+    const accountEl = document.getElementById('transaction-account');
+    if (!accountEl) return;
+    
+    const iban = accountEl.value;
     if (!iban) return;
     
-    fetch(`https://${GetParentResourceName()}/getTransactions`, {
+    fetch(`https://${RESOURCE_NAME}/getTransactions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ iban })
-    }).then(resp => resp.json()).then(transactions => {
+    })
+    .then(resp => resp.json())
+    .then(transactions => {
         const container = document.getElementById('transactions-list');
+        if (!container) return;
+        
         container.innerHTML = '';
         
-        if (transactions.length === 0) {
-            container.innerHTML = '<p style="color: #aaa; text-align: center;">Keine Transaktionen gefunden</p>';
+        if (!transactions || transactions.length === 0) {
+            container.innerHTML = '<p style="color: #aaa; text-align: center; padding: 20px;">Keine Transaktionen gefunden</p>';
             return;
         }
         
@@ -303,33 +436,43 @@ function loadTransactions() {
             
             let icon, iconClass, amountClass, amountPrefix;
             
-            if (transaction.transaction_type === 'deposit') {
-                icon = 'fa-arrow-down';
-                iconClass = 'deposit';
-                amountClass = 'positive';
-                amountPrefix = '+';
-            } else if (transaction.transaction_type === 'withdraw') {
-                icon = 'fa-arrow-up';
-                iconClass = 'withdraw';
-                amountClass = 'negative';
-                amountPrefix = '-';
-            } else if (transaction.transaction_type === 'transfer') {
-                if (transaction.from_iban === iban) {
-                    icon = 'fa-paper-plane';
-                    iconClass = 'transfer';
-                    amountClass = 'negative';
-                    amountPrefix = '-';
-                } else {
-                    icon = 'fa-inbox';
-                    iconClass = 'transfer';
+            switch(transaction.transaction_type) {
+                case 'deposit':
+                    icon = 'fa-arrow-down';
+                    iconClass = 'deposit';
                     amountClass = 'positive';
                     amountPrefix = '+';
-                }
-            } else if (transaction.transaction_type === 'fee') {
-                icon = 'fa-receipt';
-                iconClass = 'fee';
-                amountClass = 'negative';
-                amountPrefix = '-';
+                    break;
+                case 'withdraw':
+                    icon = 'fa-arrow-up';
+                    iconClass = 'withdraw';
+                    amountClass = 'negative';
+                    amountPrefix = '-';
+                    break;
+                case 'transfer':
+                    if (transaction.from_iban === iban) {
+                        icon = 'fa-paper-plane';
+                        iconClass = 'transfer';
+                        amountClass = 'negative';
+                        amountPrefix = '-';
+                    } else {
+                        icon = 'fa-inbox';
+                        iconClass = 'transfer';
+                        amountClass = 'positive';
+                        amountPrefix = '+';
+                    }
+                    break;
+                case 'fee':
+                    icon = 'fa-receipt';
+                    iconClass = 'fee';
+                    amountClass = 'negative';
+                    amountPrefix = '-';
+                    break;
+                default:
+                    icon = 'fa-question';
+                    iconClass = 'unknown';
+                    amountClass = 'neutral';
+                    amountPrefix = '';
             }
             
             item.innerHTML = `
@@ -349,81 +492,134 @@ function loadTransactions() {
             
             container.appendChild(item);
         });
+    })
+    .catch(err => {
+        console.error('Load transactions error:', err);
+        const container = document.getElementById('transactions-list');
+        if (container) {
+            container.innerHTML = '<p style="color: #e74c3c; text-align: center; padding: 20px;">Fehler beim Laden der Transaktionen</p>';
+        }
     });
 }
 
-// Account Management
+// Account Management - Mit hardcodiertem Resource-Namen
 function createAccount() {
-    const accountName = document.getElementById('new-account-name').value || '';
+    const nameEl = document.getElementById('new-account-name');
+    const accountName = nameEl ? nameEl.value || '' : '';
     
-    fetch(`https://${GetParentResourceName()}/createAccount`, {
+    console.log('Creating account with name:', accountName);
+    console.log('Using hardcoded resource name:', RESOURCE_NAME);
+    
+    const requestData = { accountName: accountName };
+    
+    fetch(`https://${RESOURCE_NAME}/createAccount`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accountName })
+        body: JSON.stringify(requestData)
+    })
+    .then(response => {
+        console.log('Account creation response:', response.status);
+        if (nameEl) nameEl.value = '';
+        showNotification('Konto wird erstellt...', 'primary');
+        return response;
+    })
+    .catch(err => {
+        console.error('Create account error:', err);
+        showNotification('Fehler beim Erstellen des Kontos', 'error');
     });
-    
-    document.getElementById('new-account-name').value = '';
 }
 
 function deleteAccount() {
-    const iban = document.getElementById('delete-account').value;
+    const selectEl = document.getElementById('delete-account');
+    if (!selectEl) {
+        showNotification('UI-Element nicht gefunden', 'error');
+        return;
+    }
+    
+    const iban = selectEl.value;
     if (!iban) {
         showNotification('Bitte Konto auswählen', 'error');
         return;
     }
     
     if (confirm('Möchtest du dieses Konto wirklich löschen?')) {
-        fetch(`https://${GetParentResourceName()}/deleteAccount`, {
+        fetch(`https://${RESOURCE_NAME}/deleteAccount`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ iban })
+        }).catch(err => {
+            console.error('Delete account error:', err);
+            showNotification('Fehler beim Löschen des Kontos', 'error');
         });
     }
 }
 
 function unfreezeAccount() {
-    const iban = document.getElementById('unfreeze-account').value;
+    const selectEl = document.getElementById('unfreeze-account');
+    if (!selectEl) {
+        showNotification('UI-Element nicht gefunden', 'error');
+        return;
+    }
+    
+    const iban = selectEl.value;
     if (!iban) {
         showNotification('Bitte Konto auswählen', 'error');
         return;
     }
     
-    fetch(`https://${GetParentResourceName()}/unfreezeAccount`, {
+    fetch(`https://${RESOURCE_NAME}/unfreezeAccount`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ iban })
+    }).catch(err => {
+        console.error('Unfreeze account error:', err);
+        showNotification('Fehler beim Entsperren des Kontos', 'error');
     });
 }
 
 // Quick Amount
 function setAmount(type, amount) {
-    document.getElementById(`${type}-amount`).value = amount;
+    const input = document.getElementById(`${type}-amount`);
+    if (input) input.value = amount;
 }
 
 // ATM Functions
 function updateATMAccounts() {
     const container = document.getElementById('atm-accounts');
+    if (!container) return;
+    
     container.innerHTML = '<h3 style="color: #fff; margin-bottom: 10px;">Konto auswählen:</h3>';
     
-    currentAccounts.forEach(account => {
-        if (!account.is_frozen) {
-            const div = document.createElement('div');
-            div.className = 'atm-account-select';
-            div.innerHTML = `
-                <div>${account.account_name}</div>
-                <div style="font-size: 12px; opacity: 0.7;">${account.iban}</div>
-                <div style="font-size: 18px; font-weight: bold;">$${formatNumber(account.balance)}</div>
-            `;
-            div.onclick = () => selectATMAccount(account);
-            container.appendChild(div);
-        }
+    if (!currentAccounts || currentAccounts.length === 0) {
+        container.innerHTML += '<p style="color: #aaa; text-align: center; padding: 20px;">Keine Konten verfügbar</p>';
+        return;
+    }
+    
+    const activeAccounts = currentAccounts.filter(acc => !acc.is_frozen);
+    
+    activeAccounts.forEach(account => {
+        const div = document.createElement('div');
+        div.className = 'atm-account-select';
+        div.innerHTML = `
+            <div>${account.account_name || 'Unbenannt'}</div>
+            <div style="font-size: 12px; opacity: 0.7;">${account.iban}</div>
+            <div style="font-size: 18px; font-weight: bold;">$${formatNumber(account.balance)}</div>
+        `;
+        div.onclick = () => selectATMAccount(account);
+        container.appendChild(div);
     });
 }
 
 function selectATMAccount(account) {
     selectedAccount = account;
-    document.querySelectorAll('.atm-account-select').forEach(el => el.classList.remove('selected'));
-    event.target.closest('.atm-account-select').classList.add('selected');
+    const selects = document.querySelectorAll('.atm-account-select');
+    selects.forEach(el => el.classList.remove('selected'));
+    
+    selects.forEach(el => {
+        if (el.innerHTML.includes(account.iban)) {
+            el.classList.add('selected');
+        }
+    });
 }
 
 function showATMWithdraw() {
@@ -433,6 +629,8 @@ function showATMWithdraw() {
     }
     
     const operation = document.getElementById('atm-operation');
+    if (!operation) return;
+    
     operation.style.display = 'block';
     operation.innerHTML = `
         <h3 style="color: #fff; margin-bottom: 15px;">Geld abheben</h3>
@@ -443,10 +641,10 @@ function showATMWithdraw() {
             </div>
         </div>
         <div class="quick-amounts">
-            <button class="quick-btn" onclick="document.getElementById('atm-withdraw-amount').value=50">$50</button>
-            <button class="quick-btn" onclick="document.getElementById('atm-withdraw-amount').value=100">$100</button>
-            <button class="quick-btn" onclick="document.getElementById('atm-withdraw-amount').value=200">$200</button>
-            <button class="quick-btn" onclick="document.getElementById('atm-withdraw-amount').value=500">$500</button>
+            <button class="quick-btn" onclick="setATMAmount(50)">$50</button>
+            <button class="quick-btn" onclick="setATMAmount(100)">$100</button>
+            <button class="quick-btn" onclick="setATMAmount(200)">$200</button>
+            <button class="quick-btn" onclick="setATMAmount(500)">$500</button>
         </div>
         <button class="submit-btn withdraw" onclick="performATMWithdraw()">
             <i class="fas fa-money-bill-wave"></i>
@@ -455,21 +653,41 @@ function showATMWithdraw() {
     `;
 }
 
+function setATMAmount(amount) {
+    const input = document.getElementById('atm-withdraw-amount');
+    if (input) input.value = amount;
+}
+
 function performATMWithdraw() {
-    const amount = parseInt(document.getElementById('atm-withdraw-amount').value);
+    const amountEl = document.getElementById('atm-withdraw-amount');
+    if (!amountEl) {
+        showNotification('Input-Element nicht gefunden', 'error');
+        return;
+    }
     
-    if (!amount || amount <= 0) {
+    const amount = parseInt(amountEl.value);
+    
+    if (!selectedAccount || !amount || amount <= 0) {
         showNotification('Bitte gültigen Betrag eingeben', 'error');
         return;
     }
     
-    fetch(`https://${GetParentResourceName()}/withdraw`, {
+    const maxATMWithdraw = config.maxATMWithdraw || 5000;
+    if (amount > maxATMWithdraw) {
+        showNotification(`Maximaler ATM-Betrag: $${formatNumber(maxATMWithdraw)}`, 'error');
+        return;
+    }
+    
+    fetch(`https://${RESOURCE_NAME}/withdraw`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ iban: selectedAccount.iban, amount })
+    }).then(() => {
+        hideATMOperation();
+    }).catch(err => {
+        console.error('ATM withdraw error:', err);
+        showNotification('Fehler bei der Auszahlung', 'error');
     });
-    
-    document.getElementById('atm-operation').style.display = 'none';
 }
 
 function showATMBalance() {
@@ -479,15 +697,17 @@ function showATMBalance() {
     }
     
     const operation = document.getElementById('atm-operation');
+    if (!operation) return;
+    
     operation.style.display = 'block';
     operation.innerHTML = `
         <h3 style="color: #fff; margin-bottom: 15px;">Kontostand</h3>
         <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px;">
-            <div style="color: #aaa; margin-bottom: 10px;">Konto: ${selectedAccount.account_name}</div>
+            <div style="color: #aaa; margin-bottom: 10px;">Konto: ${selectedAccount.account_name || 'Unbenannt'}</div>
             <div style="color: #aaa; margin-bottom: 10px;">IBAN: ${selectedAccount.iban}</div>
-            <div style="font-size: 32px; font-weight: bold; color: #2ecc71;">${formatNumber(selectedAccount.balance)}</div>
+            <div style="font-size: 32px; font-weight: bold; color: #2ecc71;">$${formatNumber(selectedAccount.balance)}</div>
         </div>
-        <button class="submit-btn" onclick="document.getElementById('atm-operation').style.display='none'" style="margin-top: 20px;">
+        <button class="submit-btn" onclick="hideATMOperation()" style="margin-top: 20px;">
             <i class="fas fa-check"></i>
             OK
         </button>
@@ -501,6 +721,8 @@ function showATMTransfer() {
     }
     
     const operation = document.getElementById('atm-operation');
+    if (!operation) return;
+    
     operation.style.display = 'block';
     operation.innerHTML = `
         <h3 style="color: #fff; margin-bottom: 15px;">Überweisung</h3>
@@ -523,15 +745,28 @@ function showATMTransfer() {
 }
 
 function performATMTransfer() {
-    const toIban = document.getElementById('atm-transfer-iban').value;
-    const amount = parseInt(document.getElementById('atm-transfer-amount').value);
+    const ibanEl = document.getElementById('atm-transfer-iban');
+    const amountEl = document.getElementById('atm-transfer-amount');
     
-    if (!toIban || !amount || amount <= 0) {
+    if (!ibanEl || !amountEl) {
+        showNotification('UI-Elemente nicht gefunden', 'error');
+        return;
+    }
+    
+    const toIban = ibanEl.value;
+    const amount = parseInt(amountEl.value);
+    
+    if (!selectedAccount || !toIban || !amount || amount <= 0) {
         showNotification('Bitte alle Felder ausfüllen', 'error');
         return;
     }
     
-    fetch(`https://${GetParentResourceName()}/transfer`, {
+    if (selectedAccount.iban === toIban) {
+        showNotification('Kann nicht an dasselbe Konto überweisen', 'error');
+        return;
+    }
+    
+    fetch(`https://${RESOURCE_NAME}/transfer`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -540,20 +775,44 @@ function performATMTransfer() {
             amount, 
             description: 'ATM Überweisung' 
         })
+    }).then(() => {
+        hideATMOperation();
+    }).catch(err => {
+        console.error('ATM transfer error:', err);
+        showNotification('Fehler bei der Überweisung', 'error');
     });
-    
-    document.getElementById('atm-operation').style.display = 'none';
+}
+
+function hideATMOperation() {
+    const operation = document.getElementById('atm-operation');
+    if (operation) operation.style.display = 'none';
 }
 
 // Admin Functions
 function updateAdminPanel(accounts) {
-    let totalBalance = 0;
-    accounts.forEach(acc => totalBalance += acc.balance);
+    if (!accounts || accounts.length === 0) {
+        const totalAccountsEl = document.getElementById('admin-total-accounts');
+        const totalBalanceEl = document.getElementById('admin-total-balance');
+        const tbody = document.getElementById('admin-accounts-list');
+        
+        if (totalAccountsEl) totalAccountsEl.textContent = '0';
+        if (totalBalanceEl) totalBalanceEl.textContent = '$0';
+        if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #aaa; padding: 20px;">Keine Konten gefunden</td></tr>';
+        return;
+    }
     
-    document.getElementById('admin-total-accounts').textContent = accounts.length;
-    document.getElementById('admin-total-balance').textContent = `${formatNumber(totalBalance)}`;
+    let totalBalance = 0;
+    accounts.forEach(acc => totalBalance += acc.balance || 0);
+    
+    const totalAccountsEl = document.getElementById('admin-total-accounts');
+    const totalBalanceEl = document.getElementById('admin-total-balance');
+    
+    if (totalAccountsEl) totalAccountsEl.textContent = accounts.length;
+    if (totalBalanceEl) totalBalanceEl.textContent = `${formatNumber(totalBalance)}`;
     
     const tbody = document.getElementById('admin-accounts-list');
+    if (!tbody) return;
+    
     tbody.innerHTML = '';
     
     accounts.forEach(account => {
@@ -561,7 +820,7 @@ function updateAdminPanel(accounts) {
         tr.innerHTML = `
             <td style="font-family: monospace;">${account.iban}</td>
             <td>${account.owner}</td>
-            <td style="color: ${account.balance >= 0 ? '#2ecc71' : '#e74c3c'};">${formatNumber(account.balance)}</td>
+            <td style="color: ${(account.balance || 0) >= 0 ? '#2ecc71' : '#e74c3c'};">${formatNumber(account.balance || 0)}</td>
             <td><span style="padding: 3px 8px; background: ${account.account_type === 'primary' ? '#3498db' : '#9b59b6'}; border-radius: 3px; font-size: 11px;">${account.account_type}</span></td>
             <td>${account.is_frozen ? '<span style="color: #e74c3c;">Eingefroren</span>' : '<span style="color: #2ecc71;">Aktiv</span>'}</td>
             <td>${account.transaction_count || 0}</td>
@@ -573,18 +832,26 @@ function updateAdminPanel(accounts) {
 
 // Update Accounts Data
 function updateAccountsData(accounts) {
-    currentAccounts = accounts;
+    currentAccounts = accounts || [];
     
     if (uiType === 'bank') {
         updateUI();
     } else if (uiType === 'atm') {
         updateATMAccounts();
+        if (selectedAccount && !currentAccounts.find(acc => acc.iban === selectedAccount.iban)) {
+            selectedAccount = null;
+            hideATMOperation();
+        }
     }
 }
 
 // Notifications
 function showNotification(message, type = 'primary', duration = 3000) {
     const container = document.getElementById('notifications');
+    if (!container) {
+        console.warn('Notification container not found:', message);
+        return;
+    }
     
     const notification = document.createElement('div');
     notification.className = `notification ${type}`;
@@ -610,21 +877,41 @@ function showNotification(message, type = 'primary', duration = 3000) {
     container.appendChild(notification);
     
     setTimeout(() => {
-        notification.style.animation = 'slideOutRight 0.3s ease';
-        setTimeout(() => notification.remove(), 300);
+        if (notification.parentNode) {
+            notification.style.animation = 'slideOutRight 0.3s ease';
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.remove();
+                }
+            }, 300);
+        }
     }, duration);
 }
 
 // Helper Functions
 function formatNumber(num) {
+    if (typeof num !== 'number') {
+        num = parseFloat(num) || 0;
+    }
     return new Intl.NumberFormat('de-DE').format(num);
 }
 
 function formatDate(dateString) {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('de-DE') + ' ' + date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    if (!dateString) return 'Unbekannt';
+    
+    try {
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return 'Ungültiges Datum';
+        
+        return date.toLocaleDateString('de-DE') + ' ' + 
+               date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    } catch (err) {
+        console.error('Date formatting error:', err);
+        return 'Formatierungsfehler';
+    }
 }
 
-function GetParentResourceName() {
-    return window.GetParentResourceName ? window.GetParentResourceName() : 'DarkRoses_Banking';
-}
+// Initialize when DOM is ready
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DarkRoses Banking UI initialized - Resource Name:', RESOURCE_NAME);
+});

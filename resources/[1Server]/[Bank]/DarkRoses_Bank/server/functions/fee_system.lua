@@ -57,7 +57,7 @@ function FeeSystem.ProcessAllFees()
             if xPlayer then
                 TriggerClientEvent('DarkRoses_Notify:Notify', xPlayer.source,
                     'Bank',
-                    'Wöchentliche Gebühr von  .. fee .. ' wurde von Konto ' .. account.iban .. ' abgebucht',
+                    'Wöchentliche Gebühr von $' .. fee .. ' wurde von Konto ' .. account.iban .. ' abgebucht',
                     'warning',
                     5000,
                     'fas fa-receipt'
@@ -87,7 +87,7 @@ function FeeSystem.ProcessAllFees()
         Database.InvalidateCache(account.owner)
     end
     
-    print('^2[DarkRoses Banking]^7 Gebühren verarbeitet: ' .. processedCount .. ' Konten,  .. totalFees .. ' Gesamtgebühren')
+    print('^2[DarkRoses Banking]^7 Gebühren verarbeitet: ' .. processedCount .. ' Konten, $' .. totalFees .. ' Gesamtgebühren')
     return processedCount, totalFees
 end
 
@@ -121,7 +121,7 @@ function FeeSystem.UnfreezeAccount(source, iban)
     
     -- Prüfe ob Spieler genug Geld hat
     if xPlayer.getMoney() < totalOwed then
-        return false, 'Nicht genug Bargeld ( .. totalOwed .. ' benötigt)'
+        return false, 'Nicht genug Bargeld ($' .. totalOwed .. ' benötigt)'
     end
     
     -- Zahle Gebühren

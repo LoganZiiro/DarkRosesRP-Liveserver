@@ -25,7 +25,8 @@ function UIHandler.OpenBankUI()
                 firstAccountFree = Config.Banking.firstAccountFree,
                 additionalAccountCost = Config.Banking.additionalAccountCost,
                 weeklyFeePrimary = Config.Banking.weeklyFeePrimary,
-                weeklyFeeSecondary = Config.Banking.weeklyFeeSecondary
+                weeklyFeeSecondary = Config.Banking.weeklyFeeSecondary,
+                maxATMWithdraw = Config.Banking.maxATMWithdraw
             }
         })
     end)
@@ -49,7 +50,7 @@ function UIHandler.OpenATMUI()
             action = 'openATM',
             accounts = accounts,
             config = {
-                maxWithdraw = Config.Banking.maxWithdraw,
+                maxWithdraw = Config.Banking.maxATMWithdraw,
                 minWithdraw = Config.Banking.minWithdraw
             }
         })
@@ -115,7 +116,8 @@ end
 
 -- Konto erstellen
 RegisterNUICallback('createAccount', function(data, cb)
-    TriggerServerEvent('DarkRoses_Banking:createAccount', data.accountName)
+    print('[DEBUG] NUI createAccount callback received:', json.encode(data))
+    TriggerServerEvent('DarkRoses_Banking:createAccount', data.accountName or '')
     cb('ok')
 end)
 
