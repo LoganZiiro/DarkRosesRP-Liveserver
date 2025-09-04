@@ -22,81 +22,9 @@ AddEventHandler('onResourceStop', function(resourceName)
     UIHandler.CloseUI()
 end)
 
--- NUI Callbacks - HIER IST DAS PROBLEM - Diese müssen registriert werden!
-
--- Konto erstellen
-RegisterNUICallback('createAccount', function(data, cb)
-    print('[DEBUG] createAccount callback called with data:', json.encode(data))
-    TriggerServerEvent('DarkRoses_Banking:createAccount', data.accountName or '')
-    cb('ok')
-end)
-
--- Einzahlung
-RegisterNUICallback('deposit', function(data, cb)
-    local amount = tonumber(data.amount)
-    if not amount or amount <= 0 then
-        cb('error')
-        return
-    end
-    
-    TriggerServerEvent('DarkRoses_Banking:deposit', data.iban, amount)
-    cb('ok')
-end)
-
--- Auszahlung
-RegisterNUICallback('withdraw', function(data, cb)
-    local amount = tonumber(data.amount)
-    if not amount or amount <= 0 then
-        cb('error')
-        return
-    end
-    
-    TriggerServerEvent('DarkRoses_Banking:withdraw', data.iban, amount)
-    cb('ok')
-end)
-
--- Überweisung
-RegisterNUICallback('transfer', function(data, cb)
-    local amount = tonumber(data.amount)
-    if not amount or amount <= 0 then
-        cb('error')
-        return
-    end
-    
-    TriggerServerEvent('DarkRoses_Banking:transfer', 
-        data.fromIban, 
-        data.toIban, 
-        amount, 
-        data.description
-    )
-    cb('ok')
-end)
-
--- Transaktionshistorie laden
-RegisterNUICallback('getTransactions', function(data, cb)
-    ESX.TriggerServerCallback('DarkRoses_Banking:getTransactions', function(transactions)
-        cb(transactions or {})
-    end, data.iban)
-end)
-
--- Konto löschen
-RegisterNUICallback('deleteAccount', function(data, cb)
-    TriggerServerEvent('DarkRoses_Banking:deleteAccount', data.iban)
-    cb('ok')
-end)
-
--- Konto entsperren
-RegisterNUICallback('unfreezeAccount', function(data, cb)
-    TriggerServerEvent('DarkRoses_Banking:unfreezeAccount', data.iban)
-    cb('ok')
-end)
-
--- UI schließen
-RegisterNUICallback('close', function(data, cb)
-    SetNuiFocus(false, false)
-    SendNUIMessage({action = 'closeUI'})
-    cb('ok')
-end)
+-- *** WICHTIG: KEINE NUI CALLBACKS HIER! ***
+-- Alle NUI Callbacks sind in client/functions/ui_handler.lua registriert
+-- Das verhindert doppelte Ausführung der Funktionen
 
 -- Key Bindings (Optional - für schnellen Zugriff)
 RegisterKeyMapping('banking', 'Öffne Banking Menü', 'keyboard', '')
@@ -104,35 +32,35 @@ RegisterKeyMapping('banking', 'Öffne Banking Menü', 'keyboard', '')
 -- Events für UI
 RegisterNetEvent('DarkRoses_Banking:openUI')
 AddEventHandler('DarkRoses_Banking:openUI', function()
-    ESX.TriggerServerCallback('DarkRoses_Banking:getAccounts', function(accounts)
-        if accounts then
-            SetNuiFocus(true, true)
-            SendNUIMessage({
-                action = 'openBank',
-                accounts = accounts,
-                config = {
-                    maxAccounts = Config.Banking.maxAccountsPerPlayer,
-                    firstAccountFree = Config.Banking.firstAccountFree,
-                    additionalAccountCost = Config.Banking.additionalAccountCost,
-                    weeklyFeePrimary = Config.Banking.weeklyFeePrimary,
-                    weeklyFeeSecondary = Config.Banking.weeklyFeeSecondary,
-                    maxATMWithdraw = Config.Banking.maxATMWithdraw or 5000
-                }
-            })
-        end
-    end)
+    UIHandler.OpenBankUI()
 end)
 
 RegisterNetEvent('DarkRoses_Banking:updateUI')
 AddEventHandler('DarkRoses_Banking:updateUI', function()
-    ESX.TriggerServerCallback('DarkRoses_Banking:getAccounts', function(accounts)
-        if accounts then
-            SendNUIMessage({
-                action = 'updateAccounts',
-                accounts = accounts
-            })
-        end
-    end)
+    UIHandler.UpdateUI()
+end)
+
+RegisterNetEvent('DarkRoses_Banking:openAdminPanel')
+AddEventHandler('DarkRoses_Banking:openAdminPanel', function()
+    UIHandler.OpenAdminPanel()
+end)
+
+RegisterNetEvent('DarkRoses_Banking:showAccounts')
+AddEventHandler('DarkRoses_Banking:showAccounts', function(accounts)
+    local text = '^2=== Deine Bankkonten ===^7\n'
+    for i = 1, #accounts do
+        local acc = accounts[i]
+        local status = acc.is_frozen == 1 and '^1[EINGEFROREN]^7' or '^2[AKTIV]^7'
+        text = text .. string.format('\n%s - %s %s\n  Balance: $%d\n  Typ: %s\n', 
+            acc.iban, 
+            acc.account_name, 
+            status,
+            acc.balance,
+            acc.account_type
+        )
+    end
+    print(text)
+    Notifications.Show('Kontoinformationen in der Konsole (F8)', 'primary')
 end)
 
 -- Debug Commands (nur wenn Debug aktiviert)
@@ -156,5 +84,9 @@ if Config.Debug then
                 print('Keine Konten gefunden')
             end
         end)
+    end, false)
+    
+    RegisterCommand('banking_test_notify', function()
+        Notifications.Show('Test Notification', 'success')
     end, false)
 end
