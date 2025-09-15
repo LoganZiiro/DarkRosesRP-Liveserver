@@ -1,8 +1,11 @@
-// Main Banking UI Script - Separiert ohne ATM
+// Main Banking UI Script - Korrigierte Version
 let currentAccounts = [];
 let selectedAccount = null;
 let uiType = 'bank';
 let config = {};
+let standingOrders = [];
+let standingOrderConfig = {};
+let pendingStandingOrderData = null;
 
 // HARDCODED Resource Name
 const RESOURCE_NAME = 'DarkRoses_Banking';
@@ -34,6 +37,20 @@ window.addEventListener('message', function(event) {
             case 'updateAccounts':
                 console.log('🔄 Updating banking accounts');
                 updateAccountsData(data.accounts);
+                break;
+            case 'updateStandingOrders':
+                console.log('🔄 Updating standing orders');
+                standingOrders = data.orders || [];
+                standingOrderConfig = data.config || {};
+                updateStandingOrdersUI();
+                break;
+            case 'showStandingOrderConfirmation':
+                console.log('📋 Showing standing order confirmation');
+                showStandingOrderConfirmationModal(data.data, data.validation);
+                break;
+            case 'openStandingOrdersAdmin':
+                console.log('👑 Opening standing orders admin');
+                openStandingOrdersAdminPanel(data.orders);
                 break;
             case 'closeUI':
                 console.log('❌ Closing Banking UI');
@@ -171,7 +188,7 @@ function closeUI() {
     });
 }
 
-// Switch Tabs
+// Switch Tabs - KORRIGIERT
 function switchTab(tabName) {
     console.log('🔄 Switching to tab:', tabName);
     
@@ -193,20 +210,26 @@ function switchTab(tabName) {
         targetTab.classList.add('active');
     }
     
-    if (tabName === 'transactions') {
-        setTimeout(loadTransactions, 100);
-    } else if (tabName === 'settings') {
-        setTimeout(updateSettingsTab, 100);
-    }
+    // Verzögerung für Tab-spezifische Updates
+    setTimeout(() => {
+        if (tabName === 'transactions') {
+            loadTransactions();
+        } else if (tabName === 'settings') {
+            updateSettingsTab();
+        } else if (tabName === 'standing-orders') {
+            updateStandingOrdersTab();
+        }
+    }, 100);
 }
 
-// Update UI
+// Update UI - KORRIGIERT
 function updateUI() {
     try {
         updateAccountsOverview();
         updateAccountSelects();
         updateStats();
         updateSettingsTab();
+        updateStandingOrdersTab(); // HINZUGEFÜGT
     } catch (err) {
         console.error('❌ Error updating Banking UI:', err);
     }
@@ -371,6 +394,29 @@ function updateSettingsTab() {
     }
     
     console.log('✅ Banking settings tab updated');
+}
+
+// Update Standing Orders Tab - KORRIGIERT
+function updateStandingOrdersTab() {
+    if (!currentAccounts) return;
+    
+    // Update Account Select für Daueraufträge
+    const fromSelect = document.getElementById('standing-order-from');
+    if (fromSelect) {
+        fromSelect.innerHTML = '<option value="">Konto auswählen...</option>';
+        
+        const activeAccounts = currentAccounts.filter(acc => !acc.is_frozen);
+        activeAccounts.forEach(account => {
+            fromSelect.innerHTML += `
+                <option value="${account.iban}">
+                    ${account.account_name || 'Unbenannt'} - ${account.iban} ($${formatNumber(account.balance)})
+                </option>
+            `;
+        });
+    }
+    
+    // Load Standing Orders
+    loadStandingOrders();
 }
 
 // Banking Operations
@@ -556,7 +602,7 @@ function loadTransactions() {
                     </div>
                 </div>
                 <div class="transaction-amount ${amountClass}">
-                    ${amountPrefix}${formatNumber(transaction.amount)}
+                    ${amountPrefix}$${formatNumber(transaction.amount)}
                 </div>
             `;
             
@@ -678,7 +724,7 @@ function updateAdminPanel(accounts) {
     const totalBalanceEl = document.getElementById('admin-total-balance');
     
     if (totalAccountsEl) totalAccountsEl.textContent = accounts.length;
-    if (totalBalanceEl) totalBalanceEl.textContent = `${formatNumber(totalBalance)}`;
+    if (totalBalanceEl) totalBalanceEl.textContent = `$${formatNumber(totalBalance)}`;
     
     const tbody = document.getElementById('admin-accounts-list');
     if (!tbody) return;
@@ -690,7 +736,7 @@ function updateAdminPanel(accounts) {
         tr.innerHTML = `
             <td style="font-family: monospace;">${account.iban}</td>
             <td>${account.owner}</td>
-            <td style="color: ${(account.balance || 0) >= 0 ? '#2ecc71' : '#e74c3c'};">${formatNumber(account.balance || 0)}</td>
+            <td style="color: ${(account.balance || 0) >= 0 ? '#2ecc71' : '#e74c3c'};">$${formatNumber(account.balance || 0)}</td>
             <td><span style="padding: 3px 8px; background: ${account.account_type === 'primary' ? '#3498db' : '#9b59b6'}; border-radius: 3px; font-size: 11px;">${account.account_type}</span></td>
             <td>${account.is_frozen ? '<span style="color: #e74c3c;">Eingefroren</span>' : '<span style="color: #2ecc71;">Aktiv</span>'}</td>
             <td>${account.transaction_count || 0}</td>
@@ -709,6 +755,487 @@ function updateAccountsData(accounts) {
     if (uiType === 'bank') {
         updateUI();
         console.log('✅ Banking accounts data updated');
+    }
+}
+
+// STANDING ORDERS FUNCTIONS
+
+// Load Standing Orders
+function loadStandingOrders() {
+    fetch(`https://${RESOURCE_NAME}/loadStandingOrders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(orders => {
+        standingOrders = orders || [];
+        updateStandingOrdersList();
+    })
+    .catch(err => {
+        console.error('❌ Load standing orders error:', err);
+        standingOrders = [];
+        updateStandingOrdersList();
+    });
+}
+
+// Update Standing Orders Liste
+function updateStandingOrdersList() {
+    const container = document.getElementById('standing-orders-list');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    if (!standingOrders || standingOrders.length === 0) {
+        container.innerHTML = `
+            <div class="no-standing-orders" style="text-align: center; padding: 40px; color: #aaa;">
+                <i class="fas fa-calendar-times" style="font-size: 48px; margin-bottom: 15px; opacity: 0.5;"></i>
+                <p>Noch keine Daueraufträge vorhanden</p>
+                <p style="font-size: 14px; margin-top: 10px;">Erstellen Sie Ihren ersten Dauerauftrag oben</p>
+            </div>
+        `;
+        return;
+    }
+    
+    standingOrders.forEach(order => {
+        const card = document.createElement('div');
+        card.className = `standing-order-card ${order.status}`;
+        
+        const intervalNames = {
+            daily: 'Täglich',
+            weekly: 'Wöchentlich',
+            biweekly: 'Alle 2 Wochen',
+            monthly: 'Monatlich'
+        };
+        
+        const statusNames = {
+            active: 'Aktiv',
+            paused: 'Pausiert',
+            cancelled: 'Storniert'
+        };
+        
+        const statusIcons = {
+            active: 'fa-check-circle',
+            paused: 'fa-pause-circle',
+            cancelled: 'fa-times-circle'
+        };
+        
+        const nextExecution = order.next_execution ? formatDate(order.next_execution) : 'Unbekannt';
+        
+        card.innerHTML = `
+            <div class="standing-order-header">
+                <div class="standing-order-main-info">
+                    <div class="standing-order-amount">${formatNumber(order.amount)}</div>
+                    <div class="standing-order-description">${order.description || 'Dauerauftrag'}</div>
+                    <div class="standing-order-route">${order.from_iban} → ${order.to_iban}</div>
+                </div>
+                <div class="standing-order-status ${order.status}">
+                    <i class="fas ${statusIcons[order.status] || 'fa-question-circle'}"></i>
+                    ${statusNames[order.status] || order.status}
+                </div>
+            </div>
+            
+            <div class="standing-order-details">
+                <div class="standing-order-detail">
+                    <span class="label">Intervall:</span>
+                    <span class="value">${intervalNames[order.interval_type] || order.interval_type}</span>
+                </div>
+                <div class="standing-order-detail">
+                    <span class="label">Nächste Ausführung:</span>
+                    <span class="value">${nextExecution}</span>
+                </div>
+                <div class="standing-order-detail">
+                    <span class="label">Ausführungen:</span>
+                    <span class="value">${order.execution_count || 0}</span>
+                </div>
+                <div class="standing-order-detail">
+                    <span class="label">Erstellt:</span>
+                    <span class="value">${formatDate(order.created_at)}</span>
+                </div>
+            </div>
+            
+            ${order.pause_reason ? `
+                <div class="pause-reason" style="background: rgba(241, 196, 15, 0.1); border: 1px solid #f1c40f; border-radius: 6px; padding: 10px; margin: 15px 0; color: #f1c40f;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Grund für Pausierung:</strong> ${order.pause_reason}
+                </div>
+            ` : ''}
+            
+            <div class="standing-order-actions">
+                <button class="standing-order-action-btn details" onclick="showStandingOrderDetails(${order.id})">
+                    <i class="fas fa-info-circle"></i>
+                    Details
+                </button>
+                
+                ${order.status === 'active' ? `
+                    <button class="standing-order-action-btn pause" onclick="pauseStandingOrder(${order.id})">
+                        <i class="fas fa-pause"></i>
+                        Pausieren
+                    </button>
+                ` : ''}
+                
+                ${order.status === 'paused' ? `
+                    <button class="standing-order-action-btn resume" onclick="resumeStandingOrder(${order.id})">
+                        <i class="fas fa-play"></i>
+                        Aktivieren
+                    </button>
+                ` : ''}
+                
+                ${order.status !== 'cancelled' ? `
+                    <button class="standing-order-action-btn delete" onclick="deleteStandingOrder(${order.id})">
+                        <i class="fas fa-trash"></i>
+                        Löschen
+                    </button>
+                ` : ''}
+            </div>
+        `;
+        
+        container.appendChild(card);
+    });
+    
+    console.log('✅ Standing orders list updated');
+}
+
+// Update Standing Orders UI - KORRIGIERT
+function updateStandingOrdersUI() {
+    updateStandingOrdersList();
+}
+
+// Set Standing Order Amount
+function setStandingOrderAmount(amount) {
+    const input = document.getElementById('standing-order-amount');
+    if (input) input.value = amount;
+}
+
+// Create Standing Order
+function createStandingOrder() {
+    const fromIban = document.getElementById('standing-order-from').value;
+    const toIban = document.getElementById('standing-order-to').value.toUpperCase().trim();
+    const amount = parseInt(document.getElementById('standing-order-amount').value);
+    const interval = document.getElementById('standing-order-interval').value;
+    const description = document.getElementById('standing-order-description').value.trim();
+    
+    if (!fromIban || !toIban || !amount || !interval) {
+        showNotification('Bitte alle Felder ausfüllen', 'error');
+        return;
+    }
+    
+    if (amount <= 0) {
+        showNotification('Ungültiger Betrag', 'error');
+        return;
+    }
+    
+    if (!/^LS\d{6}$/.test(toIban)) {
+        showNotification('Ungültiges IBAN Format (LSXXXXXX)', 'error');
+        return;
+    }
+    
+    const data = {
+        fromIban: fromIban,
+        toIban: toIban,
+        amount: amount,
+        interval: interval,
+        description: description || 'Dauerauftrag'
+    };
+    
+    // Validiere zuerst
+    fetch(`https://${RESOURCE_NAME}/validateStandingOrder`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.valid) {
+            pendingStandingOrderData = data;
+            showStandingOrderConfirmationModal(data, result);
+        } else {
+            showNotification(result.message, 'error');
+        }
+    })
+    .catch(err => {
+        console.error('❌ Validate standing order error:', err);
+        showNotification('Fehler bei der Validierung', 'error');
+    });
+}
+
+// Show Standing Order Confirmation Modal - KORRIGIERT
+function showStandingOrderConfirmationModal(data, validation) {
+    pendingStandingOrderData = data;
+    
+    const intervalNames = {
+        daily: 'Täglich um 7:00 Uhr',
+        weekly: 'Wöchentlich um 7:00 Uhr',
+        biweekly: 'Alle 2 Wochen um 7:00 Uhr',
+        monthly: 'Monatlich um 7:00 Uhr'
+    };
+    
+    // Update Modal Content
+    const confirmFromEl = document.getElementById('confirm-from-account');
+    const confirmToEl = document.getElementById('confirm-to-account');
+    const confirmAmountEl = document.getElementById('confirm-amount');
+    const confirmIntervalEl = document.getElementById('confirm-interval');
+    const confirmDescEl = document.getElementById('confirm-description');
+    
+    if (confirmFromEl) confirmFromEl.textContent = validation.fromAccountName || data.fromIban;
+    if (confirmToEl) confirmToEl.textContent = validation.toAccountName || data.toIban;
+    if (confirmAmountEl) confirmAmountEl.textContent = ' + formatNumber(data.amount)';
+    if (confirmIntervalEl) confirmIntervalEl.textContent = intervalNames[data.interval] || data.interval;
+    if (confirmDescEl) confirmDescEl.textContent = data.description;
+    
+    // Show Modal
+    const modal = document.getElementById('standing-order-confirmation-modal');
+    if (modal) {
+        modal.style.display = 'flex';
+    }
+}
+
+// Close Standing Order Confirmation
+function closeStandingOrderConfirmation() {
+    const modal = document.getElementById('standing-order-confirmation-modal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+    pendingStandingOrderData = null;
+}
+
+// Confirm Create Standing Order
+function confirmCreateStandingOrder() {
+    if (!pendingStandingOrderData) {
+        showNotification('Keine Daten verfügbar', 'error');
+        return;
+    }
+    
+    fetch(`https://${RESOURCE_NAME}/createStandingOrder`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pendingStandingOrderData)
+    })
+    .then(() => {
+        // Reset Form
+        const fromEl = document.getElementById('standing-order-from');
+        const toEl = document.getElementById('standing-order-to');
+        const amountEl = document.getElementById('standing-order-amount');
+        const intervalEl = document.getElementById('standing-order-interval');
+        const descEl = document.getElementById('standing-order-description');
+        
+        if (fromEl) fromEl.value = '';
+        if (toEl) toEl.value = '';
+        if (amountEl) amountEl.value = '';
+        if (intervalEl) intervalEl.value = '';
+        if (descEl) descEl.value = '';
+        
+        closeStandingOrderConfirmation();
+        showNotification('Dauerauftrag wird erstellt...', 'success');
+        
+        console.log('✅ Standing order creation request sent');
+    })
+    .catch(err => {
+        console.error('❌ Create standing order error:', err);
+        showNotification('Fehler beim Erstellen des Dauerauftrags', 'error');
+    });
+}
+
+// Standing Order Actions
+function pauseStandingOrder(orderId) {
+    if (confirm('Möchten Sie diesen Dauerauftrag pausieren?')) {
+        fetch(`https://${RESOURCE_NAME}/pauseStandingOrder`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: orderId })
+        })
+        .then(() => {
+            showNotification('Dauerauftrag wird pausiert...', 'warning');
+            console.log('✅ Pause standing order request sent');
+        })
+        .catch(err => {
+            console.error('❌ Pause standing order error:', err);
+            showNotification('Fehler beim Pausieren', 'error');
+        });
+    }
+}
+
+function resumeStandingOrder(orderId) {
+    if (confirm('Möchten Sie diesen Dauerauftrag wieder aktivieren?')) {
+        fetch(`https://${RESOURCE_NAME}/resumeStandingOrder`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: orderId })
+        })
+        .then(() => {
+            showNotification('Dauerauftrag wird aktiviert...', 'success');
+            console.log('✅ Resume standing order request sent');
+        })
+        .catch(err => {
+            console.error('❌ Resume standing order error:', err);
+            showNotification('Fehler beim Aktivieren', 'error');
+        });
+    }
+}
+
+function deleteStandingOrder(orderId) {
+    if (confirm('Möchten Sie diesen Dauerauftrag endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.')) {
+        fetch(`https://${RESOURCE_NAME}/deleteStandingOrder`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: orderId })
+        })
+        .then(() => {
+            showNotification('Dauerauftrag wird gelöscht...', 'warning');
+            console.log('✅ Delete standing order request sent');
+        })
+        .catch(err => {
+            console.error('❌ Delete standing order error:', err);
+            showNotification('Fehler beim Löschen', 'error');
+        });
+    }
+}
+
+function showStandingOrderDetails(orderId) {
+    fetch(`https://${RESOURCE_NAME}/getStandingOrderDetails`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: orderId })
+    })
+    .then(response => response.json())
+    .then(details => {
+        if (details) {
+            showStandingOrderDetailsModal(details);
+        } else {
+            showNotification('Details konnten nicht geladen werden', 'error');
+        }
+    })
+    .catch(err => {
+        console.error('❌ Get standing order details error:', err);
+        showNotification('Fehler beim Laden der Details', 'error');
+    });
+}
+
+function showStandingOrderDetailsModal(details) {
+    const modal = document.getElementById('standing-order-details-modal');
+    const content = document.getElementById('standing-order-details-content');
+    
+    if (!modal || !content) return;
+    
+    const intervalNames = {
+        daily: 'Täglich um 7:00 Uhr',
+        weekly: 'Wöchentlich um 7:00 Uhr',
+        biweekly: 'Alle 2 Wochen um 7:00 Uhr',
+        monthly: 'Monatlich um 7:00 Uhr'
+    };
+    
+    const statusNames = {
+        active: 'Aktiv',
+        paused: 'Pausiert',
+        cancelled: 'Storniert'
+    };
+    
+    content.innerHTML = `
+        <div class="standing-order-details-view">
+            <div class="detail-section">
+                <h4 style="color: #2ecc71; margin-bottom: 15px;">
+                    <i class="fas fa-info-circle"></i> Grundinformationen
+                </h4>
+                <div class="detail-grid">
+                    <div class="detail-row">
+                        <span class="detail-label">Dauerauftrag ID:</span>
+                        <span class="detail-value">#${details.id}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Status:</span>
+                        <span class="detail-value">${statusNames[details.status] || details.status}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Von Konto:</span>
+                        <span class="detail-value">${details.from_account_name || 'Unbekannt'} (${details.from_iban})</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">An Konto:</span>
+                        <span class="detail-value">${details.to_account_name || 'Unbekannt'} (${details.to_iban})</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Betrag:</span>
+                        <span class="detail-value" style="color: #2ecc71; font-size: 18px;">${formatNumber(details.amount)}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Verwendungszweck:</span>
+                        <span class="detail-value">${details.description || 'Keine Beschreibung'}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="detail-section">
+                <h4 style="color: #3498db; margin-bottom: 15px;">
+                    <i class="fas fa-calendar-alt"></i> Zeitplan & Ausführung
+                </h4>
+                <div class="detail-grid">
+                    <div class="detail-row">
+                        <span class="detail-label">Intervall:</span>
+                        <span class="detail-value">${intervalNames[details.interval_type] || details.interval_type}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Erstellt am:</span>
+                        <span class="detail-value">${formatDate(details.created_at)}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Nächste Ausführung:</span>
+                        <span class="detail-value">${details.next_execution ? formatDate(details.next_execution) : 'Unbekannt'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Letzte Ausführung:</span>
+                        <span class="detail-value">${details.last_execution ? formatDate(details.last_execution) : 'Noch nicht ausgeführt'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Anzahl Ausführungen:</span>
+                        <span class="detail-value">${details.execution_count || 0}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Gesamtbetrag überwiesen:</span>
+                        <span class="detail-value" style="color: #2ecc71;">${formatNumber((details.execution_count || 0) * details.amount)}</span>
+                    </div>
+                </div>
+            </div>
+            
+            ${details.pause_reason ? `
+                <div class="detail-section">
+                    <h4 style="color: #f39c12; margin-bottom: 15px;">
+                        <i class="fas fa-exclamation-triangle"></i> Pausierung
+                    </h4>
+                    <div class="pause-reason-detail" style="background: rgba(241, 196, 15, 0.1); border: 1px solid #f1c40f; border-radius: 8px; padding: 15px;">
+                        <strong>Grund:</strong> ${details.pause_reason}
+                    </div>
+                </div>
+            ` : ''}
+            
+            ${details.recent_executions && details.recent_executions.length > 0 ? `
+                <div class="detail-section">
+                    <h4 style="color: #9b59b6; margin-bottom: 15px;">
+                        <i class="fas fa-history"></i> Letzte Ausführungen
+                    </h4>
+                    <div class="executions-list">
+                        ${details.recent_executions.map(exec => `
+                            <div class="execution-item" style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(255, 255, 255, 0.05); border-radius: 6px; margin-bottom: 8px;">
+                                <div>
+                                    <i class="fas ${exec.status === 'success' ? 'fa-check-circle' : 'fa-times-circle'}" style="color: ${exec.status === 'success' ? '#2ecc71' : '#e74c3c'}; margin-right: 8px;"></i>
+                                    ${formatDate(exec.execution_date)}
+                                </div>
+                                <div style="color: ${exec.status === 'success' ? '#2ecc71' : '#e74c3c'}; font-weight: bold;">
+                                    ${exec.status === 'success' ? '$' + formatNumber(exec.amount_transferred) : exec.failure_reason}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : ''}
+        </div>
+    `;
+    
+    modal.style.display = 'flex';
+}
+
+function closeStandingOrderDetails() {
+    const modal = document.getElementById('standing-order-details-modal');
+    if (modal) {
+        modal.style.display = 'none';
     }
 }
 
@@ -790,3 +1317,5 @@ document.addEventListener('DOMContentLoaded', function() {
     
     console.log('✅ Banking system ready - ATM system is separate');
 });
+
+console.log('✅ DarkRoses Standing Orders JavaScript loaded successfully');

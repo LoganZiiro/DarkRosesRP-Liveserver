@@ -6,6 +6,7 @@
     <title>DarkRoses Banking System</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="atm.css">
+    <link rel="stylesheet" href="standing_orders.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
@@ -40,6 +41,10 @@
                 <button class="nav-btn" onclick="switchTab('transfer')">
                     <i class="fas fa-exchange-alt"></i>
                     Überweisung
+                </button>
+                <button class="nav-btn" onclick="switchTab('standing-orders')">
+                    <i class="fas fa-calendar-check"></i>
+                    Daueraufträge
                 </button>
                 <button class="nav-btn" onclick="switchTab('transactions')">
                     <i class="fas fa-history"></i>
@@ -166,6 +171,86 @@
                             <i class="fas fa-exchange-alt"></i>
                             Überweisen
                         </button>
+                    </div>
+                </div>
+                
+                <!-- Standing Orders Tab -->
+                <div id="standing-orders-tab" class="tab-content">
+                    <h2>Daueraufträge verwalten</h2>
+                    
+                    <!-- Create Standing Order Section -->
+                    <div class="standing-order-create-section" style="margin-bottom: 30px;">
+                        <h3 style="color: #2ecc71; margin-bottom: 20px;">
+                            <i class="fas fa-plus-circle"></i> Neuen Dauerauftrag erstellen
+                        </h3>
+                        
+                        <div class="form-container">
+                            <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div class="form-group">
+                                    <label>Von Konto</label>
+                                    <select id="standing-order-from" class="form-select">
+                                        <option value="">Konto auswählen...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>An IBAN</label>
+                                    <input type="text" id="standing-order-to" class="form-input" placeholder="LSXXXXXX" maxlength="8">
+                                </div>
+                            </div>
+                            
+                            <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div class="form-group">
+                                    <label>Betrag</label>
+                                    <div class="input-group">
+                                        <span class="input-prefix">$</span>
+                                        <input type="number" id="standing-order-amount" class="form-input" placeholder="0" min="1" max="50000">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Intervall</label>
+                                    <select id="standing-order-interval" class="form-select">
+                                        <option value="">Intervall auswählen...</option>
+                                        <option value="daily">Täglich (7:00 Uhr)</option>
+                                        <option value="weekly">Wöchentlich (7:00 Uhr)</option>
+                                        <option value="biweekly">Alle 2 Wochen (7:00 Uhr)</option>
+                                        <option value="monthly">Monatlich (7:00 Uhr)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Verwendungszweck</label>
+                                <input type="text" id="standing-order-description" class="form-input" placeholder="z.B. Miete, WG-Anteil, etc." maxlength="100">
+                            </div>
+                            
+                            <div class="quick-amounts" style="margin: 20px 0;">
+                                <button class="quick-btn" onclick="setStandingOrderAmount(100)">$100</button>
+                                <button class="quick-btn" onclick="setStandingOrderAmount(250)">$250</button>
+                                <button class="quick-btn" onclick="setStandingOrderAmount(500)">$500</button>
+                                <button class="quick-btn" onclick="setStandingOrderAmount(1000)">$1000</button>
+                            </div>
+                            
+                            <button class="submit-btn" onclick="createStandingOrder()" style="background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);">
+                                <i class="fas fa-calendar-plus"></i>
+                                Dauerauftrag erstellen
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Existing Standing Orders List -->
+                    <div class="standing-orders-list-section">
+                        <h3 style="color: #3498db; margin-bottom: 20px;">
+                            <i class="fas fa-list"></i> Meine Daueraufträge
+                        </h3>
+                        
+                        <div id="standing-orders-list" class="standing-orders-container">
+                            <!-- Dynamisch gefüllt -->
+                            <div class="no-standing-orders">
+                                <i class="fas fa-calendar-times"></i>
+                                <p>Noch keine Daueraufträge vorhanden</p>
+                                <p>Erstellen Sie Ihren ersten Dauerauftrag oben</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 
@@ -549,6 +634,98 @@
                         <span>Alle Transaktionen werden protokolliert</span>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Standing Order Confirmation Modal -->
+    <div id="standing-order-confirmation-modal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3 style="color: #2ecc71;">
+                    <i class="fas fa-calendar-check"></i>
+                    Dauerauftrag bestätigen
+                </h3>
+                <button class="close-btn" onclick="closeStandingOrderConfirmation()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="confirmation-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Von:</span>
+                        <span id="confirm-from-account" class="detail-value">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">An:</span>
+                        <span id="confirm-to-account" class="detail-value">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Betrag:</span>
+                        <span id="confirm-amount" class="detail-value">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Intervall:</span>
+                        <span id="confirm-interval" class="detail-value">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Verwendungszweck:</span>
+                        <span id="confirm-description" class="detail-value">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Erste Ausführung:</span>
+                        <span id="confirm-next-execution" class="detail-value">Morgen um 7:00 Uhr</span>
+                    </div>
+                </div>
+                
+                <div class="confirmation-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span>Wichtiger Hinweis:</span>
+                    <p>
+                        Der Dauerauftrag wird automatisch jeden Tag um 7:00 Uhr ausgeführt. 
+                        Stellen Sie sicher, dass ausreichend Deckung vorhanden ist.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="action-btn secondary" onclick="closeStandingOrderConfirmation()">
+                    <i class="fas fa-times"></i>
+                    Abbrechen
+                </button>
+                <button class="action-btn primary" onclick="confirmCreateStandingOrder()">
+                    <i class="fas fa-check"></i>
+                    Bestätigen & Erstellen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Standing Order Details Modal -->
+    <div id="standing-order-details-modal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3 style="color: #3498db;">
+                    <i class="fas fa-calendar-alt"></i>
+                    Dauerauftrag Details
+                </h3>
+                <button class="close-btn" onclick="closeStandingOrderDetails()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div id="standing-order-details-content">
+                    <!-- Dynamisch gefüllt -->
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="action-btn secondary" onclick="closeStandingOrderDetails()">
+                    <i class="fas fa-times"></i>
+                    Schließen
+                </button>
             </div>
         </div>
     </div>

@@ -1,0 +1,388 @@
+# DarkRoses Banking System - Dauerauftrag Erweiterung
+
+## 📅 Dauerauftrag Features
+
+### ✅ Implementierte Funktionen
+- ✅ **Automatische Ausführung** jeden Tag um 7:00 Uhr
+- ✅ **Verschiedene Intervalle**: Täglich, Wöchentlich, Alle 2 Wochen, Monatlich
+- ✅ **Intelligente Verwaltung**: Pausierung bei unzureichender Deckung
+- ✅ **Umfassende UI** mit Bestätigungsdialogs und Details
+- ✅ **Admin-Tools** für Übersicht und manuelle Steuerung
+- ✅ **Vollständige Protokollierung** aller Ausführungen
+- ✅ **Performance-optimiert** mit minimalen Datenbankabfragen
+- ✅ **Separate Datenbank-Initialisierung** für modulare Struktur
+
+### 🎯 Verwendungszwecke
+- **WG-Miete**: Automatische Überweisung an Mitbewohner
+- **Fixkosten**: Regelmäßige Zahlungen für Häuser, Geschäfte
+- **Gehaltszahlungen**: Monatliche Überweisungen an Angestellte
+- **Sparpläne**: Regelmäßiges Ansparen auf andere Konten
+
+## 📊 Dauerauftrag Intervalle
+
+| Intervall | Beschreibung | Ausführung |
+|-----------|--------------|------------|
+| **Täglich** | Jeden Tag | Täglich um 7:00 Uhr |
+| **Wöchentlich** | Jede Woche | Wöchentlich um 7:00 Uhr |
+| **Alle 2 Wochen** | Alle 14 Tage | Alle 2 Wochen um 7:00 Uhr |
+| **Monatlich** | Jeden Monat | Monatlich um 7:00 Uhr |
+
+## ⚙️ Installation
+
+### 1. Neue Dateien hinzufügen
+
+```
+DarkRoses_Banking/
+├── shared/
+│   └── standing_orders_config.lua          # NEU
+├── server/
+│   ├── database/
+│   │   └── standing_orders_init.lua        # NEU: Separate DB-Initialisierung
+│   ├── functions/
+│   │   └── standing_orders.lua             # NEU
+│   └── events/
+│       └── standing_orders_events.lua      # NEU
+└── client/
+    └── functions/
+        └── standing_orders_ui.lua           # NEU
+```
+
+### 2. Bestehende Dateien aktualisieren
+
+**fxmanifest.lua**
+- Version auf 2.3.0 aktualisieren
+- Neue Script-Dateien hinzufügen
+- `server/database/standing_orders_init.lua` zu server_scripts hinzufügen
+
+**server/callbacks.lua**
+- Neue Callbacks für Daueraufträge hinzufügen (siehe standing_orders_callbacks.lua)
+
+**client/nui/index.html**
+- Neuen "Daueraufträge" Tab hinzufügen
+- Modal-Dialoge für Bestätigung und Details
+
+**client/nui/script.js**
+- Dauerauftrag-Funktionen hinzufügen
+- UI-Update Funktionen erweitern
+
+### 3. Modulare Datenbank-Struktur
+- **Separate Initialisierung**: `standing_orders_init.lua` wird unabhängig geladen
+- **Automatische Tabellenerstellung**: Beim Server-Start werden alle Dauerauftrag-Tabellen erstellt
+- **Integrität-Prüfung**: Automatische Bereinigung verwaister Daueraufträge
+- **Performance-Optimierung**: Separate Views und Indizes für optimale Performance
+
+### 4. Erweiterte Datenbank-Features
+```sql
+-- Haupttabelle
+darkroses_standing_orders
+
+-- Detailliertes Execution-Log
+darkroses_standing_order_logs
+
+-- Admin-Übersicht View
+darkroses_standing_orders_overview
+
+-- Erweiterte Transaktions-Tabelle
+darkroses_bank_transactions (mit standing_order_id)
+```
+
+## 🎮 Nutzung
+
+### Für Spieler
+
+**Dauerauftrag erstellen:**
+1. Banking-UI öffnen (`/banking`)
+2. "Daueraufträge" Tab wählen
+3. Formular ausfüllen:
+   - Von welchem Konto
+   - An welche IBAN
+   - Betrag ($1 - $50,000)
+   - Intervall auswählen
+   - Verwendungszweck eingeben
+4. "Dauerauftrag erstellen" klicken
+5. Im Bestätigungsdialog Details prüfen
+6. "Bestätigen & Erstellen" klicken
+
+**Dauerauftrag verwalten:**
+- **Details anzeigen**: Vollständige Übersicht mit Ausführungshistorie
+- **Pausieren**: Temporär deaktivieren
+- **Wieder aktivieren**: Nach Pausierung reaktivieren
+- **Löschen**: Dauerhaft entfernen
+
+### Für Admins
+
+**Commands:**
+```lua
+/banking_process_standing_orders  -- Manuelle Ausführung aller fälligen Daueraufträge
+/banking_standing_orders_admin    -- Admin-Panel für alle Daueraufträge
+```
+
+**Admin-Features:**
+- **System-Statistiken**: Übersicht über alle Daueraufträge
+- **Performance-Monitoring**: Ausführungszeiten und Erfolgsraten
+- **Automatische Wartung**: Monatliche Bereinigung und Optimierung
+- **Backup-System**: Automatische Datensicherung wichtiger Informationen
+
+## 🔧 Konfiguration
+
+### Dauerauftrag Limits
+```lua
+Config.StandingOrders = {
+    maxOrdersPerAccount = 10,    -- Max Daueraufträge pro Konto
+    minAmount = 1,               -- Minimaler Betrag
+    maxAmount = 50000,           -- Maximaler Betrag
+    
+    executionTime = {
+        hour = 7,                -- Ausführung um 7:00 Uhr
+        minute = 0
+    }
+}
+```
+
+### Wartungs-Konfiguration
+```lua
+-- Automatische monatliche Wartung
+Config.StandingOrders.maintenance = {
+    autoCleanup = true,          -- Automatische Log-Bereinigung
+    keepLogsMonths = 6,          -- Logs 6 Monate aufbewahren
+    monthlyOptimization = true   -- Monatliche DB-Optimierung
+}
+```
+
+## 🚨 Automatische Sicherheitsfeatures
+
+### Intelligente Pausierung
+Daueraufträge werden automatisch pausiert bei:
+- **Unzureichender Deckung** im Absenderkonto
+- **Eingefrorenen Konten** (Absender oder Empfänger)
+- **Gelöschten Konten** (automatische Stornierung)
+
+### Erweiterte Protokollierung
+- **Detailliertes Logging**: Jede Ausführung wird mit Zeitstempel, Grund und Performance-Daten gespeichert
+- **Fehlerdiagnose**: Spezifische Fehlergründe für einfaches Debugging
+- **Audit Trail**: Vollständige Nachverfolgung aller Änderungen
+
+### Performance-Monitoring
+- **Ausführungszeiten**: Messung der Performance jeder Transaktion
+- **Erfolgsraten**: Tracking erfolgreicher vs. fehlgeschlagener Ausführungen
+- **Automatische Optimierung**: Datenbank-Optimierung bei Bedarf
+
+## 📈 Performance & Wartung
+
+### Optimierungen
+- **Batch-Verarbeitung**: Alle Daueraufträge werden effizient in einem Durchgang verarbeitet
+- **Separate DB-Init**: Modulare Struktur für bessere Wartbarkeit
+- **Automatische Indizierung**: Optimale Datenbank-Performance durch intelligente Indizes
+- **View-Optimierung**: Vorgenerierte Views für schnelle Admin-Abfragen
+
+### Automatische Wartung
+```lua
+-- Monatliche Wartung am 1. jeden Monats um 3:00 Uhr
+- Log-Bereinigung (älter als 6 Monate)
+- Datenbank-Optimierung
+- Integrität-Prüfung
+- Performance-Analyse
+```
+
+### Monitoring-Tools
+- **System-Statistiken**: Live-Übersicht über alle Daueraufträge
+- **Performance-Metriken**: Durchschnittliche Ausführungszeiten
+- **Fehler-Analyse**: Detaillierte Aufschlüsselung fehlgeschlagener Transaktionen
+
+## 🔍 Erweiterte Logging-Features
+
+### Execution-Log Tabelle
+```sql
+darkroses_standing_order_logs:
+- standing_order_id
+- execution_date
+- status (success/failed/skipped)
+- amount_transferred
+- failure_reason
+- from_balance_before/after
+- execution_time_ms
+- transaction_id
+```
+
+### Admin-Übersicht View
+```sql
+darkroses_standing_orders_overview:
+- Alle Dauerauftrag-Details
+- Konto-Informationen
+- Erfolgs-/Fehlerstatistiken
+- Ausführungsstatus (due/scheduled/etc.)
+```
+
+## 🚀 Zukünftige Erweiterungen
+
+- [ ] **End-Datum**: Automatische Beendigung nach bestimmtem Datum
+- [ ] **Variable Beträge**: Dynamische Anpassung basierend auf Kontostand
+- [ ] **Benachrichtigungs-Einstellungen**: Individuelle Notification-Präferenzen
+- [ ] **Export-Funktion**: CSV-Export für Buchhaltung
+- [ ] **Vorlagen**: Dauerauftrag-Templates für häufige Verwendungen
+- [ ] **API-Integration**: REST-API für externe Systeme
+
+## 📞 Support & Debugging
+
+### Debug-Tools
+```lua
+-- Verfügbare Export-Funktionen
+exports['DarkRoses_Banking']:GetStandingOrdersStatistics()
+exports['DarkRoses_Banking']:CleanupStandingOrdersLogs()
+exports['DarkRoses_Banking']:OptimizeStandingOrdersDB()
+```
+
+### Häufige Probleme
+1. **Daueraufträge werden nicht ausgeführt**: 
+   - Prüfe Server-Zeit (muss 7:00 Uhr erreichen)
+   - Checke `/banking_process_standing_orders` für manuelle Ausführung
+
+2. **Datenbank-Fehler**: 
+   - Separate Initialisierung prüfen in `standing_orders_init.lua`
+   - MySQL-Verbindung und Berechtigungen überprüfen
+
+3. **Performance-Probleme**: 
+   - Monatliche Wartung aktivieren
+   - Log-Bereinigung manuell ausführen
+
+### Monitoring-Commands
+```lua
+/banking_process_standing_orders  -- Manuelle Verarbeitung
+/banking_standing_orders_admin    -- Admin-Übersicht
+```
+
+## ⚠️ Wichtige Hinweise
+
+- **Modulare Struktur**: Separate DB-Initialisierung ermöglicht unabhängige Updates
+- **Backup-Empfehlung**: Regelmäßige Backups der `darkroses_standing_orders*` Tabellen
+- **Performance**: System optimiert für bis zu 10.000 aktive Daueraufträge
+- **Kompatibilität**: Vollständig rückwärtskompatibel mit bestehendem Banking-System
+
+---
+
+**Version 2.3.0** - Modulares Dauerauftrag-System mit separater Datenbank-Initialisierung und erweiterten Admin-Tools deaktivieren
+- **Wieder aktivieren**: Nach Pausierung reaktivieren
+- **Löschen**: Dauerhaft entfernen
+
+### Für Admins
+
+**Commands:**
+```lua
+/banking_process_standing_orders  -- Manuelle Ausführung aller fälligen Daueraufträge
+/banking_standing_orders_admin    -- Admin-Panel für alle Daueraufträge
+```
+
+## 🔧 Konfiguration
+
+### Dauerauftrag Limits
+```lua
+Config.StandingOrders = {
+    maxOrdersPerAccount = 10,    -- Max Daueraufträge pro Konto
+    minAmount = 1,               -- Minimaler Betrag
+    maxAmount = 50000,           -- Maximaler Betrag
+    
+    executionTime = {
+        hour = 7,                -- Ausführung um 7:00 Uhr
+        minute = 0
+    }
+}
+```
+
+### Intervall-Konfiguration
+```lua
+intervals = {
+    daily = {
+        name = 'Täglich',
+        description = 'Jeden Tag um 7:00 Uhr',
+        icon = 'fas fa-calendar-day'
+    },
+    -- weitere Intervalle...
+}
+```
+
+## 🚨 Automatische Sicherheitsfeatures
+
+### Intelligente Pausierung
+Daueraufträge werden automatisch pausiert bei:
+- **Unzureichender Deckung** im Absenderkonto
+- **Eingefrorenen Konten** (Absender oder Empfänger)
+- **Gelöschten Konten**
+
+### Benachrichtigungen
+- **Erfolgreiche Ausführung**: Empfänger wird benachrichtigt
+- **Pausierung**: Ersteller wird über Grund informiert
+- **Admin-Alerts**: Bei verdächtigen Aktivitäten
+
+### Fehlerbehandlung
+- **Retry-Mechanismus**: Fehlgeschlagene Überweisungen werden protokolliert
+- **Rollback**: Bei Datenbankfehlern werden Änderungen rückgängig gemacht
+- **Logging**: Alle Aktionen werden detailliert protokolliert
+
+## 📈 Performance
+
+### Optimierungen
+- **Batch-Verarbeitung**: Alle Daueraufträge werden in einem Durchgang verarbeitet
+- **Zeitfenster**: Verarbeitung nur zwischen 7:00-8:00 Uhr
+- **Caching**: Häufig verwendete Daten werden gecached
+- **Indexierte Abfragen**: Optimale Datenbank-Performance
+
+### Automatische Verarbeitung
+```lua
+-- Tägliche Verarbeitung um 7:05 Uhr
+CreateThread(function()
+    while true do
+        -- Warte bis 7:05 Uhr
+        -- Verarbeite alle fälligen Daueraufträge
+        -- Warte 23 Stunden bis zum nächsten Durchgang
+    end
+end)
+```
+
+## 🔍 Monitoring & Logs
+
+### Datenbank-Tabellen
+```sql
+-- Haupttabelle für Daueraufträge
+darkroses_standing_orders
+
+-- Detailliertes Execution-Log
+darkroses_standing_order_logs
+
+-- Erweiterte Transaktions-Tabelle
+darkroses_bank_transactions (mit standing_order_id)
+```
+
+### Admin-Übersicht
+- **Alle Daueraufträge** systemweit anzeigen
+- **Ausführungsstatistiken** pro Tag/Woche/Monat
+- **Fehlerprotokoll** für fehlgeschlagene Überweisungen
+- **Performance-Metriken** der Verarbeitung
+
+## 🚀 Zukünftige Erweiterungen
+
+- [ ] **End-Datum**: Automatische Beendigung nach bestimmtem Datum
+- [ ] **Variable Beträge**: Dynamische Anpassung basierend auf Kontostand
+- [ ] **Benachrichtigungs-Einstellungen**: Individuelle Notification-Präferenzen
+- [ ] **Export-Funktion**: CSV-Export für Buchhaltung
+- [ ] **Vorlagen**: Dauerauftrag-Templates für häufige Verwendungen
+
+## 📞 Support
+
+Bei Problemen mit dem Dauerauftrag-System:
+
+1. **Server-Logs prüfen**: Ausführung wird in der Konsole protokolliert
+2. **Debug-Modus aktivieren**: `Config.Debug = true` für erweiterte Logs
+3. **Manuelle Verarbeitung**: `/banking_process_standing_orders` für Tests
+4. **Datenbank prüfen**: Tabellen `darkroses_standing_orders` und `darkroses_standing_order_logs`
+
+## ⚠️ Wichtige Hinweise
+
+- **Erste Ausführung**: Daueraufträge werden frühestens am Tag nach der Erstellung ausgeführt
+- **Zeitzone**: System verwendet Server-Zeitzone für 7:00 Uhr Ausführung  
+- **Deckung**: Spieler sollten ausreichend Guthaben sicherstellen
+- **Limits**: Pro Konto maximal 10 aktive Daueraufträge
+- **Backup**: Regelmäßige Datenbank-Backups empfohlen
+
+---
+
+**Version 2.3.0** - Vollständiges Dauerauftrag-System mit automatischer Ausführung und umfassender Verwaltung
