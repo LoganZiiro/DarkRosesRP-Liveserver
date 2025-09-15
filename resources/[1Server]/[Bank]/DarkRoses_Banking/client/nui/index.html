@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DarkRoses Banking System</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="atm.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Main Banking App Container -->
+    <div id="app" style="display: none;">
+        
+        <!-- Banking Container -->
+        <div class="banking-container" style="display: none;">
+            <div class="header">
+                <div class="logo">
+                    <i class="fas fa-university"></i>
+                    DarkRoses Banking
+                </div>
+                <button class="close-btn" onclick="closeUI()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="navigation">
+                <button class="nav-btn active" onclick="switchTab('overview')">
+                    <i class="fas fa-home"></i>
+                    Übersicht
+                </button>
+                <button class="nav-btn" onclick="switchTab('deposit')">
+                    <i class="fas fa-arrow-down"></i>
+                    Einzahlen
+                </button>
+                <button class="nav-btn" onclick="switchTab('withdraw')">
+                    <i class="fas fa-arrow-up"></i>
+                    Abheben
+                </button>
+                <button class="nav-btn" onclick="switchTab('transfer')">
+                    <i class="fas fa-exchange-alt"></i>
+                    Überweisung
+                </button>
+                <button class="nav-btn" onclick="switchTab('transactions')">
+                    <i class="fas fa-history"></i>
+                    Verlauf
+                </button>
+                <button class="nav-btn" onclick="switchTab('settings')">
+                    <i class="fas fa-cog"></i>
+                    Einstellungen
+                </button>
+            </div>
+            
+            <div class="content">
+                <!-- Overview Tab -->
+                <div id="overview-tab" class="tab-content active">
+                    <h2>Konten Übersicht</h2>
+                    <div class="accounts-grid" id="accounts-overview">
+                        <!-- Dynamisch gefüllt -->
+                    </div>
+                    
+                    <div class="quick-stats">
+                        <div class="stat-card">
+                            <i class="fas fa-wallet"></i>
+                            <div class="stat-info">
+                                <span class="stat-label">Gesamtguthaben</span>
+                                <span class="stat-value" id="total-balance">$0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-credit-card"></i>
+                            <div class="stat-info">
+                                <span class="stat-label">Anzahl Konten</span>
+                                <span class="stat-value" id="account-count">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Deposit Tab -->
+                <div id="deposit-tab" class="tab-content">
+                    <h2>Geld einzahlen</h2>
+                    <div class="form-container">
+                        <div class="form-group">
+                            <label>Konto auswählen</label>
+                            <select id="deposit-account" class="form-select">
+                                <!-- Dynamisch gefüllt -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Betrag</label>
+                            <div class="input-group">
+                                <span class="input-prefix">$</span>
+                                <input type="number" id="deposit-amount" class="form-input" placeholder="0" min="1">
+                            </div>
+                        </div>
+                        <div class="quick-amounts">
+                            <button class="quick-btn" onclick="setAmount('deposit', 100)">$100</button>
+                            <button class="quick-btn" onclick="setAmount('deposit', 500)">$500</button>
+                            <button class="quick-btn" onclick="setAmount('deposit', 1000)">$1000</button>
+                            <button class="quick-btn" onclick="setAmount('deposit', 5000)">$5000</button>
+                        </div>
+                        <button class="submit-btn" onclick="performDeposit()">
+                            <i class="fas fa-arrow-down"></i>
+                            Einzahlen
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Withdraw Tab -->
+                <div id="withdraw-tab" class="tab-content">
+                    <h2>Geld abheben</h2>
+                    <div class="form-container">
+                        <div class="form-group">
+                            <label>Konto auswählen</label>
+                            <select id="withdraw-account" class="form-select">
+                                <!-- Dynamisch gefüllt -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Betrag</label>
+                            <div class="input-group">
+                                <span class="input-prefix">$</span>
+                                <input type="number" id="withdraw-amount" class="form-input" placeholder="0" min="1">
+                            </div>
+                        </div>
+                        <div class="quick-amounts">
+                            <button class="quick-btn" onclick="setAmount('withdraw', 100)">$100</button>
+                            <button class="quick-btn" onclick="setAmount('withdraw', 500)">$500</button>
+                            <button class="quick-btn" onclick="setAmount('withdraw', 1000)">$1000</button>
+                            <button class="quick-btn" onclick="setAmount('withdraw', 5000)">$5000</button>
+                        </div>
+                        <button class="submit-btn withdraw" onclick="performWithdraw()">
+                            <i class="fas fa-arrow-up"></i>
+                            Abheben
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Transfer Tab -->
+                <div id="transfer-tab" class="tab-content">
+                    <h2>Überweisung</h2>
+                    <div class="form-container">
+                        <div class="form-group">
+                            <label>Von Konto</label>
+                            <select id="transfer-from" class="form-select">
+                                <!-- Dynamisch gefüllt -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>An IBAN</label>
+                            <input type="text" id="transfer-to" class="form-input" placeholder="LSXXXXXX" maxlength="8">
+                        </div>
+                        <div class="form-group">
+                            <label>Betrag</label>
+                            <div class="input-group">
+                                <span class="input-prefix">$</span>
+                                <input type="number" id="transfer-amount" class="form-input" placeholder="0" min="1">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Verwendungszweck</label>
+                            <input type="text" id="transfer-description" class="form-input" placeholder="Überweisung" maxlength="100">
+                        </div>
+                        <button class="submit-btn transfer" onclick="performTransfer()">
+                            <i class="fas fa-exchange-alt"></i>
+                            Überweisen
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Transactions Tab -->
+                <div id="transactions-tab" class="tab-content">
+                    <h2>Transaktionshistorie</h2>
+                    <div class="form-container">
+                        <div class="form-group">
+                            <label>Konto auswählen</label>
+                            <select id="transaction-account" class="form-select" onchange="loadTransactions()">
+                                <!-- Dynamisch gefüllt -->
+                            </select>
+                        </div>
+                        <div class="transactions-list" id="transactions-list">
+                            <!-- Dynamisch gefüllt -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Settings Tab -->
+                <div id="settings-tab" class="tab-content">
+                    <h2>Einstellungen</h2>
+                    <div class="settings-grid">
+                        <div class="setting-card">
+                            <h3><i class="fas fa-plus"></i> Neues Konto</h3>
+                            <p>Erstelle ein zusätzliches Bankkonto</p>
+                            <div class="form-group">
+                                <input type="text" id="new-account-name" class="form-input" placeholder="Kontoname (optional)" maxlength="50">
+                            </div>
+                            <button class="action-btn primary" onclick="createAccount()">Konto erstellen</button>
+                            <span class="info-text" id="account-cost-info">Erstes Konto ist kostenlos</span>
+                        </div>
+                        
+                        <div class="setting-card">
+                            <h3><i class="fas fa-trash"></i> Konto löschen</h3>
+                            <p>Lösche ein leeres Zweitkonto</p>
+                            <div class="form-group">
+                                <select id="delete-account" class="form-select">
+                                    <!-- Dynamisch gefüllt -->
+                                </select>
+                            </div>
+                            <button class="action-btn danger" onclick="deleteAccount()">Konto löschen</button>
+                        </div>
+                        
+                        <div class="setting-card">
+                            <h3><i class="fas fa-unlock"></i> Konto entsperren</h3>
+                            <p>Entsperre eingefrorene Konten</p>
+                            <div class="form-group">
+                                <select id="unfreeze-account" class="form-select">
+                                    <!-- Dynamisch gefüllt -->
+                                </select>
+                            </div>
+                            <button class="action-btn warning" onclick="unfreezeAccount()">Entsperren</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Container -->
+        <div class="admin-container" style="display: none;">
+            <div class="admin-header">
+                <h1><i class="fas fa-shield-alt"></i> Admin Panel</h1>
+                <button class="close-btn" onclick="closeUI()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="admin-content">
+                <div class="admin-stats">
+                    <div class="admin-stat">
+                        <span>Konten gesamt:</span>
+                        <strong id="admin-total-accounts">0</strong>
+                    </div>
+                    <div class="admin-stat">
+                        <span>Gesamtguthaben:</span>
+                        <strong id="admin-total-balance">$0</strong>
+                    </div>
+                </div>
+                
+                <div class="admin-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>IBAN</th>
+                                <th>Besitzer</th>
+                                <th>Guthaben</th>
+                                <th>Typ</th>
+                                <th>Status</th>
+                                <th>Transaktionen</th>
+                                <th>Erstellt</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-accounts-list">
+                            <!-- Dynamisch gefüllt -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ATM App Container -->
+    <div id="atm-app" style="display: none;">
+        <div class="atm-machine">
+            <!-- ATM Header -->
+            <div class="atm-header">
+                <div class="atm-logo">
+                    <i class="fas fa-credit-card"></i>
+                    <span>DarkRoses ATM</span>
+                </div>
+                <div class="atm-status-indicator">
+                    <span id="atm-status-badge" class="status-badge active">AKTIV</span>
+                </div>
+                <button class="atm-close-btn" onclick="closeATM()">
+                    <i class="fas fa-power-off"></i>
+                </button>
+            </div>
+
+            <!-- ATM Screen -->
+            <div class="atm-screen">
+                <!-- Welcome Screen -->
+                <div id="atm-welcome-screen" class="atm-view active">
+                    <div class="welcome-content">
+                        <div class="atm-icon">
+                            <i class="fas fa-university"></i>
+                        </div>
+                        <h2>Willkommen</h2>
+                        <p>Bitte wählen Sie Ihr Konto</p>
+                        <div class="atm-accounts-list" id="atm-accounts-selection">
+                            <!-- Dynamisch gefüllt -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Menu -->
+                <div id="atm-main-menu" class="atm-view">
+                    <div class="menu-header">
+                        <div class="selected-account-info">
+                            <div class="account-name" id="selected-account-name">Hauptkonto</div>
+                            <div class="account-iban" id="selected-account-iban">LS123456</div>
+                            <div class="account-balance" id="selected-account-balance">$1,234.56</div>
+                        </div>
+                    </div>
+                    
+                    <div class="menu-options">
+                        <button class="menu-btn balance-btn" onclick="showBalanceView()">
+                            <i class="fas fa-wallet"></i>
+                            <span>Kontostand</span>
+                        </button>
+                        <button class="menu-btn withdraw-btn" onclick="showWithdrawView()">
+                            <i class="fas fa-money-bill-wave"></i>
+                            <span>Geld abheben</span>
+                        </button>
+                        <button class="menu-btn deposit-btn" onclick="showDepositView()">
+                            <i class="fas fa-coins"></i>
+                            <span>Geld einzahlen</span>
+                        </button>
+                        <button class="menu-btn transfer-btn" onclick="showTransferView()">
+                            <i class="fas fa-exchange-alt"></i>
+                            <span>Überweisung</span>
+                        </button>
+                    </div>
+                    
+                    <div class="menu-footer">
+                        <button class="back-btn" onclick="showWelcomeView()">
+                            <i class="fas fa-arrow-left"></i>
+                            Konto wechseln
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Balance View -->
+                <div id="atm-balance-view" class="atm-view">
+                    <div class="balance-display">
+                        <div class="balance-header">
+                            <i class="fas fa-wallet"></i>
+                            <h3>Kontostand</h3>
+                        </div>
+                        <div class="balance-info">
+                            <div class="current-balance">
+                                <span class="balance-label">Verfügbares Guthaben</span>
+                                <span class="balance-amount" id="balance-display-amount">$0.00</span>
+                            </div>
+                            <div class="account-details">
+                                <div class="detail-item">
+                                    <span>Konto:</span>
+                                    <span id="balance-account-name">-</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span>IBAN:</span>
+                                    <span id="balance-account-iban">-</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span>ATM ID:</span>
+                                    <span id="balance-atm-id">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="view-footer">
+                        <button class="back-btn" onclick="showMainMenu()">
+                            <i class="fas fa-arrow-left"></i>
+                            Zurück
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Withdraw View -->
+                <div id="atm-withdraw-view" class="atm-view">
+                    <div class="transaction-form">
+                        <div class="form-header">
+                            <i class="fas fa-money-bill-wave"></i>
+                            <h3>Geld abheben</h3>
+                        </div>
+                        
+                        <div class="amount-input-section">
+                            <label>Betrag eingeben</label>
+                            <div class="amount-input-group">
+                                <span class="currency-symbol">$</span>
+                                <input type="number" id="withdraw-amount" placeholder="0" min="1" max="5000">
+                            </div>
+                            <div class="limits-info">
+                                <small>Limit: $1 - $5,000 pro Transaktion</small>
+                            </div>
+                        </div>
+
+                        <div class="quick-amounts">
+                            <button class="quick-amount-btn" onclick="setWithdrawAmount(50)">$50</button>
+                            <button class="quick-amount-btn" onclick="setWithdrawAmount(100)">$100</button>
+                            <button class="quick-amount-btn" onclick="setWithdrawAmount(200)">$200</button>
+                            <button class="quick-amount-btn" onclick="setWithdrawAmount(500)">$500</button>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="action-btn primary" onclick="performWithdraw()">
+                                <i class="fas fa-check"></i>
+                                Abheben
+                            </button>
+                            <button class="action-btn secondary" onclick="showMainMenu()">
+                                <i class="fas fa-times"></i>
+                                Abbrechen
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Deposit View -->
+                <div id="atm-deposit-view" class="atm-view">
+                    <div class="transaction-form">
+                        <div class="form-header">
+                            <i class="fas fa-coins"></i>
+                            <h3>Geld einzahlen</h3>
+                        </div>
+                        
+                        <div class="amount-input-section">
+                            <label>Betrag eingeben</label>
+                            <div class="amount-input-group">
+                                <span class="currency-symbol">$</span>
+                                <input type="number" id="deposit-amount" placeholder="0" min="1" max="25000">
+                            </div>
+                            <div class="limits-info">
+                                <small>Limit: $1 - $25,000 pro Transaktion</small>
+                            </div>
+                        </div>
+
+                        <div class="quick-amounts">
+                            <button class="quick-amount-btn" onclick="setDepositAmount(100)">$100</button>
+                            <button class="quick-amount-btn" onclick="setDepositAmount(500)">$500</button>
+                            <button class="quick-amount-btn" onclick="setDepositAmount(1000)">$1,000</button>
+                            <button class="quick-amount-btn" onclick="setDepositAmount(5000)">$5,000</button>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="action-btn primary" onclick="performDeposit()">
+                                <i class="fas fa-check"></i>
+                                Einzahlen
+                            </button>
+                            <button class="action-btn secondary" onclick="showMainMenu()">
+                                <i class="fas fa-times"></i>
+                                Abbrechen
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transfer View -->
+                <div id="atm-transfer-view" class="atm-view">
+                    <div class="transaction-form">
+                        <div class="form-header">
+                            <i class="fas fa-exchange-alt"></i>
+                            <h3>Überweisung</h3>
+                        </div>
+                        
+                        <div class="transfer-form">
+                            <div class="form-group">
+                                <label>Empfänger IBAN</label>
+                                <input type="text" id="transfer-iban" placeholder="LSXXXXXX" maxlength="8">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Betrag</label>
+                                <div class="amount-input-group">
+                                    <span class="currency-symbol">$</span>
+                                    <input type="number" id="transfer-amount" placeholder="0" min="1" max="10000">
+                                </div>
+                                <div class="limits-info">
+                                    <small>Limit: $1 - $10,000 pro Überweisung</small>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Verwendungszweck (optional)</label>
+                                <input type="text" id="transfer-description" placeholder="ATM Überweisung" maxlength="50">
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="action-btn primary" onclick="performTransfer()">
+                                <i class="fas fa-check"></i>
+                                Überweisen
+                            </button>
+                            <button class="action-btn secondary" onclick="showMainMenu()">
+                                <i class="fas fa-times"></i>
+                                Abbrechen
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Processing View -->
+                <div id="atm-processing-view" class="atm-view">
+                    <div class="processing-content">
+                        <div class="processing-spinner">
+                            <i class="fas fa-spinner fa-spin"></i>
+                        </div>
+                        <h3>Verarbeitung...</h3>
+                        <p>Bitte warten Sie einen Moment</p>
+                    </div>
+                </div>
+
+                <!-- Error View -->
+                <div id="atm-error-view" class="atm-view">
+                    <div class="error-content">
+                        <div class="error-icon">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <h3>Fehler</h3>
+                        <p id="atm-error-message">Ein Fehler ist aufgetreten</p>
+                        <button class="action-btn primary" onclick="showMainMenu()">
+                            <i class="fas fa-arrow-left"></i>
+                            Zurück
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Success View -->
+                <div id="atm-success-view" class="atm-view">
+                    <div class="success-content">
+                        <div class="success-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <h3>Transaktion erfolgreich</h3>
+                        <p id="atm-success-message">Ihre Transaktion wurde erfolgreich durchgeführt</p>
+                        <button class="action-btn primary" onclick="showMainMenu()">
+                            <i class="fas fa-arrow-left"></i>
+                            Zurück zum Menü
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ATM Footer -->
+            <div class="atm-footer">
+                <div class="atm-info">
+                    <div class="atm-id-display">
+                        <i class="fas fa-info-circle"></i>
+                        <span>ATM ID: <span id="current-atm-id">Loading...</span></span>
+                    </div>
+                    <div class="security-notice">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Alle Transaktionen werden protokolliert</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Banking Notifications Container -->
+    <div id="notifications" class="notifications">
+        <!-- Dynamisch gefüllt -->
+    </div>
+
+    <!-- ATM Notifications -->
+    <div id="atm-notifications" class="atm-notifications">
+        <!-- Dynamisch gefüllt -->
+    </div>
+
+    <!-- Banking JavaScript laden -->
+    <script src="script.js"></script>
+    <!-- ATM JavaScript laden -->
+    <script src="atm.js"></script>
+</body>
+</html>

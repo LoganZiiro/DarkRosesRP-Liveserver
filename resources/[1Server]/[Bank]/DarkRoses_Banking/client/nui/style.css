@@ -11,6 +11,7 @@ body {
     user-select: none;
 }
 
+/* WICHTIG: App Container muss standardmäßig komplett versteckt sein */
 #app {
     position: fixed;
     top: 0;
@@ -18,10 +19,21 @@ body {
     width: 100vw;
     height: 100vh;
     background: rgba(0, 0, 0, 0.8);
-    display: flex;
+    display: none !important; /* Force hidden by default */
+    visibility: hidden;
+    opacity: 0;
     justify-content: center;
     align-items: center;
     backdrop-filter: blur(5px);
+    z-index: 1000;
+    transition: opacity 0.3s ease;
+}
+
+/* Wenn App sichtbar ist */
+#app.visible {
+    display: flex !important;
+    visibility: visible;
+    opacity: 1;
 }
 
 /* Main Banking Container */
@@ -31,11 +43,35 @@ body {
     background: linear-gradient(135deg, #1e1e2e 0%, #2a2a3e 100%);
     border-radius: 20px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-    display: flex;
+    display: none; /* Hidden by default */
     flex-direction: column;
     animation: slideIn 0.3s ease;
 }
 
+/* ATM Container */
+.atm-container {
+    width: 500px;
+    background: linear-gradient(135deg, #232526 0%, #414345 100%);
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    display: none; /* Hidden by default */
+    flex-direction: column;
+    animation: slideIn 0.3s ease;
+}
+
+/* Admin Container */
+.admin-container {
+    width: 90%;
+    max-width: 1200px;
+    background: linear-gradient(135deg, #1e1e2e 0%, #2a2a3e 100%);
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    display: none; /* Hidden by default */
+    flex-direction: column;
+    animation: slideIn 0.3s ease;
+}
+
+/* Animations */
 @keyframes slideIn {
     from {
         transform: translateY(-50px);
@@ -554,15 +590,7 @@ h2 {
     font-size: 12px;
 }
 
-/* ATM Interface */
-.atm-container {
-    width: 500px;
-    background: linear-gradient(135deg, #232526 0%, #414345 100%);
-    border-radius: 20px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-    animation: slideIn 0.3s ease;
-}
-
+/* ATM Header */
 .atm-header {
     display: flex;
     justify-content: space-between;
@@ -610,7 +638,7 @@ h2 {
 
 .atm-actions {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 10px;
     margin-bottom: 20px;
 }
@@ -647,15 +675,6 @@ h2 {
 }
 
 /* Admin Panel */
-.admin-container {
-    width: 90%;
-    max-width: 1200px;
-    background: linear-gradient(135deg, #1e1e2e 0%, #2a2a3e 100%);
-    border-radius: 20px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-    animation: slideIn 0.3s ease;
-}
-
 .admin-header {
     display: flex;
     justify-content: space-between;

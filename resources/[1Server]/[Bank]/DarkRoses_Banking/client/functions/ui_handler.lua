@@ -26,7 +26,7 @@ function UIHandler.OpenBankUI()
                 additionalAccountCost = Config.Banking.additionalAccountCost,
                 weeklyFeePrimary = Config.Banking.weeklyFeePrimary,
                 weeklyFeeSecondary = Config.Banking.weeklyFeeSecondary,
-                maxATMWithdraw = Config.Banking.maxATMWithdraw
+                maxATMWithdraw = Config.Banking.maxWithdraw or 100000
             }
         })
     end)
@@ -50,16 +50,23 @@ function UIHandler.OpenATMUI()
             action = 'openATM',
             accounts = accounts,
             config = {
-                maxWithdraw = Config.Banking.maxATMWithdraw,
+                maxWithdraw = Config.Banking.maxWithdraw or 100000,
                 minWithdraw = Config.Banking.minWithdraw
             }
         })
     end)
 end
 
--- Schließe UI
+-- Schließe UI - HIER IST DIE DIREKTE LÖSUNG
 function UIHandler.CloseUI()
     if not isUIOpen then return end
+    
+    -- SOFORT Animation stoppen - DIREKT hier
+    local playerPed = PlayerPedId()
+    if DoesEntityExist(playerPed) then
+        ClearPedTasksImmediately(playerPed)
+        print('^2[DarkRoses Banking]^7 Animation direkt gestoppt')
+    end
     
     isUIOpen = false
     currentUIType = nil
@@ -196,14 +203,32 @@ RegisterNUICallback('unfreezeAccount', function(data, cb)
     cb('ok')
 end)
 
--- UI schließen
+-- UI schließen - AUCH HIER Animation stoppen
 RegisterNUICallback('close', function(data, cb)
+    print('^3[DarkRoses Banking]^7 NUI Close Callback')
+    
+    -- Animation auch hier stoppen
+    local playerPed = PlayerPedId()
+    if DoesEntityExist(playerPed) then
+        ClearPedTasksImmediately(playerPed)
+        print('^2[DarkRoses Banking]^7 Animation via NUI Callback gestoppt')
+    end
+    
     UIHandler.CloseUI()
     cb('ok')
 end)
 
--- ESC Handler
+-- ESC Handler - AUCH HIER Animation stoppen
 RegisterNUICallback('escape', function(data, cb)
+    print('^3[DarkRoses Banking]^7 NUI Escape Callback')
+    
+    -- Animation auch hier stoppen
+    local playerPed = PlayerPedId()
+    if DoesEntityExist(playerPed) then
+        ClearPedTasksImmediately(playerPed)
+        print('^2[DarkRoses Banking]^7 Animation via ESC gestoppt')
+    end
+    
     UIHandler.CloseUI()
     cb('ok')
 end)

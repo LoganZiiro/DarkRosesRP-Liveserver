@@ -17,7 +17,7 @@ local function InitializeDatabase()
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     ]])
     
-    -- Erstelle Transaktions-Tabelle
+    -- Erstelle Transaktions-Tabelle (MIT atm_id Spalte)
     MySQL.query([[
         CREATE TABLE IF NOT EXISTS `darkroses_bank_transactions` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -26,11 +26,13 @@ local function InitializeDatabase()
             `amount` bigint(20) NOT NULL,
             `description` text DEFAULT NULL,
             `transaction_type` enum('deposit','withdraw','transfer','fee','interest') NOT NULL,
+            `atm_id` varchar(50) DEFAULT NULL,
             `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (`id`),
             KEY `from_iban` (`from_iban`),
             KEY `to_iban` (`to_iban`),
-            KEY `created_at` (`created_at`)
+            KEY `created_at` (`created_at`),
+            KEY `idx_atm_id` (`atm_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     ]])
     
@@ -69,12 +71,15 @@ function Database.GetPlayerAccounts(identifier, useCache)
     )
     
     -- Cache aktualisieren
-    accountCache[identifier] = {
-        data = accounts,
-        expires = GetGameTimer() + cacheTimeout
-    }
+    if accounts then
+        accountCache[identifier] = {
+            data = accounts,
+            expires = GetGameTimer() + cacheTimeout
+        }
+        return accounts
+    end
     
-    return accounts
+    return {}
 end
 
 function Database.InvalidateCache(identifier)
@@ -109,8 +114,8 @@ end
 
 function Database.AddTransaction(data)
     return MySQL.insert.await(
-        'INSERT INTO darkroses_bank_transactions (from_iban, to_iban, amount, description, transaction_type) VALUES (?, ?, ?, ?, ?)',
-        {data.from_iban, data.to_iban, data.amount, data.description, data.transaction_type}
+        'INSERT INTO darkroses_bank_transactions (from_iban, to_iban, amount, description, transaction_type, atm_id) VALUES (?, ?, ?, ?, ?, ?)',
+        {data.from_iban, data.to_iban, data.amount, data.description, data.transaction_type, data.atm_id}
     )
 end
 
@@ -119,7 +124,7 @@ function Database.GetTransactions(iban, limit)
     return MySQL.query.await(
         'SELECT * FROM darkroses_bank_transactions WHERE from_iban = ? OR to_iban = ? ORDER BY created_at DESC LIMIT ?',
         {iban, iban, limit}
-    )
+    ) or {}
 end
 
 -- Initialisiere Datenbank beim Start

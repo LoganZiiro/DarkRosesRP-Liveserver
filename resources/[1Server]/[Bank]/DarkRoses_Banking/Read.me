@@ -1,0 +1,352 @@
+# DarkRoses Banking System v2.1.0
+
+## 📁 Komplette Dateistruktur
+
+```
+DarkRoses_Banking/
+├── fxmanifest.lua
+├── README.md
+│
+├── shared/
+│   ├── config.lua
+│   └── atm_config.lua
+│
+├── server/
+│   ├── main.lua
+│   ├── database/
+│   │   ├── init.lua
+│   │   └── atm_init.lua
+│   ├── functions/
+│   │   ├── account_creation.lua
+│   │   ├── account_management.lua
+│   │   ├── iban_generator.lua
+│   │   ├── fee_system.lua
+│   │   └── atm_system.lua
+│   ├── callbacks/
+│   │   ├── main_callbacks.lua
+│   │   └── atm_callbacks.lua
+│   └── events/
+│       └── atm_events.lua
+│
+├── client/
+│   ├── main.lua
+│   ├── functions/
+│   │   ├── ui_handler.lua
+│   │   ├── target_system.lua
+│   │   ├── notifications.lua
+│   │   └── atm_handler.lua
+│   └── nui/
+│       ├── index.html
+│       ├── style.css
+│       ├── script.js
+│       └── atm_script.js
+│
+└── sql/
+    └── install.sql (automatisch erstellt)
+```
+
+## ⚙️ Installation
+
+1. **Dateien kopieren**: Gesamten `DarkRoses_Banking` Ordner in `resources/` kopieren
+2. **Server.cfg**: `ensure DarkRoses_Banking` hinzufügen
+3. **Neustart**: Server neu starten (Datenbanktabellen werden automatisch erstellt)
+4. **Fertig**: System ist einsatzbereit!
+
+## 📋 Banking Features
+
+### ✅ Kern-Banking System
+- ✅ **Modulares System** mit separaten Dateien für jede Funktion
+- ✅ **Automatische SQL-Tabellenerstellung** beim ersten Start
+- ✅ **ox_target Integration** für alle Interaktionen
+- ✅ **IBAN-Generator** (LSXXXXXX Format)
+- ✅ **Kostensystem** (erstes Konto kostenlos, weitere 500$)
+- ✅ **Wöchentliche Gebühren** (10$ erstes Konto, 15$ weitere)
+- ✅ **Performance-optimiert** (minimale Datenbankabfragen, Caching)
+
+### ✅ ATM System
+- ✅ **Automatische ATM-Erkennung** durch Prop-Models
+- ✅ **Einzigartige ATM-IDs** basierend auf Koordinaten
+- ✅ **Vollständige Transaktionsprotokollierung** mit ATM-ID
+- ✅ **ATM Status-Management** (Aktiv/Wartung/Deaktiviert)
+- ✅ **ATM-spezifische Limits** und Konfiguration
+- ✅ **Admin-Tools** für ATM-Verwaltung
+
+### 🎯 Konto-System
+- **Erstes Konto**: Kostenlos (nur 10$ wöchentliche Gebühr)
+- **Weitere Konten**: 500$ Eröffnungsgebühr + 15$ wöchentliche Gebühr
+- **IBAN-Format**: LSXXXXXX (LS + 6 Ziffern)
+- **Maximale Konten**: 5 pro Spieler
+
+## 🎮 Commands
+
+### Spieler Commands
+```lua
+/banking                    -- Öffnet das Banking-Interface
+/myaccounts                -- Zeigt alle eigenen Konten in der Konsole
+```
+
+### Admin Commands
+```lua
+/banking_admin             -- Öffnet das Admin-Panel
+/banking_fees              -- Führt Gebührenabzug manuell aus
+/banking_reset [spieler]   -- Setzt Banking-Daten eines Spielers zurück
+
+-- ATM Admin Commands
+/atm_maintenance [atm_id] [status] [grund]  -- ATM Status ändern
+/atm_stats                                  -- ATM Statistiken anzeigen
+```
+
+### Debug Commands (nur wenn Config.Debug = true)
+```lua
+/banking_debug             -- Zeigt Kontoinformationen
+/banking_test_notify       -- Testet Notification-System
+/atm_debug                 -- Zeigt ATMs in der Nähe
+/atm_nearest              -- Findet nächsten ATM und setzt Waypoint
+```
+
+## 🎯 ox_target Interaktionen
+
+### Bank-Schalter
+- **Bank öffnen** - Vollzugriff auf alle Banking-Funktionen
+  - Konten verwalten
+  - Überweisungen
+  - Geld ein-/auszahlen
+  - Transaktionshistorie
+  - Neue Konten erstellen
+
+### ATM-Automaten
+- **ATM benutzen** - Eingeschränkter Banking-Zugriff
+  - Geld abheben (max. $5,000 pro Transaktion)
+  - Geld einzahlen (max. $25,000 pro Transaktion)
+  - Überweisungen (max. $10,000 pro Transaktion)
+  - Kontostand abfragen
+- **ATM Info anzeigen** - Zeigt einzigartige ATM-ID
+
+### Erkannte ATM Models
+- `prop_atm_01`
+- `prop_atm_02`
+- `prop_atm_03`
+- `prop_fleeca_atm`
+
+## 📊 Datenbank Schema
+
+### Banking Tabellen
+```sql
+-- Konten
+darkroses_bank_accounts (id, owner, iban, balance, account_type, account_name, created_at, last_fee_paid, is_frozen)
+
+-- Transaktionen
+darkroses_bank_transactions (id, from_iban, to_iban, amount, description, transaction_type, atm_id, created_at)
+
+-- Gebühren
+darkroses_bank_fees (id, iban, fee_amount, fee_type, processed_at)
+```
+
+### ATM Tabellen
+```sql
+-- ATM Registry
+darkroses_bank_atms (id, atm_id, coords_x, coords_y, coords_z, model, status, last_maintenance, created_at)
+
+-- ATM Transaktionslogs
+darkroses_bank_atm_logs (id, atm_id, player_identifier, transaction_type, iban, amount, description, transaction_id, created_at)
+
+-- ATM Wartungslogs
+darkroses_bank_atm_maintenance (id, atm_id, admin_identifier, action, reason, created_at)
+```
+
+## 🔧 Konfiguration
+
+### Banking Limits (shared/config.lua)
+```lua
+Config.Banking = {
+    -- IBAN Format
+    ibanPrefix = 'LS',
+    ibanLength = 6,
+    
+    -- Kosten
+    firstAccountFree = true,
+    additionalAccountCost = 500,
+    
+    -- Wöchentliche Gebühren
+    weeklyFeePrimary = 10,
+    weeklyFeeSecondary = 15,
+    
+    -- Limits
+    maxAccountsPerPlayer = 5,
+    minDeposit = 1,
+    maxDeposit = 1000000,
+    minWithdraw = 1,
+    maxWithdraw = 100000
+}
+```
+
+### ATM Limits (shared/atm_config.lua)
+```lua
+Config.ATM = {
+    -- ATM Limits
+    minDeposit = 1,
+    maxDeposit = 25000,
+    minWithdraw = 1,
+    maxWithdraw = 5000,
+    maxTransfer = 10000,
+    
+    -- Sicherheit
+    maxTransactionsPerHour = 10,
+    dailyWithdrawLimit = 20000,
+    
+    -- Gebühren
+    withdrawFee = 0,
+    transferFee = 1,
+    balanceCheckFee = 0
+}
+```
+
+## 📈 Performance Features
+
+### Optimierungen
+- **Minimale Datenbankabfragen** durch intelligentes Caching
+- **Batch-Verarbeitung** für ATM-Registrierung
+- **Entity-Caching** für ATM-Props
+- **Lazy-Loading** von ATM-Daten
+- **Indexierte Datenbankabfragen**
+
+### Cache-System
+- **Account-Cache**: 5 Minuten TTL
+- **ATM-Cache**: Permanent bis Server-Neustart
+- **IBAN-Cache**: Prevent duplicate generation
+
+## 🔒 Sicherheitsfeatures
+
+### Banking Sicherheit
+- **Konto-Besitz Validierung**
+- **Eingefrorene Konten** bei fehlender Gebührenzahlung
+- **Transaktionslimits**
+- **Vollständige Audit-Trails**
+
+### ATM Sicherheit
+- **ATM-Status Validierung** (nur aktive ATMs nutzbar)
+- **Einzigartige ATM-IDs** für forensische Nachverfolgung
+- **Transaktionslimits** pro ATM-Typ
+- **Stündliche/tägliche Limits** pro Spieler
+- **Admin-Benachrichtigungen** bei verdächtigen Aktivitäten
+
+## 🚀 API & Exports
+
+### Banking Exports
+```lua
+-- Konto erstellen
+exports['DarkRoses_Banking']:CreateBankAccount(source, accountName)
+
+-- Geld einzahlen
+exports['DarkRoses_Banking']:DepositMoney(source, iban, amount)
+
+-- Geld abheben
+exports['DarkRoses_Banking']:WithdrawMoney(source, iban, amount)
+
+-- Überweisung
+exports['DarkRoses_Banking']:TransferMoney(source, fromIban, toIban, amount, description)
+
+-- Kontostand abfragen
+exports['DarkRoses_Banking']:GetAccountBalance(source, iban)
+```
+
+### ATM Exports
+```lua
+-- ATM Einzahlung
+exports['DarkRoses_Banking']:DepositATM(source, iban, amount, atmId)
+
+-- ATM Auszahlung
+exports['DarkRoses_Banking']:WithdrawATM(source, iban, amount, atmId)
+
+-- ATM Überweisung
+exports['DarkRoses_Banking']:TransferATM(source, fromIban, toIban, amount, description, atmId)
+```
+
+### Client Exports
+```lua
+-- Banking UI öffnen
+exports['DarkRoses_Banking']:OpenBankUI()
+
+-- ATM UI öffnen
+exports['DarkRoses_Banking']:OpenATMMenu(atmId)
+
+-- ATM Info anzeigen
+exports['DarkRoses_Banking']:ShowATMInfo(atmId)
+```
+
+## 🔧 Wartung & Administration
+
+### Admin Panel Features
+- **Alle Konten** mit Statistiken anzeigen
+- **ATM Übersicht** mit Status und Transaktionsanzahl
+- **System-Statistiken**
+- **Gebühren manuell verarbeiten**
+- **Spieler-Banking zurücksetzen**
+
+### Monitoring
+- **ATM-Registrierung** beim Server-Start
+- **Transaktions-Logging** mit ATM-IDs
+- **Performance-Metriken** in Konsole
+- **Error-Handling** mit detaillierten Logs
+
+## 📞 Support & Troubleshooting
+
+### Häufige Probleme
+1. **ATMs nicht verfügbar**: Server neu starten für ATM-Registrierung
+2. **ox_target funktioniert nicht**: ox_target Resource prüfen
+3. **Datenbank-Fehler**: MySQL-Verbindung prüfen
+4. **UI öffnet nicht**: NUI-Konsole (F12) für JavaScript-Fehler prüfen
+
+### Debug-Tools
+- Aktiviere `Config.Debug = true` für erweiterte Logs
+- Verwende Debug-Commands für Problemdiagnose
+- Prüfe Server-Konsole für ATM-Registrierung
+- Verwende `/atm_stats` für System-Übersicht
+
+## 🚀 Zukünftige Features
+
+### Banking
+- [ ] Kreditkarten-System
+- [ ] Zinssätze für Guthaben
+- [ ] Gemeinsame Konten
+- [ ] Mobile Banking App
+- [ ] Kreditvergabe-System
+
+### ATM
+- [ ] ATM-Karten mit PIN-Codes
+- [ ] Dynamische ATM-Wartung
+- [ ] ATM-Netzwerk Dashboard
+- [ ] Erweiterte Fraud-Detection
+- [ ] ATM-spezifische Promotion-Systeme
+
+## 📝 Changelog
+
+### v2.1.0 - ATM System
+- ✅ Vollständiges ATM-System implementiert
+- ✅ Einzigartige ATM-IDs
+- ✅ ATM-spezifische Transaktionslogs
+- ✅ Admin-Tools für ATM-Verwaltung
+- ✅ Modulare Dateienstruktur
+- ✅ Performance-Optimierungen
+
+### v2.0.0 - Grundsystem
+- ✅ Modulares Banking-System
+- ✅ ox_target Integration
+- ✅ Automatische SQL-Erstellung
+- ✅ IBAN-Generator
+- ✅ Gebührensystem
+- ✅ Admin-Panel
+
+## 🏆 Credits
+
+**DarkRoses Development Team**
+- Modulares System-Design
+- Performance-Optimierungen
+- ATM-System Implementierung
+- Umfassende Dokumentation
+
+**Dependencies:**
+- ESX Framework
+- ox_target
+- oxmysql
+- DarkRoses_Notify (empfohlen)

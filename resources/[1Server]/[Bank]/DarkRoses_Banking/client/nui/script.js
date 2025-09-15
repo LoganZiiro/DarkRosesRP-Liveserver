@@ -1,120 +1,179 @@
+// Main Banking UI Script - Separiert ohne ATM
 let currentAccounts = [];
 let selectedAccount = null;
 let uiType = 'bank';
 let config = {};
 
-// HARDCODED Resource Name - Das behebt das Problem
-const RESOURCE_NAME = 'DarkRoses_Bank';
+// HARDCODED Resource Name
+const RESOURCE_NAME = 'DarkRoses_Banking';
 
-// Fallback GetParentResourceName
-function GetParentResourceName() {
-    // Verwende den hardcodierten Namen
-    return RESOURCE_NAME;
-}
+console.log('🏦 DarkRoses Banking Main UI Script loaded (Banking Only)');
 
-// NUI Message Handler
+// NUI Message Handler - Nur Banking Messages
 window.addEventListener('message', function(event) {
     const data = event.data;
     
-    switch(data.action) {
-        case 'openBank':
-            openBankUI(data.accounts, data.config);
-            break;
-        case 'openATM':
-            openATMUI(data.accounts, data.config);
-            break;
-        case 'openAdmin':
-            openAdminUI(data.accounts);
-            break;
-        case 'updateAccounts':
-            updateAccountsData(data.accounts);
-            break;
-        case 'closeUI':
-            closeUI();
-            break;
-        case 'notification':
-            showNotification(data.message, data.type, data.duration);
-            break;
+    // Ignoriere ATM Messages komplett
+    if (data.action && (data.action.includes('ATM') || data.action.includes('atm'))) {
+        console.log('🏧 ATM message ignored by Banking UI:', data.action);
+        return;
+    }
+    
+    console.log('🏦 Banking Message received:', data.action);
+    
+    try {
+        switch(data.action) {
+            case 'openBank':
+                console.log('🏦 Opening Bank UI');
+                openBankUI(data.accounts, data.config);
+                break;
+            case 'openAdmin':
+                console.log('👑 Opening Admin UI');
+                openAdminUI(data.accounts);
+                break;
+            case 'updateAccounts':
+                console.log('🔄 Updating banking accounts');
+                updateAccountsData(data.accounts);
+                break;
+            case 'closeUI':
+                console.log('❌ Closing Banking UI');
+                closeUI();
+                break;
+            case 'notification':
+                console.log('🔔 Showing banking notification');
+                showNotification(data.message, data.type, data.duration);
+                break;
+            default:
+                console.warn('❓ Unknown action in banking script:', data.action);
+        }
+    } catch (error) {
+        console.error('❌ Error handling banking UI message:', error);
     }
 });
 
 // ESC Key Handler
 document.addEventListener('keyup', function(event) {
     if (event.key === 'Escape') {
-        closeUI();
+        const app = document.getElementById('app');
+        if (app && app.style.display !== 'none') {
+            console.log('⌨️ ESC pressed, closing Banking UI');
+            closeUI();
+        }
     }
 });
 
+// Verstecke UI beim Laden der Seite
+function hideUIOnLoad() {
+    const app = document.getElementById('app');
+    if (app) {
+        app.style.display = 'none';
+        app.style.visibility = 'hidden';
+        app.style.opacity = '0';
+        app.classList.remove('visible');
+        console.log('✅ Banking UI versteckt beim Laden');
+    }
+}
+
+// Zeige UI sicher
+function showUI() {
+    const app = document.getElementById('app');
+    if (app) {
+        app.style.display = 'flex';
+        app.style.visibility = 'visible';
+        app.style.opacity = '1';
+        app.classList.add('visible');
+        console.log('✅ Banking UI angezeigt');
+    }
+}
+
+// Verstecke UI sicher
+function hideUI() {
+    const app = document.getElementById('app');
+    if (app) {
+        app.style.display = 'none';
+        app.style.visibility = 'hidden';
+        app.style.opacity = '0';
+        app.classList.remove('visible');
+        console.log('✅ Banking UI versteckt');
+    }
+}
+
 // Open Bank UI
 function openBankUI(accounts, cfg) {
+    console.log('🏦 Setting up Banking UI');
     currentAccounts = accounts || [];
     config = cfg || {};
     uiType = 'bank';
     
-    const app = document.getElementById('app');
     const bankContainer = document.querySelector('.banking-container');
-    const atmContainer = document.querySelector('.atm-container');
     const adminContainer = document.querySelector('.admin-container');
     
-    if (app) app.style.display = 'flex';
-    if (bankContainer) bankContainer.style.display = 'flex';
-    if (atmContainer) atmContainer.style.display = 'none';
+    // Verstecke Admin Container
     if (adminContainer) adminContainer.style.display = 'none';
+    
+    // Zeige Bank Container
+    if (bankContainer) {
+        bankContainer.style.display = 'flex';
+        console.log('✅ Banking container shown');
+    }
+    
+    // Zeige App Container
+    showUI();
     
     updateUI();
     switchTab('overview');
-}
-
-// Open ATM UI
-function openATMUI(accounts, cfg) {
-    currentAccounts = accounts || [];
-    config = cfg || {};
-    uiType = 'atm';
     
-    const app = document.getElementById('app');
-    const bankContainer = document.querySelector('.banking-container');
-    const atmContainer = document.querySelector('.atm-container');
-    const adminContainer = document.querySelector('.admin-container');
-    
-    if (app) app.style.display = 'flex';
-    if (bankContainer) bankContainer.style.display = 'none';
-    if (atmContainer) atmContainer.style.display = 'block';
-    if (adminContainer) adminContainer.style.display = 'none';
-    
-    updateATMAccounts();
+    console.log('✅ Banking UI opened successfully');
 }
 
 // Open Admin UI
 function openAdminUI(accounts) {
+    console.log('👑 Setting up Admin UI');
     uiType = 'admin';
     
-    const app = document.getElementById('app');
     const bankContainer = document.querySelector('.banking-container');
-    const atmContainer = document.querySelector('.atm-container');
     const adminContainer = document.querySelector('.admin-container');
     
-    if (app) app.style.display = 'flex';
+    // Verstecke Bank Container
     if (bankContainer) bankContainer.style.display = 'none';
-    if (atmContainer) atmContainer.style.display = 'none';
-    if (adminContainer) adminContainer.style.display = 'block';
+    
+    // Zeige Admin Container
+    if (adminContainer) {
+        adminContainer.style.display = 'flex';
+        console.log('✅ Admin container shown');
+    }
+    
+    // Zeige App Container
+    showUI();
     
     updateAdminPanel(accounts || []);
+    
+    console.log('✅ Admin UI opened successfully');
 }
 
-// Close UI
+// Close UI - Nur Banking
 function closeUI() {
-    const app = document.getElementById('app');
-    if (app) app.style.display = 'none';
+    console.log('❌ Closing Banking UI, type:', uiType);
+    
+    // Verstecke App Container komplett
+    hideUI();
+    
+    // Reset variables
+    selectedAccount = null;
     
     fetch(`https://${RESOURCE_NAME}/close`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
-    }).catch(() => {});
+    }).then(() => {
+        console.log('✅ Banking close request sent');
+    }).catch((error) => {
+        console.error('❌ Error sending banking close request:', error);
+    });
 }
 
 // Switch Tabs
 function switchTab(tabName) {
-    console.log('Switching to tab:', tabName);
+    console.log('🔄 Switching to tab:', tabName);
     
     const navButtons = document.querySelectorAll('.nav-btn');
     navButtons.forEach(btn => btn.classList.remove('active'));
@@ -149,7 +208,7 @@ function updateUI() {
         updateStats();
         updateSettingsTab();
     } catch (err) {
-        console.error('Error updating UI:', err);
+        console.error('❌ Error updating Banking UI:', err);
     }
 }
 
@@ -179,6 +238,8 @@ function updateAccountsOverview() {
         
         container.appendChild(card);
     });
+    
+    console.log('✅ Banking accounts overview updated');
 }
 
 // Update Account Selects
@@ -244,6 +305,8 @@ function updateAccountSelects() {
             });
         }
     }
+    
+    console.log('✅ Banking account selects updated');
 }
 
 // Update Stats
@@ -260,6 +323,8 @@ function updateStats() {
     
     if (totalBalanceEl) totalBalanceEl.textContent = `$${formatNumber(totalBalance)}`;
     if (accountCountEl) accountCountEl.textContent = currentAccounts ? currentAccounts.length : 0;
+    
+    console.log('✅ Banking stats updated');
 }
 
 // Update Settings Tab
@@ -304,9 +369,11 @@ function updateSettingsTab() {
             });
         }
     }
+    
+    console.log('✅ Banking settings tab updated');
 }
 
-// Banking Operations - Mit hardcodiertem Resource-Namen
+// Banking Operations
 function performDeposit() {
     const ibanEl = document.getElementById('deposit-account');
     const amountEl = document.getElementById('deposit-amount');
@@ -330,8 +397,9 @@ function performDeposit() {
         body: JSON.stringify({ iban, amount })
     }).then(() => {
         amountEl.value = '';
+        console.log('✅ Banking deposit request sent');
     }).catch(err => {
-        console.error('Deposit error:', err);
+        console.error('❌ Banking deposit error:', err);
         showNotification('Fehler bei der Einzahlung', 'error');
     });
 }
@@ -359,8 +427,9 @@ function performWithdraw() {
         body: JSON.stringify({ iban, amount })
     }).then(() => {
         amountEl.value = '';
+        console.log('✅ Banking withdraw request sent');
     }).catch(err => {
-        console.error('Withdraw error:', err);
+        console.error('❌ Banking withdraw error:', err);
         showNotification('Fehler bei der Auszahlung', 'error');
     });
 }
@@ -399,8 +468,9 @@ function performTransfer() {
         if (toIbanEl) toIbanEl.value = '';
         if (amountEl) amountEl.value = '';
         if (descEl) descEl.value = '';
+        console.log('✅ Banking transfer request sent');
     }).catch(err => {
-        console.error('Transfer error:', err);
+        console.error('❌ Banking transfer error:', err);
         showNotification('Fehler bei der Überweisung', 'error');
     });
 }
@@ -486,15 +556,17 @@ function loadTransactions() {
                     </div>
                 </div>
                 <div class="transaction-amount ${amountClass}">
-                    ${amountPrefix}$${formatNumber(transaction.amount)}
+                    ${amountPrefix}${formatNumber(transaction.amount)}
                 </div>
             `;
             
             container.appendChild(item);
         });
+        
+        console.log('✅ Banking transactions loaded');
     })
     .catch(err => {
-        console.error('Load transactions error:', err);
+        console.error('❌ Load banking transactions error:', err);
         const container = document.getElementById('transactions-list');
         if (container) {
             container.innerHTML = '<p style="color: #e74c3c; text-align: center; padding: 20px;">Fehler beim Laden der Transaktionen</p>';
@@ -502,13 +574,12 @@ function loadTransactions() {
     });
 }
 
-// Account Management - Mit hardcodiertem Resource-Namen
+// Account Management
 function createAccount() {
     const nameEl = document.getElementById('new-account-name');
     const accountName = nameEl ? nameEl.value || '' : '';
     
-    console.log('Creating account with name:', accountName);
-    console.log('Using hardcoded resource name:', RESOURCE_NAME);
+    console.log('🏦 Creating banking account with name:', accountName);
     
     const requestData = { accountName: accountName };
     
@@ -518,13 +589,13 @@ function createAccount() {
         body: JSON.stringify(requestData)
     })
     .then(response => {
-        console.log('Account creation response:', response.status);
+        console.log('✅ Banking account creation response:', response.status);
         if (nameEl) nameEl.value = '';
         showNotification('Konto wird erstellt...', 'primary');
         return response;
     })
     .catch(err => {
-        console.error('Create account error:', err);
+        console.error('❌ Create banking account error:', err);
         showNotification('Fehler beim Erstellen des Kontos', 'error');
     });
 }
@@ -547,8 +618,10 @@ function deleteAccount() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ iban })
+        }).then(() => {
+            console.log('✅ Banking delete account request sent');
         }).catch(err => {
-            console.error('Delete account error:', err);
+            console.error('❌ Delete banking account error:', err);
             showNotification('Fehler beim Löschen des Kontos', 'error');
         });
     }
@@ -571,8 +644,10 @@ function unfreezeAccount() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ iban })
+    }).then(() => {
+        console.log('✅ Banking unfreeze account request sent');
     }).catch(err => {
-        console.error('Unfreeze account error:', err);
+        console.error('❌ Unfreeze banking account error:', err);
         showNotification('Fehler beim Entsperren des Kontos', 'error');
     });
 }
@@ -581,211 +656,6 @@ function unfreezeAccount() {
 function setAmount(type, amount) {
     const input = document.getElementById(`${type}-amount`);
     if (input) input.value = amount;
-}
-
-// ATM Functions
-function updateATMAccounts() {
-    const container = document.getElementById('atm-accounts');
-    if (!container) return;
-    
-    container.innerHTML = '<h3 style="color: #fff; margin-bottom: 10px;">Konto auswählen:</h3>';
-    
-    if (!currentAccounts || currentAccounts.length === 0) {
-        container.innerHTML += '<p style="color: #aaa; text-align: center; padding: 20px;">Keine Konten verfügbar</p>';
-        return;
-    }
-    
-    const activeAccounts = currentAccounts.filter(acc => !acc.is_frozen);
-    
-    activeAccounts.forEach(account => {
-        const div = document.createElement('div');
-        div.className = 'atm-account-select';
-        div.innerHTML = `
-            <div>${account.account_name || 'Unbenannt'}</div>
-            <div style="font-size: 12px; opacity: 0.7;">${account.iban}</div>
-            <div style="font-size: 18px; font-weight: bold;">$${formatNumber(account.balance)}</div>
-        `;
-        div.onclick = () => selectATMAccount(account);
-        container.appendChild(div);
-    });
-}
-
-function selectATMAccount(account) {
-    selectedAccount = account;
-    const selects = document.querySelectorAll('.atm-account-select');
-    selects.forEach(el => el.classList.remove('selected'));
-    
-    selects.forEach(el => {
-        if (el.innerHTML.includes(account.iban)) {
-            el.classList.add('selected');
-        }
-    });
-}
-
-function showATMWithdraw() {
-    if (!selectedAccount) {
-        showNotification('Bitte erst Konto auswählen', 'error');
-        return;
-    }
-    
-    const operation = document.getElementById('atm-operation');
-    if (!operation) return;
-    
-    operation.style.display = 'block';
-    operation.innerHTML = `
-        <h3 style="color: #fff; margin-bottom: 15px;">Geld abheben</h3>
-        <div class="form-group">
-            <div class="input-group">
-                <span class="input-prefix">$</span>
-                <input type="number" id="atm-withdraw-amount" class="form-input" placeholder="Betrag" min="1" max="${selectedAccount.balance}">
-            </div>
-        </div>
-        <div class="quick-amounts">
-            <button class="quick-btn" onclick="setATMAmount(50)">$50</button>
-            <button class="quick-btn" onclick="setATMAmount(100)">$100</button>
-            <button class="quick-btn" onclick="setATMAmount(200)">$200</button>
-            <button class="quick-btn" onclick="setATMAmount(500)">$500</button>
-        </div>
-        <button class="submit-btn withdraw" onclick="performATMWithdraw()">
-            <i class="fas fa-money-bill-wave"></i>
-            Abheben
-        </button>
-    `;
-}
-
-function setATMAmount(amount) {
-    const input = document.getElementById('atm-withdraw-amount');
-    if (input) input.value = amount;
-}
-
-function performATMWithdraw() {
-    const amountEl = document.getElementById('atm-withdraw-amount');
-    if (!amountEl) {
-        showNotification('Input-Element nicht gefunden', 'error');
-        return;
-    }
-    
-    const amount = parseInt(amountEl.value);
-    
-    if (!selectedAccount || !amount || amount <= 0) {
-        showNotification('Bitte gültigen Betrag eingeben', 'error');
-        return;
-    }
-    
-    const maxATMWithdraw = config.maxATMWithdraw || 5000;
-    if (amount > maxATMWithdraw) {
-        showNotification(`Maximaler ATM-Betrag: $${formatNumber(maxATMWithdraw)}`, 'error');
-        return;
-    }
-    
-    fetch(`https://${RESOURCE_NAME}/withdraw`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ iban: selectedAccount.iban, amount })
-    }).then(() => {
-        hideATMOperation();
-    }).catch(err => {
-        console.error('ATM withdraw error:', err);
-        showNotification('Fehler bei der Auszahlung', 'error');
-    });
-}
-
-function showATMBalance() {
-    if (!selectedAccount) {
-        showNotification('Bitte erst Konto auswählen', 'error');
-        return;
-    }
-    
-    const operation = document.getElementById('atm-operation');
-    if (!operation) return;
-    
-    operation.style.display = 'block';
-    operation.innerHTML = `
-        <h3 style="color: #fff; margin-bottom: 15px;">Kontostand</h3>
-        <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px;">
-            <div style="color: #aaa; margin-bottom: 10px;">Konto: ${selectedAccount.account_name || 'Unbenannt'}</div>
-            <div style="color: #aaa; margin-bottom: 10px;">IBAN: ${selectedAccount.iban}</div>
-            <div style="font-size: 32px; font-weight: bold; color: #2ecc71;">$${formatNumber(selectedAccount.balance)}</div>
-        </div>
-        <button class="submit-btn" onclick="hideATMOperation()" style="margin-top: 20px;">
-            <i class="fas fa-check"></i>
-            OK
-        </button>
-    `;
-}
-
-function showATMTransfer() {
-    if (!selectedAccount) {
-        showNotification('Bitte erst Konto auswählen', 'error');
-        return;
-    }
-    
-    const operation = document.getElementById('atm-operation');
-    if (!operation) return;
-    
-    operation.style.display = 'block';
-    operation.innerHTML = `
-        <h3 style="color: #fff; margin-bottom: 15px;">Überweisung</h3>
-        <div class="form-group">
-            <label style="color: #aaa;">Empfänger IBAN</label>
-            <input type="text" id="atm-transfer-iban" class="form-input" placeholder="LSXXXXXX" maxlength="8">
-        </div>
-        <div class="form-group">
-            <label style="color: #aaa;">Betrag</label>
-            <div class="input-group">
-                <span class="input-prefix">$</span>
-                <input type="number" id="atm-transfer-amount" class="form-input" placeholder="0" min="1" max="${selectedAccount.balance}">
-            </div>
-        </div>
-        <button class="submit-btn transfer" onclick="performATMTransfer()">
-            <i class="fas fa-exchange-alt"></i>
-            Überweisen
-        </button>
-    `;
-}
-
-function performATMTransfer() {
-    const ibanEl = document.getElementById('atm-transfer-iban');
-    const amountEl = document.getElementById('atm-transfer-amount');
-    
-    if (!ibanEl || !amountEl) {
-        showNotification('UI-Elemente nicht gefunden', 'error');
-        return;
-    }
-    
-    const toIban = ibanEl.value;
-    const amount = parseInt(amountEl.value);
-    
-    if (!selectedAccount || !toIban || !amount || amount <= 0) {
-        showNotification('Bitte alle Felder ausfüllen', 'error');
-        return;
-    }
-    
-    if (selectedAccount.iban === toIban) {
-        showNotification('Kann nicht an dasselbe Konto überweisen', 'error');
-        return;
-    }
-    
-    fetch(`https://${RESOURCE_NAME}/transfer`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-            fromIban: selectedAccount.iban, 
-            toIban, 
-            amount, 
-            description: 'ATM Überweisung' 
-        })
-    }).then(() => {
-        hideATMOperation();
-    }).catch(err => {
-        console.error('ATM transfer error:', err);
-        showNotification('Fehler bei der Überweisung', 'error');
-    });
-}
-
-function hideATMOperation() {
-    const operation = document.getElementById('atm-operation');
-    if (operation) operation.style.display = 'none';
 }
 
 // Admin Functions
@@ -828,6 +698,8 @@ function updateAdminPanel(accounts) {
         `;
         tbody.appendChild(tr);
     });
+    
+    console.log('✅ Admin panel updated');
 }
 
 // Update Accounts Data
@@ -836,20 +708,40 @@ function updateAccountsData(accounts) {
     
     if (uiType === 'bank') {
         updateUI();
-    } else if (uiType === 'atm') {
-        updateATMAccounts();
-        if (selectedAccount && !currentAccounts.find(acc => acc.iban === selectedAccount.iban)) {
-            selectedAccount = null;
-            hideATMOperation();
-        }
+        console.log('✅ Banking accounts data updated');
     }
 }
 
-// Notifications
+// Helper Functions
+function formatNumber(num) {
+    if (typeof num !== 'number') {
+        num = parseFloat(num) || 0;
+    }
+    return new Intl.NumberFormat('de-DE').format(num);
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'Unbekannt';
+    
+    try {
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return 'Ungültiges Datum';
+        
+        return date.toLocaleDateString('de-DE') + ' ' + 
+               date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    } catch (err) {
+        console.error('❌ Date formatting error:', err);
+        return 'Formatierungsfehler';
+    }
+}
+
+// Banking Notifications
 function showNotification(message, type = 'primary', duration = 3000) {
+    console.log('🔔 Banking Notification:', message, type);
+    
     const container = document.getElementById('notifications');
     if (!container) {
-        console.warn('Notification container not found:', message);
+        console.warn('❌ Banking notification container not found');
         return;
     }
     
@@ -888,30 +780,13 @@ function showNotification(message, type = 'primary', duration = 3000) {
     }, duration);
 }
 
-// Helper Functions
-function formatNumber(num) {
-    if (typeof num !== 'number') {
-        num = parseFloat(num) || 0;
-    }
-    return new Intl.NumberFormat('de-DE').format(num);
-}
-
-function formatDate(dateString) {
-    if (!dateString) return 'Unbekannt';
-    
-    try {
-        const date = new Date(dateString);
-        if (isNaN(date.getTime())) return 'Ungültiges Datum';
-        
-        return date.toLocaleDateString('de-DE') + ' ' + 
-               date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-    } catch (err) {
-        console.error('Date formatting error:', err);
-        return 'Formatierungsfehler';
-    }
-}
-
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('DarkRoses Banking UI initialized - Resource Name:', RESOURCE_NAME);
+    console.log('✅ DarkRoses Banking Main UI initialized (Banking Only)');
+    console.log('🔧 Resource Name:', RESOURCE_NAME);
+    
+    // WICHTIG: Verstecke UI beim Laden
+    hideUIOnLoad();
+    
+    console.log('✅ Banking system ready - ATM system is separate');
 });
