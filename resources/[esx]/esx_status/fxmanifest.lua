@@ -24,14 +24,6 @@ client_scripts {
 	'client/main.lua'
 }
 
-ui_page 'html/ui.html'
-
-files {
-	'html/ui.html',
-	'html/css/app.css',
-	'html/scripts/app.js'
-}
-
 dependency 'es_extended'
 
 escrow_ignore {
@@ -42,5 +34,4 @@ escrow_ignore {
   'server/classes/status.lua',
 }
 
-dependency '/assetpacks'
 dependency '/assetpacks'
