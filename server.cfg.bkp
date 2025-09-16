@@ -121,7 +121,7 @@ ensure [Custom]
 
 # Bank
 # ----------
-ensure DarkRoses_Bank
+ensure DarkRoses_Banking
 
 
 # Fahrzeugshop
@@ -242,6 +242,10 @@ ensure DarkRoses_Tankstelle
 # Transit+Gondel+Metro
 # ---------
 #ensure DarkRoses_AI_Transport
+
+
+## Türen ##
+ensure DarkRoses_DoorCreator
 
 
 # Vehiclekey
