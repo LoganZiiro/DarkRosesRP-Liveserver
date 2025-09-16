@@ -42,6 +42,7 @@ add_ace resource.es_extended command.add_ace allow
 add_ace resource.es_extended command.add_principal allow
 add_ace resource.es_extended command.remove_principal allow
 add_ace resource.es_extended command.stop allow
+add_ace group.admin doors_creator allow
 add_principal identifier.fivem:1237720 group.admin #Logan.Ziro
 add_principal identifier.discord:348766314585915404 group.admin #Logan.Ziro
 
