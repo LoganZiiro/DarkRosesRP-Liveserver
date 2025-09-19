@@ -10,7 +10,7 @@ lua54 'yes'
 this_is_a_map 'yes'
 
 files {
-      'rcorebasket.ytyp'
+      'stream/rcorebasket.ytyp'
 }
 
 escrow_ignore {
