@@ -64,30 +64,4 @@ Citizen.CreateThread(function()
             print("^3RCORE SPRAY^0: ^1Please restart rcore_spray^0")
             print("^3RCORE SPRAY^0: ^1Please restart rcore_spray^0")
     end
-
-    if Framework == FW_ESX then
-        local sprayExists = MySQL.Sync.fetchScalar([[
-            SELECT count(*) FROM items WHERE name='spray'
-        ]])
-        local sprayRemoverExists = MySQL.Sync.fetchScalar([[
-            SELECT count(*) FROM items WHERE name='spray_remover'
-        ]])
-
-
-        if sprayExists == 0 then
-            print("^3RCORE SPRAY^0: ^1Spray item added to database, please RESTART your server^0")
-            print("^3RCORE SPRAY^0: ^1Spray item added to database, please RESTART your server^0")
-            print("^3RCORE SPRAY^0: ^1Spray item added to database, please RESTART your server^0")
-
-            MySQL.Sync.execute([[
-                INSERT INTO `items` (`name`, `label`, `weight`, `rare`, `can_remove`) VALUES ('spray',	'Spray',	1,	1,	1);
-            ]])
-        end
-
-        if sprayRemoverExists == 0 then
-            MySQL.Sync.execute([[
-                INSERT INTO `items` (`name`, `label`, `weight`, `rare`, `can_remove`) VALUES ('spray_remover',	'Spray Remover',	1,	1,	1);
-            ]])
-        end
-    end
 end)
