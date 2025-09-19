@@ -27,7 +27,7 @@ ESX.RegisterServerCallback('DarkRoses_Banking:validateStandingOrder', function(s
     
     local amount = tonumber(data.amount)
     if not amount or amount < Config.StandingOrders.minAmount or amount > Config.StandingOrders.maxAmount then
-        cb(false, 'Betrag außerhalb der Limits ( .. Config.StandingOrders.minAmount .. ' -  .. Config.StandingOrders.maxAmount .. ')')
+        cb(false, 'Betrag außerhalb der Limits (' .. Config.StandingOrders.minAmount .. ' - ' .. Config.StandingOrders.maxAmount .. ')')
         return
     end
     
