@@ -23,7 +23,6 @@ const App = () => {
   const navigate = useNavigate();
 
   const [apps, setApps] = useState([]);
-  const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [tempPosition, setTempPosition] = useState({ x: 0, y: 0 });
   const phoneRef = useRef<HTMLDivElement>(null);
@@ -82,9 +81,11 @@ const App = () => {
   };
 
   // Drag & Drop handlers
+  const [isDragModeEnabled, setIsDragModeEnabled] = useState(false);
+  const [isDraggingPhone, setIsDraggingPhone] = useState(false);
 
   const handleMouseMove = (e: MouseEvent) => {
-    if (isDragging) {
+    if (isDraggingPhone && isDragModeEnabled) {
       e.preventDefault();
       const deltaX = e.clientX - dragStart.x;
       const deltaY = e.clientY - dragStart.y;
@@ -112,17 +113,26 @@ const App = () => {
   };
 
   const handleMouseUp = () => {
-    if (isDragging) {
-      setIsDragging(false);
+    if (isDraggingPhone) {
+      setIsDraggingPhone(false);
+    }
+  };
+
+  const handlePhoneMouseDown = (e: React.MouseEvent) => {
+    if (isDragModeEnabled) {
+      e.preventDefault();
+      setIsDraggingPhone(true);
+      setDragStart({ x: e.clientX, y: e.clientY });
+      setTempPosition(uiPosition);
     }
   };
 
   // Listen for drag mode from settings
   useEffect(() => {
     const handleDragMode = (e: CustomEvent) => {
-      setIsDragging(e.detail.enabled);
-      if (e.detail.enabled) {
-        setTempPosition(uiPosition);
+      setIsDragModeEnabled(e.detail.enabled);
+      if (!e.detail.enabled) {
+        setIsDraggingPhone(false);
       }
     };
 
@@ -131,28 +141,20 @@ const App = () => {
     return () => {
       window.removeEventListener('phoneDragMode', handleDragMode as EventListener);
     };
-  }, [uiPosition]);
+  }, []);
 
   // Global mouse events for dragging
   useEffect(() => {
-    if (isDragging) {
-      const handleGlobalMouseDown = (e: MouseEvent) => {
-        e.preventDefault();
-        setDragStart({ x: e.clientX, y: e.clientY });
-        setTempPosition(uiPosition);
-      };
-
-      document.addEventListener('mousedown', handleGlobalMouseDown);
+    if (isDraggingPhone) {
       document.addEventListener('mousemove', handleMouseMove);
       document.addEventListener('mouseup', handleMouseUp);
       
       return () => {
-        document.removeEventListener('mousedown', handleGlobalMouseDown);
         document.removeEventListener('mousemove', handleMouseMove);
         document.removeEventListener('mouseup', handleMouseUp);
       };
     }
-  }, [isDragging, uiPosition]);
+  }, [isDraggingPhone, uiPosition]);
 
   const listener = ({ data }: any) => {
     if (data.type === "boot") {
@@ -293,12 +295,17 @@ const App = () => {
                 type: "keyframes",
                 duration: animations ? 0.25 : 0,
               }}
-              className={`absolute bg-cover w-[315px] h-[665px] ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+              className={`absolute bg-cover w-[315px] h-[665px] ${
+                isDragModeEnabled 
+                  ? (isDraggingPhone ? 'cursor-grabbing' : 'cursor-grab') 
+                  : 'cursor-default'
+              }`}
               style={{
                 right: `${4 - uiPosition.x}px`,
                 bottom: `${4 - uiPosition.y}px`,
                 userSelect: 'none',
               }}
+              onMouseDown={handlePhoneMouseDown}
             >
               <div
                 className="case"

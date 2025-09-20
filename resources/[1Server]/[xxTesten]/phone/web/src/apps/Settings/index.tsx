@@ -106,7 +106,7 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
     <AppTemplate className="pt-10 pb-10 flex flex-col px-5 absolute w-full">
       <AppHeader>{locales?.settingsTitle}</AppHeader>
 
-      <div className="flex gap-1 flex-col overflow-auto">
+      <div className="flex gap-1 flex-col overflow-y-auto overflow-x-hidden">
         <div
           onClick={() => setPage("profile")}
           className="flex items-center cursor-pointer select-none hover:!bg-opacity-10 relative gap-3 p-2 w-full bg-black dark:bg-white !bg-opacity-5 rounded-md "
