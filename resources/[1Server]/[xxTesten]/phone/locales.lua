@@ -209,5 +209,16 @@ Locales = {
     -- balance system
     balance = 'Guthaben',
     callCost = 'Anrufkosten',
-    smsCost = 'SMS Kosten'
+    smsCost = 'SMS Kosten',
+    
+    -- phone position
+    phonePosition = 'Handy Position',
+    adjustPhonePosition = 'Handy Position anpassen',
+    adjustPhonePositionDesc = 'Position und Rotation des Handys individuell einstellen',
+    position = 'Position',
+    rotation = 'Rotation',
+    startAdjusting = 'Anpassung starten',
+    stopAdjusting = 'Anpassung beenden',
+    resetPosition = 'Position zurücksetzen',
+    savePosition = 'Position speichern'
 }

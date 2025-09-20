@@ -192,6 +192,15 @@ function BootPhone()
   })
 
   Phone.API.TriggerServerEvent('phone:syncSettings', settings)
+  
+  -- Load phone position from server
+  CreateThread(function()
+    Wait(1000) -- Wait a bit for the phone to be fully loaded
+    local position = Phone.API.TriggerServerEvent("settings:getPhonePosition")
+    if position then
+      Phone.PhonePosition = position
+    end
+  end)
 end
 
 function PhoneAnimation(pullingOut)
@@ -243,11 +252,27 @@ function AddPhone()
   local bone = GetPedBoneIndex(ped, 28422)
   local isUnarmed = GetCurrentPedWeapon(ped, "WEAPON_UNARMED")
 
+  -- Get saved phone position or use default
+  local phonePosition = Phone.PhonePosition or {
+    x = 0.0,
+    y = 0.0,
+    z = 0.0,
+    rx = 0.0,
+    ry = 0.0,
+    rz = 0.0
+  }
+
   if not isUnarmed then
-    AttachEntityToEntity(Phone.Model, ped, bone, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1, 1, 0, 0, 2, 1)
+    AttachEntityToEntity(Phone.Model, ped, bone, 
+      phonePosition.x, phonePosition.y, phonePosition.z, 
+      phonePosition.rx, phonePosition.ry, phonePosition.rz, 
+      1, 1, 0, 0, 2, 1)
   else
     SetCurrentPedWeapon(ped, "WEAPON_UNARMED", true)
-    AttachEntityToEntity(Phone.Model, ped, bone, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1, 1, 0, 0, 2, 1)
+    AttachEntityToEntity(Phone.Model, ped, bone, 
+      phonePosition.x, phonePosition.y, phonePosition.z, 
+      phonePosition.rx, phonePosition.ry, phonePosition.rz, 
+      1, 1, 0, 0, 2, 1)
   end
 end
 
@@ -323,3 +348,38 @@ function SendReactMessage(type, data)
     data = data
   })
 end
+
+-- Phone position adjustment variables
+Phone.PhonePosition = {
+  x = 0.0,
+  y = 0.0,
+  z = 0.0,
+  rx = 0.0,
+  ry = 0.0,
+  rz = 0.0
+}
+Phone.PositionAdjustmentMode = false
+
+-- Event handlers for phone position
+RegisterNetEvent("phone:updatePhonePosition", function(position)
+  Phone.PhonePosition = position
+  if Phone.Model and DoesEntityExist(Phone.Model) then
+    local ped = PlayerPedId()
+    local bone = GetPedBoneIndex(ped, 28422)
+    DetachEntity(Phone.Model, true, true)
+    AttachEntityToEntity(Phone.Model, ped, bone, 
+      position.x, position.y, position.z, 
+      position.rx, position.ry, position.rz, 
+      1, 1, 0, 0, 2, 1)
+  end
+end)
+
+RegisterNetEvent("phone:startPositionAdjustment", function()
+  Phone.PositionAdjustmentMode = true
+  -- You can add visual feedback here if needed
+end)
+
+RegisterNetEvent("phone:stopPositionAdjustment", function()
+  Phone.PositionAdjustmentMode = false
+  -- You can remove visual feedback here if needed
+end)

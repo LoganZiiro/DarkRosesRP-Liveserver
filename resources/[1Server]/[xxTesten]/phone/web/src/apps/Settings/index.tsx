@@ -2,6 +2,7 @@ import { Slider, Switch } from "@mui/material";
 import { FC, ReactElement, useEffect, useState } from "react";
 import {
   FaAngleRight,
+  FaArrowsAlt,
   FaBell,
   FaCog,
   FaCoins,
@@ -21,6 +22,7 @@ import { useCore } from "../../providers/CoreProvider";
 import Background from "./Backgrounds";
 import Balance from "./Balance";
 import Notifications from "./Notifications";
+import Position from "./Position";
 import Profile from "./Profile";
 import System from "./System";
 
@@ -33,6 +35,7 @@ const Settings = () => {
     { name: "background", Element: Background },
     { name: "balance", Element: Balance },
     { name: "notifications", Element: Notifications },
+    { name: "position", Element: Position },
     { name: "system", Element: System },
   ];
 
@@ -195,6 +198,14 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
           isMenu={true}
         >
           {locales?.background}
+        </MenuButton>
+        <MenuButton
+          onClick={() => setPage("position")}
+          icon={<FaArrowsAlt />}
+          color="bg-indigo-500"
+          isMenu={true}
+        >
+          {locales?.phonePosition || "Handy Position"}
         </MenuButton>
       </div>
 
