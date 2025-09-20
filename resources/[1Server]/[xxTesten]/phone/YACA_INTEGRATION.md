@@ -30,19 +30,29 @@ Starten Sie Ihren Server neu. Das Handy-System wird automatisch Yaca für alle V
 ### Integration Details
 Die Integration arbeitet primär event-basiert und unterstützt auch Exports als Fallback:
 
-#### Events (Empfohlen)
-Das System verwendet folgende Events für die Kommunikation mit YACA:
-- `yaca:joinCall` / `yaca:addPlayerToCall` - Fügt einen Spieler zum Anruf hinzu
-- `yaca:leaveCall` / `yaca:removePlayerFromCall` - Entfernt einen Spieler vom Anruf
-- `yaca:phoneCallStarted` - Wird getriggert wenn ein Anruf gestartet wird
-- `yaca:setMuted` - Stummschaltung eines Spielers
-- `yaca:setSpeaker` - Lautsprecher-Modus aktivieren/deaktivieren
+#### Events (Primäre Methode)
+Das System sendet folgende Events an YACA für die Kommunikation:
 
-#### Exports (Falls verfügbar)
-Die Integration versucht auch folgende Exports zu verwenden:
-- `addPlayerToCall(callId, playerId)` - Fügt einen Spieler zum Anruf hinzu
-- `removePlayerFromCall(callId, playerId)` - Entfernt einen Spieler vom Anruf
-- Verschiedene Variationen dieser Funktionsnamen werden automatisch erkannt
+**Server-seitige Events:**
+- `yaca:external:addPlayerToCall` - Fügt einen Spieler zum Anruf hinzu
+- `yaca:joinCall` - Alternative für Spieler-Join
+- `yaca:external:removePlayerFromCall` - Entfernt einen Spieler vom Anruf
+- `yaca:leaveCall` - Alternative für Spieler-Leave
+- `yaca:external:phoneCallStarted` - Wird getriggert wenn ein Anruf gestartet wird
+- `yaca:phoneCallStarted` - Alternative Event für Call-Start
+- `server:yaca:addPlayerToCall` - Zusätzlicher Fallback
+- `server:yaca:removePlayerFromCall` - Zusätzlicher Fallback
+
+**Client-seitige Events:**
+- Die gleichen Events werden auch als ClientEvents an die jeweiligen Spieler gesendet
+- `yaca:external:playerLeftCall` - Wird vom Client gesendet wenn er den Call verlässt
+
+#### Exports (Fallback mit Fehlerbehandlung)
+Die Integration versucht auch folgende Exports zu verwenden (mit sicherer Fehlerbehandlung):
+- `addPlayerToCall`, `AddPlayerToCall`, `addToCall`, `joinCall`, `enterCall`, `connectToCall`
+- `removePlayerFromCall`, `RemovePlayerFromCall`, `removeFromCall`, `leaveCall`, `exitCall`, `disconnectFromCall`
+- `phoneCallStarted`, `PhoneCallStarted`, `startPhoneCall`, `initiateCall`
+- Alle Export-Aufrufe sind in pcall gewrappt um Fehler zu vermeiden
 
 ## Kompatibilität
 - Die Integration ist vollständig kompatibel mit allen bestehenden Handy-Funktionen
@@ -51,11 +61,11 @@ Die Integration versucht auch folgende Exports zu verwenden:
 
 ## Troubleshooting
 
-### Export-Fehler "No such export"
-Falls Sie Fehler wie "No such export addPlayerToCall in resource yaca-voice" erhalten:
-1. Das ist normal - die Integration nutzt jetzt primär Events statt Exports
-2. Die Fehler beeinträchtigen die Funktionalität nicht
-3. YACA wird über Events korrekt angesteuert
+### Export-Fehler "No such export" - BEHOBEN
+Dieser Fehler wurde in der aktuellen Version behoben. Die Wrapper-Funktionen verwenden jetzt sichere pcall-Aufrufe, um Export-Fehler zu vermeiden. Falls Sie immer noch Probleme haben:
+1. Starten Sie den Server neu
+2. Die Integration nutzt primär Events für die Kommunikation
+3. Export-Fehler werden automatisch abgefangen und beeinträchtigen die Funktionalität nicht
 
 ### Yaca funktioniert nicht
 1. Stellen Sie sicher, dass `yaca-voice` vor dem Handy-System gestartet wird
@@ -68,6 +78,24 @@ Falls Sie Fehler wie "No such export addPlayerToCall in resource yaca-voice" erh
 2. Stellen Sie sicher, dass TeamSpeak mit Yaca verbunden ist
 3. Überprüfen Sie die Yaca-Logs auf Fehler
 4. Schauen Sie in der F8-Konsole nach "[YACA Events]" Meldungen
+
+### YACA muss die Events verarbeiten
+Damit die Telefon-Anrufe funktionieren, muss Ihre YACA-Installation die folgenden Events verarbeiten:
+
+**Wichtigste Events (mindestens einer davon muss von YACA verarbeitet werden):**
+- `yaca:external:addPlayerToCall` oder `yaca:joinCall`
+- `yaca:external:removePlayerFromCall` oder `yaca:leaveCall`
+
+Wenn YACA diese Events nicht verarbeitet, müssen Sie Ihre YACA-Installation entsprechend konfigurieren oder ein Adapter-Script erstellen.
+
+### Adapter-Script für andere YACA-Versionen
+Falls Ihre YACA-Installation andere Event-Namen verwendet, können Sie das mitgelieferte `yaca-adapter-example.lua` als Vorlage verwenden:
+
+1. Kopieren Sie `yaca-adapter-example.lua` in eine neue Resource
+2. Passen Sie die Event-Namen an Ihre YACA-Version an
+3. Starten Sie die Adapter-Resource nach `yaca-voice` und `phone`
+
+Das Adapter-Script mappt die Phone-System-Events auf Ihre spezifischen YACA-Events.
 
 ## Support
 Bei Problemen mit der Yaca-Integration:

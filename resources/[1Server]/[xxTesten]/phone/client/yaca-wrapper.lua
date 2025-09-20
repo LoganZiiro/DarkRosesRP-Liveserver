@@ -5,13 +5,19 @@ local YacaWrapper = {}
 
 -- Function to remove player from call (client-side)
 function YacaWrapper.removePlayerFromCall()
+    print("[YACA Client Events] Leaving call")
+    
     -- First, try event-based communication (most common for YACA)
     TriggerServerEvent('yaca:external:playerLeftCall')
     TriggerEvent('yaca:external:leaveCall')
     TriggerEvent('yaca:leaveCall')
     
-    -- Legacy support: Try exports if available
-    if exports['yaca-voice'] then
+    -- Legacy support: Try exports if available (wrapped in pcall to prevent errors)
+    local success, hasExports = pcall(function()
+        return exports['yaca-voice'] ~= nil
+    end)
+    
+    if success and hasExports then
         -- Try common variations
         local exportFunctions = {
             'removePlayerFromCall',
@@ -25,11 +31,15 @@ function YacaWrapper.removePlayerFromCall()
         }
         
         for _, funcName in ipairs(exportFunctions) do
-            if exports['yaca-voice'][funcName] then
-                local success, result = pcall(function()
-                    return exports['yaca-voice'][funcName](exports['yaca-voice'])
+            local exportSuccess, exportExists = pcall(function()
+                return exports['yaca-voice'][funcName] ~= nil
+            end)
+            
+            if exportSuccess and exportExists then
+                local callSuccess, result = pcall(function()
+                    return exports['yaca-voice'][funcName]()
                 end)
-                if success then
+                if callSuccess then
                     print(string.format("[YACA Client Wrapper] Successfully called export '%s'", funcName))
                     break
                 end

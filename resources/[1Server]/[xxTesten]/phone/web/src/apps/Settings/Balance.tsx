@@ -14,9 +14,9 @@ const Balance: FC<IPageElement> = ({ setPage }) => {
   }, []);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('de-DE', {
+    return new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: 'EUR'
+      currency: 'USD'
     }).format(amount);
   };
 
