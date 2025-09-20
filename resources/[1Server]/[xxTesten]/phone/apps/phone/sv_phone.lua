@@ -1,0 +1,397 @@
+Calls = {}
+CallID = 0
+CallTimers = {} -- Track call durations and costs
+GroupCalls = {} -- Track group call participants
+
+Phone.API.RegisterServerEvent("phone:getNotifications", function(source)
+  local phone = GetPlayerPhone(source)
+  local callHistory = phone.getCallHistory()
+
+  local notifications = 0
+  for k, v in pairs(callHistory) do
+    if not v.read then
+      notifications = notifications + 1
+    end
+  end
+
+  return notifications
+end)
+
+Phone.API.RegisterServerEvent("phone:getCallHistory", function(source)
+  local phone = GetPlayerPhone(source)
+  local callHistory = GetCallHistory(phone)
+  phone.markCallsRead()
+  return callHistory
+end)
+
+Phone.API.RegisterServerEvent("phone:deleteCallLog", function(source, id)
+  local phone = GetPlayerPhone(source)
+  phone.deleteCallLog(id)
+end)
+
+Phone.API.RegisterServerEvent("phone:call", function(source, number)
+  local phone = GetPlayerPhone(source)
+
+  -- make it so the player cannot call themself
+  if phone.getNumber() == number then
+    return
+  end
+
+  -- Check balance if balance system is enabled and number is not free
+  if Config.BalanceSystem.enabled and not IsNumberFree(number) then
+    local balance = tonumber(GetPlayerBalance(phone.identifier)) or 0
+    if balance < Config.BalanceSystem.callCostPerMinute then
+      TriggerClientEvent("phone:notify", source, {
+        title = "Phone",
+        description = Config.BalanceSystem.insufficientBalanceMessage,
+        type = "error"
+      })
+      return
+    end
+  end
+
+  CallID = CallID + 1
+  Calls[CallID] = { started = phone.getNumber(), to = number }
+
+  TriggerClientEvent("phone:call", source, { app = "phone", title = phone.findContact(number).name, incoming = false, CallID = CallID })
+
+  local target = GetPlayerPhone(GetPlayerFromPhone(number))
+  if target then
+    TriggerClientEvent("phone:call", target.source, { app = "phone", title = phone.settings.hideNumber and 'Unknown Number' or target.findContact(phone.getNumber()).name, incoming = true, CallID = CallID })
+  end
+end)
+
+Phone.API.RegisterServerEvent("phone:answerCall", function(source, callid)
+  local phone = GetPlayerPhone(source)
+  local call = Calls[callid]
+
+  if not call then
+    return
+  end
+
+  local started = false
+  if call.started == phone.getNumber() then
+    started = true
+  end
+
+  TriggerClientEvent("phone:answerCall", source, callid)
+
+  local target = GetPlayerFromPhone(call.started)
+  if started then
+    target = GetPlayerFromPhone(call.to)
+  end
+
+  if Config.VOIP == 'yaca' then
+    -- Yaca Voice Integration
+    exports[GetCurrentResourceName()]:yacaAddPlayerToCall(callid, source)
+    exports[GetCurrentResourceName()]:yacaAddPlayerToCall(callid, target)
+    -- Trigger Yaca phone call event
+    exports[GetCurrentResourceName()]:yacaPhoneCallStarted(callid, source, target)
+  elseif Config.VOIP:match('salt') then
+    exports[Config.VOIP]:AddPlayerToCall(callid, source)
+    exports[Config.VOIP]:AddPlayerToCall(callid, target)
+  end
+
+  if target then
+    TriggerClientEvent("phone:answerCall", target, callid)
+  end
+
+  -- Start billing timer if balance system is enabled
+  if Config.BalanceSystem.enabled then
+    local callerPhone = GetPlayerPhone(GetPlayerFromPhone(call.started))
+    if callerPhone and not IsNumberFree(call.to) then
+      CallTimers[callid] = {
+        startTime = os.time(),
+        callerIdentifier = callerPhone.identifier,
+        minutesCharged = 0
+      }
+      
+      -- Start monitoring balance
+      CreateThread(function()
+        while CallTimers[callid] do
+          Wait(60000) -- Check every minute
+          if CallTimers[callid] then
+            CallTimers[callid].minutesCharged = CallTimers[callid].minutesCharged + 1
+            local cost = Config.BalanceSystem.callCostPerMinute
+            local success, newBalance = DeductBalance(CallTimers[callid].callerIdentifier, cost)
+            
+            if success then
+              -- Notify about balance deduction
+              local callerSrc = GetPlayerFromIdentifier(CallTimers[callid].callerIdentifier)
+              if callerSrc then
+                TriggerClientEvent("phone:notify", callerSrc, {
+                  title = "Phone",
+                  description = string.format(Config.BalanceSystem.balanceDeductedMessage, cost),
+                  type = "info"
+                })
+                
+                -- Check if balance is low
+                if newBalance < Config.BalanceSystem.lowBalanceWarning then
+                  TriggerClientEvent("phone:notify", callerSrc, {
+                    title = "Phone",
+                    description = "Low balance warning",
+                    type = "warning"
+                  })
+                end
+              end
+            else
+              -- End call due to insufficient balance
+              local callerSrc = GetPlayerFromIdentifier(CallTimers[callid].callerIdentifier)
+              if callerSrc then
+                TriggerClientEvent("phone:notify", callerSrc, {
+                  title = "Phone",
+                  description = Config.BalanceSystem.callEndedDueToBalanceMessage,
+                  type = "error"
+                })
+                TriggerEvent("phone:endCall", callerSrc, callid, false)
+              end
+            end
+          end
+        end
+      end)
+    end
+  end
+end)
+
+Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
+  local call = Calls[callid]
+  if not call then
+    return
+  end
+  
+  -- Handle group calls
+  if GroupCalls[callid] then
+    -- Remove this participant from the group
+    local remainingParticipants = {}
+    for _, participant in ipairs(GroupCalls[callid]) do
+      if participant ~= source then
+        table.insert(remainingParticipants, participant)
+      end
+    end
+    
+    -- Update the group
+    GroupCalls[callid] = remainingParticipants
+    
+    -- Remove from VOIP
+    if Config.VOIP == 'yaca' then
+      exports[GetCurrentResourceName()]:yacaRemovePlayerFromCall(callid, source)
+    elseif Config.VOIP:match('salt') then
+      exports[Config.VOIP]:RemovePlayerFromCall(callid, source)
+    end
+    
+    -- Notify the leaving participant
+    TriggerClientEvent("phone:endCall", source, callid)
+    
+    -- If more than one participant remains, just notify them
+    if #remainingParticipants > 1 then
+      for _, participant in ipairs(remainingParticipants) do
+        TriggerClientEvent("phone:participantLeft", participant, callid, source)
+      end
+      return -- Don't end the entire call
+    elseif #remainingParticipants == 1 then
+      -- End call for the last participant
+      local lastParticipant = remainingParticipants[1]
+      
+      if Config.VOIP == 'yaca' then
+        exports[GetCurrentResourceName()]:yacaRemovePlayerFromCall(callid, lastParticipant)
+      elseif Config.VOIP:match('salt') then
+        exports[Config.VOIP]:RemovePlayerFromCall(callid, lastParticipant)
+      end
+      
+      TriggerClientEvent("phone:endCall", lastParticipant, callid)
+      
+      -- Clean up
+      GroupCalls[callid] = nil
+      Calls[callid] = nil
+      if CallTimers[callid] then
+        CallTimers[callid] = nil
+      end
+      return
+    end
+  end
+
+  -- Normal call handling (non-group calls)
+  if Config.VOIP == 'yaca' then
+    -- Yaca Voice Integration
+    exports[GetCurrentResourceName()]:yacaRemovePlayerFromCall(callid, source)
+  elseif Config.VOIP:match('salt') then
+    exports[Config.VOIP]:RemovePlayerFromCall(callid, source)
+  end
+
+  local phone = GetPlayerPhone(source)
+  local target = GetPlayerPhone(GetPlayerFromPhone(call.started))
+
+  local startedCall = false
+  if call.started == phone.getNumber() then
+    startedCall = true
+    target = GetPlayerPhone(GetPlayerFromPhone(call.to))
+  end
+
+  if startedCall then
+    phone.addToCallhistory(call.to, os.time(), false, false, true)
+
+    if target then
+      target.addToCallhistory(call.started, os.time(), missed, phone and phone.settings.hideNumber or false, not missed)
+    end
+  else
+    phone.addToCallhistory(call.started, os.time(), missed, target and target.settings.hideNumber or false, not missed)
+
+    if target then
+      if Config.VOIP == 'yaca' then
+        -- Yaca Voice Integration
+        exports[GetCurrentResourceName()]:yacaRemovePlayerFromCall(callid, target.source)
+      elseif Config.VOIP:match('salt') then
+        exports[Config.VOIP]:RemovePlayerFromCall(callid, target.source)
+      end
+      target.addToCallhistory(call.to, os.time(), false, false, true)
+    end
+  end
+
+  TriggerClientEvent("phone:endCall", source, callid)
+
+  if target then
+    TriggerClientEvent("phone:endCall", target.source, callid)
+  end
+
+  -- Calculate final call cost if balance system is enabled
+  if Config.BalanceSystem.enabled and CallTimers[callid] then
+    local timer = CallTimers[callid]
+    local duration = os.time() - timer.startTime
+    local minutes = math.ceil(duration / 60) -- Round up to next minute
+    local remainingMinutes = minutes - timer.minutesCharged
+    
+    if remainingMinutes > 0 then
+      local cost = remainingMinutes * Config.BalanceSystem.callCostPerMinute
+      DeductBalance(timer.callerIdentifier, cost)
+      
+      local callerSrc = GetPlayerFromIdentifier(timer.callerIdentifier)
+      if callerSrc then
+        TriggerClientEvent("phone:notify", callerSrc, {
+          title = "Phone",
+          description = string.format("Call ended. Total cost: $%.2f (%d minutes)", minutes * Config.BalanceSystem.callCostPerMinute, minutes),
+          type = "info"
+        })
+      end
+    end
+    
+    CallTimers[callid] = nil
+  end
+
+  Calls[callid] = nil
+end)
+
+-- Mute/Unmute handler
+Phone.API.RegisterServerEvent("phone:toggleMute", function(source, callid, muted)
+  if Config.VOIP == 'yaca' then
+    -- Yaca Voice Integration for mute
+    TriggerEvent('server:yaca:muteOnPhone', source, muted, false)
+  elseif Config.VOIP:match('salt') then
+    -- Salt Voice Integration (if available)
+    if exports[Config.VOIP].SetPlayerMuted then
+      exports[Config.VOIP]:SetPlayerMuted(source, muted)
+    end
+  end
+  
+  -- Notify other participants in group calls
+  if GroupCalls[callid] then
+    for _, participant in ipairs(GroupCalls[callid]) do
+      if participant ~= source then
+        TriggerClientEvent("phone:participantMuted", participant, source, muted)
+      end
+    end
+  else
+    -- For regular calls, notify the other participant
+    local call = Calls[callid]
+    if call then
+      local targetPlayer = nil
+      if GetPlayerFromPhone(call.started) == source then
+        targetPlayer = GetPlayerFromPhone(call.to)
+      else
+        targetPlayer = GetPlayerFromPhone(call.started)
+      end
+      
+      if targetPlayer then
+        TriggerClientEvent("phone:participantMuted", targetPlayer, source, muted)
+      end
+    end
+  end
+end)
+
+-- Speaker toggle handler
+Phone.API.RegisterServerEvent("phone:toggleSpeaker", function(source, callid, speaker)
+  if Config.VOIP == 'yaca' then
+    -- Yaca Voice Integration for speaker
+    TriggerEvent('server:yaca:enablePhoneSpeaker', source, speaker)
+  elseif Config.VOIP:match('salt') then
+    -- Salt Voice Integration (if available)
+    if exports[Config.VOIP].SetPlayerSpeakerphone then
+      exports[Config.VOIP]:SetPlayerSpeakerphone(source, speaker)
+    end
+  end
+  
+  -- You can add additional logging or notifications here if needed
+end)
+
+-- Add participant to group call
+Phone.API.RegisterServerEvent("phone:addParticipant", function(source, callid, participant)
+  local phone = GetPlayerPhone(source)
+  local call = Calls[callid]
+  
+  if not call then
+    return
+  end
+  
+  -- Initialize group call if not exists
+  if not GroupCalls[callid] then
+    GroupCalls[callid] = {}
+    -- Add existing participants
+    table.insert(GroupCalls[callid], GetPlayerFromPhone(call.started))
+    table.insert(GroupCalls[callid], GetPlayerFromPhone(call.to))
+  end
+  
+  local targetPlayer = GetPlayerFromPhone(participant)
+  if targetPlayer then
+    -- Add to group call
+    table.insert(GroupCalls[callid], targetPlayer)
+    
+    -- Add to VOIP channel
+    if Config.VOIP == 'yaca' then
+      exports[GetCurrentResourceName()]:yacaAddPlayerToCall(callid, targetPlayer)
+    elseif Config.VOIP:match('salt') then
+      exports[Config.VOIP]:AddPlayerToCall(callid, targetPlayer)
+    end
+    
+    -- Notify the new participant
+    local targetPhone = GetPlayerPhone(targetPlayer)
+    TriggerClientEvent("phone:call", targetPlayer, { 
+      app = "phone", 
+      title = "Group Call", 
+      incoming = true, 
+      CallID = callid,
+      isGroupCall = true 
+    })
+    
+    -- Notify all existing participants
+    for _, participant in ipairs(GroupCalls[callid]) do
+      TriggerClientEvent("phone:participantAdded", participant, callid, participant)
+    end
+  end
+end)
+
+
+function GetCallHistory(phone)
+  local callHistory = phone.getCallHistory()
+
+  local formattedCalls = {}
+  for k, v in pairs(callHistory) do
+    local contact = phone.findContact(v.number)
+    if v.hidden then
+      contact.name = 'Unknown Number'
+    end
+    formattedCalls[#formattedCalls + 1] = { id = v.id, contact = contact, hidden = v.hidden, date = v.time, missed = v.missed }
+  end
+
+  table.sort(formattedCalls, function(a, b) return tonumber(a.date) > tonumber(b.date) end)
+
+  return formattedCalls
+end

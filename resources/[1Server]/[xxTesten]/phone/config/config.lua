@@ -1,0 +1,79 @@
+Config = {}
+Config.DebugMode = true
+
+-- Framework Features
+Config.UsingESX = true -- support for esx framework
+Config.UsingQB = false -- support for qbcore framework
+Config.RequireItem = false -- checks if player has `phone` item
+Config.MultiCharacterSupport = true -- esx-multicharacter/qb-multicharacter
+
+-- Main
+Config.OpenKey = "f1" -- open key (gta keybind)
+Config.AnswerCallKey = "f5" -- answer call key (gta keybind)
+Config.StopCallKey = "f6" -- stop call key (gta keybind)
+Config.WalkWhenOpen = true -- allows the player to walk when the phone is open
+Config.PhoneModel = "prop_npc_phone" -- change the phone prop the player holds
+Config.OpenPhoneWhilstDead = true -- allows the player to open phone whilst dead
+Config.VOIP = "yaca" -- supported: pma-voice/mumblevoip/saltychat/yaca | default: "pma-voice"
+Config.StartingDigits = "555" -- the starting digits for phone number (max 4) (example: 111234421) | default: "111"
+Config.SaveInterval = 10 -- how often should the phone save data to database (minutes) | default: 10
+Config.MaxAccountsPerApp = 2 -- how many accounts can the user create per app, put 0 for unlimited | default: 2
+
+-- Camera (Get an API Key from https://api.imgbb.com/)
+-- for devs: head over to web/src/lib/cam.js to create your own logic
+Config.ImgBBProviderKey = ""
+
+-- Default Contacts (players cannot remove/edit)
+-- name = Label
+-- number = QB/ESX Job Name
+-- connectToDispath = connect to dispatch app
+Config.DefaultContacts = {
+  { name = "Police", number = "police", connectToDispatch = true },
+  { name = "Medic", number = "medic", connectToDispatch = true }
+}
+
+-- Ringtones
+-- Add ringtones in dist/sounds/ringtones & public/sounds/ringtones
+-- id = Unique ID
+-- file = Ringtone file
+-- label
+Config.Ringtones = {
+  { id = "default", file = "ringtones/rick.mp3", label = "Rick" },
+  { id = "boujee", file = "ringtones/boujee.mp3", label = "Boujee" },
+  { id = "discord", file = "ringtones/discord.mp3", label = "Discord" },
+}
+
+-- Default Backgrounds
+-- Add backgrounds in dist/backgrounds & public/backgrounds
+Config.DefaultBackgrounds = { "default.jpg", "city.gif" }
+
+-- Saving (server cache)
+Config.SaveAds = false
+Config.SaveTweets = false -- saves last 30 tweets
+Config.SaveTor = true
+
+-- Balance System
+Config.BalanceSystem = {
+  enabled = true, -- enable/disable balance system
+  
+  -- Cost settings
+  callCostPerMinute = 5.0, -- cost per minute for calls (will be rounded up)
+  smsCost = 2.0, -- cost per SMS
+  
+  -- Free numbers (e.g., emergency services)
+  freeNumbers = {
+    "police", -- Police dispatch
+    "medic", -- Medical dispatch
+    "911", -- Emergency number
+    "112" -- Emergency number
+  },
+  
+  -- Starting balance for new players
+  startingBalance = 100.0,
+  
+  -- Notifications
+  lowBalanceWarning = 20.0, -- warn when balance is below this amount
+  insufficientBalanceMessage = "Insufficient balance",
+  callEndedDueToBalanceMessage = "Call ended - insufficient balance",
+  balanceDeductedMessage = "Balance deducted: $%s"
+}
