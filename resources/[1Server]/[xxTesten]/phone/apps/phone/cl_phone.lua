@@ -181,6 +181,18 @@ end)
 
 RegisterCommand('muteCall', function()
   if onCall then
+    -- For YACA-Voice, use the improved mute toggle
+    if Config.VOIP == 'yaca' then
+      local success = pcall(function()
+        local newMuteState = exports[GetCurrentResourceName()]:yacaTogglePhoneMute()
+        print(string.format("[Phone] YACA mute toggled via keyboard to: %s", tostring(newMuteState)))
+      end)
+      
+      if not success then
+        print("[Phone] Failed to trigger YACA phone mute toggle via keyboard")
+      end
+    end
+    
     SendNUIMessage({
       type = "muteCallBtn",
     })
@@ -193,6 +205,21 @@ RegisterKeyMapping('muteCall', 'Mute/Unmute Call', 'keyboard', Config.MuteCallKe
 
 -- Mute/Unmute handler
 RegisterNUICallback("phone:toggleMute", function(data, cb)
+  -- Handle YACA-Voice mute functionality
+  if Config.VOIP == 'yaca' then
+    local success = pcall(function()
+      -- Use the direct server call for UI-triggered mute
+      local playerId = GetPlayerServerId(PlayerId())
+      TriggerServerEvent('yaca:muteOnPhone', playerId, data.muted)
+      print(string.format("[Phone] YACA mute set via UI to: %s", tostring(data.muted)))
+    end)
+    
+    if not success then
+      print("[Phone] Failed to trigger YACA muteOnPhone via UI")
+    end
+  end
+  
+  -- Also trigger server event for other systems
   Phone.API.TriggerServerEvent("phone:toggleMute", data.callid, data.muted)
   cb("OK")
 end)
