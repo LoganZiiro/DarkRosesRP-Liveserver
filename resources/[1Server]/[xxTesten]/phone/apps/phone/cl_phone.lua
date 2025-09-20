@@ -101,7 +101,7 @@ RegisterNetEvent("phone:answerCall", function(callid)
 
   -- handle VOIP
   if Config.VOIP == 'yaca' then
-    exports['yaca-voice']:addPlayerToCall(callid)
+    exports[GetCurrentResourceName()]:yacaAddPlayerToCall(callid)
   elseif not Config.VOIP:match('salt') then
     exports[Config.VOIP]:addPlayerToCall(callid)
   end
