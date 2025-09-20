@@ -39,6 +39,7 @@ client_scripts {
   "client/functions.lua",
   "client/nui.lua",
   "client/yaca-wrapper.lua",
+  "client/yaca-events.lua",
   "apps/**/cl_*.lua"
 }
 
@@ -48,6 +49,7 @@ server_scripts {
   "server/functions.lua",
   "server/classes/phone.lua",
   "server/yaca-wrapper.lua",
+  "server/yaca-events.lua",
   "apps/**/sv_*.lua"
 }
 

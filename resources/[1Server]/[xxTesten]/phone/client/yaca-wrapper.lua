@@ -5,25 +5,35 @@ local YacaWrapper = {}
 
 -- Function to remove player from call (client-side)
 function YacaWrapper.removePlayerFromCall()
-    -- Try different possible export names that YACA might use
+    -- First, try event-based communication (most common for YACA)
+    TriggerServerEvent('yaca:external:playerLeftCall')
+    TriggerEvent('yaca:external:leaveCall')
+    TriggerEvent('yaca:leaveCall')
+    
+    -- Legacy support: Try exports if available
     if exports['yaca-voice'] then
         -- Try common variations
-        if exports['yaca-voice']['removePlayerFromCall'] then
-            exports['yaca-voice']:removePlayerFromCall()
-        elseif exports['yaca-voice']['RemovePlayerFromCall'] then
-            exports['yaca-voice']:RemovePlayerFromCall()
-        elseif exports['yaca-voice']['leaveCall'] then
-            exports['yaca-voice']:leaveCall()
-        elseif exports['yaca-voice']['LeaveCall'] then
-            exports['yaca-voice']:LeaveCall()
-        elseif exports['yaca-voice']['endCall'] then
-            exports['yaca-voice']:endCall()
-        elseif exports['yaca-voice']['disconnect'] then
-            exports['yaca-voice']:disconnect()
-        else
-            -- If no matching export found, trigger an event instead
-            TriggerServerEvent('yaca:external:playerLeftCall')
-            TriggerEvent('yaca:external:leaveCall')
+        local exportFunctions = {
+            'removePlayerFromCall',
+            'RemovePlayerFromCall',
+            'leaveCall',
+            'LeaveCall',
+            'exitCall',
+            'endCall',
+            'disconnect',
+            'disconnectFromCall'
+        }
+        
+        for _, funcName in ipairs(exportFunctions) do
+            if exports['yaca-voice'][funcName] then
+                local success, result = pcall(function()
+                    return exports['yaca-voice'][funcName](exports['yaca-voice'])
+                end)
+                if success then
+                    print(string.format("[YACA Client Wrapper] Successfully called export '%s'", funcName))
+                    break
+                end
+            end
         end
     end
 end

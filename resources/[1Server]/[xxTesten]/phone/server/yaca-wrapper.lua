@@ -6,53 +6,114 @@ local YacaWrapper = {}
 
 -- Function to add a player to a call
 function YacaWrapper.addPlayerToCall(callId, playerId)
-    -- Try different possible export names that YACA might use
+    -- First, try event-based communication (most common for YACA)
+    TriggerEvent('yaca:external:addPlayerToCall', callId, playerId)
+    TriggerClientEvent('yaca:external:addPlayerToCall', playerId, callId)
+    
+    -- Alternative event names that YACA might use
+    TriggerEvent('yaca:joinCall', playerId, callId)
+    TriggerClientEvent('yaca:joinCall', playerId, callId)
+    
+    -- Legacy support: Try exports if available
     if exports['yaca-voice'] then
         -- Try common variations
-        if exports['yaca-voice']['addPlayerToCall'] then
-            exports['yaca-voice']:addPlayerToCall(callId, playerId)
-        elseif exports['yaca-voice']['AddPlayerToCall'] then
-            exports['yaca-voice']:AddPlayerToCall(callId, playerId)
-        elseif exports['yaca-voice']['addToCall'] then
-            exports['yaca-voice']:addToCall(callId, playerId)
-        elseif exports['yaca-voice']['joinCall'] then
-            exports['yaca-voice']:joinCall(callId, playerId)
-        else
-            -- If no matching export found, trigger an event instead
-            TriggerEvent('yaca:external:addPlayerToCall', callId, playerId)
-            TriggerClientEvent('yaca:external:addPlayerToCall', playerId, callId)
+        local exportFunctions = {
+            'addPlayerToCall',
+            'AddPlayerToCall',
+            'addToCall',
+            'joinCall',
+            'enterCall',
+            'connectToCall'
+        }
+        
+        for _, funcName in ipairs(exportFunctions) do
+            if exports['yaca-voice'][funcName] then
+                local success, result = pcall(function()
+                    return exports['yaca-voice'][funcName](exports['yaca-voice'], callId, playerId)
+                end)
+                if success then
+                    print(string.format("[YACA Wrapper] Successfully called export '%s' for player %d in call %d", funcName, playerId, callId))
+                    break
+                end
+            end
         end
     end
+    
+    -- Additional fallback: Try direct server events
+    TriggerEvent('server:yaca:addPlayerToCall', playerId, callId)
 end
 
 -- Function to remove a player from a call
 function YacaWrapper.removePlayerFromCall(callId, playerId)
-    -- Try different possible export names that YACA might use
+    -- First, try event-based communication (most common for YACA)
+    TriggerEvent('yaca:external:removePlayerFromCall', callId, playerId)
+    TriggerClientEvent('yaca:external:removePlayerFromCall', playerId, callId)
+    
+    -- Alternative event names that YACA might use
+    TriggerEvent('yaca:leaveCall', playerId, callId)
+    TriggerClientEvent('yaca:leaveCall', playerId, callId)
+    
+    -- Legacy support: Try exports if available
     if exports['yaca-voice'] then
         -- Try common variations
-        if exports['yaca-voice']['removePlayerFromCall'] then
-            exports['yaca-voice']:removePlayerFromCall(callId, playerId)
-        elseif exports['yaca-voice']['RemovePlayerFromCall'] then
-            exports['yaca-voice']:RemovePlayerFromCall(callId, playerId)
-        elseif exports['yaca-voice']['removeFromCall'] then
-            exports['yaca-voice']:removeFromCall(callId, playerId)
-        elseif exports['yaca-voice']['leaveCall'] then
-            exports['yaca-voice']:leaveCall(callId, playerId)
-        elseif exports['yaca-voice']['endCall'] then
-            exports['yaca-voice']:endCall(callId, playerId)
-        else
-            -- If no matching export found, trigger an event instead
-            TriggerEvent('yaca:external:removePlayerFromCall', callId, playerId)
-            TriggerClientEvent('yaca:external:removePlayerFromCall', playerId, callId)
+        local exportFunctions = {
+            'removePlayerFromCall',
+            'RemovePlayerFromCall',
+            'removeFromCall',
+            'leaveCall',
+            'exitCall',
+            'disconnectFromCall',
+            'endCall'
+        }
+        
+        for _, funcName in ipairs(exportFunctions) do
+            if exports['yaca-voice'][funcName] then
+                local success, result = pcall(function()
+                    return exports['yaca-voice'][funcName](exports['yaca-voice'], callId, playerId)
+                end)
+                if success then
+                    print(string.format("[YACA Wrapper] Successfully called export '%s' for player %d in call %d", funcName, playerId, callId))
+                    break
+                end
+            end
         end
     end
+    
+    -- Additional fallback: Try direct server events
+    TriggerEvent('server:yaca:removePlayerFromCall', playerId, callId)
 end
 
 -- Function to start a phone call (triggers YACA event)
 function YacaWrapper.phoneCallStarted(callId, source, target)
+    -- Trigger multiple event variations that YACA might listen to
+    TriggerEvent('yaca:external:phoneCallStarted', callId, source, target)
+    TriggerEvent('yaca:phoneCallStarted', callId, source, target)
+    TriggerEvent('server:yaca:phoneCallStarted', callId, source, target)
+    
+    -- Also trigger client events for both players
+    TriggerClientEvent('yaca:phoneCallStarted', source, callId, target)
+    TriggerClientEvent('yaca:phoneCallStarted', target, callId, source)
+    
+    -- Legacy support: Try exports if available
     if exports['yaca-voice'] then
-        -- Try to trigger the phone call started event
-        TriggerEvent('yaca:external:phoneCallStarted', callId, source, target)
+        local exportFunctions = {
+            'phoneCallStarted',
+            'PhoneCallStarted',
+            'startPhoneCall',
+            'initiateCall'
+        }
+        
+        for _, funcName in ipairs(exportFunctions) do
+            if exports['yaca-voice'][funcName] then
+                local success, result = pcall(function()
+                    return exports['yaca-voice'][funcName](exports['yaca-voice'], callId, source, target)
+                end)
+                if success then
+                    print(string.format("[YACA Wrapper] Successfully called export '%s' for call %d", funcName, callId))
+                    break
+                end
+            end
+        end
     end
 end
 
