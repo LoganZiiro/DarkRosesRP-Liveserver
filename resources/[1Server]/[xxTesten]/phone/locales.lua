@@ -70,13 +70,6 @@ Locales = {
     copyUrl = 'Copy URL',
     setAsBg = 'Set as background',
 
-    -- banking
-    bankingTitle = 'Banking',
-    transfer = 'Transfer',
-    amount = 'Amount',
-    playerId = 'Player ID',
-    hangOn = 'Hey slow up a bit 👋',
-    everythingGood = 'Are the details correct. This action is irreversible!',
     cannotSendToYourself = 'You cannot send money to yourself',
     idNotFound = 'ID not found',
     notEnoughMoney = 'Insufficient Funds',

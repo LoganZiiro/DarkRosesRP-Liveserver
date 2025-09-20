@@ -38,7 +38,6 @@ client_scripts {
   "client/main.lua",
   "client/functions.lua",
   "client/nui.lua",
-  "yaca-integration-new.lua", -- Simplified YACA integration
   "apps/**/cl_*.lua"
 }
 
@@ -47,7 +46,6 @@ server_scripts {
   "server/main.lua",
   "server/functions.lua",
   "server/classes/phone.lua",
-  "yaca-integration-new.lua", -- Simplified YACA integration
   "apps/**/sv_*.lua"
 }
 

@@ -7,10 +7,12 @@ import {
   FaLocationArrow,
   FaPaperPlane,
   FaTimes,
+  FaSmile,
 } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import { v4 } from "uuid";
 import AppTemplate, { AppHeader, Modal } from "../../components/AppTemplate";
+import EmojiPicker from "../../components/EmojiPicker";
 import { IPageElement } from "../../components/Pages";
 import { post } from "../../lib/post";
 import { useCore } from "../../providers/CoreProvider";
@@ -33,6 +35,7 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
   const chatRef: any = useRef(null);
 
   const [gps, setGps] = useState(false);
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
 
   useEffect(() => {
     post("getChat", { number: args?.number }).then((data: any) => {
@@ -138,6 +141,17 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
     }
   };
 
+  const onEmojiClick = (emoji: string) => {
+    if (msgBox.current) {
+      const cursorPosition = msgBox.current.selectionStart;
+      const textBefore = msgBox.current.value.substring(0, cursorPosition);
+      const textAfter = msgBox.current.value.substring(cursorPosition);
+      msgBox.current.value = textBefore + emoji + textAfter;
+      msgBox.current.focus();
+      msgBox.current.setSelectionRange(cursorPosition + emoji.length, cursorPosition + emoji.length);
+    }
+  };
+
   return (
     <AppTemplate>
       <AppHeader className="dark:bg-zinc-800 bg-slate-100 fixed w-full top-0 pt-10 mb-0 flex gap-2 px-5 pb-3 border-b dark:border-white border-black !border-opacity-10">
@@ -215,6 +229,18 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
                   <FaCamera />
                 </button>
               </Tooltip>
+              <Tooltip title="Emoji" placement="top">
+                <button
+                  onClick={() => setEmojiPickerOpen(!emojiPickerOpen)}
+                  className={`btn h-fit !w-fit ${
+                    emojiPickerOpen
+                      ? "bg-blue-500 !bg-opacity-100"
+                      : "bg-white !bg-opacity-5"
+                  }`}
+                >
+                  <FaSmile />
+                </button>
+              </Tooltip>
               <TextareaAutosize
                 className="input resize-none !transition-shadow "
                 maxRows={5}
@@ -239,6 +265,12 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
           </button>
         </div>
       </Modal>
+
+      <EmojiPicker
+        isOpen={emojiPickerOpen}
+        onEmojiClick={onEmojiClick}
+        onClose={() => setEmojiPickerOpen(false)}
+      />
     </AppTemplate>
   );
 };

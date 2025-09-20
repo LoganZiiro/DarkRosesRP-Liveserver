@@ -101,7 +101,8 @@ RegisterNetEvent("phone:answerCall", function(callid)
 
   -- handle VOIP
   if Config.VOIP == 'yaca' then
-    exports[GetCurrentResourceName()]:yacaJoinPhoneCall(callid)
+    -- YACA Voice is handled server-side with callPlayer export
+    print(string.format("[YACA Client] Call %d handled server-side", callid))
   elseif not Config.VOIP:match('salt') then
     exports[Config.VOIP]:addPlayerToCall(callid)
   end
@@ -127,7 +128,8 @@ RegisterNetEvent("phone:endCall", function(callid)
 
   -- handle VOIP
   if Config.VOIP == 'yaca' then
-    exports[GetCurrentResourceName()]:yacaLeavePhoneCall(callid)
+    -- YACA Voice is handled server-side with callPlayer export
+    print(string.format("[YACA Client] Call %d ended server-side", callid))
   elseif not Config.VOIP:match('salt') then
     exports[Config.VOIP]:removePlayerFromCall()
   end
@@ -181,16 +183,9 @@ end)
 
 RegisterCommand('muteCall', function()
   if onCall then
-    -- For YACA-Voice, use the improved mute toggle
+    -- For YACA-Voice, mute is handled server-side
     if Config.VOIP == 'yaca' then
-      local success = pcall(function()
-        local newMuteState = exports[GetCurrentResourceName()]:yacaTogglePhoneMute()
-        print(string.format("[Phone] YACA mute toggled via keyboard to: %s", tostring(newMuteState)))
-      end)
-      
-      if not success then
-        print("[Phone] Failed to trigger YACA phone mute toggle via keyboard")
-      end
+      print("[Phone] YACA mute handled server-side")
     end
     
     SendNUIMessage({

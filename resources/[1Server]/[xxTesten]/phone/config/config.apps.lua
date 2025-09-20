@@ -35,11 +35,6 @@ Config.Apps = {
     default = true,
   },
   {
-    id = "banking",
-    name = "Banking",
-    default = true
-  },
-  {
     id = "mail",
     name = "Mail",
     default = true,

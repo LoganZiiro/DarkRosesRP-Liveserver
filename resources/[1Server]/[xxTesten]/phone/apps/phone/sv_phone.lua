@@ -82,8 +82,9 @@ Phone.API.RegisterServerEvent("phone:answerCall", function(source, callid)
   end
 
   if Config.VOIP == 'yaca' then
-    -- Enhanced Yaca Voice Integration with channel management
-    exports[GetCurrentResourceName()]:yacaInitializePhoneCall(callid, source, target)
+    -- Direct YACA Voice Integration using callPlayer export
+    exports["yaca-voice"]:callPlayer(source, target, true)
+    print(string.format("[YACA Integration] Started call between players %d and %d", source, target))
   elseif Config.VOIP:match('salt') then
     exports[Config.VOIP]:AddPlayerToCall(callid, source)
     exports[Config.VOIP]:AddPlayerToCall(callid, target)
@@ -171,7 +172,9 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
     
     -- Remove from VOIP
     if Config.VOIP == 'yaca' then
-      exports[GetCurrentResourceName()]:yacaRemovePlayerFromPhoneCall(callid, source)
+      -- End call for this player using YACA callPlayer export
+      exports["yaca-voice"]:callPlayer(source, source, false)
+      print(string.format("[YACA Integration] Ended call for player %d", source))
     elseif Config.VOIP:match('salt') then
       exports[Config.VOIP]:RemovePlayerFromCall(callid, source)
     end
@@ -190,7 +193,9 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
       local lastParticipant = remainingParticipants[1]
       
       if Config.VOIP == 'yaca' then
-        exports[GetCurrentResourceName()]:yacaRemovePlayerFromPhoneCall(callid, lastParticipant)
+        -- End call for last participant using YACA callPlayer export
+        exports["yaca-voice"]:callPlayer(lastParticipant, lastParticipant, false)
+        print(string.format("[YACA Integration] Ended call for last participant %d", lastParticipant))
       elseif Config.VOIP:match('salt') then
         exports[Config.VOIP]:RemovePlayerFromCall(callid, lastParticipant)
       end
@@ -209,8 +214,9 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
 
   -- Normal call handling (non-group calls)
   if Config.VOIP == 'yaca' then
-    -- Yaca Voice Integration
-    exports[GetCurrentResourceName()]:yacaRemovePlayerFromCall(callid, source)
+    -- End call using YACA callPlayer export
+    exports["yaca-voice"]:callPlayer(source, source, false)
+    print(string.format("[YACA Integration] Ended call for player %d", source))
   elseif Config.VOIP:match('salt') then
     exports[Config.VOIP]:RemovePlayerFromCall(callid, source)
   end
@@ -235,8 +241,9 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
 
     if target then
       if Config.VOIP == 'yaca' then
-        -- Yaca Voice Integration
-        exports[GetCurrentResourceName()]:yacaRemovePlayerFromCall(callid, target.source)
+        -- End call for target using YACA callPlayer export
+        exports["yaca-voice"]:callPlayer(target.source, target.source, false)
+        print(string.format("[YACA Integration] Ended call for target player %d", target.source))
       elseif Config.VOIP:match('salt') then
         exports[Config.VOIP]:RemovePlayerFromCall(callid, target.source)
       end
@@ -280,8 +287,9 @@ end)
 -- Mute/Unmute handler
 Phone.API.RegisterServerEvent("phone:toggleMute", function(source, callid, muted)
   if Config.VOIP == 'yaca' then
-    -- Yaca Voice Integration for mute using the muteOnPhone export
-    exports[GetCurrentResourceName()]:muteOnPhone(source, muted)
+    -- YACA Voice Integration for mute
+    exports["yaca-voice"]:muteOnPhone(source, muted)
+    print(string.format("[YACA Integration] Set mute state for player %d to %s", source, tostring(muted)))
   elseif Config.VOIP:match('salt') then
     -- Salt Voice Integration (if available)
     if exports[Config.VOIP].SetPlayerMuted then
@@ -353,7 +361,9 @@ Phone.API.RegisterServerEvent("phone:addParticipant", function(source, callid, p
     
     -- Add to VOIP channel
     if Config.VOIP == 'yaca' then
-      exports[GetCurrentResourceName()]:yacaAddPlayerToPhoneCall(callid, targetPlayer)
+      -- Add participant to group call using YACA callPlayer export
+      exports["yaca-voice"]:callPlayer(source, targetPlayer, true)
+      print(string.format("[YACA Integration] Added participant %d to group call %d", targetPlayer, callid))
     elseif Config.VOIP:match('salt') then
       exports[Config.VOIP]:AddPlayerToCall(callid, targetPlayer)
     end
