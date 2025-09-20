@@ -147,6 +147,10 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
         }
       } else if (e.data.type === "declineCallBtn") {
         declineCall(true);
+      } else if (e.data.type === "muteCallBtn") {
+        if (connected && !declined) {
+          toggleMute();
+        }
       } else if (e.data.type === `participantLeft:${callid}`) {
         const newParticipants = participants.filter(p => p !== e.data.participant);
         setParticipants(newParticipants);

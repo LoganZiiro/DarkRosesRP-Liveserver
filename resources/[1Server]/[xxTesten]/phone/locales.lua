@@ -124,13 +124,6 @@ Locales = {
     deleteChat = 'Delete Chat',
     members = 'Members',
 
-    -- pinger
-    pingerTitle = 'Pinger',
-    pingBtn = 'Ping',
-    cannotPingSelf = 'You cannot ping yourself.',
-    pingDelay = 'Please wait 30 seconds.',
-    pingIdDoesNotExist = 'Player does not exist.',
-    pingSuccess = 'Location sent to player.',
 
     -- settings
     settingsTitle = 'Settings',

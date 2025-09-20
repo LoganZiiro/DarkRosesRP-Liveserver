@@ -72,11 +72,6 @@ Config.Apps = {
     default = false,
   },
   {
-    id = "ping",
-    name = "Pinger",
-    default = false
-  },
-  {
     id = "dispatch",
     name = "Dispatch",
     jobs = { "police", "ambulance" },

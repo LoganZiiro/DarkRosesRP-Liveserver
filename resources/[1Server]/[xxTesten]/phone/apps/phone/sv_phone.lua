@@ -280,8 +280,8 @@ end)
 -- Mute/Unmute handler
 Phone.API.RegisterServerEvent("phone:toggleMute", function(source, callid, muted)
   if Config.VOIP == 'yaca' then
-    -- Yaca Voice Integration for mute
-    TriggerEvent('server:yaca:muteOnPhone', source, muted, false)
+    -- Yaca Voice Integration for mute using the muteOnPhone export
+    exports[GetCurrentResourceName()]:muteOnPhone(source, muted)
   elseif Config.VOIP:match('salt') then
     -- Salt Voice Integration (if available)
     if exports[Config.VOIP].SetPlayerMuted then

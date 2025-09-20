@@ -11,7 +11,6 @@ import Mail from "./apps/Mail";
 import Messages from "./apps/Messages";
 import Notes from "./apps/Notes";
 import Phone from "./apps/Phone";
-import Ping from "./apps/Ping";
 import Settings from "./apps/Settings";
 import Tor from "./apps/Tor";
 import Twitter from "./apps/Twitter";
@@ -29,7 +28,6 @@ export const elements: { [key: string]: ReactElement } = {
   ["notes"]: <Notes />,
   ["dispatch"]: <Dispatch />,
   ["tor"]: <Tor />,
-  ["ping"]: <Ping />,
   ["calculator"]: <Calculator />,
   ["appstore"]: <AppStore />,
   ["settings"]: <Settings />,

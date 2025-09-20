@@ -179,8 +179,17 @@ RegisterCommand('declineCall', function()
   end
 end)
 
+RegisterCommand('muteCall', function()
+  if onCall then
+    SendNUIMessage({
+      type = "muteCallBtn",
+    })
+  end
+end)
+
 RegisterKeyMapping('answerCall', 'Answer Call', 'keyboard', Config.AnswerCallKey)
 RegisterKeyMapping('declineCall', 'Decline Call', 'keyboard', Config.StopCallKey)
+RegisterKeyMapping('muteCall', 'Mute/Unmute Call', 'keyboard', Config.MuteCallKey)
 
 -- Mute/Unmute handler
 RegisterNUICallback("phone:toggleMute", function(data, cb)

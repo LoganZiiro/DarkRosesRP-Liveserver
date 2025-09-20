@@ -11,6 +11,7 @@ Config.MultiCharacterSupport = true -- esx-multicharacter/qb-multicharacter
 Config.OpenKey = "f1" -- open key (gta keybind)
 Config.AnswerCallKey = "f5" -- answer call key (gta keybind)
 Config.StopCallKey = "f6" -- stop call key (gta keybind)
+Config.MuteCallKey = "f7" -- mute/unmute call key (gta keybind)
 Config.WalkWhenOpen = true -- allows the player to walk when the phone is open
 Config.PhoneModel = "prop_npc_phone" -- change the phone prop the player holds
 Config.OpenPhoneWhilstDead = true -- allows the player to open phone whilst dead
