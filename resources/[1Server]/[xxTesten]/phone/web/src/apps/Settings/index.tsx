@@ -103,123 +103,125 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
   }, []);
 
   return (
-    <AppTemplate className="pt-10 px-5 absolute w-full">
+    <AppTemplate className="pt-10 pb-10 flex flex-col px-5 absolute w-full">
       <AppHeader>{locales?.settingsTitle}</AppHeader>
 
-      <div
-        onClick={() => setPage("profile")}
-        className="flex items-center cursor-pointer select-none hover:!bg-opacity-10 relative gap-3 p-2 w-full bg-black dark:bg-white !bg-opacity-5 rounded-md "
-      >
-        <Avatar
-          name={profile?.name}
-          avatar={profile?.avatar}
-          className="w-10 h-10 !text-sm flex-none"
-        />
+      <div className="flex gap-1 flex-col overflow-auto">
+        <div
+          onClick={() => setPage("profile")}
+          className="flex items-center cursor-pointer select-none hover:!bg-opacity-10 relative gap-3 p-2 w-full bg-black dark:bg-white !bg-opacity-5 rounded-md "
+        >
+          <Avatar
+            name={profile?.name}
+            avatar={profile?.avatar}
+            className="w-10 h-10 !text-sm flex-none"
+          />
 
-        <div>
-          <h1>{profile?.name}</h1>
-          <p className="opacity-60 text-sm font-normal">
-            {locales?.profileSubheader}
-          </p>
+          <div>
+            <h1>{profile?.name}</h1>
+            <p className="opacity-60 text-sm font-normal">
+              {locales?.profileSubheader}
+            </p>
+          </div>
+
+          <div className="absolute right-0 m-2 opacity-70">
+            <FaAngleRight />
+          </div>
         </div>
 
-        <div className="absolute right-0 m-2 opacity-70">
-          <FaAngleRight />
+        <Splitter />
+
+        <div className="flex gap-1 flex-col">
+          <MenuSwitch
+            icon={<FaPlane />}
+            color={"bg-orange-400"}
+            label={locales?.airplaneMode}
+            onChange={handleFlightChange}
+            checked={flightMode}
+          />
+          <MenuSwitch
+            icon={<FaEyeSlash />}
+            color={"bg-blue-500"}
+            label={locales?.noCallerId}
+            checked={hideNumber}
+            onChange={handleHideNumChange}
+          />
+          <MenuSwitch
+            icon={<FaMoon />}
+            color={"bg-indigo-500"}
+            label={locales?.darkMode}
+            checked={darkMode}
+            onChange={handleColorChange}
+          />
+          <MenuSwitch
+            icon={<FaSpinner />}
+            color="bg-green-500"
+            label={locales?.animations}
+            checked={animations}
+            onChange={handleAnimationChange}
+          />
+          <MenuSlider
+            icon={<FaSun />}
+            color="bg-blue-500"
+            label={locales?.brightness}
+            min={20}
+            max={100}
+            progress={brightness}
+            onChange={handleBrightnessChange}
+          />
         </div>
-      </div>
 
-      <Splitter />
+        <Splitter />
 
-      <div className="flex gap-1 flex-col">
-        <MenuSwitch
-          icon={<FaPlane />}
-          color={"bg-orange-400"}
-          label={locales?.airplaneMode}
-          onChange={handleFlightChange}
-          checked={flightMode}
-        />
-        <MenuSwitch
-          icon={<FaEyeSlash />}
-          color={"bg-blue-500"}
-          label={locales?.noCallerId}
-          checked={hideNumber}
-          onChange={handleHideNumChange}
-        />
-        <MenuSwitch
-          icon={<FaMoon />}
-          color={"bg-indigo-500"}
-          label={locales?.darkMode}
-          checked={darkMode}
-          onChange={handleColorChange}
-        />
-        <MenuSwitch
-          icon={<FaSpinner />}
-          color="bg-green-500"
-          label={locales?.animations}
-          checked={animations}
-          onChange={handleAnimationChange}
-        />
-        <MenuSlider
-          icon={<FaSun />}
-          color="bg-blue-500"
-          label={locales?.brightness}
-          min={20}
-          max={100}
-          progress={brightness}
-          onChange={handleBrightnessChange}
-        />
-      </div>
-
-      <Splitter />
-
-      <div className="flex gap-1 flex-col">
-        {profile?.balanceConfig?.enabled && (
+        <div className="flex gap-1 flex-col">
+          {profile?.balanceConfig?.enabled && (
+            <MenuButton
+              icon={<FaCoins />}
+              onClick={() => setPage("balance")}
+              color={"bg-green-500"}
+              isMenu={true}
+            >
+              {locales?.balance || "Guthaben"}
+            </MenuButton>
+          )}
           <MenuButton
-            icon={<FaCoins />}
-            onClick={() => setPage("balance")}
-            color={"bg-green-500"}
+            icon={<FaBell />}
+            onClick={() => setPage("notifications")}
+            color={"bg-fuchsia-400"}
             isMenu={true}
           >
-            {locales?.balance || "Guthaben"}
+            {locales?.notifications}
           </MenuButton>
-        )}
-        <MenuButton
-          icon={<FaBell />}
-          onClick={() => setPage("notifications")}
-          color={"bg-fuchsia-400"}
-          isMenu={true}
-        >
-          {locales?.notifications}
-        </MenuButton>
-        <MenuButton
-          onClick={() => setPage("background")}
-          icon={<FaImage />}
-          color="bg-yellow-500"
-          isMenu={true}
-        >
-          {locales?.background}
-        </MenuButton>
-        <MenuButton
-          onClick={() => setPage("position")}
-          icon={<FaArrowsAlt />}
-          color="bg-indigo-500"
-          isMenu={true}
-        >
-          {locales?.phonePosition || "Handy Position"}
-        </MenuButton>
-      </div>
+          <MenuButton
+            onClick={() => setPage("background")}
+            icon={<FaImage />}
+            color="bg-yellow-500"
+            isMenu={true}
+          >
+            {locales?.background}
+          </MenuButton>
+          <MenuButton
+            onClick={() => setPage("position")}
+            icon={<FaArrowsAlt />}
+            color="bg-indigo-500"
+            isMenu={true}
+          >
+            {locales?.phonePosition || "Handy Position"}
+          </MenuButton>
+        </div>
 
-      <Splitter />
+        <Splitter />
 
-      <div className="flex gap-1 flex-col">
-        <MenuButton
-          onClick={() => setPage("system")}
-          icon={<FaCog />}
-          color="bg-gray-500"
-          isMenu={true}
-        >
-          {locales?.system}
-        </MenuButton>
+        <div className="flex gap-1 flex-col">
+          <MenuButton
+            onClick={() => setPage("system")}
+            icon={<FaCog />}
+            color="bg-gray-500"
+            isMenu={true}
+          >
+            {locales?.system}
+          </MenuButton>
+        </div>
       </div>
     </AppTemplate>
   );

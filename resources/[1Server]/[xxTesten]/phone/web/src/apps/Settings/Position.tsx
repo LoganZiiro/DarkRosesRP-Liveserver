@@ -1,5 +1,5 @@
 import { FC, useState } from "react";
-import { FaArrowsAlt, FaMobile, FaUndo } from "react-icons/fa";
+import { FaArrowLeft, FaArrowsAlt, FaMobile, FaUndo } from "react-icons/fa";
 import AppTemplate, { AppHeader, Splitter } from "../../components/AppTemplate";
 import { IPageElement } from "../../components/Pages";
 import { post } from "../../lib/post";
@@ -53,7 +53,12 @@ const Position: FC<IPageElement> = ({ setPage }) => {
 
   return (
     <AppTemplate className="pt-10 px-5 w-full h-full overflow-y-auto">
-      <AppHeader>{locales?.phonePosition || "Handy Position"}</AppHeader>
+      <AppHeader className="flex gap-2">
+        <button onClick={() => setPage("main")} className="back-btn">
+          <FaArrowLeft />
+        </button>
+        <p>{locales?.phonePosition || "Handy Position"}</p>
+      </AppHeader>
 
       <div className="flex gap-1 flex-col mb-6">
         <div className="flex items-center gap-2 p-4 bg-black dark:bg-white !bg-opacity-5 rounded-md">

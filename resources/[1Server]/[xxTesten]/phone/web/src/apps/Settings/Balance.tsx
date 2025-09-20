@@ -1,5 +1,5 @@
 import { FC, useEffect, useState } from "react";
-import { FaAngleLeft, FaCoins, FaDollarSign, FaPhone, FaSms } from "react-icons/fa";
+import { FaArrowLeft, FaCoins, FaDollarSign, FaPhone, FaSms } from "react-icons/fa";
 import AppTemplate, { AppHeader } from "../../components/AppTemplate";
 import { IPageElement } from "../../components/Pages";
 import { post } from "../../lib/post";
@@ -22,14 +22,11 @@ const Balance: FC<IPageElement> = ({ setPage }) => {
 
   return (
     <AppTemplate className="pt-10 px-5 absolute w-full">
-      <AppHeader className="flex gap-5">
-        <button
-          onClick={() => setPage("main")}
-          className="flex items-center -m-1 p-1"
-        >
-          <FaAngleLeft className="text-2xl" />
+      <AppHeader className="flex gap-2">
+        <button onClick={() => setPage("main")} className="back-btn">
+          <FaArrowLeft />
         </button>
-        <span>{locales?.balance || "Guthaben"}</span>
+        <p>{locales?.balance || "Guthaben"}</p>
       </AppHeader>
 
       <div className="mt-6 space-y-4">
