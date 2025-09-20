@@ -217,10 +217,10 @@ Locales = {
     adjustPhonePositionDesc = 'Position des Handy-UI auf dem Bildschirm individuell einstellen',
     position = 'Position',
     rotation = 'Rotation',
-    startAdjusting = 'Anpassung starten',
-    stopAdjusting = 'Anpassung beenden',
+    startDragging = 'Position ändern',
+    stopDragging = 'Ziehen beenden',
     resetPosition = 'Position zurücksetzen',
-    savePosition = 'Speichern',
-    discardChanges = 'Verwerfen',
+    savePosition = 'Position speichern',
+    dragModeActive = 'Drag-Modus aktiv - Ziehe das Handy mit der Maus',
     unsavedChanges = 'Ungespeicherte Änderungen vorhanden'
 }
