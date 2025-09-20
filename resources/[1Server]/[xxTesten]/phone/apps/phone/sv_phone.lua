@@ -82,11 +82,8 @@ Phone.API.RegisterServerEvent("phone:answerCall", function(source, callid)
   end
 
   if Config.VOIP == 'yaca' then
-    -- Yaca Voice Integration
-    exports[GetCurrentResourceName()]:yacaAddPlayerToCall(callid, source)
-    exports[GetCurrentResourceName()]:yacaAddPlayerToCall(callid, target)
-    -- Trigger Yaca phone call event
-    exports[GetCurrentResourceName()]:yacaPhoneCallStarted(callid, source, target)
+    -- Enhanced Yaca Voice Integration with channel management
+    exports[GetCurrentResourceName()]:yacaInitializePhoneCall(callid, source, target)
   elseif Config.VOIP:match('salt') then
     exports[Config.VOIP]:AddPlayerToCall(callid, source)
     exports[Config.VOIP]:AddPlayerToCall(callid, target)
@@ -174,7 +171,7 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
     
     -- Remove from VOIP
     if Config.VOIP == 'yaca' then
-      exports[GetCurrentResourceName()]:yacaRemovePlayerFromCall(callid, source)
+      exports[GetCurrentResourceName()]:yacaRemovePlayerFromPhoneCall(callid, source)
     elseif Config.VOIP:match('salt') then
       exports[Config.VOIP]:RemovePlayerFromCall(callid, source)
     end
@@ -193,7 +190,7 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
       local lastParticipant = remainingParticipants[1]
       
       if Config.VOIP == 'yaca' then
-        exports[GetCurrentResourceName()]:yacaRemovePlayerFromCall(callid, lastParticipant)
+        exports[GetCurrentResourceName()]:yacaRemovePlayerFromPhoneCall(callid, lastParticipant)
       elseif Config.VOIP:match('salt') then
         exports[Config.VOIP]:RemovePlayerFromCall(callid, lastParticipant)
       end
@@ -356,7 +353,7 @@ Phone.API.RegisterServerEvent("phone:addParticipant", function(source, callid, p
     
     -- Add to VOIP channel
     if Config.VOIP == 'yaca' then
-      exports[GetCurrentResourceName()]:yacaAddPlayerToCall(callid, targetPlayer)
+      exports[GetCurrentResourceName()]:yacaAddPlayerToPhoneCall(callid, targetPlayer)
     elseif Config.VOIP:match('salt') then
       exports[Config.VOIP]:AddPlayerToCall(callid, targetPlayer)
     end

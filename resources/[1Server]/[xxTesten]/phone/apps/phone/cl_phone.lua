@@ -101,7 +101,7 @@ RegisterNetEvent("phone:answerCall", function(callid)
 
   -- handle VOIP
   if Config.VOIP == 'yaca' then
-    exports[GetCurrentResourceName()]:yacaAddPlayerToCall(callid)
+    exports[GetCurrentResourceName()]:yacaJoinPhoneCall(callid)
   elseif not Config.VOIP:match('salt') then
     exports[Config.VOIP]:addPlayerToCall(callid)
   end
@@ -127,7 +127,7 @@ RegisterNetEvent("phone:endCall", function(callid)
 
   -- handle VOIP
   if Config.VOIP == 'yaca' then
-    exports[GetCurrentResourceName()]:yacaRemovePlayerFromCall()
+    exports[GetCurrentResourceName()]:yacaLeavePhoneCall(callid)
   elseif not Config.VOIP:match('salt') then
     exports[Config.VOIP]:removePlayerFromCall()
   end
