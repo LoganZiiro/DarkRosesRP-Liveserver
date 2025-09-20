@@ -16,12 +16,21 @@ const Position: FC<IPageElement> = ({ setPage }) => {
     ry: 0.0,
     rz: 0.0
   });
-  const [isAdjusting, setIsAdjusting] = useState(false);
+  const [savedPosition, setSavedPosition] = useState({
+    x: 0.0,
+    y: 0.0,
+    z: 0.0,
+    rx: 0.0,
+    ry: 0.0,
+    rz: 0.0
+  });
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   useEffect(() => {
     post("getPhonePosition").then((pos: any) => {
       if (pos) {
         setPosition(pos);
+        setSavedPosition(pos);
       }
     });
   }, []);
@@ -29,21 +38,12 @@ const Position: FC<IPageElement> = ({ setPage }) => {
   const handlePositionChange = (axis: string, value: number) => {
     const newPosition = { ...position, [axis]: value };
     setPosition(newPosition);
+    setHasUnsavedChanges(true);
     
-    if (isAdjusting) {
-      post("setPhonePosition", newPosition);
-    }
+    // Send preview to client for real-time adjustment
+    post("previewPhonePosition", newPosition);
   };
 
-  const startAdjusting = () => {
-    setIsAdjusting(true);
-    post("startPhonePositionAdjustment");
-  };
-
-  const stopAdjusting = () => {
-    setIsAdjusting(false);
-    post("stopPhonePositionAdjustment");
-  };
 
   const resetPosition = () => {
     const defaultPosition = {
@@ -55,15 +55,24 @@ const Position: FC<IPageElement> = ({ setPage }) => {
       rz: 0.0
     };
     setPosition(defaultPosition);
-    post("setPhonePosition", defaultPosition);
+    setHasUnsavedChanges(true);
+    post("previewPhonePosition", defaultPosition);
   };
 
   const savePosition = () => {
     post("savePhonePosition", position);
+    setSavedPosition(position);
+    setHasUnsavedChanges(false);
+  };
+
+  const discardChanges = () => {
+    setPosition(savedPosition);
+    setHasUnsavedChanges(false);
+    post("previewPhonePosition", savedPosition);
   };
 
   return (
-    <AppTemplate className="pt-10 px-5 absolute w-full">
+    <AppTemplate className="pt-10 px-5 w-full h-full overflow-y-auto">
       <AppHeader>{locales?.phonePosition || "Handy Position"}</AppHeader>
 
       <div className="flex gap-1 flex-col mb-4">
@@ -161,20 +170,41 @@ const Position: FC<IPageElement> = ({ setPage }) => {
       <Splitter />
 
       <div className="flex gap-1 flex-col">
-        <button
-          onClick={isAdjusting ? stopAdjusting : startAdjusting}
-          className={`flex justify-center items-center gap-2 px-4 py-3 w-full rounded-md font-medium ${
-            isAdjusting 
-              ? 'bg-red-500 hover:bg-red-600' 
-              : 'bg-green-500 hover:bg-green-600'
-          } text-white transition-colors`}
-        >
-          <FaArrowsAlt />
-          {isAdjusting 
-            ? (locales?.stopAdjusting || "Anpassung beenden") 
-            : (locales?.startAdjusting || "Anpassung starten")
-          }
-        </button>
+        {hasUnsavedChanges && (
+          <div className="bg-yellow-500 bg-opacity-20 border border-yellow-500 rounded-md p-3 mb-2">
+            <p className="text-yellow-200 text-sm text-center">
+              {locales?.unsavedChanges || "Ungespeicherte Änderungen vorhanden"}
+            </p>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            onClick={savePosition}
+            disabled={!hasUnsavedChanges}
+            className={`flex justify-center items-center gap-2 px-4 py-3 rounded-md font-medium transition-colors ${
+              hasUnsavedChanges 
+                ? 'bg-green-500 hover:bg-green-600 text-white' 
+                : 'bg-gray-500 text-gray-300 cursor-not-allowed'
+            }`}
+          >
+            <FaMobile />
+            {locales?.savePosition || "Speichern"}
+          </button>
+
+          <button
+            onClick={discardChanges}
+            disabled={!hasUnsavedChanges}
+            className={`flex justify-center items-center gap-2 px-4 py-3 rounded-md font-medium transition-colors ${
+              hasUnsavedChanges 
+                ? 'bg-red-500 hover:bg-red-600 text-white' 
+                : 'bg-gray-500 text-gray-300 cursor-not-allowed'
+            }`}
+          >
+            <FaUndo />
+            {locales?.discardChanges || "Verwerfen"}
+          </button>
+        </div>
 
         <button
           onClick={resetPosition}
@@ -182,14 +212,6 @@ const Position: FC<IPageElement> = ({ setPage }) => {
         >
           <FaUndo />
           {locales?.resetPosition || "Position zurücksetzen"}
-        </button>
-
-        <button
-          onClick={savePosition}
-          className="flex justify-center items-center gap-2 px-4 py-3 w-full bg-blue-500 hover:bg-blue-600 text-white rounded-md font-medium transition-colors"
-        >
-          <FaMobile />
-          {locales?.savePosition || "Position speichern"}
         </button>
       </div>
     </AppTemplate>
@@ -218,13 +240,13 @@ export const PositionSlider: FC<IPositionSlider> = ({
   onChange,
 }) => {
   return (
-    <div className="flex items-center select-none relative gap-2 px-2 w-full bg-black dark:bg-white !bg-opacity-5 rounded-md py-2">
-      {icon && <div className={`p-[.3rem] rounded-md ${color}`}>{icon}</div>}
-      <div className="flex-1">
-        <h1 className="text-sm">{label}</h1>
-        <div className="text-xs opacity-60">{value.toFixed(2)}</div>
+    <div className="flex items-center select-none relative gap-3 px-3 w-full bg-black dark:bg-white !bg-opacity-5 rounded-md py-3">
+      {icon && <div className={`p-[.4rem] rounded-md ${color} flex-shrink-0`}>{icon}</div>}
+      <div className="flex-1 min-w-0">
+        <h1 className="text-sm font-medium">{label}</h1>
+        <div className="text-xs opacity-60 font-mono">{value.toFixed(2)}</div>
       </div>
-      <div className="flex w-[120px] items-center">
+      <div className="flex w-[140px] items-center">
         <Slider
           min={min}
           max={max}
@@ -232,6 +254,20 @@ export const PositionSlider: FC<IPositionSlider> = ({
           value={value}
           onChange={(e, newValue) => onChange?.(newValue as number)}
           size="small"
+          sx={{
+            color: '#3b82f6',
+            '& .MuiSlider-thumb': {
+              width: 16,
+              height: 16,
+            },
+            '& .MuiSlider-track': {
+              height: 4,
+            },
+            '& .MuiSlider-rail': {
+              height: 4,
+              opacity: 0.3,
+            },
+          }}
         />
       </div>
     </div>

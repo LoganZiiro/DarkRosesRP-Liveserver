@@ -104,3 +104,8 @@ Phone.API.RegisterServerEvent("settings:stopPhonePositionAdjustment", function(s
   -- Disable position adjustment mode on the client
   TriggerClientEvent("phone:stopPositionAdjustment", source)
 end)
+
+Phone.API.RegisterServerEvent("settings:previewPhonePosition", function(source, position)
+  -- Send preview position to client without saving to database
+  TriggerClientEvent("phone:updatePhonePosition", source, position)
+end)

@@ -220,5 +220,7 @@ Locales = {
     startAdjusting = 'Anpassung starten',
     stopAdjusting = 'Anpassung beenden',
     resetPosition = 'Position zurücksetzen',
-    savePosition = 'Position speichern'
+    savePosition = 'Speichern',
+    discardChanges = 'Verwerfen',
+    unsavedChanges = 'Ungespeicherte Änderungen vorhanden'
 }

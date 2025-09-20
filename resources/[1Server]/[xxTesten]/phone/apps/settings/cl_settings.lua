@@ -56,3 +56,8 @@ RegisterNUICallback("stopPhonePositionAdjustment", function(data, cb)
   Phone.API.TriggerServerEvent("settings:stopPhonePositionAdjustment")
   cb("OK")
 end)
+
+RegisterNUICallback("previewPhonePosition", function(data, cb)
+  Phone.API.TriggerServerEvent("settings:previewPhonePosition", data)
+  cb("OK")
+end)
