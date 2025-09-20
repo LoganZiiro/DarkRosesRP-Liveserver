@@ -82,13 +82,6 @@ const App = () => {
   };
 
   // Drag & Drop handlers
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (isDragging && (e.target === phoneRef.current || phoneRef.current?.contains(e.target as Node))) {
-      e.preventDefault();
-      setDragStart({ x: e.clientX, y: e.clientY });
-      setTempPosition(uiPosition);
-    }
-  };
 
   const handleMouseMove = (e: MouseEvent) => {
     if (isDragging) {
@@ -96,8 +89,23 @@ const App = () => {
       const deltaX = e.clientX - dragStart.x;
       const deltaY = e.clientY - dragStart.y;
       
-      const newX = Math.max(-200, Math.min(200, tempPosition.x + deltaX));
-      const newY = Math.max(-200, Math.min(200, tempPosition.y - deltaY)); // Invert Y for screen coordinates
+      // Get screen dimensions
+      const screenWidth = window.innerWidth;
+      const screenHeight = window.innerHeight;
+      const phoneWidth = 315;
+      const phoneHeight = 665;
+      
+      // Calculate new position
+      // Positive X moves phone to the right (away from right edge)
+      // Positive Y moves phone up (away from bottom edge)
+      const newX = Math.max(
+        -(screenWidth - phoneWidth - 8), // Left boundary (phone can go off-screen to the left)
+        Math.min(0, tempPosition.x + deltaX) // Right boundary (phone stays on right edge)
+      );
+      const newY = Math.max(
+        -(screenHeight - phoneHeight - 8), // Top boundary (phone can go off-screen to the top)
+        Math.min(0, tempPosition.y + deltaY) // Bottom boundary (phone stays on bottom edge)
+      );
       
       setUIPosition({ x: newX, y: newY });
     }
@@ -128,15 +136,23 @@ const App = () => {
   // Global mouse events for dragging
   useEffect(() => {
     if (isDragging) {
+      const handleGlobalMouseDown = (e: MouseEvent) => {
+        e.preventDefault();
+        setDragStart({ x: e.clientX, y: e.clientY });
+        setTempPosition(uiPosition);
+      };
+
+      document.addEventListener('mousedown', handleGlobalMouseDown);
       document.addEventListener('mousemove', handleMouseMove);
       document.addEventListener('mouseup', handleMouseUp);
       
       return () => {
+        document.removeEventListener('mousedown', handleGlobalMouseDown);
         document.removeEventListener('mousemove', handleMouseMove);
         document.removeEventListener('mouseup', handleMouseUp);
       };
     }
-  }, [isDragging, dragStart, tempPosition]);
+  }, [isDragging, uiPosition]);
 
   const listener = ({ data }: any) => {
     if (data.type === "boot") {
@@ -279,11 +295,10 @@ const App = () => {
               }}
               className={`absolute bg-cover w-[315px] h-[665px] ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
               style={{
-                right: `${4 + uiPosition.x}px`,
-                bottom: `${4 + uiPosition.y}px`,
+                right: `${4 - uiPosition.x}px`,
+                bottom: `${4 - uiPosition.y}px`,
                 userSelect: 'none',
               }}
-              onMouseDown={handleMouseDown}
             >
               <div
                 className="case"

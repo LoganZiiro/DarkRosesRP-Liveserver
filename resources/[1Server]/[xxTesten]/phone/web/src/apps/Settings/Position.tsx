@@ -74,11 +74,16 @@ const Position: FC<IPageElement> = ({ setPage }) => {
       <div className="flex gap-1 flex-col mb-6">
         {isDragMode && (
           <div className="bg-blue-500 bg-opacity-20 border border-blue-500 rounded-md p-4 mb-4">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
-              <p className="text-blue-200 text-sm font-medium">
-                {locales?.dragModeActive || "Drag-Modus aktiv - Ziehe das Handy mit der Maus"}
-              </p>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
+                <p className="text-blue-200 text-sm font-medium">
+                  {locales?.dragModeActive || "Drag-Modus aktiv - Ziehe das Handy mit der Maus"}
+                </p>
+              </div>
+              <div className="text-blue-200 text-xs font-mono">
+                X: {uiPosition.x}px, Y: {uiPosition.y}px
+              </div>
             </div>
           </div>
         )}
