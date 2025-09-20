@@ -214,7 +214,7 @@ Locales = {
     -- phone position
     phonePosition = 'Handy Position',
     adjustPhonePosition = 'Handy Position anpassen',
-    adjustPhonePositionDesc = 'Position und Rotation des Handys individuell einstellen',
+    adjustPhonePositionDesc = 'Position des Handy-UI auf dem Bildschirm individuell einstellen',
     position = 'Position',
     rotation = 'Rotation',
     startAdjusting = 'Anpassung starten',

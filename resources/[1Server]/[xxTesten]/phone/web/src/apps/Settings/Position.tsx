@@ -7,60 +7,44 @@ import { post } from "../../lib/post";
 import { useCore } from "../../providers/CoreProvider";
 
 const Position: FC<IPageElement> = ({ setPage }) => {
-  const { locales } = useCore();
+  const { locales, uiPosition, setUIPosition } = useCore();
   const [position, setPosition] = useState({
-    x: 0.0,
-    y: 0.0,
-    z: 0.0,
-    rx: 0.0,
-    ry: 0.0,
-    rz: 0.0
+    x: 0,
+    y: 0
   });
   const [savedPosition, setSavedPosition] = useState({
-    x: 0.0,
-    y: 0.0,
-    z: 0.0,
-    rx: 0.0,
-    ry: 0.0,
-    rz: 0.0
+    x: 0,
+    y: 0
   });
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   useEffect(() => {
-    post("getPhonePosition").then((pos: any) => {
-      if (pos) {
-        setPosition(pos);
-        setSavedPosition(pos);
-      }
-    });
-  }, []);
+    setPosition(uiPosition);
+    setSavedPosition(uiPosition);
+  }, [uiPosition]);
 
   const handlePositionChange = (axis: string, value: number) => {
     const newPosition = { ...position, [axis]: value };
     setPosition(newPosition);
     setHasUnsavedChanges(true);
     
-    // Send preview to client for real-time adjustment
-    post("previewPhonePosition", newPosition);
+    // Update UI position in real-time
+    setUIPosition(newPosition);
   };
 
 
   const resetPosition = () => {
     const defaultPosition = {
-      x: 0.0,
-      y: 0.0,
-      z: 0.0,
-      rx: 0.0,
-      ry: 0.0,
-      rz: 0.0
+      x: 0,
+      y: 0
     };
     setPosition(defaultPosition);
     setHasUnsavedChanges(true);
-    post("previewPhonePosition", defaultPosition);
+    setUIPosition(defaultPosition);
   };
 
   const savePosition = () => {
-    post("savePhonePosition", position);
+    post("setSetting", { key: "uiPosition", value: position });
     setSavedPosition(position);
     setHasUnsavedChanges(false);
   };
@@ -68,7 +52,7 @@ const Position: FC<IPageElement> = ({ setPage }) => {
   const discardChanges = () => {
     setPosition(savedPosition);
     setHasUnsavedChanges(false);
-    post("previewPhonePosition", savedPosition);
+    setUIPosition(savedPosition);
   };
 
   return (
@@ -83,7 +67,7 @@ const Position: FC<IPageElement> = ({ setPage }) => {
           <div>
             <h1>{locales?.adjustPhonePosition || "Handy Position anpassen"}</h1>
             <p className="opacity-60 text-sm font-normal">
-              {locales?.adjustPhonePositionDesc || "Position und Rotation des Handys individuell einstellen"}
+              {locales?.adjustPhonePositionDesc || "Position des Handy-UI auf dem Bildschirm individuell einstellen"}
             </p>
           </div>
         </div>
@@ -97,73 +81,23 @@ const Position: FC<IPageElement> = ({ setPage }) => {
         <PositionSlider
           icon={<FaArrowsAlt />}
           color="bg-green-500"
-          label="X Position"
+          label="X Position (Horizontal)"
           value={position.x}
-          min={-0.5}
-          max={0.5}
-          step={0.01}
+          min={-200}
+          max={200}
+          step={5}
           onChange={(value) => handlePositionChange('x', value)}
         />
         
         <PositionSlider
           icon={<FaArrowsAlt />}
           color="bg-blue-500"
-          label="Y Position"
+          label="Y Position (Vertikal)"
           value={position.y}
-          min={-0.5}
-          max={0.5}
-          step={0.01}
+          min={-200}
+          max={200}
+          step={5}
           onChange={(value) => handlePositionChange('y', value)}
-        />
-        
-        <PositionSlider
-          icon={<FaArrowsAlt />}
-          color="bg-purple-500"
-          label="Z Position"
-          value={position.z}
-          min={-0.5}
-          max={0.5}
-          step={0.01}
-          onChange={(value) => handlePositionChange('z', value)}
-        />
-      </div>
-
-      <Splitter />
-
-      <div className="flex gap-1 flex-col">
-        <h2 className="text-lg font-semibold mb-2">{locales?.rotation || "Rotation"}</h2>
-        
-        <PositionSlider
-          icon={<FaArrowsAlt />}
-          color="bg-red-500"
-          label="X Rotation"
-          value={position.rx}
-          min={-180}
-          max={180}
-          step={1}
-          onChange={(value) => handlePositionChange('rx', value)}
-        />
-        
-        <PositionSlider
-          icon={<FaArrowsAlt />}
-          color="bg-orange-500"
-          label="Y Rotation"
-          value={position.ry}
-          min={-180}
-          max={180}
-          step={1}
-          onChange={(value) => handlePositionChange('ry', value)}
-        />
-        
-        <PositionSlider
-          icon={<FaArrowsAlt />}
-          color="bg-yellow-500"
-          label="Z Rotation"
-          value={position.rz}
-          min={-180}
-          max={180}
-          step={1}
-          onChange={(value) => handlePositionChange('rz', value)}
         />
       </div>
 
@@ -244,7 +178,7 @@ export const PositionSlider: FC<IPositionSlider> = ({
       {icon && <div className={`p-[.4rem] rounded-md ${color} flex-shrink-0`}>{icon}</div>}
       <div className="flex-1 min-w-0">
         <h1 className="text-sm font-medium">{label}</h1>
-        <div className="text-xs opacity-60 font-mono">{value.toFixed(2)}</div>
+        <div className="text-xs opacity-60 font-mono">{value}px</div>
       </div>
       <div className="flex w-[140px] items-center">
         <Slider

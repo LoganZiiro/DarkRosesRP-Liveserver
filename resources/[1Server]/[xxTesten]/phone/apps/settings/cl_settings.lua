@@ -32,32 +32,3 @@ RegisterNUICallback("settings:changePassword", function(data, cb)
   cb(error)
 end)
 
-RegisterNUICallback("getPhonePosition", function(data, cb)
-  local position = Phone.API.TriggerServerEvent("settings:getPhonePosition")
-  cb(position)
-end)
-
-RegisterNUICallback("setPhonePosition", function(data, cb)
-  Phone.API.TriggerServerEvent("settings:setPhonePosition", data)
-  cb("OK")
-end)
-
-RegisterNUICallback("savePhonePosition", function(data, cb)
-  Phone.API.TriggerServerEvent("settings:savePhonePosition", data)
-  cb("OK")
-end)
-
-RegisterNUICallback("startPhonePositionAdjustment", function(data, cb)
-  Phone.API.TriggerServerEvent("settings:startPhonePositionAdjustment")
-  cb("OK")
-end)
-
-RegisterNUICallback("stopPhonePositionAdjustment", function(data, cb)
-  Phone.API.TriggerServerEvent("settings:stopPhonePositionAdjustment")
-  cb("OK")
-end)
-
-RegisterNUICallback("previewPhonePosition", function(data, cb)
-  Phone.API.TriggerServerEvent("settings:previewPhonePosition", data)
-  cb("OK")
-end)

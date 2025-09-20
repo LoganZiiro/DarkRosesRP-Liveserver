@@ -45,6 +45,7 @@ const App = () => {
     setLocales,
     locales,
     notifications: notifyEnabled,
+    uiPosition,
   } = useCore();
   const { notifications, notify } = useNotifications();
 
@@ -213,7 +214,11 @@ const App = () => {
                 type: "keyframes",
                 duration: animations ? 0.25 : 0,
               }}
-              className="absolute right-1 bottom-1 bg-cover w-[315px] h-[665px]"
+              className="absolute bg-cover w-[315px] h-[665px]"
+              style={{
+                right: `${4 + uiPosition.x}px`,
+                bottom: `${4 + uiPosition.y}px`,
+              }}
             >
               <div
                 className="case"

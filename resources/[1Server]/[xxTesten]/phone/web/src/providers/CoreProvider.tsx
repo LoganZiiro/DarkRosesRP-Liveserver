@@ -24,6 +24,10 @@ interface ICoreContext {
   scale: number;
   playerId: string | null;
   downloads: any;
+  uiPosition: {
+    x: number;
+    y: number;
+  };
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
   startDownload: (dl: any) => void;
   setDarkMode: (toggle: boolean) => void;
@@ -47,6 +51,7 @@ interface ICoreContext {
   setPlayerId: (id: string) => void;
   setSettings: (settings: any, ringtones: any) => void;
   setDownloads: (downloads: any) => void;
+  setUIPosition: (position: { x: number; y: number }) => void;
 }
 
 const CoreContext = createContext<ICoreContext | null>(null);
@@ -80,6 +85,7 @@ const CoreProvider: FC = ({ children }) => {
   const [weather, setWeather] = useState("");
   const [locales, setLocales] = useState<any>(null);
   const [downloads, setDownloads] = useState<any>([]);
+  const [uiPosition, setUIPosition] = useState({ x: 0, y: 0 });
 
   function changeBackground(background: string) {
     if (!background) return;
@@ -97,6 +103,7 @@ const CoreProvider: FC = ({ children }) => {
     setHideNumber(settings.hideNumber);
     setNotifications(settings.notifications);
     setVolume(settings.volume);
+    setUIPosition(settings.uiPosition || { x: 0, y: 0 });
 
     if (settings.ringtone) {
       for (let i = 0; i < ringtones.length; i++) {
@@ -190,6 +197,8 @@ const CoreProvider: FC = ({ children }) => {
         downloads,
         setDownloads,
         startDownload,
+        uiPosition,
+        setUIPosition,
       }}
     >
       {children}
