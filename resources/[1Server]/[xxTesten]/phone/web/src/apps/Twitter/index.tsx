@@ -89,9 +89,10 @@ const Twitter = () => {
     { name: "landing", Element: LandingPage },
     { name: "login", Element: LoginPage },
     { name: "register", Element: RegisterPage },
-    { name: "profile", Element: ProfilePage },
+    { name: "profile", Element: (props: any) => <UserProfile username={account?.username || ""} onBack={() => setPage({ page: "main" })} setPage={setPage} /> },
     { name: "userProfile", Element: (props: any) => <UserProfile username={(page as any).username || ""} onBack={() => setPage({ page: "main" })} /> },
     { name: "accountSettings", Element: AccountSettings },
+    { name: "settings", Element: ProfilePage },
     { name: "comments", Element: (props: any) => <CommentsPage tweet={(page as any).tweet} onBack={() => setPage({ page: "main" })} /> },
     { name: "main", Element: MainPage },
   ];

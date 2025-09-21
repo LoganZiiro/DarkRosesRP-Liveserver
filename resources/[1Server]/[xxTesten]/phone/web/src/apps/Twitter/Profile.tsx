@@ -54,36 +54,48 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
     }
   };
 
-  const handleProfileImage = () => {
+  const handleProfileImage = async () => {
     var url = profileInput?.current?.value;
 
     if (url) {
-      post("changeTwitterAvatar", { avatar: url });
-      setAccount({ ...account, avatar: url });
-      setProfileModal(false);
-      loadProfileData(); // Reload profile data
+      try {
+        await post("changeTwitterAvatar", url);
+        setAccount({ ...account, avatar: url });
+        setProfileModal(false);
+        loadProfileData(); // Reload profile data
+      } catch (error) {
+        console.error("Error updating avatar:", error);
+      }
     }
   };
 
-  const handleBannerChange = () => {
+  const handleBannerChange = async () => {
     var url = bannerInput?.current?.value;
 
     if (url) {
-      post("changeTwitterBanner", { banner: url });
-      setAccount({ ...account, banner: url });
-      setBannerModal(false);
-      loadProfileData(); // Reload profile data
+      try {
+        await post("changeTwitterBanner", url);
+        setAccount({ ...account, banner: url });
+        setBannerModal(false);
+        loadProfileData(); // Reload profile data
+      } catch (error) {
+        console.error("Error updating banner:", error);
+      }
     }
   };
 
-  const handleBioChange = () => {
+  const handleBioChange = async () => {
     var bio = bioInput?.current?.value;
 
     if (bio !== undefined) {
-      post("changeTwitterBio", { bio: bio });
-      setAccount({ ...account, bio: bio });
-      setBioModal(false);
-      loadProfileData(); // Reload profile data
+      try {
+        await post("changeTwitterBio", bio);
+        setAccount({ ...account, bio: bio });
+        setBioModal(false);
+        loadProfileData(); // Reload profile data
+      } catch (error) {
+        console.error("Error updating bio:", error);
+      }
     }
   };
 
@@ -230,6 +242,9 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
       <div className="grid gap-1">
         <button className="btn" onClick={() => setPage("accountSettings")}>
           Account-Einstellungen
+        </button>
+        <button className="btn" onClick={() => setPage("main")}>
+          Zurück zum Feed
         </button>
         <button className="btn" onClick={logout}>
           {locales?.logout}

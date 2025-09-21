@@ -792,12 +792,19 @@ Phone.API.RegisterServerEvent("twitter:changeTwitterBio", function(src, bio)
   local phone = GetPlayerPhone(src)
   local account = phone.getAccount("twitter")
 
-  if not account then return end
+  if not account then 
+    print("ERROR: No account found for bio update")
+    return 
+  end
+
+  print("DEBUG: Updating bio for user " .. account.username .. " to: " .. tostring(bio))
 
   MySQL.Async.execute("UPDATE homelands_twitter_accounts SET bio = @bio WHERE username = @username", {
     ["@bio"] = bio,
     ["@username"] = account.username
-  })
+  }, function(affectedRows)
+    print("DEBUG: Bio update affected " .. affectedRows .. " rows")
+  end)
 
   account.bio = bio
   phone.setAccount("twitter", account)

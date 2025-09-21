@@ -10,6 +10,7 @@ import { useTwitter } from "./index";
 interface IUserProfile {
   username: string;
   onBack: () => void;
+  setPage?: (page: any) => void;
 }
 
 interface IProfile {
@@ -36,8 +37,9 @@ interface ITweet {
   reply_count?: number;
 }
 
-const UserProfile: FC<IUserProfile> = ({ username, onBack }) => {
-  const { account } = useTwitter();
+const UserProfile: FC<IUserProfile> = ({ username, onBack, setPage }) => {
+  const { account, setPage: contextSetPage } = useTwitter();
+  const pageSetter = setPage || contextSetPage;
   const [profile, setProfile] = useState<IProfile | null>(null);
   const [tweets, setTweets] = useState<ITweet[]>([]);
   const [loading, setLoading] = useState(true);
@@ -211,7 +213,7 @@ const UserProfile: FC<IUserProfile> = ({ username, onBack }) => {
         </div>
 
         {/* Action Buttons */}
-        {account && account.username !== profile.username && (
+        {account && account.username !== profile.username ? (
           <div className="flex justify-center gap-3 mt-4">
             <button
               onClick={handleFollow}
@@ -229,6 +231,15 @@ const UserProfile: FC<IUserProfile> = ({ username, onBack }) => {
               className="px-6 py-2 rounded-full font-medium bg-red-500 text-white"
             >
               Blockieren
+            </button>
+          </div>
+        ) : (
+          <div className="flex justify-center gap-3 mt-4">
+            <button
+              onClick={() => pageSetter("settings")}
+              className="px-6 py-2 rounded-full font-medium bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200"
+            >
+              Einstellungen
             </button>
           </div>
         )}
