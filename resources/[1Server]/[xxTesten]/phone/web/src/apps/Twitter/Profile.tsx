@@ -1,6 +1,6 @@
 import { Tooltip } from "@mui/material";
 import { FC, MouseEvent, useEffect, useRef, useState } from "react";
-import { FaArrowLeft, FaBell } from "react-icons/fa";
+import { FaArrowLeft, FaBell, FaCheckCircle, FaUsers } from "react-icons/fa";
 import { useTwitter } from ".";
 import AppTemplate, {
   AppHeader,
@@ -72,7 +72,12 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
             <Avatar name={account?.username} avatar={account?.avatar} />
           </div>
         </Tooltip>
-        <p className="text-2xl font-normal">@{account?.username}</p>
+        <div className="flex items-center gap-2">
+          <p className="text-2xl font-normal">@{account?.username}</p>
+          {account?.verified && (
+            <FaCheckCircle className="text-blue-500 text-xl" />
+          )}
+        </div>
       </div>
 
       <Splitter className="mt-4" />
@@ -88,6 +93,9 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
       <Splitter />
 
       <div className="grid gap-1">
+        <button className="btn" onClick={() => setPage("accountSettings")}>
+          Account-Einstellungen
+        </button>
         <button className="btn" onClick={logout}>
           {locales?.logout}
         </button>

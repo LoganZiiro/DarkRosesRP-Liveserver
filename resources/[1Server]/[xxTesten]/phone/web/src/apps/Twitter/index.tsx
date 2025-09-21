@@ -9,8 +9,10 @@ import {
   useState,
 } from "react";
 import {
+  FaArrowLeft,
   FaAt,
   FaCamera,
+  FaCheckCircle,
   FaComment,
   FaHeart,
   FaList,
@@ -21,6 +23,7 @@ import {
   FaTimes,
   FaTrashAlt,
   FaTwitter,
+  FaUser,
 } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import { v4 } from "uuid";
@@ -38,6 +41,8 @@ import LandingPage from "./Landing";
 import LoginPage from "./Login";
 import ProfilePage from "./Profile";
 import RegisterPage from "./Register";
+import UserProfile from "./UserProfile";
+import AccountSettings from "./AccountSettings";
 
 const TwitterContext = createContext<any>(null);
 
@@ -85,12 +90,15 @@ const Twitter = () => {
     { name: "login", Element: LoginPage },
     { name: "register", Element: RegisterPage },
     { name: "profile", Element: ProfilePage },
+    { name: "userProfile", Element: (props: any) => <UserProfile username={(page as any).username || ""} onBack={() => setPage({ page: "main" })} /> },
+    { name: "accountSettings", Element: AccountSettings },
+    { name: "comments", Element: (props: any) => <CommentsPage tweet={(page as any).tweet} onBack={() => setPage({ page: "main" })} /> },
     { name: "main", Element: MainPage },
   ];
 
   return (
     <AppTemplate>
-      <TwitterContext.Provider value={{ account, setAccount, login, logout }}>
+      <TwitterContext.Provider value={{ account, setAccount, login, logout, setPage }}>
         <Pages page={page} setPage={setPage} pages={pages} />
       </TwitterContext.Provider>
     </AppTemplate>
@@ -109,6 +117,7 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
   const [images, setImages] = useState(
     location?.state?.images ? location?.state?.images : []
   );
+  const [tweeting, setTweeting] = useState(false);
   const { setBigView, locales } = useCore();
 
   const tweetInput: any = useRef();
@@ -121,6 +130,7 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
   const [page, setPageInner] = useState({ page: "main" });
   const pages = [
     { name: "main", Element: MainFeed, args: { setMainPage: setPage, reply } },
+    { name: "following", Element: FollowingFeed, args: { setMainPage: setPage, reply } },
     { name: "dms", Element: DMFeed, args: { setMainPage: setPage, reply } },
   ];
 
@@ -138,12 +148,19 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
     }
   }, [tweetModal]);
 
-  const tweet = (e: any) => {
+  const tweet = async (e: any) => {
     e.preventDefault();
     if (e.target.msg.value.length > 0 || images.length > 0) {
-      post("tweet", { id: v4(), msg: e.target.msg.value, images });
-      e.target.msg.value = "";
-      setTweetModal(false);
+      setTweeting(true);
+      try {
+        await post("tweet", { id: v4(), msg: e.target.msg.value, images });
+        e.target.msg.value = "";
+        setTweetModal(false);
+      } catch (error) {
+        console.error("Error posting tweet:", error);
+      } finally {
+        setTweeting(false);
+      }
     }
   };
 
@@ -242,8 +259,8 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
             >
               <FaCamera />
             </button>
-            <button type="submit" className="btn-2 bg-blue-500">
-              {locales?.tweet}
+            <button type="submit" className="btn-2 bg-blue-500" disabled={tweeting}>
+              {tweeting ? "Posting..." : locales?.tweet}
             </button>
           </div>
         </form>
@@ -264,30 +281,38 @@ interface ITweet {
   reply: (user: string) => void;
   likes: any;
   images: Array<string>;
+  reply_count?: number;
+  isLiked?: boolean;
 }
 
 const Tweet: FC<ITweet> = (tweet) => {
-  const { account } = useTwitter();
+  const { account, setPage } = useTwitter();
   const [liked, setLiked] = useState(false);
   const [replyHover, setReplyHover] = useState(false);
   const [delHover, setDelHover] = useState(false);
   const { setBigView, locales } = useCore();
 
   useEffect(() => {
-    setLiked(false);
-    Object.keys(tweet.likes).map((like) => {
-      if (tweet.likes[like].username == account?.username) {
-        setLiked(true);
-      }
-    });
-  }, [account, tweet]);
+    // Set the like status from server data
+    setLiked(tweet.isLiked || false);
+  }, [account, tweet.id, tweet.isLiked]);
 
-  const likeTweet = () => {
-    post("likeTweet", { id: tweet.id });
+  const likeTweet = async () => {
+    try {
+      await post("likeTweet", { id: tweet.id });
+      // Toggle the like status locally
+      setLiked(!liked);
+    } catch (error) {
+      console.error("Error liking tweet:", error);
+    }
   };
 
   const delTweet = () => {
     post("delTweet", { id: tweet.id });
+  };
+
+  const handleUsernameClick = () => {
+    setPage({ page: "userProfile", username: tweet.user.name });
   };
 
   return (
@@ -301,7 +326,15 @@ const Tweet: FC<ITweet> = (tweet) => {
         <div className="w-full">
           <div className="flex items-center mb-1 justify-between w-full">
             <div className="flex gap-1 items-center">
-              <p>@{tweet.user.name}</p>
+              <p 
+                className="cursor-pointer hover:text-blue-500 transition-colors"
+                onClick={handleUsernameClick}
+              >
+                @{tweet.user.name}
+              </p>
+              {tweet.user.verified && (
+                <FaCheckCircle className="text-blue-500 text-sm" />
+              )}
             </div>
             <p className="text-xs opacity-60 font-normal mr-1 capitalize">
               {format(
@@ -345,7 +378,7 @@ const Tweet: FC<ITweet> = (tweet) => {
             className="w-full flex justify-center items-center"
           >
             <p className="flex items-center gap-2">
-              {tweet.likes.length} {liked ? <FaHeart /> : <FaRegHeart />}
+              {tweet.likes} {liked ? <FaHeart /> : <FaRegHeart />}
             </p>
           </button>
         </Tooltip>
@@ -354,10 +387,12 @@ const Tweet: FC<ITweet> = (tweet) => {
           <button
             onMouseEnter={() => setReplyHover(true)}
             onMouseLeave={() => setReplyHover(false)}
-            onClick={() => tweet.reply(tweet.user.name)}
+            onClick={() => setPage({ page: "comments", tweet: tweet })}
             className="w-full flex justify-center items-center"
           >
-            {replyHover ? <FaComment /> : <FaRegComment />}
+            <p className="flex items-center gap-2">
+              {tweet.reply_count || 0} {replyHover ? <FaComment /> : <FaRegComment />}
+            </p>
           </button>
         </Tooltip>
 
@@ -374,7 +409,183 @@ const Tweet: FC<ITweet> = (tweet) => {
           </Tooltip>
         )}
       </div>
+      
     </div>
+  );
+};
+
+// Comments Page Component
+interface ICommentsPage {
+  tweet: ITweet;
+  onBack: () => void;
+}
+
+const CommentsPage: FC<ICommentsPage> = ({ tweet, onBack }) => {
+  const [replies, setReplies] = useState([]);
+  const [replyText, setReplyText] = useState(`@${tweet.user.name} `);
+  const [images, setImages] = useState([]);
+  const { account } = useTwitter();
+  const { locales } = useCore();
+
+  useEffect(() => {
+    post("getTweetReplies", { tweetId: tweet.id }).then((replies: any) => {
+      setReplies(replies);
+    });
+  }, [tweet.id]);
+
+  const handleReply = async (e: any) => {
+    e.preventDefault();
+    if (replyText.trim().length > 0) {
+      try {
+        await post("replyToTweet", {
+          tweetId: tweet.id,
+          content: replyText,
+          images
+        });
+        
+        // Refresh replies
+        const newReplies = await post("getTweetReplies", { tweetId: tweet.id }) as never[];
+        setReplies(newReplies);
+        
+        setReplyText(`@${tweet.user.name} `);
+        setImages([]);
+      } catch (error) {
+        console.error("Error posting reply:", error);
+      }
+    }
+  };
+
+  return (
+    <AppTemplate className="flex flex-col">
+      <AppHeader className="flex justify-between px-5 items-center !pt-12 !py-2">
+        <button onClick={onBack} className="text-blue-500 p-2">
+          <FaArrowLeft className="text-lg" />
+        </button>
+        <p className="font-bold text-sm">Kommentare</p>
+        <div></div>
+      </AppHeader>
+
+      <Splitter className="!my-0" />
+
+      <div className="flex-1 flex flex-col px-5 pt-2 pb-4 overflow-hidden">
+        {/* Original Tweet */}
+        <div className="mb-4 p-3 bg-gray-100 dark:bg-gray-800 rounded">
+          <div className="flex gap-3">
+            <Avatar
+              className="flex-none w-10 h-10 !text-sm"
+              name={tweet.user.name}
+              avatar={tweet.user.avatar}
+            />
+            <div className="w-full">
+              <div className="flex items-center mb-1 justify-between w-full">
+                <div className="flex gap-1 items-center">
+                  <p className="font-medium">@{tweet.user.name}</p>
+                  {tweet.user.verified && (
+                    <FaCheckCircle className="text-blue-500 text-sm" />
+                  )}
+                </div>
+                <p className="text-xs text-gray-500">
+                  {format(
+                    new Date(tweet.date * 1000),
+                    differenceInDays(new Date(), new Date(tweet.date * 1000)) < 1
+                      ? "HH:mm"
+                      : "dd/LL/yyyy"
+                  )}
+                </p>
+              </div>
+              <p className="text-sm">{tweet.msg}</p>
+              
+              {tweet.images.length > 0 && (
+                <div className={`grid ${
+                  tweet.images.length < 2 ? "grid-cols-1" : "grid-cols-2"
+                } gap-1 mt-2`}>
+                  {tweet.images.map((img: string) => (
+                    <div
+                      key={img}
+                      className={`w-full ${
+                        tweet.images.length < 2 ? "h-[120px]" : "h-[50px]"
+                      } relative rounded-md bg-cover bg-center`}
+                      style={{ backgroundImage: `url(${img})` }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        
+        {/* Reply Form */}
+        <form onSubmit={handleReply} className="mb-4">
+          <textarea
+            className="input !resize-none w-full mb-2"
+            rows={3}
+            placeholder="Antworten..."
+            value={replyText}
+            onChange={(e) => setReplyText(e.target.value)}
+            maxLength={244}
+          />
+          <button type="submit" className="btn-2 bg-blue-500 w-full">
+            Antworten
+          </button>
+        </form>
+        
+        {/* Replies - Full Height Scrollable */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0">
+          <div className="space-y-3 pr-2">
+            {replies.length > 0 ? (
+              replies.map((reply: ITweet) => (
+                <div key={reply.id} className="border-b border-gray-200 dark:border-gray-700 pb-3 last:border-b-0">
+                  <div className="flex gap-3">
+                    <Avatar
+                      className="flex-none w-10 h-10 !text-sm"
+                      name={reply.user.name}
+                      avatar={reply.user.avatar}
+                    />
+                    <div className="flex-1">
+                      <div className="flex items-center mb-1 justify-between w-full">
+                        <div className="flex gap-1 items-center">
+                          <p className="font-medium">@{reply.user.name}</p>
+                          {reply.user.verified && (
+                            <FaCheckCircle className="text-blue-500 text-sm" />
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-500">
+                          {format(
+                            new Date(reply.date * 1000),
+                            differenceInDays(new Date(), new Date(reply.date * 1000)) < 1
+                              ? "HH:mm"
+                              : "dd/LL/yyyy"
+                          )}
+                        </p>
+                      </div>
+                      <p className="text-sm">{reply.msg}</p>
+                      
+                      {reply.images.length > 0 && (
+                        <div className={`grid ${
+                          reply.images.length < 2 ? "grid-cols-1" : "grid-cols-2"
+                        } gap-1 mt-2`}>
+                          {reply.images.map((img: string) => (
+                            <div
+                              key={img}
+                              className={`w-full ${
+                                reply.images.length < 2 ? "h-[120px]" : "h-[50px]"
+                              } relative rounded-md bg-cover bg-center`}
+                              style={{ backgroundImage: `url(${img})` }}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="text-center text-gray-500 py-8">Noch keine Antworten</div>
+            )}
+          </div>
+        </div>
+      </div>
+    </AppTemplate>
   );
 };
 
@@ -470,6 +681,38 @@ const MainFeed: FC<IPageElement> = ({ args }) => {
   );
 };
 
+const FollowingFeed: FC<IPageElement> = ({ args }) => {
+  const { locales } = useCore();
+  const [tweets, setTweets] = useState([]);
+
+  useEffect(() => {
+    post("getFollowingTweets").then((tweets: any) => setTweets(tweets));
+
+    const listener = (e: any) => {
+      if (e.data.type === "refreshTweets") {
+        setTweets(e.data.tweets);
+      }
+    };
+
+    window.addEventListener("message", listener);
+    return () => {
+      window.removeEventListener("message", listener);
+    };
+  }, []);
+
+  return (
+    <div className="w-full h-full px-5 py-2 overflow-auto grid gap-1 content-start">
+      {tweets.length > 0 ? (
+        tweets.map((tweet: ITweet) => (
+          <Tweet key={tweet.id} {...tweet} reply={args.reply} />
+        ))
+      ) : (
+        <div className="text-center mt-2">Folge Benutzern um deren Tweets zu sehen</div>
+      )}
+    </div>
+  );
+};
+
 const DMFeed: FC<IPageElement> = ({ args }) => {
   const { locales } = useCore();
   const [tweets, setTweets] = useState([]);
@@ -538,24 +781,39 @@ const Footer: FC<IFooter> = ({ setPage, page }) => {
         }`}
       >
         <FaTwitter />
-        <p>{locales?.tweets}</p>
+        <p>Alle</p>
+      </div>
+      <div
+        onClick={() => setPage({ page: "following" })}
+        className={`flex flex-col gap-1 items-center w-full cursor-pointer hover:text-blue-500 !bg-opacity-5 ${
+          page === "following" && "text-blue-500"
+        }`}
+      >
+        <FaList />
+        <p>Following</p>
       </div>
       <div
         onClick={() => setPage({ page: "dms" })}
-        className={`flex flex-col gap-1 items-center w-full cursor-pointer hover:text-blue-500 !bg-opacity-5 ${
+        className={`flex flex-col gap-1 items-center w-full cursor-pointer hover:text-blue-500 !bg-opacity-5 relative ${
           page === "dms" && "text-blue-500"
         }`}
       >
-        <div className="w-fit h-fit flex justify-center flex-col items-center relative">
-          {mentions > 0 && (
-            <div className="flex px-2 select-none items-center justify-center text-white text-xs rounded-full bg-red-500 absolute right-3 -top-1">
-              {mentions}
-            </div>
-          )}
-
-          <FaAt />
-          <p>{locales?.mentions}</p>
-        </div>
+        {mentions > 0 && (
+          <div className="flex px-2 select-none items-center justify-center text-white text-xs rounded-full bg-red-500 absolute right-3 -top-1">
+            {mentions}
+          </div>
+        )}
+        <FaAt />
+        <p>{locales?.mentions}</p>
+      </div>
+      <div
+        onClick={() => setPage({ page: "profile" })}
+        className={`flex flex-col gap-1 items-center w-full cursor-pointer hover:text-blue-500 !bg-opacity-5 ${
+          page === "profile" && "text-blue-500"
+        }`}
+      >
+        <FaUser />
+        <p>Profil</p>
       </div>
     </div>
   );

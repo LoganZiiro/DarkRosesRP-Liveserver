@@ -95,6 +95,63 @@ RegisterNUICallback("twitter:markRead", function(data, cb)
   cb('OK')
 end)
 
+-- Multi-Account System
+RegisterNUICallback("getUserAccounts", function(data, cb)
+  local accounts = Phone.API.TriggerServerEvent("twitter:getUserAccounts")
+  cb(accounts)
+end)
+
+RegisterNUICallback("switchAccount", function(data, cb)
+  local account = Phone.API.TriggerServerEvent("twitter:switchAccount", data.accountId)
+  cb(account)
+end)
+
+-- Follow/Unfollow System
+RegisterNUICallback("followUser", function(data, cb)
+  local result = Phone.API.TriggerServerEvent("twitter:followUser", data.username)
+  cb(result)
+end)
+
+RegisterNUICallback("blockUser", function(data, cb)
+  local result = Phone.API.TriggerServerEvent("twitter:blockUser", data.username)
+  cb(result)
+end)
+
+-- Following Feed
+RegisterNUICallback("getFollowingTweets", function(data, cb)
+  local tweets = Phone.API.TriggerServerEvent("twitter:getFollowingTweets")
+  cb(tweets)
+end)
+
+-- Comment System
+RegisterNUICallback("getTweetReplies", function(data, cb)
+  local replies = Phone.API.TriggerServerEvent("twitter:getTweetReplies", data.tweetId)
+  cb(replies)
+end)
+
+RegisterNUICallback("replyToTweet", function(data, cb)
+  Phone.API.TriggerServerEvent("twitter:replyToTweet", data.tweetId, data.content, data.images)
+  cb("OK")
+end)
+
+-- Profile System
+RegisterNUICallback("getUserProfile", function(data, cb)
+  local profile = Phone.API.TriggerServerEvent("twitter:getUserProfile", data.username)
+  cb(profile)
+end)
+
+RegisterNUICallback("getUserTweets", function(data, cb)
+  local tweets = Phone.API.TriggerServerEvent("twitter:getUserTweets", data.username, data.offset)
+  cb(tweets)
+end)
+
+-- Verification System
+RegisterNUICallback("setVerification", function(data, cb)
+  Phone.API.TriggerServerEvent("twitter:setVerification", data.username, data.verified)
+  cb("OK")
+end)
+
+
 RegisterNUICallback("getTwitterSettings", function(data, cb)
   cb({ toggle = GetSettings().twitterMentions })
 end)

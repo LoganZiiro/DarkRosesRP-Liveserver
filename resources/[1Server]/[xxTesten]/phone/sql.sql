@@ -47,7 +47,79 @@ CREATE TABLE IF NOT EXISTS `homelands_twitter_accounts` (
   `username` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `password` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `avatar` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  PRIMARY KEY (`id`)
+  `banner` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `bio` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `verified` tinyint(1) DEFAULT 0,
+  `created_at` timestamp DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `homelands_twitter_tweets` (
+  `id` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `content` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `images` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `parent_tweet_id` varchar(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp DEFAULT current_timestamp(),
+  `updated_at` timestamp DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `user_id` (`user_id`),
+  KEY `parent_tweet_id` (`parent_tweet_id`),
+  KEY `created_at` (`created_at`),
+  FOREIGN KEY (`user_id`) REFERENCES `homelands_twitter_accounts`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`parent_tweet_id`) REFERENCES `homelands_twitter_tweets`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `homelands_twitter_likes` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `tweet_id` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `created_at` timestamp DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unique_like` (`tweet_id`, `user_id`),
+  KEY `tweet_id` (`tweet_id`),
+  KEY `user_id` (`user_id`),
+  FOREIGN KEY (`tweet_id`) REFERENCES `homelands_twitter_tweets`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`user_id`) REFERENCES `homelands_twitter_accounts`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `homelands_twitter_follows` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `follower_id` int(11) NOT NULL,
+  `following_id` int(11) NOT NULL,
+  `created_at` timestamp DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unique_follow` (`follower_id`, `following_id`),
+  KEY `follower_id` (`follower_id`),
+  KEY `following_id` (`following_id`),
+  FOREIGN KEY (`follower_id`) REFERENCES `homelands_twitter_accounts`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`following_id`) REFERENCES `homelands_twitter_accounts`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `homelands_twitter_blocks` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `blocker_id` int(11) NOT NULL,
+  `blocked_id` int(11) NOT NULL,
+  `created_at` timestamp DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unique_block` (`blocker_id`, `blocked_id`),
+  KEY `blocker_id` (`blocker_id`),
+  KEY `blocked_id` (`blocked_id`),
+  FOREIGN KEY (`blocker_id`) REFERENCES `homelands_twitter_accounts`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`blocked_id`) REFERENCES `homelands_twitter_accounts`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `homelands_twitter_user_accounts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `identifier` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `account_id` int(11) NOT NULL,
+  `is_active` tinyint(1) DEFAULT 0,
+  `created_at` timestamp DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `identifier` (`identifier`),
+  KEY `account_id` (`account_id`),
+  FOREIGN KEY (`account_id`) REFERENCES `homelands_twitter_accounts`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `homelands_phone_balances` (

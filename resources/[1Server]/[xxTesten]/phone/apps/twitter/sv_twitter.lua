@@ -1,34 +1,103 @@
-local Tweets = {}
-
-if Config.SaveTweets then
-  CreateThread(function()
-    local oTweets = GetResourceKvpString('tweets') and json.decode(GetResourceKvpString('tweets')) or {}
-
-    table.sort(oTweets, function(a, b) return tonumber(a.date) > tonumber(b.date) end)
-
-    if #oTweets > 30 then
-      for i = 1, 30 do
-        table.insert(Tweets, oTweets[i])
-      end
-    else
-      Tweets = oTweets
-    end
-
-    SetResourceKvp('tweets', json.encode(Tweets))
+-- Twitter Database Helper Functions
+local function generateUUID()
+  local template = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
+  return string.gsub(template, "[xy]", function(c)
+    local v = (c == "x") and math.random(0, 0xf) or math.random(8, 0xb)
+    return string.format("%x", v)
   end)
 end
 
+local function safeTimestamp(created_at)
+  if not created_at or created_at == "" then
+    return os.time()
+  end
+  
+  -- Handle different timestamp formats
+  local year, month, day, hour, min, sec = string.match(created_at, "(%d+)-(%d+)-(%d+) (%d+):(%d+):(%d+)")
+  if year and month and day and hour and min and sec then
+    return os.time({
+      year = tonumber(year),
+      month = tonumber(month),
+      day = tonumber(day),
+      hour = tonumber(hour),
+      min = tonumber(min),
+      sec = tonumber(sec)
+    })
+  end
+  
+  -- Fallback to current time
+  return os.time()
+end
+
+local function getTwitterAccountByUsername(username)
+  local promise = promise.new()
+  MySQL.Async.fetchAll("SELECT * FROM homelands_twitter_accounts WHERE username = @username", {
+    ["@username"] = username
+  }, function(result)
+    promise:resolve(result[1])
+end)
+  return Citizen.Await(promise)
+end
+
+local function getTwitterAccountById(id)
+  local promise = promise.new()
+  MySQL.Async.fetchAll("SELECT * FROM homelands_twitter_accounts WHERE id = @id", {
+    ["@id"] = id
+  }, function(result)
+    promise:resolve(result[1])
+end)
+  return Citizen.Await(promise)
+end
+
+local function getTweetsFromDatabase(limit, offset, user_id)
+  local promise = promise.new()
+  local query = [[
+    SELECT t.*, a.username, a.avatar, a.banner, a.bio, a.verified,
+           (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count,
+           (SELECT COUNT(*) FROM homelands_twitter_tweets WHERE parent_tweet_id = t.id) as reply_count
+    FROM homelands_twitter_tweets t
+    JOIN homelands_twitter_accounts a ON t.user_id = a.id
+    WHERE t.parent_tweet_id IS NULL
+  ]]
+  
+  local params = {}
+  if user_id then
+    query = query .. " AND t.user_id = @user_id"
+    params["@user_id"] = user_id
+  end
+  
+  query = query .. " ORDER BY t.created_at DESC"
+  
+  if limit then
+    query = query .. " LIMIT @limit"
+    params["@limit"] = limit
+  end
+  
+  if offset then
+    query = query .. " OFFSET @offset"
+    params["@offset"] = offset
+  end
+  
+  MySQL.Async.fetchAll(query, params, function(result)
+    promise:resolve(result)
+end)
+  return Citizen.Await(promise)
+end
+
+-- Basic Twitter Functions
 Phone.API.RegisterServerEvent("twitter:getNotifications", function(source)
   local phone = GetPlayerPhone(source)
   local account = phone.getAccount('twitter')
   if not account then return 0 end
-  return account.notifications
+  return account.notifications or 0
 end)
 
 Phone.API.RegisterServerEvent("twitter:markRead", function(source)
   local phone = GetPlayerPhone(source)
   local account = phone.getAccount('twitter')
+  if account then
   account.notifications = 0
+  end
 end)
 
 Phone.API.RegisterServerEvent("twitter:getAccount", function(src)
@@ -37,25 +106,93 @@ Phone.API.RegisterServerEvent("twitter:getAccount", function(src)
 end)
 
 Phone.API.RegisterServerEvent("twitter:getTweets", function(src)
-  table.sort(Tweets, function(a, b) return tonumber(a.date) > tonumber(b.date) end)
-  return Tweets
+  local phone = GetPlayerPhone(src)
+  local account = phone.getAccount("twitter")
+  local tweets = getTweetsFromDatabase(50, 0)
+  
+  -- Format tweets for frontend
+  local formattedTweets = {}
+  for _, tweet in ipairs(tweets) do
+    -- Check if current user liked this tweet
+    local isLiked = false
+    if account then
+  local dbAccount = getTwitterAccountByUsername(account.username)
+      if dbAccount then
+        local likeCheck = promise.new()
+  MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = @tweet_id AND user_id = @user_id", {
+          ["@tweet_id"] = tweet.id,
+    ["@user_id"] = dbAccount.id
+  }, function(result)
+          likeCheck:resolve(result > 0)
+        end)
+        isLiked = Citizen.Await(likeCheck)
+      end
+    end
+    
+    table.insert(formattedTweets, {
+      id = tweet.id,
+      msg = tweet.content,
+      images = tweet.images and json.decode(tweet.images) or {},
+      user = {
+        name = tweet.username,
+        avatar = tweet.avatar,
+        banner = tweet.banner,
+        bio = tweet.bio,
+        verified = tweet.verified == 1
+      },
+      date = safeTimestamp(tweet.created_at),
+      likes = tweet.like_count or 0,
+      reply_count = tweet.reply_count or 0,
+      isLiked = isLiked
+    })
+  end
+  
+  return formattedTweets
 end)
 
 Phone.API.RegisterServerEvent("twitter:getMentions", function(src)
   local phone = GetPlayerPhone(src)
   local acc = phone.getAccount("twitter")
-  local nTweets = {}
-
-  for k, v in pairs(Tweets) do
-    if v.user.name ~= acc.username then
-      if string.find(v.msg, "%f[@]@" .. acc.username .. "%f[%A]") then
-        table.insert(nTweets, v)
-      end
-    end
+  
+  if not acc then return {} end
+  
+  local promise = promise.new()
+  MySQL.Async.fetchAll([[
+    SELECT t.*, a.username, a.avatar, a.banner, a.bio, a.verified,
+           (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count
+    FROM homelands_twitter_tweets t
+    JOIN homelands_twitter_accounts a ON t.user_id = a.id
+    WHERE t.content LIKE @mention AND t.user_id != @user_id AND t.parent_tweet_id IS NULL
+    ORDER BY t.created_at DESC
+  ]], {
+    ["@mention"] = "%@" .. acc.username .. "%",
+    ["@user_id"] = acc.id
+  }, function(result)
+    promise:resolve(result)
+end)
+  
+  local tweets = Citizen.Await(promise)
+  
+  -- Format tweets for frontend
+  local formattedTweets = {}
+  for _, tweet in ipairs(tweets) do
+    table.insert(formattedTweets, {
+      id = tweet.id,
+      msg = tweet.content,
+      images = tweet.images and json.decode(tweet.images) or {},
+      user = {
+        name = tweet.username,
+        avatar = tweet.avatar,
+        banner = tweet.banner,
+        bio = tweet.bio,
+        verified = tweet.verified == 1
+      },
+      date = safeTimestamp(tweet.created_at),
+      likes = tweet.like_count or 0
+    })
   end
-
-  table.sort(nTweets, function(a, b) return tonumber(a.date) > tonumber(b.date) end)
-  return nTweets
+  
+  return formattedTweets
 end)
 
 Phone.API.RegisterServerEvent("twitter:login", function(src, username, password)
@@ -75,7 +212,7 @@ Phone.API.RegisterServerEvent("twitter:login", function(src, username, password)
       else
         correct:resolve(false)
       end
-    end)
+end)
 
   local account = Citizen.Await(correct)
 
@@ -90,10 +227,6 @@ Phone.API.RegisterServerEvent("twitter:create", function(src, username, password
   local phone = GetPlayerPhone(src)
   local p = promise.new()
 
-  if not canUserCreateAccount(phone.identifier, 'homelands_twitter_accounts') then
-    return Locales.maxAccountCap
-  end
-
   MySQL.Async.fetchAll("SELECT * FROM homelands_twitter_accounts WHERE username=@username",
     {
       ["@username"] = username,
@@ -103,14 +236,15 @@ Phone.API.RegisterServerEvent("twitter:create", function(src, username, password
       else
         p:resolve(false)
       end
-    end)
+end)
 
   local accountFound = Citizen.Await(p)
   if accountFound then
-    return Locales.usernameTaken
+    return "Benutzername bereits vergeben"
   end
 
   local accountCreated = promise.new()
+  local accountId = nil
 
   MySQL.Async.execute("INSERT INTO homelands_twitter_accounts (username, password, avatar, creator) VALUES (@username, @password, @avatar, @creator)",
     {
@@ -118,17 +252,18 @@ Phone.API.RegisterServerEvent("twitter:create", function(src, username, password
       ["@password"] = password,
       ["@avatar"] = avatar,
       ["@creator"] = phone.identifier
-    }, function()
+    }, function(insertId)
+      accountId = insertId
       accountCreated:resolve()
-    end)
+end)
 
   Citizen.Await(accountCreated)
 
-  phone.setAccount("twitter", { username = username, password = password, avatar = avatar })
+  local account = { id = accountId, username = username, password = password, avatar = avatar, verified = false }
+  phone.setAccount("twitter", account)
 
-  return phone.getAccount("twitter")
+  return account
 end)
-
 
 Phone.API.RegisterServerEvent("twitter:delete", function(src)
   local phone = GetPlayerPhone(src)
@@ -138,10 +273,9 @@ Phone.API.RegisterServerEvent("twitter:delete", function(src)
   MySQL.Async.execute("DELETE FROM homelands_twitter_accounts WHERE username=@username",
     {
       ["@username"] = account.username,
-      ["@password"] = account.password,
     }, function()
       p:resolve()
-    end)
+end)
 
   return Citizen.Await(p)
 end)
@@ -154,6 +288,7 @@ end)
 Phone.API.RegisterServerEvent("twitter:changeAvatar", function(src, avatar)
   local phone = GetPlayerPhone(src)
   local account = phone.getAccount("twitter")
+  if account then
   account.avatar = avatar
   phone.setAccount("twitter", account)
 
@@ -161,6 +296,7 @@ Phone.API.RegisterServerEvent("twitter:changeAvatar", function(src, avatar)
     ["@username"] = account.username,
     ["@avatar"] = avatar
   })
+  end
 end)
 
 Phone.API.RegisterServerEvent("twitter:tweet", function(src, tweet)
@@ -168,22 +304,57 @@ Phone.API.RegisterServerEvent("twitter:tweet", function(src, tweet)
   local account = phone.getAccount("twitter")
 
   if not account then
+    print("ERROR: No Twitter account found for user")
     return
   end
 
-  Tweets[#Tweets + 1] = { id = tweet.id, msg = tweet.msg, images = tweet.images, likes = {}, user = { name = account.username, avatar = account.avatar }, date = os.time() }
-
-  table.sort(Tweets, function(a, b) return tonumber(a.date) > tonumber(b.date) end)
-
-  if #tweet.msg < 1 and #tweet.images > 0 then
-    tweet.msg = 'Image'
+  -- Get the full account data from database to ensure we have the ID
+  local dbAccount = getTwitterAccountByUsername(account.username)
+  if not dbAccount then
+    print("ERROR: Could not find account in database for username:", account.username)
+    return
   end
 
+  local content = tweet.msg
+  if #content < 1 and #tweet.images > 0 then
+    content = 'Image'
+  end
+  
+  -- Generate unique ID if needed
+  local tweetId = tweet.id
+  local idCheck = promise.new()
+  MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_tweets WHERE id = @id", {
+    ["@id"] = tweetId
+  }, function(result)
+    idCheck:resolve(result > 0)
+end)
+  
+  local idExists = Citizen.Await(idCheck)
+  if idExists then
+    -- Generate new ID if collision detected
+    tweetId = generateUUID()
+    print("WARNING: Tweet ID collision detected, generated new ID:", tweetId)
+  end
+
+  -- Insert tweet into database
+  local promise = promise.new()
+  MySQL.Async.execute("INSERT INTO homelands_twitter_tweets (id, user_id, content, images) VALUES (@id, @user_id, @content, @images)", {
+    ["@id"] = tweetId,
+    ["@user_id"] = dbAccount.id,
+    ["@content"] = content,
+    ["@images"] = json.encode(tweet.images)
+  }, function()
+    promise:resolve()
+end)
+  
+  Citizen.Await(promise)
+
+  -- Send notifications
   for k, v in pairs(Phones) do
     local acc = v.getAccount('twitter')
     if acc then
       if v.settings.twitterMentions then
-        if string.find(tweet.msg, "%f[@]@" .. acc.username .. "%f[%A]") then
+        if string.find(content, "%f[@]@" .. acc.username .. "%f[%A]") then
           if account.username ~= acc.username then
             if not acc.notifications then
               acc.notifications = 0
@@ -192,19 +363,36 @@ Phone.API.RegisterServerEvent("twitter:tweet", function(src, tweet)
             acc.notifications = acc.notifications + 1
           end
 
-          TriggerClientEvent("phone:notify", v.source, { app = "twitter", title = '@' .. account.username, content = tweet.msg, sound = "notify.mp3" })
+          TriggerClientEvent("phone:notify", v.source, { app = "twitter", title = '@' .. account.username, content = content, sound = "notify.mp3" })
         end
       else
-        TriggerClientEvent("phone:notify", v.source, { app = "twitter", title = '@' .. account.username, content = tweet.msg, sound = "tweet.mp3" })
+        TriggerClientEvent("phone:notify", v.source, { app = "twitter", title = '@' .. account.username, content = content, sound = "tweet.mp3" })
       end
     end
   end
 
-  if Config.SaveTweets then
-    SetResourceKvp('tweets', json.encode(Tweets))
+  -- Refresh tweets for all clients
+  local tweets = getTweetsFromDatabase(50, 0)
+  local formattedTweets = {}
+  for _, dbTweet in ipairs(tweets) do
+    table.insert(formattedTweets, {
+      id = dbTweet.id,
+      msg = dbTweet.content,
+      images = dbTweet.images and json.decode(dbTweet.images) or {},
+      user = {
+        name = dbTweet.username,
+        avatar = dbTweet.avatar,
+        banner = dbTweet.banner,
+        bio = dbTweet.bio,
+        verified = dbTweet.verified == 1
+      },
+      date = safeTimestamp(dbTweet.created_at),
+      likes = dbTweet.like_count or 0,
+      reply_count = dbTweet.reply_count or 0
+    })
   end
-
-  TriggerClientEvent("twitter:refreshTweets", -1, Tweets)
+  
+  TriggerClientEvent("twitter:refreshTweets", -1, formattedTweets)
 end)
 
 Phone.API.RegisterServerEvent("twitter:delTweet", function(src, tweet)
@@ -215,21 +403,40 @@ Phone.API.RegisterServerEvent("twitter:delTweet", function(src, tweet)
     return
   end
 
-  for k, v in pairs(Tweets) do
-    if v.id == tweet.id then
-      if v.user.name == account.username then
-        table.remove(Tweets, k)
-      end
-    end
+  -- Get the full account data from database to ensure we have the ID
+  local dbAccount = getTwitterAccountByUsername(account.username)
+  if not dbAccount then
+    return
   end
 
-  table.sort(Tweets, function(a, b) return tonumber(a.date) > tonumber(b.date) end)
+  -- Delete tweet from database (only if user owns it)
+  MySQL.Async.execute("DELETE FROM homelands_twitter_tweets WHERE id = @id AND user_id = @user_id", {
+    ["@id"] = tweet.id,
+    ["@user_id"] = dbAccount.id
+  })
 
-  if Config.SaveTweets then
-    SetResourceKvp('tweets', json.encode(Tweets))
+  -- Refresh tweets for all clients
+  local tweets = getTweetsFromDatabase(50, 0)
+  local formattedTweets = {}
+  for _, dbTweet in ipairs(tweets) do
+    table.insert(formattedTweets, {
+      id = dbTweet.id,
+      msg = dbTweet.content,
+      images = dbTweet.images and json.decode(dbTweet.images) or {},
+      user = {
+        name = dbTweet.username,
+        avatar = dbTweet.avatar,
+        banner = dbTweet.banner,
+        bio = dbTweet.bio,
+        verified = dbTweet.verified == 1
+      },
+      date = safeTimestamp(dbTweet.created_at),
+      likes = dbTweet.like_count or 0,
+      reply_count = dbTweet.reply_count or 0
+    })
   end
-
-  TriggerClientEvent("twitter:refreshTweets", -1, Tweets)
+  
+  TriggerClientEvent("twitter:refreshTweets", -1, formattedTweets)
 end)
 
 Phone.API.RegisterServerEvent("twitter:like", function(src, id)
@@ -240,54 +447,301 @@ Phone.API.RegisterServerEvent("twitter:like", function(src, id)
     return
   end
 
-  local tweet = findTweetById(id)
-
-  local alreadyLiked = false
-  for k, v in pairs(tweet.likes) do
-    if v.username == account.username then
-      alreadyLiked = k
-      break
-    end
-  end
-
-  if alreadyLiked then
-    table.remove(tweet.likes, alreadyLiked)
-  else
-    table.insert(tweet.likes, { username = account.username })
-  end
-
-  table.sort(Tweets, function(a, b) return tonumber(a.date) > tonumber(b.date) end)
-
-  if Config.SaveTweets then
-    SetResourceKvp('tweets', json.encode(Tweets))
-  end
-
-  TriggerClientEvent("twitter:refreshTweets", -1, Tweets)
-end)
-
-function canUserCreateAccount(identifier, table)
-  if Config.MaxAccountsPerApp == 0 then
+  -- Get the full account data from database to ensure we have the ID
+  local dbAccount = getTwitterAccountByUsername(account.username)
+  if not dbAccount then
     return
   end
 
-  local canCreate = promise.new()
-  MySQL.Async.fetchScalar(("SELECT COUNT(1) FROM %s WHERE creator=@creator"):format(table),
-    {
-      ["@creator"] = identifier
-    }, function(result)
-      if result < Config.MaxAccountsPerApp then
-        canCreate:resolve(true)
-      else
-        canCreate:resolve(false)
-      end
-    end)
-  return Citizen.Await(canCreate)
-end
-
-function findTweetById(id)
-  for k, v in pairs(Tweets) do
-    if v.id == id then
-      return v
-    end
+  -- Check if already liked
+  local alreadyLiked = promise.new()
+  MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = @tweet_id AND user_id = @user_id", {
+    ["@tweet_id"] = id,
+    ["@user_id"] = dbAccount.id
+  }, function(result)
+    alreadyLiked:resolve(result > 0)
+end)
+  
+  local isLiked = Citizen.Await(alreadyLiked)
+  
+  if isLiked then
+    -- Unlike
+    MySQL.Async.execute("DELETE FROM homelands_twitter_likes WHERE tweet_id = @tweet_id AND user_id = @user_id", {
+      ["@tweet_id"] = id,
+      ["@user_id"] = dbAccount.id
+    })
+  else
+    -- Like
+    MySQL.Async.execute("INSERT INTO homelands_twitter_likes (tweet_id, user_id) VALUES (@tweet_id, @user_id)", {
+      ["@tweet_id"] = id,
+      ["@user_id"] = dbAccount.id
+    })
   end
-end
+
+  -- Refresh tweets for all clients
+  local tweets = getTweetsFromDatabase(50, 0)
+  local formattedTweets = {}
+  for _, dbTweet in ipairs(tweets) do
+    table.insert(formattedTweets, {
+      id = dbTweet.id,
+      msg = dbTweet.content,
+      images = dbTweet.images and json.decode(dbTweet.images) or {},
+      user = {
+        name = dbTweet.username,
+        avatar = dbTweet.avatar,
+        banner = dbTweet.banner,
+        bio = dbTweet.bio,
+        verified = dbTweet.verified == 1
+      },
+      date = safeTimestamp(dbTweet.created_at),
+      likes = dbTweet.like_count or 0,
+      reply_count = dbTweet.reply_count or 0
+    })
+  end
+  
+  TriggerClientEvent("twitter:refreshTweets", -1, formattedTweets)
+end)
+
+-- Profile System
+Phone.API.RegisterServerEvent("twitter:getUserProfile", function(src, username)
+  local account = getTwitterAccountByUsername(username)
+  if not account then return nil end
+  
+  -- Get follower/following counts
+  local followerCount = promise.new()
+  MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_follows WHERE following_id = @user_id", {
+    ["@user_id"] = account.id
+  }, function(result)
+    followerCount:resolve(result)
+end)
+  
+  local followingCount = promise.new()
+  MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_follows WHERE follower_id = @user_id", {
+    ["@user_id"] = account.id
+  }, function(result)
+    followingCount:resolve(result)
+end)
+  
+  local tweetCount = promise.new()
+  MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_tweets WHERE user_id = @user_id AND parent_tweet_id IS NULL", {
+    ["@user_id"] = account.id
+  }, function(result)
+    tweetCount:resolve(result)
+end)
+  
+  -- Check if current user follows this account
+  local phone = GetPlayerPhone(src)
+  local currentAccount = phone.getAccount("twitter")
+  local isFollowing = false
+  
+  if currentAccount then
+    local followCheck = promise.new()
+    MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_follows WHERE follower_id = @follower_id AND following_id = @following_id", {
+      ["@follower_id"] = currentAccount.id,
+      ["@following_id"] = account.id
+    }, function(result)
+      followCheck:resolve(result > 0)
+end)
+    isFollowing = Citizen.Await(followCheck)
+  end
+  
+  return {
+    id = account.id,
+    username = account.username,
+    avatar = account.avatar,
+    banner = account.banner,
+    bio = account.bio,
+    verified = account.verified == 1,
+    created_at = account.created_at,
+    followers = Citizen.Await(followerCount),
+    following = Citizen.Await(followingCount),
+    tweets = Citizen.Await(tweetCount),
+    isFollowing = isFollowing
+  }
+end)
+
+Phone.API.RegisterServerEvent("twitter:getUserTweets", function(src, username, offset)
+  local account = getTwitterAccountByUsername(username)
+  if not account then return {} end
+  
+  local tweets = getTweetsFromDatabase(20, offset or 0, account.id)
+  
+  -- Format tweets for frontend
+  local formattedTweets = {}
+  for _, tweet in ipairs(tweets) do
+    table.insert(formattedTweets, {
+      id = tweet.id,
+      msg = tweet.content,
+      images = tweet.images and json.decode(tweet.images) or {},
+      user = {
+        name = tweet.username,
+        avatar = tweet.avatar,
+        banner = tweet.banner,
+        bio = tweet.bio,
+        verified = tweet.verified == 1
+      },
+      date = safeTimestamp(tweet.created_at),
+      likes = tweet.like_count or 0,
+      reply_count = tweet.reply_count or 0
+    })
+  end
+  
+  return formattedTweets
+end)
+
+-- Follow/Unfollow System
+Phone.API.RegisterServerEvent("twitter:followUser", function(src, targetUsername)
+  local phone = GetPlayerPhone(src)
+  local account = phone.getAccount("twitter")
+  
+  if not account then return false end
+  
+  local targetAccount = getTwitterAccountByUsername(targetUsername)
+  if not targetAccount or targetAccount.id == account.id then
+    return false
+  end
+  
+  -- Check if already following
+  local alreadyFollowing = promise.new()
+  MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_follows WHERE follower_id = @follower_id AND following_id = @following_id", {
+    ["@follower_id"] = account.id,
+    ["@following_id"] = targetAccount.id
+  }, function(result)
+    alreadyFollowing:resolve(result > 0)
+  end)
+  
+  local isFollowing = Citizen.Await(alreadyFollowing)
+  
+  if isFollowing then
+    -- Unfollow
+    MySQL.Async.execute("DELETE FROM homelands_twitter_follows WHERE follower_id = @follower_id AND following_id = @following_id", {
+      ["@follower_id"] = account.id,
+      ["@following_id"] = targetAccount.id
+    })
+    return false
+  else
+    -- Follow
+    MySQL.Async.execute("INSERT INTO homelands_twitter_follows (follower_id, following_id) VALUES (@follower_id, @following_id)", {
+      ["@follower_id"] = account.id,
+      ["@following_id"] = targetAccount.id
+    })
+    return true
+  end
+end)
+
+-- Comment System
+Phone.API.RegisterServerEvent("twitter:getTweetReplies", function(src, tweetId)
+  local promise = promise.new()
+  MySQL.Async.fetchAll([[
+    SELECT t.*, a.username, a.avatar, a.banner, a.bio, a.verified,
+           (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count
+    FROM homelands_twitter_tweets t
+    JOIN homelands_twitter_accounts a ON t.user_id = a.id
+    WHERE t.parent_tweet_id = @parent_tweet_id
+    ORDER BY t.created_at DESC
+  ]], {
+    ["@parent_tweet_id"] = tweetId
+  }, function(result)
+    promise:resolve(result)
+  end)
+  
+  local replies = Citizen.Await(promise)
+  
+  -- Format replies for frontend
+  local formattedReplies = {}
+  for _, reply in ipairs(replies) do
+    table.insert(formattedReplies, {
+      id = reply.id,
+      msg = reply.content,
+      images = reply.images and json.decode(reply.images) or {},
+      user = {
+        name = reply.username,
+        avatar = reply.avatar,
+        banner = reply.banner,
+        bio = reply.bio,
+        verified = reply.verified == 1
+      },
+      date = safeTimestamp(reply.created_at),
+      likes = reply.like_count or 0
+    })
+  end
+  
+  return formattedReplies
+end)
+
+Phone.API.RegisterServerEvent("twitter:replyToTweet", function(src, tweetId, content, images)
+  local phone = GetPlayerPhone(src)
+  local account = phone.getAccount("twitter")
+
+  if not account then
+    return
+  end
+
+  -- Get the full account data from database to ensure we have the ID
+  local dbAccount = getTwitterAccountByUsername(account.username)
+  if not dbAccount then
+    return
+  end
+
+  local replyId = generateUUID()
+  
+  -- Insert reply into database
+  local promise = promise.new()
+  MySQL.Async.execute("INSERT INTO homelands_twitter_tweets (id, user_id, content, images, parent_tweet_id) VALUES (@id, @user_id, @content, @images, @parent_tweet_id)", {
+    ["@id"] = replyId,
+    ["@user_id"] = dbAccount.id,
+    ["@content"] = content,
+    ["@images"] = json.encode(images or {}),
+    ["@parent_tweet_id"] = tweetId
+  }, function()
+    promise:resolve()
+  end)
+  
+  Citizen.Await(promise)
+  
+  -- Send notifications to the original tweet author (simplified approach)
+  MySQL.Async.fetchAll("SELECT user_id FROM homelands_twitter_tweets WHERE id = @tweet_id", {
+    ["@tweet_id"] = tweetId
+  }, function(result)
+    if result[1] then
+      local originalUserId = result[1].user_id
+      MySQL.Async.fetchAll("SELECT username FROM homelands_twitter_accounts WHERE id = @user_id", {
+        ["@user_id"] = originalUserId
+      }, function(authorResult)
+        if authorResult[1] then
+          local originalAuthor = authorResult[1].username
+          -- Send notification to original author
+          for k, v in pairs(Phones) do
+            local acc = v.getAccount('twitter')
+            if acc and acc.username == originalAuthor then
+              TriggerClientEvent("phone:notify", v.source, { 
+                app = "twitter", 
+                title = '@' .. account.username .. ' antwortete', 
+                content = content, 
+                sound = "notify.mp3" 
+              })
+            end
+          end
+        end
+      end)
+    end
+  end)
+end)
+
+-- Verification System
+Phone.API.RegisterServerEvent("twitter:setVerification", function(src, username, verified)
+  local phone = GetPlayerPhone(src)
+  local account = phone.getAccount("twitter")
+  
+  if not account then return false end
+  
+  -- Check if user has permission to set verification (admin check)
+  -- You can add admin permission checks here
+  
+  MySQL.Async.execute("UPDATE homelands_twitter_accounts SET verified = @verified WHERE username = @username", {
+    ["@verified"] = verified and 1 or 0,
+    ["@username"] = username
+  })
+  
+  return true
+end)
