@@ -28,13 +28,70 @@ end)
   return Citizen.Await(promise)
 end
 
+-- Multi-Account System
+Phone.API.RegisterServerEvent("twitter:getUserAccounts", function(src)
+  local phone = GetPlayerPhone(src)
+  local promise = promise.new()
+  
+  MySQL.Async.fetchAll([[
+    SELECT ta.*, tua.is_active
+    FROM homelands_twitter_accounts ta
+    JOIN homelands_twitter_user_accounts tua ON ta.id = tua.account_id
+    WHERE tua.identifier = @identifier
+    ORDER BY tua.created_at DESC
+  ]], {
+    ["@identifier"] = phone.identifier
+  }, function(result)
+    promise:resolve(result)
+  end)
+  
+  return Citizen.Await(promise)
+end)
+
+Phone.API.RegisterServerEvent("twitter:switchAccount", function(src, accountId)
+  local phone = GetPlayerPhone(src)
+  
+  -- Get the account details
+  local account = getTwitterAccountById(accountId)
+  if not account then
+    return false
+  end
+  
+  -- Update the user_accounts table to set this account as active
+  MySQL.Async.execute("UPDATE homelands_twitter_user_accounts SET is_active = 0 WHERE identifier = @identifier", {
+    ["@identifier"] = phone.identifier
+  })
+  
+  MySQL.Async.execute("UPDATE homelands_twitter_user_accounts SET is_active = 1 WHERE identifier = @identifier AND account_id = @account_id", {
+    ["@identifier"] = phone.identifier,
+    ["@account_id"] = accountId
+  })
+  
+  -- Set the account in the phone
+  phone.setAccount("twitter", {
+    username = account.username,
+    avatar = account.avatar,
+    banner = account.banner,
+    bio = account.bio,
+    verified = account.verified == 1
+  })
+  
+  return {
+    username = account.username,
+    avatar = account.avatar,
+    banner = account.banner,
+    bio = account.bio,
+    verified = account.verified == 1
+  }
+end)
+
 local function getTweetsFromDatabase(limit, offset, user_id)
   local promise = promise.new()
   local query = [[
     SELECT t.*, a.username, a.avatar, a.banner, a.bio, a.verified,
            (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count,
            (SELECT COUNT(*) FROM homelands_twitter_tweets WHERE parent_tweet_id = t.id) as reply_count,
-           UNIX_TIMESTAMP(t.created_at) + 7200 as created_timestamp
+           UNIX_TIMESTAMP(t.created_at) as created_timestamp
     FROM homelands_twitter_tweets t
     JOIN homelands_twitter_accounts a ON t.user_id = a.id
     WHERE t.parent_tweet_id IS NULL
@@ -140,7 +197,7 @@ Phone.API.RegisterServerEvent("twitter:getMentions", function(src)
   MySQL.Async.fetchAll([[
     SELECT t.*, a.username, a.avatar, a.banner, a.bio, a.verified,
            (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count,
-           UNIX_TIMESTAMP(t.created_at) + 7200 as created_timestamp
+           UNIX_TIMESTAMP(t.created_at) as created_timestamp
     FROM homelands_twitter_tweets t
     JOIN homelands_twitter_accounts a ON t.user_id = a.id
     WHERE t.content LIKE @mention AND t.user_id != @user_id AND t.parent_tweet_id IS NULL
@@ -198,6 +255,34 @@ end)
   local account = Citizen.Await(correct)
 
   if account then
+    -- Check if this account is already linked to the user
+    local linkCheck = promise.new()
+    MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_user_accounts WHERE identifier = @identifier AND account_id = @account_id", {
+      ["@identifier"] = phone.identifier,
+      ["@account_id"] = account.id
+    }, function(result)
+      linkCheck:resolve(result > 0)
+    end)
+    
+    local isLinked = Citizen.Await(linkCheck)
+    
+    -- If not linked, add it to user_accounts
+    if not isLinked then
+      MySQL.Async.execute("INSERT INTO homelands_twitter_user_accounts (identifier, account_id, is_active) VALUES (@identifier, @account_id, 1)", {
+        ["@identifier"] = phone.identifier,
+        ["@account_id"] = account.id
+      })
+    else
+      -- If already linked, set it as active
+      MySQL.Async.execute("UPDATE homelands_twitter_user_accounts SET is_active = 0 WHERE identifier = @identifier", {
+        ["@identifier"] = phone.identifier
+      })
+      MySQL.Async.execute("UPDATE homelands_twitter_user_accounts SET is_active = 1 WHERE identifier = @identifier AND account_id = @account_id", {
+        ["@identifier"] = phone.identifier,
+        ["@account_id"] = account.id
+      })
+    end
+    
     phone.setAccount("twitter", account)
   end
 
@@ -239,6 +324,12 @@ end)
 end)
 
   Citizen.Await(accountCreated)
+
+  -- Add account to user_accounts table
+  MySQL.Async.execute("INSERT INTO homelands_twitter_user_accounts (identifier, account_id, is_active) VALUES (@identifier, @account_id, 1)", {
+    ["@identifier"] = phone.identifier,
+    ["@account_id"] = accountId
+  })
 
   local account = { id = accountId, username = username, password = password, avatar = avatar, verified = false }
   phone.setAccount("twitter", account)
@@ -616,7 +707,7 @@ Phone.API.RegisterServerEvent("twitter:getTweetReplies", function(src, tweetId)
   MySQL.Async.fetchAll([[
     SELECT t.*, a.username, a.avatar, a.banner, a.bio, a.verified,
            (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count,
-           UNIX_TIMESTAMP(t.created_at) + 7200 as created_timestamp
+           UNIX_TIMESTAMP(t.created_at) as created_timestamp
     FROM homelands_twitter_tweets t
     JOIN homelands_twitter_accounts a ON t.user_id = a.id
     WHERE t.parent_tweet_id = @parent_tweet_id
