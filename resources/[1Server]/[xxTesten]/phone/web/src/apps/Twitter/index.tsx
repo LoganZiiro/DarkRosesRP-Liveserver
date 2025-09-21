@@ -794,16 +794,18 @@ const Footer: FC<IFooter> = ({ setPage, page }) => {
       </div>
       <div
         onClick={() => setPage({ page: "dms" })}
-        className={`flex flex-col gap-1 items-center w-full cursor-pointer hover:text-blue-500 !bg-opacity-5 relative ${
+        className={`flex flex-col gap-1 items-center w-full cursor-pointer hover:text-blue-500 !bg-opacity-5 ${
           page === "dms" && "text-blue-500"
         }`}
       >
-        {mentions > 0 && (
-          <div className="flex px-2 select-none items-center justify-center text-white text-xs rounded-full bg-red-500 absolute right-3 -top-1">
-            {mentions}
-          </div>
-        )}
-        <FaAt />
+        <div className="relative">
+          <FaAt />
+          {mentions > 0 && (
+            <div className="flex px-2 select-none items-center justify-center text-white text-xs rounded-full bg-red-500 absolute -top-2 -right-2">
+              {mentions}
+            </div>
+          )}
+        </div>
         <p>{locales?.mentions}</p>
       </div>
       <div
