@@ -579,24 +579,30 @@ Phone.API.RegisterServerEvent("twitter:getUserProfile", function(src, username)
   local account = getTwitterAccountByUsername(username)
   if not account then return nil end
   
+  -- Get the full account data from database to ensure we have the ID
+  local dbAccount = getTwitterAccountByUsername(account.username)
+  if not dbAccount then
+    return nil
+  end
+  
   -- Get follower/following counts
   local followerCount = promise.new()
   MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_follows WHERE following_id = @user_id", {
-    ["@user_id"] = account.id
+    ["@user_id"] = dbAccount.id
   }, function(result)
     followerCount:resolve(result)
 end)
   
   local followingCount = promise.new()
   MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_follows WHERE follower_id = @user_id", {
-    ["@user_id"] = account.id
+    ["@user_id"] = dbAccount.id
   }, function(result)
     followingCount:resolve(result)
 end)
   
   local tweetCount = promise.new()
   MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_tweets WHERE user_id = @user_id AND parent_tweet_id IS NULL", {
-    ["@user_id"] = account.id
+    ["@user_id"] = dbAccount.id
   }, function(result)
     tweetCount:resolve(result)
 end)
@@ -607,24 +613,27 @@ end)
   local isFollowing = false
   
   if currentAccount then
-    local followCheck = promise.new()
-    MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_follows WHERE follower_id = @follower_id AND following_id = @following_id", {
-      ["@follower_id"] = currentAccount.id,
-      ["@following_id"] = account.id
-    }, function(result)
-      followCheck:resolve(result > 0)
+    local currentDbAccount = getTwitterAccountByUsername(currentAccount.username)
+    if currentDbAccount then
+      local followCheck = promise.new()
+      MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_follows WHERE follower_id = @follower_id AND following_id = @following_id", {
+        ["@follower_id"] = currentDbAccount.id,
+        ["@following_id"] = dbAccount.id
+      }, function(result)
+        followCheck:resolve(result > 0)
 end)
-    isFollowing = Citizen.Await(followCheck)
+      isFollowing = Citizen.Await(followCheck)
+    end
   end
   
   return {
-    id = account.id,
-    username = account.username,
-    avatar = account.avatar,
-    banner = account.banner,
-    bio = account.bio,
-    verified = account.verified == 1,
-    created_at = account.created_at,
+    id = dbAccount.id,
+    username = dbAccount.username,
+    avatar = dbAccount.avatar,
+    banner = dbAccount.banner,
+    bio = dbAccount.bio,
+    verified = dbAccount.verified == 1,
+    created_at = dbAccount.created_at,
     followers = Citizen.Await(followerCount),
     following = Citizen.Await(followingCount),
     tweets = Citizen.Await(tweetCount),
@@ -668,15 +677,21 @@ Phone.API.RegisterServerEvent("twitter:followUser", function(src, targetUsername
   
   if not account then return false end
   
+  -- Get the full account data from database to ensure we have the ID
+  local dbAccount = getTwitterAccountByUsername(account.username)
+  if not dbAccount then
+    return false
+  end
+  
   local targetAccount = getTwitterAccountByUsername(targetUsername)
-  if not targetAccount or targetAccount.id == account.id then
+  if not targetAccount or targetAccount.id == dbAccount.id then
     return false
   end
   
   -- Check if already following
   local alreadyFollowing = promise.new()
   MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_follows WHERE follower_id = @follower_id AND following_id = @following_id", {
-    ["@follower_id"] = account.id,
+    ["@follower_id"] = dbAccount.id,
     ["@following_id"] = targetAccount.id
   }, function(result)
     alreadyFollowing:resolve(result > 0)
@@ -687,14 +702,14 @@ Phone.API.RegisterServerEvent("twitter:followUser", function(src, targetUsername
   if isFollowing then
     -- Unfollow
     MySQL.Async.execute("DELETE FROM homelands_twitter_follows WHERE follower_id = @follower_id AND following_id = @following_id", {
-      ["@follower_id"] = account.id,
+      ["@follower_id"] = dbAccount.id,
       ["@following_id"] = targetAccount.id
     })
     return false
   else
     -- Follow
     MySQL.Async.execute("INSERT INTO homelands_twitter_follows (follower_id, following_id) VALUES (@follower_id, @following_id)", {
-      ["@follower_id"] = account.id,
+      ["@follower_id"] = dbAccount.id,
       ["@following_id"] = targetAccount.id
     })
     return true
@@ -740,6 +755,52 @@ Phone.API.RegisterServerEvent("twitter:getTweetReplies", function(src, tweetId)
   end
   
   return formattedReplies
+end)
+
+-- Profile Management
+Phone.API.RegisterServerEvent("twitter:changeTwitterAvatar", function(src, avatar)
+  local phone = GetPlayerPhone(src)
+  local account = phone.getAccount("twitter")
+
+  if not account then return end
+
+  MySQL.Async.execute("UPDATE homelands_twitter_accounts SET avatar = @avatar WHERE username = @username", {
+    ["@avatar"] = avatar,
+    ["@username"] = account.username
+  })
+
+  account.avatar = avatar
+  phone.setAccount("twitter", account)
+end)
+
+Phone.API.RegisterServerEvent("twitter:changeTwitterBanner", function(src, banner)
+  local phone = GetPlayerPhone(src)
+  local account = phone.getAccount("twitter")
+
+  if not account then return end
+
+  MySQL.Async.execute("UPDATE homelands_twitter_accounts SET banner = @banner WHERE username = @username", {
+    ["@banner"] = banner,
+    ["@username"] = account.username
+  })
+
+  account.banner = banner
+  phone.setAccount("twitter", account)
+end)
+
+Phone.API.RegisterServerEvent("twitter:changeTwitterBio", function(src, bio)
+  local phone = GetPlayerPhone(src)
+  local account = phone.getAccount("twitter")
+
+  if not account then return end
+
+  MySQL.Async.execute("UPDATE homelands_twitter_accounts SET bio = @bio WHERE username = @username", {
+    ["@bio"] = bio,
+    ["@username"] = account.username
+  })
+
+  account.bio = bio
+  phone.setAccount("twitter", account)
 end)
 
 Phone.API.RegisterServerEvent("twitter:replyToTweet", function(src, tweetId, content, images)

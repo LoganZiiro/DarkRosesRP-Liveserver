@@ -1,5 +1,5 @@
 import { FC, useEffect, useState } from "react";
-import { FaCheckCircle, FaHeart, FaRegHeart, FaTrashAlt } from "react-icons/fa";
+import { FaCheckCircle, FaHeart, FaRegHeart, FaTrashAlt, FaArrowLeft, FaImage } from "react-icons/fa";
 import { format, differenceInDays } from "date-fns";
 import { v4 } from "uuid";
 import AppTemplate, { AppHeader, Modal } from "../../components/AppTemplate";
@@ -116,124 +116,158 @@ const UserProfile: FC<IUserProfile> = ({ username, onBack }) => {
 
   if (loading) {
     return (
-      <AppTemplate>
-        <AppHeader className="flex items-center gap-3">
-          <button onClick={onBack} className="text-blue-500">← Zurück</button>
+      <AppTemplate className="pt-10">
+        <div className="flex items-center gap-3 px-5 mb-4">
+          <button onClick={onBack} className="text-blue-500 p-2">
+            <FaArrowLeft className="text-lg" />
+          </button>
           <p>Profil wird geladen...</p>
-        </AppHeader>
+        </div>
       </AppTemplate>
     );
   }
 
   if (!profile) {
     return (
-      <AppTemplate>
-        <AppHeader className="flex items-center gap-3">
-          <button onClick={onBack} className="text-blue-500">← Zurück</button>
+      <AppTemplate className="pt-10">
+        <div className="flex items-center gap-3 px-5 mb-4">
+          <button onClick={onBack} className="text-blue-500 p-2">
+            <FaArrowLeft className="text-lg" />
+          </button>
           <p>Profil nicht gefunden</p>
-        </AppHeader>
+        </div>
       </AppTemplate>
     );
   }
 
   return (
-    <AppTemplate>
-      <AppHeader className="flex items-center gap-3">
-        <button onClick={onBack} className="text-blue-500">← Zurück</button>
-        <p>@{profile.username}</p>
-      </AppHeader>
+    <AppTemplate className="pt-10">
+      {/* Header with Back Button */}
+      <div className="flex items-center gap-3 px-5 mb-4">
+        <button onClick={onBack} className="text-blue-500 p-2">
+          <FaArrowLeft className="text-lg" />
+        </button>
+        <p className="font-bold">@{profile.username}</p>
+      </div>
 
-      <div className="px-5 py-4">
-        {/* Profile Header */}
-        <div className="flex gap-4 mb-6">
-          <Avatar
-            className="w-20 h-20 !text-lg"
-            name={profile.username}
-            avatar={profile.avatar}
+      {/* Banner */}
+      <div className="relative w-full h-48 bg-gray-800">
+        {profile.banner ? (
+          <img 
+            src={profile.banner} 
+            alt="Banner" 
+            className="w-full h-full object-cover"
           />
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-2">
-              <h2 className="text-xl font-bold">@{profile.username}</h2>
+        ) : (
+          <div className="w-full h-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center">
+            <FaImage className="text-white text-4xl opacity-50" />
+          </div>
+        )}
+      </div>
+
+      {/* Profile Info */}
+      <div className="px-5 -mt-16 relative">
+        <div className="flex justify-between items-end">
+          <div className="flex flex-col items-center w-full">
+            <Avatar 
+              name={profile.username} 
+              avatar={profile.avatar} 
+              className="w-24 h-24 !text-2xl border-4 border-black dark:border-white"
+            />
+            
+            <div className="flex items-center gap-2 mt-2">
+              <p className="text-2xl font-normal">@{profile.username}</p>
               {profile.verified && (
-                <FaCheckCircle className="text-blue-500" />
+                <FaCheckCircle className="text-blue-500 text-xl" />
               )}
             </div>
-            <p className="text-gray-600 dark:text-gray-400 mb-4">
+
+            {profile.bio && (
+              <p className="text-center text-gray-300 mt-2 max-w-md">
+                {profile.bio}
+              </p>
+            )}
+
+            <p className="text-center text-gray-400 mt-2 text-sm">
               Mitglied seit {format(new Date(profile.created_at), "MMMM yyyy")}
             </p>
-            
-            {/* Stats */}
-            <div className="flex gap-6 mb-4">
-              <div>
-                <span className="font-bold">{profile.following}</span>
-                <span className="text-gray-600 dark:text-gray-400 ml-1">Folgt</span>
-              </div>
-              <div>
-                <span className="font-bold">{profile.followers}</span>
-                <span className="text-gray-600 dark:text-gray-400 ml-1">Follower</span>
-              </div>
-              <div>
-                <span className="font-bold">{profile.tweets}</span>
-                <span className="text-gray-600 dark:text-gray-400 ml-1">Tweets</span>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            {account && account.username !== profile.username && (
-              <div className="flex gap-2">
-                <button
-                  onClick={handleFollow}
-                  disabled={followLoading}
-                  className={`px-4 py-2 rounded-full font-medium ${
-                    profile.isFollowing
-                      ? "bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200"
-                      : "bg-blue-500 text-white"
-                  }`}
-                >
-                  {followLoading ? "..." : profile.isFollowing ? "Entfolgen" : "Folgen"}
-                </button>
-                <button
-                  onClick={handleBlock}
-                  className="px-4 py-2 rounded-full font-medium bg-red-500 text-white"
-                >
-                  Blockieren
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
-        {/* Tweets */}
-        <div className="space-y-3">
-          {tweets.map((tweet) => (
-            <Tweet
-              key={tweet.id}
-              tweet={tweet}
-              onLike={likeTweet}
-              onDelete={delTweet}
-              currentUser={account}
-            />
-          ))}
-          
-          {tweetsLoading && (
-            <div className="text-center py-4">Tweets werden geladen...</div>
-          )}
-          
-          {tweets.length > 0 && tweets.length % 20 === 0 && (
+        {/* Stats */}
+        <div className="flex justify-center gap-6 mt-4">
+          <div className="text-center">
+            <p className="text-xl font-bold">{profile.tweets}</p>
+            <p className="text-sm text-gray-400">Tweets</p>
+          </div>
+          <div className="text-center">
+            <p className="text-xl font-bold">{profile.following}</p>
+            <p className="text-sm text-gray-400">Folgt</p>
+          </div>
+          <div className="text-center">
+            <p className="text-xl font-bold">{profile.followers}</p>
+            <p className="text-sm text-gray-400">Follower</p>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        {account && account.username !== profile.username && (
+          <div className="flex justify-center gap-3 mt-4">
             <button
-              onClick={() => loadTweets(offset)}
-              disabled={tweetsLoading}
-              className="w-full py-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900 rounded"
+              onClick={handleFollow}
+              disabled={followLoading}
+              className={`px-6 py-2 rounded-full font-medium ${
+                profile.isFollowing
+                  ? "bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200"
+                  : "bg-blue-500 text-white"
+              }`}
             >
-              Mehr laden
+              {followLoading ? "..." : profile.isFollowing ? "Entfolgen" : "Folgen"}
             </button>
-          )}
-          
-          {tweets.length === 0 && (
-            <div className="text-center py-8 text-gray-500">
-              Noch keine Tweets
-            </div>
-          )}
+            <button
+              onClick={handleBlock}
+              className="px-6 py-2 rounded-full font-medium bg-red-500 text-white"
+            >
+              Blockieren
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Tweets Section with Scrollbar */}
+      <div className="mt-6 border-t border-gray-200 dark:border-gray-700">
+        <div className="h-96 overflow-y-auto px-5 py-4">
+          <div className="space-y-3">
+            {tweets.map((tweet) => (
+              <Tweet
+                key={tweet.id}
+                tweet={tweet}
+                onLike={likeTweet}
+                onDelete={delTweet}
+                currentUser={account}
+              />
+            ))}
+            
+            {tweetsLoading && (
+              <div className="text-center py-4">Tweets werden geladen...</div>
+            )}
+            
+            {tweets.length > 0 && tweets.length % 20 === 0 && (
+              <button
+                onClick={() => loadTweets(offset)}
+                disabled={tweetsLoading}
+                className="w-full py-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900 rounded"
+              >
+                Mehr laden
+              </button>
+            )}
+            
+            {tweets.length === 0 && (
+              <div className="text-center py-8 text-gray-500">
+                Noch keine Tweets
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </AppTemplate>
@@ -251,22 +285,24 @@ const Tweet: FC<ITweetProps> = ({ tweet, onLike, onDelete, currentUser }) => {
   const [liked, setLiked] = useState(false);
 
   return (
-    <div className="border-b border-gray-200 dark:border-gray-700 pb-4">
+    <div className="w-full h-fit flex flex-col gap-2 p-2 bg-black dark:bg-white !bg-opacity-5 rounded-sm">
       <div className="flex gap-3">
         <Avatar
-          className="w-10 h-10 !text-sm"
+          className="flex-none w-10 h-10 !text-sm"
           name={tweet.user.name}
           avatar={tweet.user.avatar}
         />
-        <div className="flex-1">
+        <div className="w-full">
           <div className="flex items-center mb-1 justify-between w-full">
             <div className="flex gap-1 items-center">
-              <p className="font-medium">@{tweet.user.name}</p>
+              <p className="cursor-pointer hover:text-blue-500 transition-colors">
+                @{tweet.user.name}
+              </p>
               {tweet.user.verified && (
                 <FaCheckCircle className="text-blue-500 text-sm" />
               )}
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs opacity-60 font-normal mr-1 capitalize">
               {format(
                 new Date(tweet.date * 1000),
                 differenceInDays(new Date(), new Date(tweet.date * 1000)) < 1
@@ -275,44 +311,47 @@ const Tweet: FC<ITweetProps> = ({ tweet, onLike, onDelete, currentUser }) => {
               )}
             </p>
           </div>
-          
-          <p className="mb-2">{tweet.msg}</p>
-          
-          {tweet.images.length > 0 && (
-            <div className={`grid ${
-              tweet.images.length < 2 ? "grid-cols-1" : "grid-cols-2"
-            } gap-1 mb-2`}>
-              {tweet.images.map((img: string) => (
-                <div
-                  key={v4()}
-                  className={`w-full ${
-                    tweet.images.length < 2 ? "h-[120px]" : "h-[50px]"
-                  } rounded-md bg-cover bg-center`}
-                  style={{ backgroundImage: `url(${img})` }}
-                />
-              ))}
-            </div>
-          )}
-          
-          <div className="flex gap-4">
-            <button
-              onClick={() => onLike(tweet.id)}
-              className="flex items-center gap-1 text-gray-500 hover:text-red-500"
-            >
-              {liked ? <FaHeart className="text-red-500" /> : <FaRegHeart />}
-              <span>{tweet.likes}</span>
-            </button>
-            
-            {currentUser && currentUser.username === tweet.user.name && (
-              <button
-                onClick={() => onDelete(tweet.id)}
-                className="text-gray-500 hover:text-red-500"
+          <div>
+            <p className="break-all font-normal grid gap-1">{tweet.msg}</p>
+            {tweet.images.length > 0 && (
+              <div
+                className={`grid ${
+                  tweet.images.length < 2 ? "grid-cols-1" : "grid-cols-2"
+                }  gap-1 mt-2`}
               >
-                <FaTrashAlt />
-              </button>
+                {tweet.images.map((img: string) => (
+                  <div
+                    key={v4()}
+                    className={`w-full ${
+                      tweet.images.length < 2 ? "h-[120px]" : "h-[50px]"
+                    } relative rounded-md bg-cover bg-center`}
+                    style={{ backgroundImage: `url(${img})` }}
+                  />
+                ))}
+              </div>
             )}
           </div>
         </div>
+      </div>
+
+      <div className="w-full p-1 flex">
+        <button
+          onClick={() => onLike(tweet.id)}
+          className="w-full flex justify-center items-center"
+        >
+          <p className="flex items-center gap-2">
+            {tweet.likes} {liked ? <FaHeart /> : <FaRegHeart />}
+          </p>
+        </button>
+        
+        {currentUser && currentUser.username === tweet.user.name && (
+          <button
+            onClick={() => onDelete(tweet.id)}
+            className="w-full flex justify-center items-center text-red-500"
+          >
+            <FaTrashAlt />
+          </button>
+        )}
       </div>
     </div>
   );
