@@ -7,27 +7,6 @@ local function generateUUID()
   end)
 end
 
-local function safeTimestamp(created_at)
-  if not created_at or created_at == "" then
-    return os.time()
-  end
-  
-  -- Handle different timestamp formats
-  local year, month, day, hour, min, sec = string.match(created_at, "(%d+)-(%d+)-(%d+) (%d+):(%d+):(%d+)")
-  if year and month and day and hour and min and sec then
-    return os.time({
-      year = tonumber(year),
-      month = tonumber(month),
-      day = tonumber(day),
-      hour = tonumber(hour),
-      min = tonumber(min),
-      sec = tonumber(sec)
-    })
-  end
-  
-  -- Fallback to current time
-  return os.time()
-end
 
 local function getTwitterAccountByUsername(username)
   local promise = promise.new()
@@ -54,7 +33,8 @@ local function getTweetsFromDatabase(limit, offset, user_id)
   local query = [[
     SELECT t.*, a.username, a.avatar, a.banner, a.bio, a.verified,
            (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count,
-           (SELECT COUNT(*) FROM homelands_twitter_tweets WHERE parent_tweet_id = t.id) as reply_count
+           (SELECT COUNT(*) FROM homelands_twitter_tweets WHERE parent_tweet_id = t.id) as reply_count,
+           UNIX_TIMESTAMP(t.created_at) + 7200 as created_timestamp
     FROM homelands_twitter_tweets t
     JOIN homelands_twitter_accounts a ON t.user_id = a.id
     WHERE t.parent_tweet_id IS NULL
@@ -140,7 +120,7 @@ Phone.API.RegisterServerEvent("twitter:getTweets", function(src)
         bio = tweet.bio,
         verified = tweet.verified == 1
       },
-      date = safeTimestamp(tweet.created_at),
+      date = tweet.created_timestamp,
       likes = tweet.like_count or 0,
       reply_count = tweet.reply_count or 0,
       isLiked = isLiked
@@ -159,7 +139,8 @@ Phone.API.RegisterServerEvent("twitter:getMentions", function(src)
   local promise = promise.new()
   MySQL.Async.fetchAll([[
     SELECT t.*, a.username, a.avatar, a.banner, a.bio, a.verified,
-           (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count
+           (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count,
+           UNIX_TIMESTAMP(t.created_at) + 7200 as created_timestamp
     FROM homelands_twitter_tweets t
     JOIN homelands_twitter_accounts a ON t.user_id = a.id
     WHERE t.content LIKE @mention AND t.user_id != @user_id AND t.parent_tweet_id IS NULL
@@ -187,7 +168,7 @@ end)
         bio = tweet.bio,
         verified = tweet.verified == 1
       },
-      date = safeTimestamp(tweet.created_at),
+      date = tweet.created_timestamp,
       likes = tweet.like_count or 0
     })
   end
@@ -386,7 +367,7 @@ end)
         bio = dbTweet.bio,
         verified = dbTweet.verified == 1
       },
-      date = safeTimestamp(dbTweet.created_at),
+      date = dbTweet.created_timestamp,
       likes = dbTweet.like_count or 0,
       reply_count = dbTweet.reply_count or 0
     })
@@ -430,7 +411,7 @@ Phone.API.RegisterServerEvent("twitter:delTweet", function(src, tweet)
         bio = dbTweet.bio,
         verified = dbTweet.verified == 1
       },
-      date = safeTimestamp(dbTweet.created_at),
+      date = dbTweet.created_timestamp,
       likes = dbTweet.like_count or 0,
       reply_count = dbTweet.reply_count or 0
     })
@@ -493,7 +474,7 @@ end)
         bio = dbTweet.bio,
         verified = dbTweet.verified == 1
       },
-      date = safeTimestamp(dbTweet.created_at),
+      date = dbTweet.created_timestamp,
       likes = dbTweet.like_count or 0,
       reply_count = dbTweet.reply_count or 0
     })
@@ -580,7 +561,7 @@ Phone.API.RegisterServerEvent("twitter:getUserTweets", function(src, username, o
         bio = tweet.bio,
         verified = tweet.verified == 1
       },
-      date = safeTimestamp(tweet.created_at),
+      date = tweet.created_timestamp,
       likes = tweet.like_count or 0,
       reply_count = tweet.reply_count or 0
     })
@@ -634,7 +615,8 @@ Phone.API.RegisterServerEvent("twitter:getTweetReplies", function(src, tweetId)
   local promise = promise.new()
   MySQL.Async.fetchAll([[
     SELECT t.*, a.username, a.avatar, a.banner, a.bio, a.verified,
-           (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count
+           (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count,
+           UNIX_TIMESTAMP(t.created_at) + 7200 as created_timestamp
     FROM homelands_twitter_tweets t
     JOIN homelands_twitter_accounts a ON t.user_id = a.id
     WHERE t.parent_tweet_id = @parent_tweet_id
@@ -661,7 +643,7 @@ Phone.API.RegisterServerEvent("twitter:getTweetReplies", function(src, tweetId)
         bio = reply.bio,
         verified = reply.verified == 1
       },
-      date = safeTimestamp(reply.created_at),
+      date = reply.created_timestamp,
       likes = reply.like_count or 0
     })
   end
