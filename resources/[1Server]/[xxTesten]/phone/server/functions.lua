@@ -1,5 +1,5 @@
 local saveUserLog = -1
-MySQL.Async.store("UPDATE homelands_phones SET contacts=?, messages=?, accounts=?, gallery=?, mail=?, notes=?, apps=?, call_history=? WHERE identifier=?"
+MySQL.Async.store("UPDATE homelands_phones SET contacts=?, messages=?, accounts=?, gallery=?, mail=?, notes=?, apps=?, call_history=?, phone_position=? WHERE identifier=?"
   , function(storeId) saveUserLog = storeId end)
 
 function GetPlayerPhone(src)
@@ -71,6 +71,7 @@ function SavePhone(phone, cb)
     json.encode(phone.notes),
     json.encode(phone.apps),
     json.encode(phone.callHistory),
+    json.encode(phone.phonePosition),
     phone.identifier
   }
 

@@ -1,4 +1,4 @@
-function CreatePhone(src, identifier, number, avatar, contacts, messages, accounts, mail, notes, apps, gallery, call_history)
+function CreatePhone(src, identifier, number, avatar, contacts, messages, accounts, mail, notes, apps, gallery, call_history, phone_position)
   local self = {}
 
   self.source = src
@@ -12,10 +12,19 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
   self.gallery = gallery and json.decode(gallery) or {}
   self.notes = notes and json.decode(notes) or {}
   self.apps = apps and json.decode(apps) or {}
+  self.phonePosition = phone_position and json.decode(phone_position) or {x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0}
   self.settings = {}
 
   self.setSettings = function(settings)
     self.settings = settings
+  end
+
+  self.getPhonePosition = function()
+    return self.phonePosition
+  end
+
+  self.setPhonePosition = function(position)
+    self.phonePosition = position
   end
 
   self.getNumber = function()

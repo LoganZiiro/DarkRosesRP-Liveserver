@@ -5,6 +5,13 @@ end)
 
 RegisterNUICallback('setSetting', function(data, cb)
   SetResourceKvp(tostring(data.key), tostring(data.value))
+  
+  -- If setting uiPosition, also save to database
+  if data.key == "uiPosition" and data.value then
+    -- data.value is already a table for uiPosition, no need to decode
+    Phone.API.TriggerServerEvent('phone:updatePosition', data.value)
+  end
+  
   Wait(150)
   Phone.API.TriggerServerEvent('phone:syncSettings', GetSettings())
   cb("OK")

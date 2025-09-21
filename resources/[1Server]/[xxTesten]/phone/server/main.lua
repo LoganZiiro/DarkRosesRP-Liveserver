@@ -70,7 +70,8 @@ Phone.API.RegisterServerEvent("loadPhone", function(source)
         phoneData.notes,
         phoneData.apps,
         phoneData.gallery,
-        phoneData.call_history
+        phoneData.call_history,
+        phoneData.phone_position
       )
     else
       local number = GenerateNumber()
@@ -83,7 +84,7 @@ Phone.API.RegisterServerEvent("loadPhone", function(source)
         createdInDb:resolve()
       end)
       Citizen.Await(createdInDb)
-      Phones[source] = CreatePhone(source, identifier, number)
+      Phones[source] = CreatePhone(source, identifier, number, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
     end
 
     print(('[^4Phone^7] Phone Loaded ^5"%s^7"'):format(Phones[source].number))
@@ -94,6 +95,9 @@ Phone.API.RegisterServerEvent("loadPhone", function(source)
       balance = GetPlayerBalance(Phones[source].identifier)
     end
     
+    -- Send phone position to client
+    TriggerClientEvent("phone:setPosition", source, Phones[source].getPhonePosition())
+    
     TriggerClientEvent("phone:loaded", source, Phones[source], balance)
   end
 end)
@@ -102,6 +106,19 @@ Phone.API.RegisterServerEvent('phone:syncSettings', function(source, settings)
   local phone = GetPlayerPhone(source)
   if phone then
     phone.setSettings(settings)
+    -- Update phone position if provided in settings
+    if settings and settings.uiPosition then
+      phone.setPhonePosition({x = settings.uiPosition.x, y = settings.uiPosition.y, z = 0, rx = 0, ry = 0, rz = 0})
+    end
+  end
+end)
+
+Phone.API.RegisterServerEvent('phone:updatePosition', function(source, position)
+  local phone = GetPlayerPhone(source)
+  if phone and position then
+    phone.setPhonePosition({x = position.x, y = position.y, z = 0, rx = 0, ry = 0, rz = 0})
+    -- Save immediately to database
+    SavePhone(phone)
   end
 end)
 

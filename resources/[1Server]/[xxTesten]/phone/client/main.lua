@@ -72,6 +72,19 @@ RegisterNetEvent("phone:loaded", function(data, balance)
   BootPhone()
 end)
 
+RegisterNetEvent("phone:setPosition", function(position)
+  -- Save phone position to KVP for UI usage
+  SetResourceKvp("uiPosition", json.encode({x = position.x, y = position.y}))
+  
+  -- Apply position to phone model if it exists
+  if Phone.Model then
+    local ped = PlayerPedId()
+    local bone = GetPedBoneIndex(ped, 28422)
+    DetachEntity(Phone.Model, true, true)
+    AttachEntityToEntity(Phone.Model, ped, bone, position.x, position.y, position.z, position.rx, position.ry, position.rz, 1, 1, 0, 0, 2, 1)
+  end
+end)
+
 RegisterNetEvent("phone:updateBalance", function(newBalance)
   Phone.Balance = newBalance
   -- Send balance update to NUI
