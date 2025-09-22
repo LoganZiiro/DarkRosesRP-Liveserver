@@ -958,7 +958,7 @@ function createStandingOrder() {
     });
 }
 
-// Show Standing Order Confirmation Modal - KORRIGIERT
+// NEUES Standing Order Confirmation Modal - Komplett neues System
 function showStandingOrderConfirmationModal(data, validation) {
     pendingStandingOrderData = data;
     
@@ -969,7 +969,7 @@ function showStandingOrderConfirmationModal(data, validation) {
         monthly: 'Monatlich um 7:00 Uhr'
     };
     
-    // Update Modal Content
+    // Update Modal Content mit neuen IDs
     const confirmFromEl = document.getElementById('confirm-from-account');
     const confirmToEl = document.getElementById('confirm-to-account');
     const confirmAmountEl = document.getElementById('confirm-amount');
@@ -978,22 +978,231 @@ function showStandingOrderConfirmationModal(data, validation) {
     
     if (confirmFromEl) confirmFromEl.textContent = validation.fromAccountName || data.fromIban;
     if (confirmToEl) confirmToEl.textContent = validation.toAccountName || data.toIban;
-    if (confirmAmountEl) confirmAmountEl.textContent = ' + formatNumber(data.amount)';
+    if (confirmAmountEl) confirmAmountEl.textContent = '$' + formatNumber(data.amount);
     if (confirmIntervalEl) confirmIntervalEl.textContent = intervalNames[data.interval] || data.interval;
     if (confirmDescEl) confirmDescEl.textContent = data.description;
     
-    // Show Modal
+    // Zeige das NEUE Modal mit maximaler Priorität - ALLE STYLES INLINE
     const modal = document.getElementById('standing-order-confirmation-modal');
     if (modal) {
+        // OVERLAY STYLES - Komplett inline setzen
         modal.style.display = 'flex';
+        modal.style.position = 'fixed';
+        modal.style.top = '0';
+        modal.style.left = '0';
+        modal.style.width = '100vw';
+        modal.style.height = '100vh';
+        modal.style.zIndex = '999999';
+        modal.style.background = 'rgba(0, 0, 0, 0.8)';
+        modal.style.backdropFilter = 'blur(5px)';
+        modal.style.justifyContent = 'center';
+        modal.style.alignItems = 'center';
+        modal.style.margin = '0';
+        modal.style.padding = '0';
+        modal.style.opacity = '1';
+        
+        // CONTAINER STYLES - Komplett inline setzen
+        const container = modal.querySelector('.standing-order-modal-container');
+        if (container) {
+            container.style.background = 'linear-gradient(135deg, #1e1e2e 0%, #2a2a3e 100%)';
+            container.style.borderRadius = '20px';
+            container.style.width = '600px';
+            container.style.maxWidth = '90vw';
+            container.style.maxHeight = '80vh';
+            container.style.overflow = 'hidden';
+            container.style.boxShadow = '0 20px 60px rgba(0, 0, 0, 0.5)';
+            container.style.position = 'relative';
+            container.style.zIndex = '999999';
+            container.style.margin = '0';
+            container.style.padding = '0';
+            container.style.display = 'flex';
+            container.style.flexDirection = 'column';
+            container.style.opacity = '1';
+            console.log('✅ Modal Container komplett inline gestylt');
+        }
+        
+        // HEADER STYLES - Komplett inline setzen
+        const header = modal.querySelector('.standing-order-modal-header');
+        if (header) {
+            header.style.display = 'flex';
+            header.style.justifyContent = 'space-between';
+            header.style.alignItems = 'center';
+            header.style.padding = '20px 30px';
+            header.style.background = 'rgba(0, 0, 0, 0.2)';
+            header.style.borderRadius = '20px 20px 0 0';
+            console.log('✅ Modal Header komplett inline gestylt');
+        }
+        
+        // TITLE STYLES - Komplett inline setzen
+        const title = modal.querySelector('.standing-order-modal-title');
+        if (title) {
+            title.style.display = 'flex';
+            title.style.alignItems = 'center';
+            title.style.gap = '12px';
+            title.style.color = '#2ecc71';
+            title.style.fontSize = '24px';
+            title.style.fontWeight = 'bold';
+            console.log('✅ Modal Title komplett inline gestylt');
+        }
+        
+        // CLOSE BUTTON STYLES - Komplett inline setzen
+        const closeBtn = modal.querySelector('.standing-order-modal-close');
+        if (closeBtn) {
+            closeBtn.style.background = 'transparent';
+            closeBtn.style.border = 'none';
+            closeBtn.style.color = '#fff';
+            closeBtn.style.fontSize = '24px';
+            closeBtn.style.cursor = 'pointer';
+            closeBtn.style.transition = 'all 0.3s';
+            closeBtn.style.padding = '5px';
+            console.log('✅ Modal Close Button komplett inline gestylt');
+        }
+        
+        // BODY STYLES - Komplett inline setzen
+        const body = modal.querySelector('.standing-order-modal-body');
+        if (body) {
+            body.style.padding = '30px';
+            body.style.maxHeight = '60vh';
+            body.style.overflowY = 'auto';
+            body.style.opacity = '1';
+            console.log('✅ Modal Body komplett inline gestylt');
+        }
+        
+        // DETAIL ITEMS STYLES - Komplett inline setzen
+        const detailItems = modal.querySelectorAll('.standing-order-detail-item');
+        detailItems.forEach(item => {
+            item.style.display = 'flex';
+            item.style.justifyContent = 'space-between';
+            item.style.alignItems = 'center';
+            item.style.padding = '20px';
+            item.style.background = 'rgba(255, 255, 255, 0.05)';
+            item.style.borderRadius = '10px';
+            item.style.marginBottom = '15px';
+            item.style.border = 'none';
+            item.style.transition = 'all 0.3s';
+        });
+        console.log(`✅ ${detailItems.length} Modal Detail Items komplett inline gestylt`);
+        
+        // DETAIL LABELS STYLES - Komplett inline setzen
+        const labels = modal.querySelectorAll('.detail-label');
+        labels.forEach(label => {
+            label.style.color = '#aaa';
+            label.style.fontWeight = 'bold';
+            label.style.fontSize = '16px';
+        });
+        console.log(`✅ ${labels.length} Modal Labels komplett inline gestylt`);
+        
+        // DETAIL VALUES STYLES - Komplett inline setzen
+        const values = modal.querySelectorAll('.detail-value');
+        values.forEach(value => {
+            value.style.color = '#fff';
+            value.style.fontWeight = 'bold';
+            value.style.fontSize = '18px';
+        });
+        console.log(`✅ ${values.length} Modal Values komplett inline gestylt`);
+        
+        // WARNING BOX STYLES - Komplett inline setzen
+        const warningBox = modal.querySelector('.standing-order-warning-box');
+        if (warningBox) {
+            warningBox.style.background = 'rgba(241, 196, 15, 0.1)';
+            warningBox.style.border = '1px solid #f1c40f';
+            warningBox.style.borderRadius = '10px';
+            warningBox.style.padding = '20px';
+            warningBox.style.display = 'flex';
+            warningBox.style.alignItems = 'flex-start';
+            warningBox.style.gap = '15px';
+            warningBox.style.marginTop = '20px';
+            console.log('✅ Modal Warning Box komplett inline gestylt');
+        }
+        
+        // WARNING TITLE STYLES - Komplett inline setzen
+        const warningTitle = modal.querySelector('.warning-title');
+        if (warningTitle) {
+            warningTitle.style.color = '#f1c40f';
+            warningTitle.style.fontWeight = 'bold';
+            warningTitle.style.fontSize = '18px';
+            warningTitle.style.marginBottom = '8px';
+            console.log('✅ Modal Warning Title komplett inline gestylt');
+        }
+        
+        // WARNING TEXT STYLES - Komplett inline setzen
+        const warningText = modal.querySelector('.warning-text');
+        if (warningText) {
+            warningText.style.color = '#fff';
+            warningText.style.fontSize = '16px';
+            warningText.style.lineHeight = '1.5';
+            console.log('✅ Modal Warning Text komplett inline gestylt');
+        }
+        
+        // FOOTER STYLES - Komplett inline setzen
+        const footer = modal.querySelector('.standing-order-modal-footer');
+        if (footer) {
+            footer.style.background = 'rgba(0, 0, 0, 0.1)';
+            footer.style.borderTop = '1px solid rgba(255, 255, 255, 0.1)';
+            footer.style.padding = '25px 30px';
+            footer.style.display = 'flex';
+            footer.style.justifyContent = 'flex-end';
+            footer.style.gap = '20px';
+            footer.style.opacity = '1';
+            console.log('✅ Modal Footer komplett inline gestylt');
+        }
+        
+        // BUTTONS STYLES - Komplett inline setzen
+        const buttons = modal.querySelectorAll('.standing-order-btn-cancel, .standing-order-btn-confirm');
+        buttons.forEach(button => {
+            button.style.width = 'auto';
+            button.style.padding = '15px 25px';
+            button.style.border = 'none';
+            button.style.borderRadius = '10px';
+            button.style.color = '#fff';
+            button.style.fontSize = '18px';
+            button.style.fontWeight = 'bold';
+            button.style.cursor = 'pointer';
+            button.style.transition = 'all 0.3s';
+            button.style.display = 'flex';
+            button.style.alignItems = 'center';
+            button.style.justifyContent = 'center';
+            button.style.gap = '10px';
+            button.style.minWidth = '140px';
+        });
+        console.log(`✅ ${buttons.length} Modal Buttons komplett inline gestylt`);
+        
+        // CANCEL BUTTON STYLES - Komplett inline setzen
+        const cancelBtn = modal.querySelector('.standing-order-btn-cancel');
+        if (cancelBtn) {
+            cancelBtn.style.background = 'linear-gradient(135deg, #e74c3c 0%, #c0392b 100%)';
+            cancelBtn.style.color = 'white';
+            console.log('✅ Modal Cancel Button komplett inline gestylt');
+        }
+        
+        // CONFIRM BUTTON STYLES - Komplett inline setzen
+        const confirmBtn = modal.querySelector('.standing-order-btn-confirm');
+        if (confirmBtn) {
+            confirmBtn.style.background = 'linear-gradient(135deg, #2ecc71 0%, #27ae60 100%)';
+            confirmBtn.style.color = 'white';
+            console.log('✅ Modal Confirm Button komplett inline gestylt');
+        }
+        
+        console.log('✅ NEUES Standing Order Confirmation Modal komplett inline gestylt geöffnet');
+    } else {
+        console.error('❌ Modal Element nicht gefunden!');
     }
 }
 
-// Close Standing Order Confirmation
+// Close Standing Order Confirmation - NEUES System
 function closeStandingOrderConfirmation() {
     const modal = document.getElementById('standing-order-confirmation-modal');
     if (modal) {
         modal.style.display = 'none';
+        modal.style.zIndex = '';
+        modal.style.position = '';
+        modal.style.top = '';
+        modal.style.left = '';
+        modal.style.width = '';
+        modal.style.height = '';
+        modal.style.background = '';
+        modal.style.backdropFilter = '';
+        console.log('✅ NEUES Standing Order Confirmation Modal geschlossen');
     }
     pendingStandingOrderData = null;
 }

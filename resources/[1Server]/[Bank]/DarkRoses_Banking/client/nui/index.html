@@ -638,63 +638,67 @@
         </div>
     </div>
 
-    <!-- Standing Order Confirmation Modal -->
-    <div id="standing-order-confirmation-modal" class="modal" style="display: none;">
-        <div class="modal-content" style="max-width: 500px;">
-            <div class="modal-header">
-                <h3 style="color: #2ecc71;">
+    <!-- NEW Standing Order Confirmation Modal - Komplett neues System -->
+    <div id="standing-order-confirmation-modal" class="standing-order-modal-overlay" style="display: none;">
+        <div class="standing-order-modal-container">
+            <div class="standing-order-modal-header">
+                <div class="standing-order-modal-title">
                     <i class="fas fa-calendar-check"></i>
                     Dauerauftrag bestätigen
-                </h3>
-                <button class="close-btn" onclick="closeStandingOrderConfirmation()">
+                </div>
+                <button class="standing-order-modal-close" onclick="closeStandingOrderConfirmation()">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
             
-            <div class="modal-body">
-                <div class="confirmation-details">
-                    <div class="detail-row">
+            <div class="standing-order-modal-body">
+                <div class="standing-order-details-grid">
+                    <div class="standing-order-detail-item">
                         <span class="detail-label">Von:</span>
                         <span id="confirm-from-account" class="detail-value">-</span>
                     </div>
-                    <div class="detail-row">
+                    <div class="standing-order-detail-item">
                         <span class="detail-label">An:</span>
                         <span id="confirm-to-account" class="detail-value">-</span>
                     </div>
-                    <div class="detail-row">
+                    <div class="standing-order-detail-item">
                         <span class="detail-label">Betrag:</span>
                         <span id="confirm-amount" class="detail-value">-</span>
                     </div>
-                    <div class="detail-row">
+                    <div class="standing-order-detail-item">
                         <span class="detail-label">Intervall:</span>
                         <span id="confirm-interval" class="detail-value">-</span>
                     </div>
-                    <div class="detail-row">
+                    <div class="standing-order-detail-item">
                         <span class="detail-label">Verwendungszweck:</span>
                         <span id="confirm-description" class="detail-value">-</span>
                     </div>
-                    <div class="detail-row">
+                    <div class="standing-order-detail-item">
                         <span class="detail-label">Erste Ausführung:</span>
                         <span id="confirm-next-execution" class="detail-value">Morgen um 7:00 Uhr</span>
                     </div>
                 </div>
                 
-                <div class="confirmation-warning">
-                    <i class="fas fa-exclamation-triangle"></i>
-                    <span>Wichtiger Hinweis:</span>
-                    <p>
-                        Der Dauerauftrag wird automatisch jeden Tag um 7:00 Uhr ausgeführt. 
-                        Stellen Sie sicher, dass ausreichend Deckung vorhanden ist.
-                    </p>
+                <div class="standing-order-warning-box">
+                    <div class="warning-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="warning-content">
+                        <div class="warning-title">Wichtiger Hinweis:</div>
+                        <div class="warning-text">
+                            Der Dauerauftrag wird automatisch jeden Tag um 7:00 Uhr ausgeführt. 
+                            Stellen Sie sicher, dass ausreichend Deckung vorhanden ist.
+                        </div>
+                    </div>
                 </div>
             </div>
             
-            <div class="modal-footer">
-                <button class="action-btn secondary" onclick="closeStandingOrderConfirmation()">
+            <div class="standing-order-modal-footer">
+                <button class="standing-order-btn-cancel" onclick="closeStandingOrderConfirmation()">
                     <i class="fas fa-times"></i>
                     Abbrechen
                 </button>
-                <button class="action-btn primary" onclick="confirmCreateStandingOrder()">
+                <button class="standing-order-btn-confirm" onclick="confirmCreateStandingOrder()">
                     <i class="fas fa-check"></i>
                     Bestätigen & Erstellen
                 </button>

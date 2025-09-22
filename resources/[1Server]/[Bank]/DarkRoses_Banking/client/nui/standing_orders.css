@@ -153,29 +153,227 @@
     opacity: 0.9;
 }
 
-/* Modal Styles */
-.modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(0, 0, 0, 0.8);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 2000;
-    backdrop-filter: blur(5px);
+/* NEUES Standing Order Modal System - Exakt wie Banking-UI */
+.standing-order-modal-overlay {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background: rgba(0, 0, 0, 0.8) !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    z-index: 999999 !important;
+    backdrop-filter: blur(5px) !important;
+    animation: standingOrderModalFadeIn 0.3s ease !important;
+    margin: 0 !important;
+    padding: 0 !important;
 }
 
-.modal-content {
-    background: linear-gradient(135deg, #1e1e2e 0%, #2a2a3e 100%);
-    border-radius: 20px;
-    max-width: 90%;
-    max-height: 90%;
-    overflow: hidden;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-    animation: modalSlideIn 0.3s ease;
+.standing-order-modal-container {
+    background: linear-gradient(135deg, #1e1e2e 0%, #2a2a3e 100%) !important;
+    border-radius: 20px !important;
+    width: 600px !important;
+    max-width: 90vw !important;
+    max-height: 80vh !important;
+    overflow: hidden !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5) !important;
+    animation: standingOrderModalSlideIn 0.3s ease !important;
+    position: relative !important;
+    z-index: 999999 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    opacity: 1 !important;
+    backdrop-filter: none !important;
+}
+
+.standing-order-modal-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 20px 30px !important;
+    background: rgba(0, 0, 0, 0.2) !important;
+    border-radius: 20px 20px 0 0 !important;
+}
+
+.standing-order-modal-title {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    color: #2ecc71 !important;
+    font-size: 24px !important;
+    font-weight: bold !important;
+}
+
+.standing-order-modal-title i {
+    font-size: 30px !important;
+}
+
+.standing-order-modal-close {
+    background: transparent !important;
+    border: none !important;
+    color: #fff !important;
+    font-size: 24px !important;
+    cursor: pointer !important;
+    transition: all 0.3s !important;
+    padding: 5px !important;
+}
+
+.standing-order-modal-close:hover {
+    color: #e74c3c !important;
+    transform: rotate(90deg) !important;
+}
+
+.standing-order-modal-body {
+    padding: 30px !important;
+    max-height: 60vh !important;
+    overflow-y: auto !important;
+    opacity: 1 !important;
+}
+
+.standing-order-details-grid {
+    display: grid !important;
+    gap: 20px !important;
+    margin-bottom: 30px !important;
+}
+
+.standing-order-detail-item {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 20px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-radius: 10px !important;
+    margin-bottom: 15px !important;
+    border: none !important;
+    transition: all 0.3s !important;
+}
+
+.standing-order-detail-item:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    transform: translateY(-2px) !important;
+}
+
+.standing-order-detail-item:last-child {
+    margin-bottom: 0 !important;
+}
+
+.detail-label {
+    color: #aaa !important;
+    font-weight: bold !important;
+    font-size: 16px !important;
+}
+
+.detail-value {
+    color: #fff !important;
+    font-weight: bold !important;
+    font-size: 18px !important;
+}
+
+.standing-order-warning-box {
+    background: rgba(241, 196, 15, 0.1) !important;
+    border: 1px solid #f1c40f !important;
+    border-radius: 10px !important;
+    padding: 20px !important;
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 15px !important;
+    margin-top: 20px !important;
+}
+
+.warning-icon {
+    color: #f1c40f !important;
+    font-size: 20px !important;
+    margin-top: 2px !important;
+}
+
+.warning-content {
+    flex: 1 !important;
+}
+
+.warning-title {
+    color: #f1c40f !important;
+    font-weight: bold !important;
+    font-size: 18px !important;
+    margin-bottom: 8px !important;
+}
+
+.warning-text {
+    color: #fff !important;
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+}
+
+.standing-order-modal-footer {
+    background: rgba(0, 0, 0, 0.1) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+    padding: 25px 30px !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 20px !important;
+    opacity: 1 !important;
+}
+
+.standing-order-btn-cancel,
+.standing-order-btn-confirm {
+    width: auto !important;
+    padding: 15px 25px !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 10px !important;
+    color: #fff !important;
+    font-size: 18px !important;
+    font-weight: bold !important;
+    cursor: pointer !important;
+    transition: all 0.3s !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    min-width: 140px !important;
+}
+
+.standing-order-btn-cancel {
+    background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%) !important;
+    color: white !important;
+}
+
+.standing-order-btn-cancel:hover {
+    transform: translateY(-3px) !important;
+    box-shadow: 0 10px 30px rgba(231, 76, 60, 0.3) !important;
+}
+
+.standing-order-btn-confirm {
+    background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%) !important;
+    color: white !important;
+}
+
+.standing-order-btn-confirm:hover {
+    transform: translateY(-3px) !important;
+    box-shadow: 0 10px 30px rgba(46, 204, 113, 0.3) !important;
+}
+
+@keyframes standingOrderModalFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes standingOrderModalSlideIn {
+    from {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
 }
 
 @keyframes modalSlideIn {
