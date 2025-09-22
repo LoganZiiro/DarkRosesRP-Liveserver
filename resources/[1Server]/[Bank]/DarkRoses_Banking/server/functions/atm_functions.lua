@@ -68,7 +68,8 @@ function ATMSystem.RegisterATMs()
             
             -- Cache ATM
             atmCache[atmId] = {
-                id = atmId,
+                id = atmData.id,  -- Verwende normale Datenbank-ID
+                atm_id = atmData.atm_id,  -- Behalte atm_id für Kompatibilität
                 coords = atmData.coords,
                 model = model,
                 status = 'active'
@@ -95,7 +96,8 @@ function ATMSystem.RegisterATMs()
         end
         
         atmCache[atmId] = {
-            id = atmId,
+            id = atmData.id,  -- Verwende normale Datenbank-ID
+            atm_id = atmData.atm_id,  -- Behalte atm_id für Kompatibilität
             coords = coords,
             model = 'manual',
             status = 'active'
@@ -119,7 +121,8 @@ function ATMSystem.GetATMData(atmId)
     
     if atmData then
         atmCache[atmId] = {
-            id = atmData.atm_id,
+            id = atmData.id,  -- Verwende normale Datenbank-ID statt atm_id
+            atm_id = atmData.atm_id,  -- Behalte atm_id für Kompatibilität
             coords = vector3(atmData.coords_x, atmData.coords_y, atmData.coords_z),
             model = atmData.model,
             status = atmData.status

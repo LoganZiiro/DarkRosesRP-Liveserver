@@ -12,13 +12,26 @@ const RESOURCE_NAME = 'DarkRoses_Banking';
 
 console.log('🏦 DarkRoses Banking Main UI Script loaded (Banking Only)');
 
-// NUI Message Handler - Nur Banking Messages
+// NUI Message Handler - Banking Messages + ATM Integration
 window.addEventListener('message', function(event) {
     const data = event.data;
     
-    // Ignoriere ATM Messages komplett
+    // ATM Messages direkt behandeln
     if (data.action && (data.action.includes('ATM') || data.action.includes('atm'))) {
-        console.log('🏧 ATM message ignored by Banking UI:', data.action);
+        console.log('🏧 ATM message received:', data.action);
+        
+        // Handle closeATM direkt
+        if (data.action === 'closeATM') {
+            console.log('✅ ATM close triggered...');
+            closeATMUI();
+            return;
+        }
+        
+        // Handle openATM - Direkte ATM-Integration
+        if (data.action === 'openATM') {
+            console.log('🏧 Opening ATM UI directly...');
+            openATMUI(data);
+        }
         return;
     }
     
@@ -1560,6 +1573,7 @@ function showNotification(message, type = 'primary', duration = 3000) {
     }, duration);
 }
 
+
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', function() {
     console.log('✅ DarkRoses Banking Main UI initialized (Banking Only)');
@@ -1568,7 +1582,572 @@ document.addEventListener('DOMContentLoaded', function() {
     // WICHTIG: Verstecke UI beim Laden
     hideUIOnLoad();
     
+    // Verhindere automatisches Anzeigen des Banking UI
     console.log('✅ Banking system ready - ATM system is separate');
+    console.log('🔒 Banking UI will stay hidden until explicitly opened');
 });
 
 console.log('✅ DarkRoses Standing Orders JavaScript loaded successfully');
+
+// ATM SYSTEM INTEGRATION - Direkt im Banking Script
+let isATMClosed = false;
+let currentATMData = null;
+let currentATMAccounts = [];
+let selectedATMAccount = null;
+let currentATMId = null;
+
+// ATM UI Funktionen
+function openATMUI(data) {
+    console.log('🏧 ATM System: openATMUI called with data:', data);
+    
+    // Reset closed state bei jeder Öffnung
+    isATMClosed = false;
+    
+    // Zeige ATM App
+    const atmApp = document.getElementById('atm-app');
+    console.log('🔍 ATM Element found:', atmApp);
+    
+    if (atmApp) {
+        console.log('🔍 ATM Element before:', {
+            display: atmApp.style.display,
+            visibility: atmApp.style.visibility,
+            opacity: atmApp.style.opacity,
+            classList: atmApp.classList.toString()
+        });
+        
+        atmApp.style.display = 'flex';
+        atmApp.style.visibility = 'visible';
+        atmApp.style.opacity = '1';
+        atmApp.classList.add('active');
+        
+        console.log('🔍 ATM Element after:', {
+            display: atmApp.style.display,
+            visibility: atmApp.style.visibility,
+            opacity: atmApp.style.opacity,
+            classList: atmApp.classList.toString()
+        });
+        
+        // ATM Daten speichern
+        currentATMData = data.atmData || {};
+        currentATMAccounts = data.accounts || [];
+        currentATMId = data.atmId || data.atmData?.id;
+        
+        // ATM Status verarbeiten
+        if (data.atmData && data.atmData.status) {
+            const status = data.atmData.status;
+            console.log('🔧 ATM Status:', status);
+            
+            // Status-Badge aktualisieren
+            const statusBadge = document.getElementById('atm-status-badge');
+            if (statusBadge) {
+                statusBadge.textContent = status.toUpperCase();
+                statusBadge.className = 'status-badge ' + status;
+                console.log('✅ Status-Badge aktualisiert:', status);
+            }
+            
+            // ATM ID anzeigen
+            const atmIdDisplay = document.getElementById('current-atm-id');
+            if (atmIdDisplay) {
+                atmIdDisplay.textContent = currentATMId || 'Unbekannt';
+                console.log('✅ ATM ID angezeigt:', currentATMId);
+            }
+            
+            // UI basierend auf Status anpassen
+            if (status === 'maintenance' || status === 'disabled') {
+                // Zeige Wartungsbildschirm
+                showMaintenanceView(status);
+            } else {
+                // Normaler Betrieb - zeige Welcome-Screen
+                showWelcomeView();
+            }
+        } else {
+            // Fallback: Zeige Welcome-Screen
+            showWelcomeView();
+        }
+        
+        console.log('✅ ATM app shown');
+    } else {
+        console.error('❌ ATM Element not found!');
+    }
+    
+    console.log('✅ ATM system opened');
+}
+
+function closeATMUI() {
+    console.log('🏧 ATM System: closeATMUI called');
+    
+    // Setze closed state
+    isATMClosed = true;
+    
+    try {
+        const atmApp = document.getElementById('atm-app');
+        if (atmApp) {
+            // Sofort und vollständig verstecken - KEINE Animation
+            atmApp.style.display = 'none !important';
+            atmApp.style.visibility = 'hidden !important';
+            atmApp.style.opacity = '0 !important';
+            atmApp.classList.remove('active');
+            
+            console.log('✅ ATM app hidden immediately');
+        }
+        
+        // Server benachrichtigen
+        fetch(`https://DarkRoses_Banking/closeATM`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+        }).then(response => response.json()).then(data => {
+            console.log('✅ ATM close request sent to server:', data);
+        }).catch(err => {
+            console.error('❌ ATM close error:', err);
+        });
+        
+        console.log('✅ ATM system closed completely');
+        
+    } catch (error) {
+        console.error('❌ Error in closeATMUI:', error);
+    }
+}
+
+// ATM View Navigation
+function showWelcomeView() {
+    console.log('🏧 showWelcomeView');
+    hideAllATMViews();
+    showATMView('atm-welcome-screen');
+    loadAccountSelection();
+}
+
+function showMainMenu() {
+    console.log('🏧 showMainMenu');
+    if (!selectedATMAccount) {
+        showATMNotification('Bitte wählen Sie zuerst ein Konto', 'error');
+        return;
+    }
+    hideAllATMViews();
+    showATMView('atm-main-menu');
+    updateSelectedAccountInfo();
+}
+
+function showBalanceView() {
+    console.log('🏧 showBalanceView');
+    if (!selectedATMAccount) {
+        showATMNotification('Bitte wählen Sie zuerst ein Konto', 'error');
+        return;
+    }
+    hideAllATMViews();
+    showATMView('atm-balance-view');
+    updateBalanceDisplay();
+}
+
+function showWithdrawView() {
+    console.log('🏧 showWithdrawView');
+    if (!selectedATMAccount) {
+        showATMNotification('Bitte wählen Sie zuerst ein Konto', 'error');
+        return;
+    }
+    hideAllATMViews();
+    showATMView('atm-withdraw-view');
+    // Reset amount input
+    const amountInput = document.getElementById('withdraw-amount');
+    if (amountInput) amountInput.value = '';
+}
+
+function showDepositView() {
+    console.log('🏧 showDepositView');
+    if (!selectedATMAccount) {
+        showATMNotification('Bitte wählen Sie zuerst ein Konto', 'error');
+        return;
+    }
+    hideAllATMViews();
+    showATMView('atm-deposit-view');
+    // Reset amount input
+    const amountInput = document.getElementById('deposit-amount');
+    if (amountInput) amountInput.value = '';
+}
+
+function showTransferView() {
+    console.log('🏧 showTransferView');
+    if (!selectedATMAccount) {
+        showATMNotification('Bitte wählen Sie zuerst ein Konto', 'error');
+        return;
+    }
+    hideAllATMViews();
+    showATMView('atm-transfer-view');
+    // Reset form inputs
+    const ibanInput = document.getElementById('transfer-iban');
+    const amountInput = document.getElementById('transfer-amount');
+    const descInput = document.getElementById('transfer-description');
+    if (ibanInput) ibanInput.value = '';
+    if (amountInput) amountInput.value = '';
+    if (descInput) descInput.value = '';
+}
+
+// ATM Helper Functions
+function hideAllATMViews() {
+    const views = document.querySelectorAll('.atm-view');
+    views.forEach(view => view.classList.remove('active'));
+}
+
+function showATMView(viewId) {
+    const view = document.getElementById(viewId);
+    if (view) {
+        view.classList.add('active');
+    }
+}
+
+function loadAccountSelection() {
+    const accountsList = document.getElementById('atm-accounts-selection');
+    if (!accountsList) return;
+    
+    accountsList.innerHTML = '';
+    
+    if (!currentATMAccounts || currentATMAccounts.length === 0) {
+        accountsList.innerHTML = `
+            <div style="text-align: center; color: #e74c3c; padding: 20px;">
+                <i class="fas fa-exclamation-triangle" style="font-size: 48px; margin-bottom: 15px;"></i>
+                <p>Keine Konten gefunden</p>
+                <p style="font-size: 14px; margin-top: 10px;">Erstellen Sie zuerst ein Konto in der Bank</p>
+            </div>
+        `;
+        return;
+    }
+    
+    currentATMAccounts.forEach(account => {
+        if (account.is_frozen) return; // Skip frozen accounts
+        
+        const accountItem = document.createElement('div');
+        accountItem.className = 'atm-account-item';
+        accountItem.onclick = () => selectAccount(account);
+        
+        accountItem.innerHTML = `
+            <div class="account-info">
+                <div class="name">${account.account_name || 'Unbenannt'}</div>
+                <div class="iban">${account.iban}</div>
+            </div>
+            <div class="account-balance">$${formatNumber(account.balance)}</div>
+        `;
+        
+        accountsList.appendChild(accountItem);
+    });
+}
+
+function selectAccount(account) {
+    selectedATMAccount = account;
+    console.log('🏧 Account selected:', account);
+    showMainMenu();
+}
+
+function updateSelectedAccountInfo() {
+    if (!selectedATMAccount) return;
+    
+    const nameEl = document.getElementById('selected-account-name');
+    const ibanEl = document.getElementById('selected-account-iban');
+    const balanceEl = document.getElementById('selected-account-balance');
+    
+    if (nameEl) nameEl.textContent = selectedATMAccount.account_name || 'Unbenannt';
+    if (ibanEl) ibanEl.textContent = selectedATMAccount.iban;
+    if (balanceEl) balanceEl.textContent = `$${formatNumber(selectedATMAccount.balance)}`;
+}
+
+function updateBalanceDisplay() {
+    if (!selectedATMAccount) return;
+    
+    const amountEl = document.getElementById('balance-display-amount');
+    const nameEl = document.getElementById('balance-account-name');
+    const ibanEl = document.getElementById('balance-account-iban');
+    const atmIdEl = document.getElementById('balance-atm-id');
+    
+    if (amountEl) amountEl.textContent = `$${formatNumber(selectedATMAccount.balance)}`;
+    if (nameEl) nameEl.textContent = selectedATMAccount.account_name || 'Unbenannt';
+    if (ibanEl) ibanEl.textContent = selectedATMAccount.iban;
+    if (atmIdEl) atmIdEl.textContent = currentATMId || 'Unbekannt';
+}
+
+function showMaintenanceView(status) {
+    console.log('🏧 showMaintenanceView called with status:', status);
+    
+    // Alle Views verstecken
+    hideAllATMViews();
+    
+    // Welcome-Screen als Wartungsbildschirm verwenden
+    const welcomeScreen = document.getElementById('atm-welcome-screen');
+    if (welcomeScreen) {
+        welcomeScreen.classList.add('active');
+        
+        // Wartungsinhalt anzeigen
+        const welcomeContent = welcomeScreen.querySelector('.welcome-content');
+        if (welcomeContent) {
+            const icon = welcomeContent.querySelector('.atm-icon i');
+            const title = welcomeContent.querySelector('h2');
+            const subtitle = welcomeContent.querySelector('p');
+            const accountsList = welcomeContent.querySelector('.atm-accounts-list');
+            
+            if (icon) {
+                icon.className = 'fas fa-tools';
+            }
+            
+            if (title) {
+                if (status === 'maintenance') {
+                    title.textContent = 'Wartung';
+                    title.style.color = '#f39c12';
+                } else if (status === 'disabled') {
+                    title.textContent = 'Außer Betrieb';
+                    title.style.color = '#e74c3c';
+                }
+            }
+            
+            if (subtitle) {
+                if (status === 'maintenance') {
+                    subtitle.textContent = 'Dieser ATM befindet sich in Wartung. Bitte versuchen Sie es später erneut.';
+                } else if (status === 'disabled') {
+                    subtitle.textContent = 'Dieser ATM ist außer Betrieb. Wenden Sie sich an einen Administrator.';
+                }
+                subtitle.style.color = '#bdc3c7';
+            }
+            
+            if (accountsList) {
+                accountsList.style.display = 'none';
+            }
+        }
+        
+        console.log('✅ Wartungsansicht angezeigt für Status:', status);
+    }
+}
+
+function showATMNotification(message, type = 'info') {
+    const container = document.getElementById('atm-notifications');
+    if (!container) return;
+    
+    const notification = document.createElement('div');
+    notification.className = `atm-notification ${type}`;
+    
+    let icon;
+    switch(type) {
+        case 'success': icon = 'fa-check-circle'; break;
+        case 'error': icon = 'fa-times-circle'; break;
+        case 'warning': icon = 'fa-exclamation-triangle'; break;
+        default: icon = 'fa-info-circle';
+    }
+    
+    notification.innerHTML = `
+        <div class="atm-notification-icon">
+            <i class="fas ${icon}"></i>
+        </div>
+        <div class="atm-notification-content">
+            <div class="atm-notification-title">ATM</div>
+            <div class="atm-notification-message">${message}</div>
+        </div>
+    `;
+    
+    container.appendChild(notification);
+    
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.style.animation = 'notificationSlideOut 0.3s ease';
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.remove();
+                }
+            }, 300);
+        }
+    }, 3000);
+}
+
+// ATM Transaction Functions
+function performWithdraw() {
+    console.log('🏧 performWithdraw');
+    if (!selectedATMAccount) {
+        showATMNotification('Bitte wählen Sie zuerst ein Konto', 'error');
+        return;
+    }
+    
+    const amountInput = document.getElementById('withdraw-amount');
+    const amount = parseInt(amountInput?.value);
+    
+    if (!amount || amount <= 0) {
+        showATMNotification('Bitte geben Sie einen gültigen Betrag ein', 'error');
+        return;
+    }
+    
+    if (amount < 1 || amount > 5000) {
+        showATMNotification('Betrag muss zwischen $1 und $5,000 liegen', 'error');
+        return;
+    }
+    
+    showProcessingView();
+    
+    // Use ESX callback instead of fetch
+    $.post(`https://DarkRoses_Banking/atmWithdraw`, JSON.stringify({
+        iban: selectedATMAccount.iban,
+        amount: amount,
+        atmId: currentATMId
+    }), function(data) {
+        if (data.success) {
+            showSuccessView(`$${formatNumber(amount)} erfolgreich abgehoben`);
+            // Update account balance
+            selectedATMAccount.balance = data.newBalance;
+            updateSelectedAccountInfo();
+        } else {
+            showErrorView(data.message || 'Fehler beim Abheben');
+        }
+    }).fail(function() {
+        console.error('❌ ATM Withdraw error');
+        showErrorView('Verbindungsfehler beim Abheben');
+    });
+}
+
+function performDeposit() {
+    console.log('🏧 performDeposit');
+    if (!selectedATMAccount) {
+        showATMNotification('Bitte wählen Sie zuerst ein Konto', 'error');
+        return;
+    }
+    
+    const amountInput = document.getElementById('deposit-amount');
+    const amount = parseInt(amountInput?.value);
+    
+    if (!amount || amount <= 0) {
+        showATMNotification('Bitte geben Sie einen gültigen Betrag ein', 'error');
+        return;
+    }
+    
+    if (amount < 1 || amount > 25000) {
+        showATMNotification('Betrag muss zwischen $1 und $25,000 liegen', 'error');
+        return;
+    }
+    
+    showProcessingView();
+    
+    // Use ESX callback instead of fetch
+    $.post(`https://DarkRoses_Banking/atmDeposit`, JSON.stringify({
+        iban: selectedATMAccount.iban,
+        amount: amount,
+        atmId: currentATMId
+    }), function(data) {
+        if (data.success) {
+            showSuccessView(`$${formatNumber(amount)} erfolgreich eingezahlt`);
+            // Update account balance
+            selectedATMAccount.balance = data.newBalance;
+            updateSelectedAccountInfo();
+        } else {
+            showErrorView(data.message || 'Fehler beim Einzahlen');
+        }
+    }).fail(function() {
+        console.error('❌ ATM Deposit error');
+        showErrorView('Verbindungsfehler beim Einzahlen');
+    });
+}
+
+function performTransfer() {
+    console.log('🏧 performTransfer');
+    if (!selectedATMAccount) {
+        showATMNotification('Bitte wählen Sie zuerst ein Konto', 'error');
+        return;
+    }
+    
+    const ibanInput = document.getElementById('transfer-iban');
+    const amountInput = document.getElementById('transfer-amount');
+    const descInput = document.getElementById('transfer-description');
+    
+    const toIban = ibanInput?.value?.toUpperCase().trim();
+    const amount = parseInt(amountInput?.value);
+    const description = descInput?.value?.trim() || 'ATM Überweisung';
+    
+    if (!toIban || !amount || amount <= 0) {
+        showATMNotification('Bitte füllen Sie alle Felder aus', 'error');
+        return;
+    }
+    
+    if (!/^LS\d{6}$/.test(toIban)) {
+        showATMNotification('Ungültiges IBAN Format (LSXXXXXX)', 'error');
+        return;
+    }
+    
+    if (amount < 1 || amount > 10000) {
+        showATMNotification('Betrag muss zwischen $1 und $10,000 liegen', 'error');
+        return;
+    }
+    
+    if (toIban === selectedATMAccount.iban) {
+        showATMNotification('Kann nicht an dasselbe Konto überweisen', 'error');
+        return;
+    }
+    
+    showProcessingView();
+    
+    // Use ESX callback instead of fetch
+    $.post(`https://DarkRoses_Banking/atmTransfer`, JSON.stringify({
+        fromIban: selectedATMAccount.iban,
+        toIban: toIban,
+        amount: amount,
+        description: description,
+        atmId: currentATMId
+    }), function(data) {
+        if (data.success) {
+            showSuccessView(`$${formatNumber(amount)} erfolgreich überwiesen an ${toIban}`);
+            // Update account balance
+            selectedATMAccount.balance = data.newBalance;
+            updateSelectedAccountInfo();
+        } else {
+            showErrorView(data.message || 'Fehler bei der Überweisung');
+        }
+    }).fail(function() {
+        console.error('❌ ATM Transfer error');
+        showErrorView('Verbindungsfehler bei der Überweisung');
+    });
+}
+
+// Quick Amount Functions
+function setWithdrawAmount(amount) {
+    const input = document.getElementById('withdraw-amount');
+    if (input) input.value = amount;
+}
+
+function setDepositAmount(amount) {
+    const input = document.getElementById('deposit-amount');
+    if (input) input.value = amount;
+}
+
+function showProcessingView() {
+    hideAllATMViews();
+    showATMView('atm-processing-view');
+}
+
+function showSuccessView(message) {
+    hideAllATMViews();
+    showATMView('atm-success-view');
+    
+    const messageEl = document.getElementById('atm-success-message');
+    if (messageEl) messageEl.textContent = message;
+    
+    // Auto-return to main menu after 3 seconds
+    setTimeout(() => {
+        showMainMenu();
+    }, 3000);
+}
+
+function showErrorView(message) {
+    hideAllATMViews();
+    showATMView('atm-error-view');
+    
+    const messageEl = document.getElementById('atm-error-message');
+    if (messageEl) messageEl.textContent = message;
+}
+
+// Globale ATM-Funktionen für HTML
+window.openATMSystem = openATMUI;
+window.closeATM = closeATMUI;
+window.showMainMenu = showMainMenu;
+window.showBalanceView = showBalanceView;
+window.showWithdrawView = showWithdrawView;
+window.showDepositView = showDepositView;
+window.showTransferView = showTransferView;
+window.showWelcomeView = showWelcomeView;
+window.performWithdraw = performWithdraw;
+window.performDeposit = performDeposit;
+window.performTransfer = performTransfer;
+window.setWithdrawAmount = setWithdrawAmount;
+window.setDepositAmount = setDepositAmount;
+window.showMaintenanceView = showMaintenanceView;
+
+console.log('✅ ATM System: All functions defined and ready!');

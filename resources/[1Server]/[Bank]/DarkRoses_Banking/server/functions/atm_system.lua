@@ -89,7 +89,8 @@ function ATMSystem.GetATMData(atmId)
         end
         
         atmCache[atmId] = {
-            id = atmData.atm_id,
+            id = atmData.id,  -- Verwende normale Datenbank-ID statt atm_id
+            atm_id = atmData.atm_id,  -- Behalte atm_id für Kompatibilität
             coords = vector3(atmData.coords_x, atmData.coords_y, atmData.coords_z),
             model = atmData.model,
             status = atmData.status,
@@ -117,15 +118,22 @@ function ATMSystem.CreateATMIfNotExists(atmId, coords)
         return atmCache[atmId]
     end
     
-    -- Erstelle ATM in Datenbank
-    MySQL.insert.await(
+    -- Erstelle ATM in Datenbank und hole die neue ID
+    local insertId = MySQL.insert.await(
         'INSERT INTO darkroses_bank_atms (atm_id, coords_x, coords_y, coords_z, model, status) VALUES (?, ?, ?, ?, ?, ?)',
         {atmId, coords.x, coords.y, coords.z, 'dynamic', 'active'}
     )
     
+    -- Hole die erstellten Daten mit der neuen ID
+    local atmData = MySQL.single.await(
+        'SELECT * FROM darkroses_bank_atms WHERE atm_id = ?',
+        {atmId}
+    )
+    
     -- Füge zu Cache hinzu
     atmCache[atmId] = {
-        id = atmId,
+        id = atmData.id,  -- Verwende normale Datenbank-ID
+        atm_id = atmData.atm_id,  -- Behalte atm_id für Kompatibilität
         coords = coords,
         model = 'dynamic',
         status = 'active',
@@ -134,7 +142,7 @@ function ATMSystem.CreateATMIfNotExists(atmId, coords)
         coords_z = coords.z
     }
     
-    print('^2[DarkRoses Banking]^7 Dynamischer ATM erstellt: ' .. atmId)
+    print('^2[DarkRoses Banking]^7 Dynamischer ATM erstellt: ' .. atmId .. ' (DB-ID: ' .. atmData.id .. ')')
     return atmCache[atmId]
 end
 

@@ -150,3 +150,87 @@ ESX.RegisterServerCallback('DarkRoses_Banking:getPlayerATMHistory', function(sou
     
     cb(history or {})
 end)
+
+-- NUI ATM Transaktionen
+-- ATM Einzahlung (NUI)
+ESX.RegisterServerCallback('DarkRoses_Banking:atmDeposit', function(source, cb, data)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if not xPlayer then 
+        cb({success = false, message = 'Spieler nicht gefunden'})
+        return
+    end
+    
+    local iban = data.iban
+    local amount = tonumber(data.amount)
+    local atmId = data.atmId
+    
+    if not iban or not amount or not atmId then
+        cb({success = false, message = 'Ungültige Daten'})
+        return
+    end
+    
+    local success, result = ATMSystem.Deposit(source, iban, amount, atmId)
+    
+    if success then
+        cb({success = true, newBalance = result})
+    else
+        cb({success = false, message = result})
+    end
+end)
+
+-- ATM Auszahlung (NUI)
+ESX.RegisterServerCallback('DarkRoses_Banking:atmWithdraw', function(source, cb, data)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if not xPlayer then 
+        cb({success = false, message = 'Spieler nicht gefunden'})
+        return
+    end
+    
+    local iban = data.iban
+    local amount = tonumber(data.amount)
+    local atmId = data.atmId
+    
+    if not iban or not amount or not atmId then
+        cb({success = false, message = 'Ungültige Daten'})
+        return
+    end
+    
+    local success, result = ATMSystem.Withdraw(source, iban, amount, atmId)
+    
+    if success then
+        cb({success = true, newBalance = result})
+    else
+        cb({success = false, message = result})
+    end
+end)
+
+-- ATM Überweisung (NUI)
+ESX.RegisterServerCallback('DarkRoses_Banking:atmTransfer', function(source, cb, data)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if not xPlayer then 
+        cb({success = false, message = 'Spieler nicht gefunden'})
+        return
+    end
+    
+    local fromIban = data.fromIban
+    local toIban = data.toIban
+    local amount = tonumber(data.amount)
+    local description = data.description or 'ATM Überweisung'
+    local atmId = data.atmId
+    
+    if not fromIban or not toIban or not amount or not atmId then
+        cb({success = false, message = 'Ungültige Daten'})
+        return
+    end
+    
+    local success, result = ATMSystem.Transfer(source, fromIban, toIban, amount, description, atmId)
+    
+    if success then
+        -- Hole neue Balance für das Quellkonto
+        local account = Database.GetAccountByIBAN(fromIban)
+        local newBalance = account and account.balance or 0
+        cb({success = true, newBalance = newBalance})
+    else
+        cb({success = false, message = result})
+    end
+end)

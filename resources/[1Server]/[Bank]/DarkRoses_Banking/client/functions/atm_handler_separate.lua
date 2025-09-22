@@ -155,15 +155,17 @@ function ATMHandler.OpenATMMenu(atmId, coords)
         
         print('^2[ATM Separate]^7 ATM Daten erhalten:', json.encode(atmData))
         
+        -- ATM Status prüfen, aber UI trotzdem öffnen
+        local statusText = {
+            active = 'Aktiv',
+            maintenance = 'Wartung',
+            disabled = 'Außer Betrieb'
+        }
+        
         if atmData.status ~= 'active' then
-            local statusText = {
-                maintenance = 'Wartung',
-                disabled = 'Außer Betrieb'
-            }
             local errorMsg = 'ATM ist ' .. (statusText[atmData.status] or 'nicht verfügbar')
-            print('^1[ATM Separate]^7 ' .. errorMsg)
-            TriggerEvent('DarkRoses_Notify:Notify', 'ATM', errorMsg, 'error', 5000, 'fas fa-exclamation-triangle')
-            return
+            print('^3[ATM Separate]^7 ' .. errorMsg .. ' - Öffne UI trotzdem für Statusanzeige')
+            -- KEIN RETURN - UI wird trotzdem geöffnet (ohne Notify)
         end
         
         print('^2[ATM Separate]^7 ATM Status OK, lade Konten...')
@@ -196,7 +198,7 @@ function ATMHandler.OpenATMMenu(atmId, coords)
             
             local messageData = {
                 action = 'openATM',
-                atmId = atmId,
+                atmId = atmData.id,  -- Verwende kurze ID aus atmData
                 atmData = atmData,
                 accounts = accounts,
                 config = {
@@ -238,14 +240,15 @@ function ATMHandler.ShowATMInfo(atmId)
             disabled = 'Außer Betrieb'
         }
         
-        -- Zeige ATM Info
-        TriggerEvent('chat:addMessage', {
-            color = {26, 188, 156},
-            args = {
-                '🏧 ATM Info',
-                string.format('ID: %s | Status: %s', atmId, statusText[atmData.status] or 'Unbekannt')
-            }
-        })
+        -- Zeige ATM Info als Notify (verwende kurze ID falls verfügbar)
+        local displayId = atmData.id or atmId
+        TriggerEvent('DarkRoses_Notify:Notify', 
+            '🏧 ATM Info',
+            string.format('ID: %s | Status: %s', displayId, statusText[atmData.status] or 'Unbekannt'),
+            'info',
+            5000,
+            'fas fa-info-circle'
+        )
         
         print('^2[ATM Separate]^7 ATM Info angezeigt')
     end, atmId)
