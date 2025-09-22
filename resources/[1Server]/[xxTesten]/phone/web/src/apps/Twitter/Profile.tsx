@@ -75,7 +75,9 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
 
     if (url) {
       try {
-        await post("changeTwitterBanner", url);
+        console.log("Sending banner update:", url);
+        const result = await post("changeTwitterBanner", url);
+        console.log("Banner update result:", result);
         setAccount({ ...account, banner: url });
         setBannerModal(false);
         loadProfileData(); // Reload profile data
@@ -90,7 +92,9 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
 
     if (bio !== undefined) {
       try {
-        await post("changeTwitterBio", bio);
+        console.log("Sending bio update:", bio);
+        const result = await post("changeTwitterBio", bio);
+        console.log("Bio update result:", result);
         setAccount({ ...account, bio: bio });
         setBioModal(false);
         loadProfileData(); // Reload profile data

@@ -762,12 +762,19 @@ Phone.API.RegisterServerEvent("twitter:changeTwitterAvatar", function(src, avata
   local phone = GetPlayerPhone(src)
   local account = phone.getAccount("twitter")
 
-  if not account then return end
+  if not account then 
+    print("ERROR: No account found for avatar update")
+    return 
+  end
+
+  print("DEBUG: Updating avatar for user " .. account.username .. " to: " .. tostring(avatar))
 
   MySQL.Async.execute("UPDATE homelands_twitter_accounts SET avatar = @avatar WHERE username = @username", {
     ["@avatar"] = avatar,
     ["@username"] = account.username
-  })
+  }, function(affectedRows)
+    print("DEBUG: Avatar update affected " .. affectedRows .. " rows")
+  end)
 
   account.avatar = avatar
   phone.setAccount("twitter", account)
@@ -777,12 +784,19 @@ Phone.API.RegisterServerEvent("twitter:changeTwitterBanner", function(src, banne
   local phone = GetPlayerPhone(src)
   local account = phone.getAccount("twitter")
 
-  if not account then return end
+  if not account then 
+    print("ERROR: No account found for banner update")
+    return 
+  end
+
+  print("DEBUG: Updating banner for user " .. account.username .. " to: " .. tostring(banner))
 
   MySQL.Async.execute("UPDATE homelands_twitter_accounts SET banner = @banner WHERE username = @username", {
     ["@banner"] = banner,
     ["@username"] = account.username
-  })
+  }, function(affectedRows)
+    print("DEBUG: Banner update affected " .. affectedRows .. " rows")
+  end)
 
   account.banner = banner
   phone.setAccount("twitter", account)

@@ -4,8 +4,16 @@ export const post = (endpoint: string, data?: any) => {
       method: "POST",
       body: JSON.stringify(data ? data : {}),
     })
-      .then((res) => res?.json())
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
       .then((result) => resolve(result))
-      .catch(() => {});
+      .catch((error) => {
+        console.error(`Error in post request to ${endpoint}:`, error);
+        reject(error);
+      });
   });
 };

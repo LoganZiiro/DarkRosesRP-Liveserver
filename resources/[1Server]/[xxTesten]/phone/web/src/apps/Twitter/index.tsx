@@ -24,6 +24,7 @@ import {
   FaTrashAlt,
   FaTwitter,
   FaUser,
+  FaCog,
 } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import { v4 } from "uuid";
@@ -194,12 +195,8 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
         <p className="flex items-center gap-2">
           <FaTwitter className="mt-1 text-blue-500" /> {locales?.twitterTitle}
         </p>
-        <div className="cursor-pointer" onClick={() => setPage("profile")}>
-          <Avatar
-            className="flex-none w-10 h-10 !text-sm"
-            name={account?.username}
-            avatar={account?.avatar}
-          />
+        <div className="cursor-pointer" onClick={() => setPage("settings")}>
+          <FaCog className="text-2xl text-gray-400 hover:text-gray-200 transition-colors" />
         </div>
       </AppHeader>
 
