@@ -778,14 +778,21 @@ function loadStandingOrders() {
     });
 }
 
-// Update Standing Orders Liste
+// Update Standing Orders Liste - NEUES 3-SPALTEN-LAYOUT
 function updateStandingOrdersList() {
     const container = document.getElementById('standing-orders-list');
     if (!container) return;
     
+    // Setze Container-Layout direkt inline - NOCH KLEINER
+    container.style.display = 'grid';
+    container.style.gridTemplateColumns = 'repeat(3, 1fr)';
+    container.style.gap = '10px';
+    container.style.padding = '10px 0';
+    
     container.innerHTML = '';
     
     if (!standingOrders || standingOrders.length === 0) {
+        container.style.display = 'block';
         container.innerHTML = `
             <div class="no-standing-orders" style="text-align: center; padding: 40px; color: #aaa;">
                 <i class="fas fa-calendar-times" style="font-size: 48px; margin-bottom: 15px; opacity: 0.5;"></i>
@@ -799,6 +806,43 @@ function updateStandingOrdersList() {
     standingOrders.forEach(order => {
         const card = document.createElement('div');
         card.className = `standing-order-card ${order.status}`;
+        
+        // Setze Karten-Styles direkt inline für Banking-UI Design - NOCH KLEINER
+        card.style.background = 'rgba(255, 255, 255, 0.05)';
+        card.style.borderRadius = '10px';
+        card.style.padding = '14px';
+        card.style.border = 'none';
+        card.style.transition = 'all 0.3s ease';
+        card.style.position = 'relative';
+        card.style.boxShadow = '0 3px 12px rgba(0, 0, 0, 0.2)';
+        card.style.minHeight = '180px';
+        card.style.display = 'flex';
+        card.style.flexDirection = 'column';
+        card.style.cursor = 'pointer';
+        
+        // Status-spezifische Styles
+        if (order.status === 'active') {
+            card.style.borderTop = '3px solid #2ecc71';
+        } else if (order.status === 'paused') {
+            card.style.borderTop = '3px solid #f39c12';
+            card.style.opacity = '0.9';
+        } else if (order.status === 'cancelled') {
+            card.style.borderTop = '3px solid #e74c3c';
+            card.style.opacity = '0.7';
+        }
+        
+        // Hover-Effekt - NOCH KLEINER
+        card.addEventListener('mouseenter', function() {
+            this.style.background = 'rgba(255, 255, 255, 0.08)';
+            this.style.transform = 'translateY(-2px)';
+            this.style.boxShadow = '0 6px 20px rgba(0, 0, 0, 0.3)';
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.background = 'rgba(255, 255, 255, 0.05)';
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = '0 3px 12px rgba(0, 0, 0, 0.2)';
+        });
         
         const intervalNames = {
             daily: 'Täglich',
@@ -822,34 +866,34 @@ function updateStandingOrdersList() {
         const nextExecution = order.next_execution ? formatDate(order.next_execution) : 'Unbekannt';
         
         card.innerHTML = `
-            <div class="standing-order-header">
-                <div class="standing-order-main-info">
-                    <div class="standing-order-amount">${formatNumber(order.amount)}</div>
-                    <div class="standing-order-description">${order.description || 'Dauerauftrag'}</div>
-                    <div class="standing-order-route">${order.from_iban} → ${order.to_iban}</div>
+            <div class="standing-order-header" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+                <div class="standing-order-main-info" style="flex: 1;">
+                    <div class="standing-order-amount" style="font-size: 20px; font-weight: bold; color: #2ecc71; margin-bottom: 4px; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);">$${formatNumber(order.amount)}</div>
+                    <div class="standing-order-description" style="color: #fff; font-size: 14px; font-weight: bold; margin-bottom: 4px; line-height: 1.3;">${order.description || 'Dauerauftrag'}</div>
+                    <div class="standing-order-route" style="color: #aaa; font-size: 12px; font-weight: 500;">${order.from_iban} → ${order.to_iban}</div>
                 </div>
-                <div class="standing-order-status ${order.status}">
+                <div class="standing-order-status ${order.status}" style="display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 15px; font-size: 10px; font-weight: bold; text-transform: uppercase; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); background: rgba(46, 204, 113, 0.2); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.3);">
                     <i class="fas ${statusIcons[order.status] || 'fa-question-circle'}"></i>
                     ${statusNames[order.status] || order.status}
                 </div>
             </div>
             
-            <div class="standing-order-details">
-                <div class="standing-order-detail">
-                    <span class="label">Intervall:</span>
-                    <span class="value">${intervalNames[order.interval_type] || order.interval_type}</span>
+            <div class="standing-order-details" style="display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 12px; flex: 1;">
+                <div class="standing-order-detail" style="display: flex; justify-content: space-between; align-items: center; color: #fff; font-size: 12px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                    <span class="label" style="color: #aaa; font-weight: 500;">Intervall:</span>
+                    <span class="value" style="font-weight: bold; color: #fff;">${intervalNames[order.interval_type] || order.interval_type}</span>
                 </div>
-                <div class="standing-order-detail">
-                    <span class="label">Nächste Ausführung:</span>
-                    <span class="value">${nextExecution}</span>
+                <div class="standing-order-detail" style="display: flex; justify-content: space-between; align-items: center; color: #fff; font-size: 12px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                    <span class="label" style="color: #aaa; font-weight: 500;">Nächste Ausführung:</span>
+                    <span class="value" style="font-weight: bold; color: #fff;">${nextExecution}</span>
                 </div>
-                <div class="standing-order-detail">
-                    <span class="label">Ausführungen:</span>
-                    <span class="value">${order.execution_count || 0}</span>
+                <div class="standing-order-detail" style="display: flex; justify-content: space-between; align-items: center; color: #fff; font-size: 12px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+                    <span class="label" style="color: #aaa; font-weight: 500;">Ausführungen:</span>
+                    <span class="value" style="font-weight: bold; color: #fff;">${order.execution_count || 0}</span>
                 </div>
-                <div class="standing-order-detail">
-                    <span class="label">Erstellt:</span>
-                    <span class="value">${formatDate(order.created_at)}</span>
+                <div class="standing-order-detail" style="display: flex; justify-content: space-between; align-items: center; color: #fff; font-size: 12px; padding: 6px 0;">
+                    <span class="label" style="color: #aaa; font-weight: 500;">Erstellt:</span>
+                    <span class="value" style="font-weight: bold; color: #fff;">${formatDate(order.created_at)}</span>
                 </div>
             </div>
             
@@ -860,28 +904,28 @@ function updateStandingOrdersList() {
                 </div>
             ` : ''}
             
-            <div class="standing-order-actions">
-                <button class="standing-order-action-btn details" onclick="showStandingOrderDetails(${order.id})">
+            <div class="standing-order-actions" style="display: flex; gap: 6px; justify-content: flex-end; margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
+                <button class="standing-order-action-btn details" onclick="showStandingOrderDetails(${order.id})" style="padding: 6px 10px; border: none; border-radius: 5px; color: #fff; font-size: 11px; font-weight: bold; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; gap: 4px; min-width: 70px; justify-content: center; background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);">
                     <i class="fas fa-info-circle"></i>
                     Details
                 </button>
                 
                 ${order.status === 'active' ? `
-                    <button class="standing-order-action-btn pause" onclick="pauseStandingOrder(${order.id})">
+                    <button class="standing-order-action-btn pause" onclick="pauseStandingOrder(${order.id})" style="padding: 6px 10px; border: none; border-radius: 5px; color: #fff; font-size: 11px; font-weight: bold; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; gap: 4px; min-width: 70px; justify-content: center; background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);">
                         <i class="fas fa-pause"></i>
                         Pausieren
                     </button>
                 ` : ''}
                 
                 ${order.status === 'paused' ? `
-                    <button class="standing-order-action-btn resume" onclick="resumeStandingOrder(${order.id})">
+                    <button class="standing-order-action-btn resume" onclick="resumeStandingOrder(${order.id})" style="padding: 6px 10px; border: none; border-radius: 5px; color: #fff; font-size: 11px; font-weight: bold; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; gap: 4px; min-width: 70px; justify-content: center; background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);">
                         <i class="fas fa-play"></i>
                         Aktivieren
                     </button>
                 ` : ''}
                 
                 ${order.status !== 'cancelled' ? `
-                    <button class="standing-order-action-btn delete" onclick="deleteStandingOrder(${order.id})">
+                    <button class="standing-order-action-btn delete" onclick="deleteStandingOrder(${order.id})" style="padding: 6px 10px; border: none; border-radius: 5px; color: #fff; font-size: 11px; font-weight: bold; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; gap: 4px; min-width: 70px; justify-content: center; background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);">
                         <i class="fas fa-trash"></i>
                         Löschen
                     </button>
