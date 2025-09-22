@@ -170,13 +170,7 @@ function AccountManagement.Transfer(source, fromIban, toIban, amount, descriptio
     -- Benachrichtige Empfänger wenn online
     local targetPlayer = ESX.GetPlayerFromIdentifier(toAccount.owner)
     if targetPlayer then
-        TriggerClientEvent('DarkRoses_Notify:Notify', targetPlayer.source, 
-            'Bank', 
-            'Du hast $' .. amount .. ' von ' .. fromIban .. ' erhalten', 
-            'success', 
-            5000, 
-            'fas fa-money-bill-wave'
-        )
+        -- Notification entfernt
     end
     
     return true, 'Überweisung erfolgreich'

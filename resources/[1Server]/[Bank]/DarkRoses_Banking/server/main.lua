@@ -9,21 +9,9 @@ AddEventHandler('DarkRoses_Banking:createAccount', function(accountName)
     local success, result = AccountCreation.CreateAccount(source, accountName)
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            'Konto erfolgreich erstellt! IBAN: ' .. result,
-            'success',
-            5000,
-            'fas fa-check-circle'
-        )
+        -- Notification entfernt
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -34,22 +22,10 @@ AddEventHandler('DarkRoses_Banking:deposit', function(iban, amount)
     local success, result = AccountManagement.Deposit(source, iban, amount)
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            'Erfolgreich $' .. amount .. ' eingezahlt. Neuer Kontostand: $' .. result,
-            'success',
-            5000,
-            'fas fa-arrow-circle-down'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateUI', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -60,22 +36,10 @@ AddEventHandler('DarkRoses_Banking:withdraw', function(iban, amount)
     local success, result = AccountManagement.Withdraw(source, iban, amount)
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            'Erfolgreich $' .. amount .. ' abgehoben. Neuer Kontostand: $' .. result,
-            'success',
-            5000,
-            'fas fa-arrow-circle-up'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateUI', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -86,22 +50,10 @@ AddEventHandler('DarkRoses_Banking:transfer', function(fromIban, toIban, amount,
     local success, result = AccountManagement.Transfer(source, fromIban, toIban, amount, description)
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            'Überweisung von $' .. amount .. ' erfolgreich durchgeführt',
-            'success',
-            5000,
-            'fas fa-exchange-alt'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateUI', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -112,22 +64,10 @@ AddEventHandler('DarkRoses_Banking:deleteAccount', function(iban)
     local success, result = AccountCreation.DeleteAccount(source, iban)
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'success',
-            5000,
-            'fas fa-trash'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateUI', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -138,22 +78,10 @@ AddEventHandler('DarkRoses_Banking:unfreezeAccount', function(iban)
     local success, result = FeeSystem.UnfreezeAccount(source, iban)
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'success',
-            5000,
-            'fas fa-unlock'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateUI', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -176,12 +104,7 @@ if Config.Admin.enabled then
         if isAdmin then
             TriggerClientEvent('DarkRoses_Banking:openAdminPanel', source)
         else
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
-                'System',
-                'Keine Berechtigung',
-                'error',
-                3000
-            )
+            -- Notification entfernt
         end
     end, false)
     
@@ -201,19 +124,9 @@ if Config.Admin.enabled then
         
         if isAdmin then
             local processed, total = FeeSystem.ProcessAllFees()
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
-                'Admin',
-                'Gebühren verarbeitet: ' .. processed .. ' Konten, $' .. total .. ' gesamt',
-                'success',
-                5000
-            )
+            -- Notification entfernt
         else
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
-                'System',
-                'Keine Berechtigung',
-                'error',
-                3000
-            )
+            -- Notification entfernt
         end
     end, false)
     
@@ -232,22 +145,12 @@ if Config.Admin.enabled then
         end
         
         if not isAdmin then
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
-                'System',
-                'Keine Berechtigung',
-                'error',
-                3000
-            )
+            -- Notification entfernt
             return
         end
         
         if not args[1] then
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
-                'Admin',
-                'Verwendung: /' .. Config.Admin.commands.resetPlayer .. ' [spieler-id]',
-                'error',
-                3000
-            )
+            -- Notification entfernt
             return
         end
         
@@ -255,12 +158,7 @@ if Config.Admin.enabled then
         local targetPlayer = ESX.GetPlayerFromId(targetId)
         
         if not targetPlayer then
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
-                'Admin',
-                'Spieler nicht gefunden',
-                'error',
-                3000
-            )
+            -- Notification entfernt
             return
         end
         
@@ -272,19 +170,9 @@ if Config.Admin.enabled then
         
         Database.InvalidateCache(targetPlayer.identifier)
         
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Admin',
-            'Banking-Daten von Spieler ' .. targetId .. ' zurückgesetzt',
-            'success',
-            5000
-        )
+        -- Notification entfernt
         
-        TriggerClientEvent('DarkRoses_Notify:Notify', targetId,
-            'Bank',
-            'Deine Banking-Daten wurden zurückgesetzt',
-            'warning',
-            5000
-        )
+            -- Notification entfernt
     end, false)
 end
 

@@ -217,6 +217,7 @@ body {
     width: 100%;
     max-height: 300px;
     overflow-y: auto;
+    overflow-x: hidden;  /* Entfernt horizontale Scrollbar */
 }
 
 .atm-account-item {
@@ -254,18 +255,30 @@ body {
     font-weight: 600;
     font-size: 16px;
     margin-bottom: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
 }
 
 .account-info .iban {
     color: #95a5a6;
     font-family: 'Courier New', monospace;
     font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
 }
 
 .account-balance {
     color: #2ecc71;
     font-weight: bold;
     font-size: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 150px;
 }
 
 /* Main Menu */

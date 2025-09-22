@@ -149,7 +149,7 @@ function ATMHandler.OpenATMMenu(atmId, coords)
         
         if not atmData then
             print('^1[ATM Separate]^7 ATM konnte nicht erstellt werden')
-            TriggerEvent('DarkRoses_Notify:Notify', 'ATM', 'ATM konnte nicht erstellt werden', 'error', 5000, 'fas fa-times-circle')
+            -- Notification entfernt
             return
         end
         
@@ -176,7 +176,7 @@ function ATMHandler.OpenATMMenu(atmId, coords)
             
             if not accounts then
                 print('^1[ATM Separate]^7 Fehler beim Laden der Konten')
-                TriggerEvent('DarkRoses_Notify:Notify', 'ATM', 'Fehler beim Laden der Konten', 'error', 5000, 'fas fa-times-circle')
+                -- Notification entfernt
                 return
             end
             
@@ -230,7 +230,7 @@ function ATMHandler.ShowATMInfo(atmId)
     ESX.TriggerServerCallback('DarkRoses_Banking:getATMStatus', function(atmData)
         if not atmData then
             print('^1[ATM Separate]^7 ATM nicht gefunden')
-            TriggerEvent('DarkRoses_Notify:Notify', 'ATM', 'ATM nicht gefunden', 'error', 3000, 'fas fa-times-circle')
+            -- Notification entfernt
             return
         end
         
@@ -240,15 +240,9 @@ function ATMHandler.ShowATMInfo(atmId)
             disabled = 'Außer Betrieb'
         }
         
-        -- Zeige ATM Info als Notify (verwende kurze ID falls verfügbar)
+        -- ATM Info (Notification entfernt)
         local displayId = atmData.id or atmId
-        TriggerEvent('DarkRoses_Notify:Notify', 
-            '🏧 ATM Info',
-            string.format('ID: %s | Status: %s', displayId, statusText[atmData.status] or 'Unbekannt'),
-            'info',
-            5000,
-            'fas fa-info-circle'
-        )
+        print('^2[ATM Info]^7 ID: ' .. displayId .. ' | Status: ' .. (statusText[atmData.status] or 'Unbekannt'))
         
         print('^2[ATM Separate]^7 ATM Info angezeigt')
     end, atmId)

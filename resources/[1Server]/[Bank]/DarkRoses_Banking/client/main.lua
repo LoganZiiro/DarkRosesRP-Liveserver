@@ -137,9 +137,7 @@ RegisterNetEvent('DarkRoses_Banking:showAccounts', function(accounts)
     end
     print(text)
     
-    if Notifications and Notifications.Show then
-        Notifications.Show('Kontoinformationen in der Konsole (F8)', 'primary')
-    end
+    -- Notification entfernt
 end)
 
 -- ATM spezifische Events

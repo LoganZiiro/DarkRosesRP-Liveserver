@@ -12,7 +12,7 @@ function StandingOrdersUI.OpenStandingOrdersTab()
             currentStandingOrders = orders
             StandingOrdersUI.UpdateStandingOrdersList()
         else
-            Notifications.Show('Fehler beim Laden der Daueraufträge', 'error')
+            -- Notification entfernt
         end
     end)
 end
@@ -42,7 +42,7 @@ function StandingOrdersUI.ValidateAndCreateStandingOrder(data)
                 validation = result
             })
         else
-            Notifications.Show(result, 'error')
+            -- Notification entfernt
         end
     end, data)
 end

@@ -55,13 +55,7 @@ function FeeSystem.ProcessAllFees()
             -- Benachrichtige Spieler wenn online
             local xPlayer = ESX.GetPlayerFromIdentifier(account.owner)
             if xPlayer then
-                TriggerClientEvent('DarkRoses_Notify:Notify', xPlayer.source,
-                    'Bank',
-                    'Wöchentliche Gebühr von $' .. fee .. ' wurde von Konto ' .. account.iban .. ' abgebucht',
-                    'warning',
-                    5000,
-                    'fas fa-receipt'
-                )
+                -- Notification entfernt
             end
         else
             -- Konto einfrieren wenn nicht genug Geld
@@ -73,13 +67,7 @@ function FeeSystem.ProcessAllFees()
             -- Benachrichtige Spieler
             local xPlayer = ESX.GetPlayerFromIdentifier(account.owner)
             if xPlayer then
-                TriggerClientEvent('DarkRoses_Notify:Notify', xPlayer.source,
-                    'Bank',
-                    'Konto ' .. account.iban .. ' wurde wegen fehlender Deckung eingefroren!',
-                    'error',
-                    10000,
-                    'fas fa-exclamation-triangle'
-                )
+                -- Notification entfernt
             end
         end
         

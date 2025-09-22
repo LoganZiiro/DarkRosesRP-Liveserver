@@ -267,13 +267,7 @@ function StandingOrders.ExecuteStandingOrderTransfer(order)
         if toAccount then
             local targetPlayer = ESX.GetPlayerFromIdentifier(toAccount.owner)
             if targetPlayer then
-                TriggerClientEvent('DarkRoses_Notify:Notify', targetPlayer.source,
-                    'Bank',
-                    'Dauerauftrag erhalten: $' .. order.amount .. ' von ' .. order.from_iban,
-                    'success',
-                    5000,
-                    'fas fa-calendar-check'
-                )
+                -- Notification entfernt
             end
         end
         

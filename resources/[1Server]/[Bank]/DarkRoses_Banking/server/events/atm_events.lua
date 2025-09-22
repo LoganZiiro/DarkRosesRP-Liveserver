@@ -7,22 +7,10 @@ AddEventHandler('DarkRoses_Banking:atmDeposit', function(iban, amount, atmId)
     local success, result = ATMSystem.Deposit(source, iban, amount, atmId)
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'ATM',
-            'Erfolgreich $' .. amount .. ' eingezahlt. Neuer Kontostand: $' .. result,
-            'success',
-            5000,
-            'fas fa-arrow-circle-down'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateATMUI', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'ATM',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -33,22 +21,10 @@ AddEventHandler('DarkRoses_Banking:atmWithdraw', function(iban, amount, atmId)
     local success, result = ATMSystem.Withdraw(source, iban, amount, atmId)
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'ATM',
-            'Erfolgreich $' .. amount .. ' abgehoben. Neuer Kontostand: $' .. result,
-            'success',
-            5000,
-            'fas fa-arrow-circle-up'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateATMUI', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'ATM',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -59,22 +35,10 @@ AddEventHandler('DarkRoses_Banking:atmTransfer', function(fromIban, toIban, amou
     local success, result = ATMSystem.Transfer(source, fromIban, toIban, amount, description, atmId)
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'ATM',
-            'Überweisung von $' .. amount .. ' erfolgreich durchgeführt',
-            'success',
-            5000,
-            'fas fa-exchange-alt'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateATMUI', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'ATM',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -109,7 +73,7 @@ if Config.Admin.enabled then
         end
         
         if not isAdmin then
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
+            -- Notification entfernt
                 'System',
                 'Keine Berechtigung',
                 'error',
@@ -119,7 +83,7 @@ if Config.Admin.enabled then
         end
         
         if not args[1] then
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
+            -- Notification entfernt
                 'Admin',
                 'Verwendung: /atm_maintenance [atm_id] [status] [grund]',
                 'error',
@@ -133,7 +97,7 @@ if Config.Admin.enabled then
         local reason = table.concat(args, ' ', 3) or 'Admin Wartung'
         
         if not (status == 'active' or status == 'maintenance' or status == 'disabled') then
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
+            -- Notification entfernt
                 'Admin',
                 'Ungültiger Status. Verwende: active, maintenance, disabled',
                 'error',
@@ -144,7 +108,7 @@ if Config.Admin.enabled then
         
         ATMDatabase.SetATMStatus(atmId, status, reason)
         
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
+        -- Notification entfernt
             'Admin',
             'ATM ' .. atmId .. ' Status auf "' .. status .. '" gesetzt',
             'success',
@@ -167,7 +131,7 @@ if Config.Admin.enabled then
         end
         
         if not isAdmin then
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
+            -- Notification entfernt
                 'System',
                 'Keine Berechtigung',
                 'error',

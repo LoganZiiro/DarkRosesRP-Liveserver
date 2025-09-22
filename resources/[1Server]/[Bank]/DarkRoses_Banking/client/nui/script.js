@@ -71,7 +71,7 @@ window.addEventListener('message', function(event) {
                 break;
             case 'notification':
                 console.log('🔔 Showing banking notification');
-                showNotification(data.message, data.type, data.duration);
+                // Notification entfernt
                 break;
             default:
                 console.warn('❓ Unknown action in banking script:', data.action);
@@ -438,7 +438,7 @@ function performDeposit() {
     const amountEl = document.getElementById('deposit-amount');
     
     if (!ibanEl || !amountEl) {
-        showNotification('UI-Elemente nicht gefunden', 'error');
+        // Notification entfernt
         return;
     }
     
@@ -446,7 +446,7 @@ function performDeposit() {
     const amount = parseInt(amountEl.value);
     
     if (!iban || !amount || amount <= 0) {
-        showNotification('Bitte gültigen Betrag eingeben', 'error');
+        // Notification entfernt
         return;
     }
     
@@ -459,7 +459,7 @@ function performDeposit() {
         console.log('✅ Banking deposit request sent');
     }).catch(err => {
         console.error('❌ Banking deposit error:', err);
-        showNotification('Fehler bei der Einzahlung', 'error');
+        // Notification entfernt
     });
 }
 
@@ -468,7 +468,7 @@ function performWithdraw() {
     const amountEl = document.getElementById('withdraw-amount');
     
     if (!ibanEl || !amountEl) {
-        showNotification('UI-Elemente nicht gefunden', 'error');
+        // Notification entfernt
         return;
     }
     
@@ -476,7 +476,7 @@ function performWithdraw() {
     const amount = parseInt(amountEl.value);
     
     if (!iban || !amount || amount <= 0) {
-        showNotification('Bitte gültigen Betrag eingeben', 'error');
+        // Notification entfernt
         return;
     }
     
@@ -489,7 +489,7 @@ function performWithdraw() {
         console.log('✅ Banking withdraw request sent');
     }).catch(err => {
         console.error('❌ Banking withdraw error:', err);
-        showNotification('Fehler bei der Auszahlung', 'error');
+        // Notification entfernt
     });
 }
 
@@ -500,7 +500,7 @@ function performTransfer() {
     const descEl = document.getElementById('transfer-description');
     
     if (!fromIbanEl || !toIbanEl || !amountEl) {
-        showNotification('UI-Elemente nicht gefunden', 'error');
+        // Notification entfernt
         return;
     }
     
@@ -510,12 +510,12 @@ function performTransfer() {
     const description = descEl ? descEl.value : '';
     
     if (!fromIban || !toIban || !amount || amount <= 0) {
-        showNotification('Bitte alle Felder ausfüllen', 'error');
+        // Notification entfernt
         return;
     }
     
     if (fromIban === toIban) {
-        showNotification('Kann nicht an dasselbe Konto überweisen', 'error');
+        // Notification entfernt
         return;
     }
     
@@ -530,7 +530,7 @@ function performTransfer() {
         console.log('✅ Banking transfer request sent');
     }).catch(err => {
         console.error('❌ Banking transfer error:', err);
-        showNotification('Fehler bei der Überweisung', 'error');
+        // Notification entfernt
     });
 }
 
@@ -650,25 +650,25 @@ function createAccount() {
     .then(response => {
         console.log('✅ Banking account creation response:', response.status);
         if (nameEl) nameEl.value = '';
-        showNotification('Konto wird erstellt...', 'primary');
+        // Notification entfernt
         return response;
     })
     .catch(err => {
         console.error('❌ Create banking account error:', err);
-        showNotification('Fehler beim Erstellen des Kontos', 'error');
+        // Notification entfernt
     });
 }
 
 function deleteAccount() {
     const selectEl = document.getElementById('delete-account');
     if (!selectEl) {
-        showNotification('UI-Element nicht gefunden', 'error');
+        // Notification entfernt
         return;
     }
     
     const iban = selectEl.value;
     if (!iban) {
-        showNotification('Bitte Konto auswählen', 'error');
+        // Notification entfernt
         return;
     }
     
@@ -681,7 +681,7 @@ function deleteAccount() {
             console.log('✅ Banking delete account request sent');
         }).catch(err => {
             console.error('❌ Delete banking account error:', err);
-            showNotification('Fehler beim Löschen des Kontos', 'error');
+            // Notification entfernt
         });
     }
 }
@@ -689,13 +689,13 @@ function deleteAccount() {
 function unfreezeAccount() {
     const selectEl = document.getElementById('unfreeze-account');
     if (!selectEl) {
-        showNotification('UI-Element nicht gefunden', 'error');
+        // Notification entfernt
         return;
     }
     
     const iban = selectEl.value;
     if (!iban) {
-        showNotification('Bitte Konto auswählen', 'error');
+        // Notification entfernt
         return;
     }
     
@@ -707,7 +707,7 @@ function unfreezeAccount() {
         console.log('✅ Banking unfreeze account request sent');
     }).catch(err => {
         console.error('❌ Unfreeze banking account error:', err);
-        showNotification('Fehler beim Entsperren des Kontos', 'error');
+            // Notification entfernt
     });
 }
 
@@ -972,17 +972,17 @@ function createStandingOrder() {
     const description = document.getElementById('standing-order-description').value.trim();
     
     if (!fromIban || !toIban || !amount || !interval) {
-        showNotification('Bitte alle Felder ausfüllen', 'error');
+        // Notification entfernt
         return;
     }
     
     if (amount <= 0) {
-        showNotification('Ungültiger Betrag', 'error');
+        // Notification entfernt
         return;
     }
     
     if (!/^LS\d{6}$/.test(toIban)) {
-        showNotification('Ungültiges IBAN Format (LSXXXXXX)', 'error');
+        // Notification entfernt
         return;
     }
     
@@ -1006,12 +1006,12 @@ function createStandingOrder() {
             pendingStandingOrderData = data;
             showStandingOrderConfirmationModal(data, result);
         } else {
-            showNotification(result.message, 'error');
+            // Notification entfernt
         }
     })
     .catch(err => {
         console.error('❌ Validate standing order error:', err);
-        showNotification('Fehler bei der Validierung', 'error');
+        // Notification entfernt
     });
 }
 
@@ -1267,7 +1267,7 @@ function closeStandingOrderConfirmation() {
 // Confirm Create Standing Order
 function confirmCreateStandingOrder() {
     if (!pendingStandingOrderData) {
-        showNotification('Keine Daten verfügbar', 'error');
+        // Notification entfernt
         return;
     }
     
@@ -1291,13 +1291,13 @@ function confirmCreateStandingOrder() {
         if (descEl) descEl.value = '';
         
         closeStandingOrderConfirmation();
-        showNotification('Dauerauftrag wird erstellt...', 'success');
+        // Notification entfernt
         
         console.log('✅ Standing order creation request sent');
     })
     .catch(err => {
         console.error('❌ Create standing order error:', err);
-        showNotification('Fehler beim Erstellen des Dauerauftrags', 'error');
+        // Notification entfernt
     });
 }
 
@@ -1310,12 +1310,12 @@ function pauseStandingOrder(orderId) {
             body: JSON.stringify({ orderId: orderId })
         })
         .then(() => {
-            showNotification('Dauerauftrag wird pausiert...', 'warning');
+            // Notification entfernt
             console.log('✅ Pause standing order request sent');
         })
         .catch(err => {
             console.error('❌ Pause standing order error:', err);
-            showNotification('Fehler beim Pausieren', 'error');
+            // Notification entfernt
         });
     }
 }
@@ -1328,12 +1328,12 @@ function resumeStandingOrder(orderId) {
             body: JSON.stringify({ orderId: orderId })
         })
         .then(() => {
-            showNotification('Dauerauftrag wird aktiviert...', 'success');
+            // Notification entfernt
             console.log('✅ Resume standing order request sent');
         })
         .catch(err => {
             console.error('❌ Resume standing order error:', err);
-            showNotification('Fehler beim Aktivieren', 'error');
+            // Notification entfernt
         });
     }
 }
@@ -1346,12 +1346,12 @@ function deleteStandingOrder(orderId) {
             body: JSON.stringify({ orderId: orderId })
         })
         .then(() => {
-            showNotification('Dauerauftrag wird gelöscht...', 'warning');
+            // Notification entfernt
             console.log('✅ Delete standing order request sent');
         })
         .catch(err => {
             console.error('❌ Delete standing order error:', err);
-            showNotification('Fehler beim Löschen', 'error');
+            // Notification entfernt
         });
     }
 }
@@ -1367,12 +1367,12 @@ function showStandingOrderDetails(orderId) {
         if (details) {
             showStandingOrderDetailsModal(details);
         } else {
-            showNotification('Details konnten nicht geladen werden', 'error');
+            // Notification entfernt
         }
     })
     .catch(err => {
         console.error('❌ Get standing order details error:', err);
-        showNotification('Fehler beim Laden der Details', 'error');
+        // Notification entfernt
     });
 }
 
@@ -1529,49 +1529,7 @@ function formatDate(dateString) {
 }
 
 // Banking Notifications
-function showNotification(message, type = 'primary', duration = 3000) {
-    console.log('🔔 Banking Notification:', message, type);
-    
-    const container = document.getElementById('notifications');
-    if (!container) {
-        console.warn('❌ Banking notification container not found');
-        return;
-    }
-    
-    const notification = document.createElement('div');
-    notification.className = `notification ${type}`;
-    
-    let icon;
-    switch(type) {
-        case 'success': icon = 'fa-check-circle'; break;
-        case 'error': icon = 'fa-times-circle'; break;
-        case 'warning': icon = 'fa-exclamation-triangle'; break;
-        default: icon = 'fa-info-circle';
-    }
-    
-    notification.innerHTML = `
-        <div class="notification-icon">
-            <i class="fas ${icon}"></i>
-        </div>
-        <div class="notification-content">
-            <div class="notification-title">Bank</div>
-            <div class="notification-message">${message}</div>
-        </div>
-    `;
-    
-    container.appendChild(notification);
-    
-    setTimeout(() => {
-        if (notification.parentNode) {
-            notification.style.animation = 'slideOutRight 0.3s ease';
-            setTimeout(() => {
-                if (notification.parentNode) {
-                    notification.remove();
-                }
-            }, 300);
-        }
-    }, duration);
-}
+// showNotification Funktion entfernt - Notifications deaktiviert
 
 
 // Initialize when DOM is ready

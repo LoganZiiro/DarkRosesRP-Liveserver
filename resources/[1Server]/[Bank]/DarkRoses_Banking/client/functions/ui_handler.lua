@@ -9,7 +9,7 @@ function UIHandler.OpenBankUI()
     
     ESX.TriggerServerCallback('DarkRoses_Banking:getAccounts', function(accounts)
         if not accounts then
-            Notifications.Show('Fehler beim Laden der Konten', 'error')
+            -- Notification entfernt
             return
         end
         
@@ -38,7 +38,7 @@ function UIHandler.OpenATMUI()
     
     ESX.TriggerServerCallback('DarkRoses_Banking:getAccounts', function(accounts)
         if not accounts then
-            Notifications.Show('Fehler beim Laden der Konten', 'error')
+            -- Notification entfernt
             return
         end
         
@@ -97,13 +97,13 @@ function UIHandler.OpenAdminPanel()
     
     ESX.TriggerServerCallback('DarkRoses_Banking:isAdmin', function(isAdmin)
         if not isAdmin then
-            Notifications.Show('Keine Berechtigung', 'error')
+            -- Notification entfernt
             return
         end
         
         ESX.TriggerServerCallback('DarkRoses_Banking:getAllAccountsAdmin', function(accounts)
             if not accounts then
-                Notifications.Show('Fehler beim Laden der Daten', 'error')
+                -- Notification entfernt
                 return
             end
             
@@ -132,7 +132,7 @@ end)
 RegisterNUICallback('deposit', function(data, cb)
     local amount = tonumber(data.amount)
     if not amount or amount <= 0 then
-        Notifications.Show('Ungültiger Betrag', 'error')
+        -- Notification entfernt
         cb('error')
         return
     end
@@ -145,7 +145,7 @@ end)
 RegisterNUICallback('withdraw', function(data, cb)
     local amount = tonumber(data.amount)
     if not amount or amount <= 0 then
-        Notifications.Show('Ungültiger Betrag', 'error')
+        -- Notification entfernt
         cb('error')
         return
     end
@@ -158,7 +158,7 @@ end)
 RegisterNUICallback('transfer', function(data, cb)
     local amount = tonumber(data.amount)
     if not amount or amount <= 0 then
-        Notifications.Show('Ungültiger Betrag', 'error')
+        -- Notification entfernt
         cb('error')
         return
     end
@@ -174,7 +174,7 @@ RegisterNUICallback('transfer', function(data, cb)
             )
             cb('ok')
         else
-            Notifications.Show('Ungültige Ziel-IBAN: ' .. (accountName or 'Unbekannt'), 'error')
+            -- Notification entfernt
             cb('error')
         end
     end, data.toIban)
@@ -264,7 +264,7 @@ AddEventHandler('DarkRoses_Banking:showAccounts', function(accounts)
         )
     end
     print(text)
-    Notifications.Show('Kontoinformationen in der Konsole (F8)', 'primary')
+    -- Notification entfernt
 end)
 
 -- Export Funktionen

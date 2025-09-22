@@ -21,7 +21,7 @@ Config.Banking = {
     weeklyFeeSecondary = 15, -- $ pro Woche für weitere Konten
     
     -- Limits
-    maxAccountsPerPlayer = 5,
+    maxAccountsPerPlayer = 6,
     minDeposit = 1,
     maxDeposit = 1000000,
     minWithdraw = 1,

@@ -7,22 +7,10 @@ AddEventHandler('DarkRoses_Banking:createStandingOrder', function(data)
     local success, result = StandingOrders.CreateStandingOrder(source, data)
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            'Dauerauftrag erfolgreich erstellt (ID: ' .. result .. ')',
-            'success',
-            5000,
-            'fas fa-calendar-check'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateUI', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -33,22 +21,10 @@ AddEventHandler('DarkRoses_Banking:deleteStandingOrder', function(orderId)
     local success, result = StandingOrders.DeleteStandingOrder(source, orderId)
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'success',
-            5000,
-            'fas fa-trash'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateStandingOrders', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -59,22 +35,10 @@ AddEventHandler('DarkRoses_Banking:pauseStandingOrder', function(orderId)
     local success, result = StandingOrders.ToggleStandingOrder(source, orderId, 'pause')
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'warning',
-            5000,
-            'fas fa-pause'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateStandingOrders', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -85,22 +49,10 @@ AddEventHandler('DarkRoses_Banking:resumeStandingOrder', function(orderId)
     local success, result = StandingOrders.ToggleStandingOrder(source, orderId, 'resume')
     
     if success then
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'success',
-            5000,
-            'fas fa-play'
-        )
+        -- Notification entfernt
         TriggerClientEvent('DarkRoses_Banking:updateStandingOrders', source)
     else
-        TriggerClientEvent('DarkRoses_Notify:Notify', source,
-            'Bank',
-            result,
-            'error',
-            5000,
-            'fas fa-times-circle'
-        )
+        -- Notification entfernt
     end
 end)
 
@@ -122,19 +74,9 @@ if Config.Admin.enabled then
         
         if isAdmin then
             local processed, failed = StandingOrders.ProcessDueOrders()
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
-                'Admin',
-                'Daueraufträge verarbeitet: ' .. processed .. ' erfolgreich, ' .. failed .. ' fehlgeschlagen',
-                'success',
-                8000
-            )
+            -- Notification entfernt
         else
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
-                'System',
-                'Keine Berechtigung',
-                'error',
-                3000
-            )
+            -- Notification entfernt
         end
     end, false)
     
@@ -155,12 +97,7 @@ if Config.Admin.enabled then
         if isAdmin then
             TriggerClientEvent('DarkRoses_Banking:openStandingOrdersAdmin', source)
         else
-            TriggerClientEvent('DarkRoses_Notify:Notify', source,
-                'System',
-                'Keine Berechtigung',
-                'error',
-                3000
-            )
+            -- Notification entfernt
         end
     end, false)
 end
