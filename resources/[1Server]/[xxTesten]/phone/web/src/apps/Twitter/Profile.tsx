@@ -1,6 +1,6 @@
 import { Tooltip } from "@mui/material";
 import { FC, MouseEvent, useEffect, useRef, useState } from "react";
-import { FaArrowLeft, FaBell, FaCheckCircle, FaUsers, FaEdit, FaImage } from "react-icons/fa";
+import { FaArrowLeft, FaBell, FaCheckCircle } from "react-icons/fa";
 import { useTwitter } from ".";
 import AppTemplate, {
   AppHeader,
@@ -53,6 +53,7 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
       setLoading(false);
     }
   };
+
 
   const handleProfileImage = async () => {
     var url = profileInput?.current?.value;
@@ -122,12 +123,7 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
 
   if (loading) {
     return (
-      <AppTemplate className="px-5 pt-10">
-        <AppHeader className="flex gap-2 mb-3">
-          <button onClick={() => setPage("main")} className="back-btn">
-            <FaArrowLeft />
-          </button>
-        </AppHeader>
+      <AppTemplate className="pt-10">
         <div className="flex justify-center items-center h-64">
           <p>Lade Profil...</p>
         </div>
@@ -136,98 +132,46 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
   }
 
   return (
-    <AppTemplate className="pt-10">
-      <AppHeader className="flex gap-2 mb-3 px-5">
+    <AppTemplate className="px-5 pt-10">
+      <AppHeader className="flex gap-2 mb-3">
         <button onClick={() => setPage("main")} className="back-btn">
           <FaArrowLeft />
         </button>
       </AppHeader>
 
-      {/* Banner */}
-      <div className="relative w-full h-48 bg-gray-800">
-        {profileData?.banner ? (
-          <img 
-            src={profileData.banner} 
-            alt="Banner" 
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center">
-            <FaImage className="text-white text-4xl opacity-50" />
-          </div>
-        )}
-        <button
-          onClick={() => setBannerModal(true)}
-          className="absolute top-2 right-2 bg-black bg-opacity-50 text-white p-2 rounded-full hover:bg-opacity-75 transition-all"
+      <div className="flex flex-col gap-2 items-center w-full">
+        <Tooltip
+          title={locales?.changeProfileImage}
+          enterDelay={300}
+          leaveDelay={0}
         >
-          <FaEdit className="text-sm" />
+          <div
+            onClick={() => setProfileModal(true)}
+            className="hover:brightness-75 cursor-pointer"
+          >
+            <Avatar name={account?.username} avatar={account?.avatar} />
+          </div>
+        </Tooltip>
+        <div className="flex items-center gap-2">
+          <p className="text-2xl font-normal">@{account?.username}</p>
+          {account?.verified && (
+            <FaCheckCircle className="text-blue-500 text-xl" />
+          )}
+        </div>
+      </div>
+
+      <Splitter className="mt-4" />
+
+      <div className="grid gap-1">
+        <button className="btn" onClick={() => setBannerModal(true)}>
+          Banner ändern
+        </button>
+        <button className="btn" onClick={() => setBioModal(true)}>
+          {profileData?.bio ? "Bio bearbeiten" : "Bio hinzufügen"}
         </button>
       </div>
 
-      {/* Profile Info */}
-      <div className="px-5 -mt-16 relative">
-        <div className="flex justify-between items-end">
-          <div className="flex flex-col items-center w-full">
-            <Tooltip
-              title={locales?.changeProfileImage}
-              enterDelay={300}
-              leaveDelay={0}
-            >
-              <div
-                onClick={() => setProfileModal(true)}
-                className="hover:brightness-75 cursor-pointer relative"
-              >
-                <Avatar 
-                  name={account?.username} 
-                  avatar={account?.avatar} 
-                  className="w-24 h-24 !text-2xl border-4 border-black dark:border-white"
-                />
-                <div className="absolute bottom-0 right-0 bg-blue-500 text-white p-1 rounded-full">
-                  <FaEdit className="text-xs" />
-                </div>
-              </div>
-            </Tooltip>
-            
-            <div className="flex items-center gap-2 mt-2">
-              <p className="text-2xl font-normal">@{account?.username}</p>
-              {profileData?.verified && (
-                <FaCheckCircle className="text-blue-500 text-xl" />
-              )}
-            </div>
-
-            {profileData?.bio && (
-              <p className="text-center text-gray-300 mt-2 max-w-md">
-                {profileData.bio}
-              </p>
-            )}
-
-            <button
-              onClick={() => setBioModal(true)}
-              className="mt-2 text-blue-500 hover:text-blue-400 transition-colors"
-            >
-              {profileData?.bio ? "Bio bearbeiten" : "Bio hinzufügen"}
-            </button>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="flex justify-center gap-6 mt-4">
-          <div className="text-center">
-            <p className="text-xl font-bold">{profileData?.tweets || 0}</p>
-            <p className="text-sm text-gray-400">Tweets</p>
-          </div>
-          <div className="text-center">
-            <p className="text-xl font-bold">{profileData?.following || 0}</p>
-            <p className="text-sm text-gray-400">Folgt</p>
-          </div>
-          <div className="text-center">
-            <p className="text-xl font-bold">{profileData?.followers || 0}</p>
-            <p className="text-sm text-gray-400">Follower</p>
-          </div>
-        </div>
-      </div>
-
-      <Splitter className="mt-6" />
+      <Splitter className="mt-4" />
 
       <MenuSwitch
         icon={<FaBell />}
@@ -253,6 +197,7 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
           {locales?.deleteAccount}
         </button>
       </div>
+
 
       <Modal isOpen={profileModal} close={() => setProfileModal(false)}>
         <label>{locales?.profileImage}</label>
@@ -313,5 +258,6 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
     </AppTemplate>
   );
 };
+
 
 export default ProfilePage;

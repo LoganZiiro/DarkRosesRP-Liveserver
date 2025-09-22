@@ -43,6 +43,7 @@ import ProfilePage from "./Profile";
 import RegisterPage from "./Register";
 import UserProfile from "./UserProfile";
 import AccountSettings from "./AccountSettings";
+import SettingsPage from "./Settings";
 
 const TwitterContext = createContext<any>(null);
 
@@ -89,10 +90,10 @@ const Twitter = () => {
     { name: "landing", Element: LandingPage },
     { name: "login", Element: LoginPage },
     { name: "register", Element: RegisterPage },
-    { name: "profile", Element: (props: any) => <UserProfile username={account?.username || ""} onBack={() => setPage({ page: "main" })} setPage={setPage} /> },
+    { name: "profile", Element: ProfilePage },
     { name: "userProfile", Element: (props: any) => <UserProfile username={(page as any).username || ""} onBack={() => setPage({ page: "main" })} /> },
     { name: "accountSettings", Element: AccountSettings },
-    { name: "settings", Element: ProfilePage },
+    { name: "settings", Element: SettingsPage },
     { name: "comments", Element: (props: any) => <CommentsPage tweet={(page as any).tweet} onBack={() => setPage({ page: "main" })} /> },
     { name: "main", Element: MainPage },
   ];
