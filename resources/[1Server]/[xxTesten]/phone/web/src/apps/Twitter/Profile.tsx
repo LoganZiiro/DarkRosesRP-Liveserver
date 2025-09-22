@@ -45,7 +45,7 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
     if (!account?.username) return;
     
     try {
-      const data = await post("getUserProfile", { username: account.username }) as IProfileData;
+      const data = await post("twitter:getUserProfile", { username: account.username }) as IProfileData;
       setProfileData(data);
     } catch (error) {
       console.error("Error loading profile data:", error);
@@ -60,7 +60,7 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
 
     if (url) {
       try {
-        await post("changeTwitterAvatar", url);
+        await post("twitter:changeTwitterAvatar", url);
         setAccount({ ...account, avatar: url });
         setProfileModal(false);
         loadProfileData(); // Reload profile data
@@ -76,7 +76,7 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
     if (url) {
       try {
         console.log("Sending banner update:", url);
-        const result = await post("changeTwitterBanner", url);
+        const result = await post("twitter:changeTwitterBanner", url);
         console.log("Banner update result:", result);
         setAccount({ ...account, banner: url });
         setBannerModal(false);
@@ -93,7 +93,7 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
     if (bio !== undefined) {
       try {
         console.log("Sending bio update:", bio);
-        const result = await post("changeTwitterBio", bio);
+        const result = await post("twitter:changeTwitterBio", bio);
         console.log("Bio update result:", result);
         setAccount({ ...account, bio: bio });
         setBioModal(false);
@@ -105,7 +105,7 @@ const ProfilePage: FC<IPageElement> = ({ setPage }) => {
   };
 
   const deleteAcc = async () => {
-    post("delete");
+    post("twitter:delete");
     setPage("landing");
     setTimeout(() => {
       setAccount(null);

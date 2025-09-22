@@ -44,7 +44,6 @@ import ProfilePage from "./Profile";
 import RegisterPage from "./Register";
 import UserProfile from "./UserProfile";
 import AccountSettings from "./AccountSettings";
-import SettingsPage from "./Settings";
 
 const TwitterContext = createContext<any>(null);
 
@@ -94,7 +93,6 @@ const Twitter = () => {
     { name: "profile", Element: ProfilePage },
     { name: "userProfile", Element: (props: any) => <UserProfile username={(page as any).username || ""} onBack={() => setPage({ page: "main" })} /> },
     { name: "accountSettings", Element: AccountSettings },
-    { name: "settings", Element: SettingsPage },
     { name: "comments", Element: (props: any) => <CommentsPage tweet={(page as any).tweet} onBack={() => setPage({ page: "main" })} /> },
     { name: "main", Element: MainPage },
   ];
@@ -195,7 +193,7 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
         <p className="flex items-center gap-2">
           <FaTwitter className="mt-1 text-blue-500" /> {locales?.twitterTitle}
         </p>
-        <div className="cursor-pointer" onClick={() => setPage("settings")}>
+        <div className="cursor-pointer" onClick={() => setPage("profile")}>
           <FaCog className="text-2xl text-gray-400 hover:text-gray-200 transition-colors" />
         </div>
       </AppHeader>
