@@ -190,7 +190,7 @@ AddEventHandler('darkroses:updateVehicleData', function(vehicleNetId)
     end)
 end)
 
--- Spieler im gleichen Fahrzeug finden
+-- Spieler finden (auch wenn nicht mehr im Fahrzeug)
 ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb)
     local xPlayer = ESX.GetPlayerFromId(source)
     
@@ -209,7 +209,7 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
             local vehicleNetId = results[1].vehicle_netid
             local plate = results[1].plate
             
-            -- Finde andere Spieler im gleichen Fahrzeug
+            -- Methode 1: Finde andere Spieler im gleichen Fahrzeug
             MySQL.Async.fetchAll('SELECT * FROM vehicle_players WHERE vehicle_netid = @vehicle_netid AND identifier != @identifier', {
                 ['@vehicle_netid'] = vehicleNetId,
                 ['@identifier'] = identifier
@@ -230,7 +230,7 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
                     end
                 end
                 
-                -- Fallback: Suche nach Spielern mit gleichem Kennzeichen
+                -- Methode 2: Suche nach Spielern mit gleichem Kennzeichen
                 if plate and plate ~= "UNKNOWN" then
                     MySQL.Async.fetchAll('SELECT * FROM vehicle_players WHERE plate = @plate AND identifier != @identifier', {
                         ['@plate'] = plate,
@@ -251,10 +251,50 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
                             end
                         end
                         
-                        cb(nil)
+                        -- Methode 3: Suche nach beliebigen Spielern die kürzlich im Fahrzeug waren
+                        MySQL.Async.fetchAll('SELECT * FROM vehicle_players WHERE identifier != @identifier ORDER BY last_seen DESC LIMIT 10', {
+                            ['@identifier'] = identifier
+                        }, function(recentPlayers)
+                            if recentPlayers[1] then
+                                for _, playerData in ipairs(recentPlayers) do
+                                    local targetPlayer = ESX.GetPlayerFromIdentifier(playerData.identifier)
+                                    if targetPlayer then
+                                        cb({
+                                            playerId = targetPlayer.source,
+                                            playerName = playerData.player_name,
+                                            vehicleNetId = playerData.vehicle_netid,
+                                            plate = playerData.plate
+                                        })
+                                        return
+                                    end
+                                end
+                            end
+                            
+                            cb(nil)
+                        end)
                     end)
                 else
-                    cb(nil)
+                    -- Methode 4: Suche nach beliebigen Spielern die kürzlich im Fahrzeug waren
+                    MySQL.Async.fetchAll('SELECT * FROM vehicle_players WHERE identifier != @identifier ORDER BY last_seen DESC LIMIT 10', {
+                        ['@identifier'] = identifier
+                    }, function(recentPlayers)
+                        if recentPlayers[1] then
+                            for _, playerData in ipairs(recentPlayers) do
+                                local targetPlayer = ESX.GetPlayerFromIdentifier(playerData.identifier)
+                                if targetPlayer then
+                                    cb({
+                                        playerId = targetPlayer.source,
+                                        playerName = playerData.player_name,
+                                        vehicleNetId = playerData.vehicle_netid,
+                                        plate = playerData.plate
+                                    })
+                                    return
+                                end
+                            end
+                        end
+                        
+                        cb(nil)
+                    end)
                 end
             end)
         else

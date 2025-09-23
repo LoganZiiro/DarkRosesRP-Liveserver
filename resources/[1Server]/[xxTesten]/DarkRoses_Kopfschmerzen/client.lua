@@ -372,22 +372,33 @@ local function RestorePlayerToVehicle(vehicleData)
         print('[DarkRoses] ✗ Keine gültige NetID verfügbar')
     end
     
-    -- Methode 2: Teleportation zu anderen Spielern im Fahrzeug
+    -- Methode 2: Teleportation zu anderen Spielern (auch wenn nicht mehr im Fahrzeug)
     if not vehicle then
-        print('[DarkRoses] Methode 2: Suche nach anderen Spielern im Fahrzeug...')
+        print('[DarkRoses] Methode 2: Suche nach anderen Spielern...')
         
         ESX.TriggerServerCallback('darkroses:findPlayersInVehicle', function(playerData)
             if playerData then
-                print('[DarkRoses] ✓ Spieler im Fahrzeug gefunden: ' .. playerData.playerName)
+                print('[DarkRoses] ✓ Spieler gefunden: ' .. playerData.playerName)
                 
                 -- Teleportiere zu dem Spieler
                 local targetPlayer = GetPlayerFromServerId(playerData.playerId)
                 if targetPlayer ~= -1 then
                     local targetPed = GetPlayerPed(targetPlayer)
                     local targetCoords = GetEntityCoords(targetPed)
+                    local playerPed = PlayerPedId()
                     
-                    print('[DarkRoses] Teleportiere zu Spieler: ' .. playerData.playerName)
-                    SetEntityCoords(PlayerPedId(), targetCoords.x, targetCoords.y, targetCoords.z)
+                    -- Ursprüngliche Position speichern
+                    local originalCoords = GetEntityCoords(playerPed)
+                    
+                    print('[DarkRoses] Teleportiere unsichtbar zu Spieler: ' .. playerData.playerName)
+                    
+                    -- Spieler unsichtbar machen
+                    SetEntityVisible(playerPed, false, false)
+                    SetEntityCollision(playerPed, false, false)
+                    FreezeEntityPosition(playerPed, true)
+                    
+                    -- Teleportiere unter den anderen Spieler (unsichtbar)
+                    SetEntityCoords(playerPed, targetCoords.x, targetCoords.y, targetCoords.z - 1.0)
                     Citizen.Wait(2000) -- Warten bis Teleportation abgeschlossen ist
                     
                     -- Jetzt lokale Suche nach dem Fahrzeug
@@ -395,10 +406,26 @@ local function RestorePlayerToVehicle(vehicleData)
                     
                     if foundVehicle then
                         print('[DarkRoses] ✓ Fahrzeug nach Teleportation gefunden')
+                        
+                        -- Spieler wieder sichtbar machen
+                        SetEntityVisible(playerPed, true, false)
+                        SetEntityCollision(playerPed, true, true)
+                        FreezeEntityPosition(playerPed, false)
+                        
                         -- Führe die Wiederherstellung mit dem gefundenen Fahrzeug durch
                         RestorePlayerToVehicleWithFoundVehicle(foundVehicle, seat, plate)
                     else
                         print('[DarkRoses] ✗ Fahrzeug nach Teleportation nicht gefunden')
+                        
+                        -- Spieler wieder sichtbar machen
+                        SetEntityVisible(playerPed, true, false)
+                        SetEntityCollision(playerPed, true, true)
+                        FreezeEntityPosition(playerPed, false)
+                        
+                        -- Teleportiere zurück zum ursprünglichen Punkt
+                        SetEntityCoords(playerPed, originalCoords.x, originalCoords.y, originalCoords.z)
+                        print('[DarkRoses] Zurück zum ursprünglichen Punkt teleportiert')
+                        
                         -- Führe normale globale Suche durch
                         RestorePlayerToVehicleGlobal(vehicleData)
                     end
@@ -408,7 +435,7 @@ local function RestorePlayerToVehicle(vehicleData)
                     RestorePlayerToVehicleGlobal(vehicleData)
                 end
             else
-                print('[DarkRoses] ✗ Keine anderen Spieler im Fahrzeug gefunden')
+                print('[DarkRoses] ✗ Keine anderen Spieler gefunden')
                 -- Führe normale globale Suche durch
                 RestorePlayerToVehicleGlobal(vehicleData)
             end
