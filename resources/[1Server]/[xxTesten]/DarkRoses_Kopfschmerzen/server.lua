@@ -12,13 +12,18 @@ AddEventHandler('onResourceStart', function(resourceName)
     
     print('[DarkRoses] Kopfschmerzen System gestartet')
     
-    -- Einfache Tabelle für Fahrzeugdaten
+    -- Erweiterte Tabelle für Fahrzeugdaten
     MySQL.Async.execute([[
         CREATE TABLE IF NOT EXISTS vehicle_crash_data (
             identifier VARCHAR(50) PRIMARY KEY,
             vehicle_netid INT NOT NULL,
             seat_index INT NOT NULL,
             plate VARCHAR(12),
+            vehicle_model INT,
+            coords_x FLOAT,
+            coords_y FLOAT,
+            coords_z FLOAT,
+            heading FLOAT,
             last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         )
     ]], {}, function(rowsChanged)
@@ -31,7 +36,7 @@ end)
 
 -- Spieler steigt in Fahrzeug ein - Daten speichern
 RegisterNetEvent('darkroses:saveVehicleData')
-AddEventHandler('darkroses:saveVehicleData', function(vehicleNetId, seat, plate)
+AddEventHandler('darkroses:saveVehicleData', function(vehicleNetId, seat, plate, vehicleModel, coords, heading)
     local source = source
     local xPlayer = ESX.GetPlayerFromId(source)
     
@@ -39,17 +44,32 @@ AddEventHandler('darkroses:saveVehicleData', function(vehicleNetId, seat, plate)
     
     local identifier = xPlayer.getIdentifier()
     
+    -- Validierung der Daten
+    if not vehicleNetId or vehicleNetId == 0 then
+        print('[DarkRoses] Ungültige Network ID für ' .. xPlayer.getName())
+        return
+    end
+    
+    if not plate or plate == "" then
+        plate = "UNKNOWN"
+    end
+    
     MySQL.Async.execute([[
-        REPLACE INTO vehicle_crash_data (identifier, vehicle_netid, seat_index, plate, last_seen)
-        VALUES (@identifier, @vehicle_netid, @seat_index, @plate, NOW())
+        REPLACE INTO vehicle_crash_data (identifier, vehicle_netid, seat_index, plate, vehicle_model, coords_x, coords_y, coords_z, heading, last_seen)
+        VALUES (@identifier, @vehicle_netid, @seat_index, @plate, @vehicle_model, @coords_x, @coords_y, @coords_z, @heading, NOW())
     ]], {
         ['@identifier'] = identifier,
         ['@vehicle_netid'] = vehicleNetId,
         ['@seat_index'] = seat,
-        ['@plate'] = plate or 'UNKNOWN'
+        ['@plate'] = plate,
+        ['@vehicle_model'] = vehicleModel or 0,
+        ['@coords_x'] = coords and coords.x or 0.0,
+        ['@coords_y'] = coords and coords.y or 0.0,
+        ['@coords_z'] = coords and coords.z or 0.0,
+        ['@heading'] = heading or 0.0
     }, function(rowsChanged)
         if rowsChanged > 0 then
-            print('[DarkRoses] Fahrzeugdaten gespeichert für ' .. xPlayer.getName() .. ' in ' .. (plate or 'UNKNOWN'))
+            print('[DarkRoses] Fahrzeugdaten gespeichert für ' .. xPlayer.getName() .. ' in ' .. plate .. ' (NetID: ' .. vehicleNetId .. ')')
         end
     end)
 end)
@@ -91,10 +111,45 @@ ESX.RegisterServerCallback('darkroses:getVehicleData', function(source, cb)
             cb({
                 vehicle_netid = results[1].vehicle_netid,
                 seat_index = results[1].seat_index,
-                plate = results[1].plate
+                plate = results[1].plate,
+                vehicle_model = results[1].vehicle_model,
+                coords = {
+                    x = results[1].coords_x,
+                    y = results[1].coords_y,
+                    z = results[1].coords_z
+                },
+                heading = results[1].heading
             })
         else
             cb(nil)
+        end
+    end)
+end)
+
+-- Fahrzeugdaten aktualisieren (wenn Spieler noch im Fahrzeug ist)
+RegisterNetEvent('darkroses:updateVehicleData')
+AddEventHandler('darkroses:updateVehicleData', function(vehicleNetId, coords, heading)
+    local source = source
+    local xPlayer = ESX.GetPlayerFromId(source)
+    
+    if not xPlayer then return end
+    
+    local identifier = xPlayer.getIdentifier()
+    
+    MySQL.Async.execute([[
+        UPDATE vehicle_crash_data 
+        SET coords_x = @coords_x, coords_y = @coords_y, coords_z = @coords_z, heading = @heading, last_seen = NOW()
+        WHERE identifier = @identifier AND vehicle_netid = @vehicle_netid
+    ]], {
+        ['@identifier'] = identifier,
+        ['@vehicle_netid'] = vehicleNetId,
+        ['@coords_x'] = coords.x,
+        ['@coords_y'] = coords.y,
+        ['@coords_z'] = coords.z,
+        ['@heading'] = heading
+    }, function(rowsChanged)
+        if rowsChanged > 0 then
+            print('[DarkRoses] Fahrzeugdaten aktualisiert für ' .. xPlayer.getName())
         end
     end)
 end)
