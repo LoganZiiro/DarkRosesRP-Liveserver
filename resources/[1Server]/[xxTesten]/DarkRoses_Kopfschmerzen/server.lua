@@ -195,11 +195,23 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
     local xPlayer = ESX.GetPlayerFromId(source)
     
     if not xPlayer then
+        print('[DarkRoses] Fehler: Spieler nicht gefunden für Source: ' .. source)
         cb(nil)
         return
     end
     
     local identifier = xPlayer.getIdentifier()
+    print('[DarkRoses] Suche Spieler für: ' .. xPlayer.getName() .. ' (ID: ' .. identifier .. ')')
+    
+    -- Debug: Zeige alle aktiven Spieler
+    local allPlayers = ESX.GetPlayers()
+    print('[DarkRoses] Aktive Spieler auf dem Server:')
+    for _, playerId in ipairs(allPlayers) do
+        local player = ESX.GetPlayerFromId(playerId)
+        if player then
+            print('[DarkRoses] - ' .. player.getName() .. ' (Source: ' .. playerId .. ', ID: ' .. player.getIdentifier() .. ')')
+        end
+    end
     
     -- Hole die Fahrzeugdaten des Spielers
     MySQL.Async.fetchAll('SELECT * FROM vehicle_crash_data WHERE identifier = @identifier', {
@@ -209,16 +221,20 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
             local vehicleNetId = results[1].vehicle_netid
             local plate = results[1].plate
             
+            print('[DarkRoses] Fahrzeugdaten gefunden - NetID: ' .. vehicleNetId .. ', Plate: ' .. plate)
+            
             -- Methode 1: Finde andere Spieler im gleichen Fahrzeug
             MySQL.Async.fetchAll('SELECT * FROM vehicle_players WHERE vehicle_netid = @vehicle_netid AND identifier != @identifier', {
                 ['@vehicle_netid'] = vehicleNetId,
                 ['@identifier'] = identifier
             }, function(players)
                 if players[1] then
+                    print('[DarkRoses] Gefunden ' .. #players .. ' Spieler im gleichen Fahrzeug')
                     -- Finde den ersten aktiven Spieler
                     for _, playerData in ipairs(players) do
                         local targetPlayer = ESX.GetPlayerFromIdentifier(playerData.identifier)
                         if targetPlayer then
+                            print('[DarkRoses] ✓ Aktiver Spieler gefunden: ' .. playerData.player_name .. ' (Source: ' .. targetPlayer.source .. ')')
                             cb({
                                 playerId = targetPlayer.source,
                                 playerName = playerData.player_name,
@@ -226,20 +242,25 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
                                 plate = plate
                             })
                             return
+                        else
+                            print('[DarkRoses] ✗ Spieler offline: ' .. playerData.player_name .. ' (ID: ' .. playerData.identifier .. ')')
                         end
                     end
                 end
                 
                 -- Methode 2: Suche nach Spielern mit gleichem Kennzeichen
                 if plate and plate ~= "UNKNOWN" then
+                    print('[DarkRoses] Suche nach Spielern mit Kennzeichen: ' .. plate)
                     MySQL.Async.fetchAll('SELECT * FROM vehicle_players WHERE plate = @plate AND identifier != @identifier', {
                         ['@plate'] = plate,
                         ['@identifier'] = identifier
                     }, function(platePlayers)
                         if platePlayers[1] then
+                            print('[DarkRoses] Gefunden ' .. #platePlayers .. ' Spieler mit gleichem Kennzeichen')
                             for _, playerData in ipairs(platePlayers) do
                                 local targetPlayer = ESX.GetPlayerFromIdentifier(playerData.identifier)
                                 if targetPlayer then
+                                    print('[DarkRoses] ✓ Aktiver Spieler mit Kennzeichen gefunden: ' .. playerData.player_name .. ' (Source: ' .. targetPlayer.source .. ')')
                                     cb({
                                         playerId = targetPlayer.source,
                                         playerName = playerData.player_name,
@@ -247,18 +268,23 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
                                         plate = plate
                                     })
                                     return
+                                else
+                                    print('[DarkRoses] ✗ Spieler mit Kennzeichen offline: ' .. playerData.player_name)
                                 end
                             end
                         end
                         
                         -- Methode 3: Suche nach beliebigen Spielern die kürzlich im Fahrzeug waren
+                        print('[DarkRoses] Suche nach kürzlich aktiven Spielern...')
                         MySQL.Async.fetchAll('SELECT * FROM vehicle_players WHERE identifier != @identifier ORDER BY last_seen DESC LIMIT 10', {
                             ['@identifier'] = identifier
                         }, function(recentPlayers)
                             if recentPlayers[1] then
+                                print('[DarkRoses] Gefunden ' .. #recentPlayers .. ' kürzlich aktive Spieler')
                                 for _, playerData in ipairs(recentPlayers) do
                                     local targetPlayer = ESX.GetPlayerFromIdentifier(playerData.identifier)
                                     if targetPlayer then
+                                        print('[DarkRoses] ✓ Kürzlich aktiver Spieler gefunden: ' .. playerData.player_name .. ' (Source: ' .. targetPlayer.source .. ')')
                                         cb({
                                             playerId = targetPlayer.source,
                                             playerName = playerData.player_name,
@@ -266,22 +292,28 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
                                             plate = playerData.plate
                                         })
                                         return
+                                    else
+                                        print('[DarkRoses] ✗ Kürzlich aktiver Spieler offline: ' .. playerData.player_name)
                                     end
                                 end
                             end
                             
+                            print('[DarkRoses] ✗ Keine aktiven Spieler gefunden')
                             cb(nil)
                         end)
                     end)
                 else
                     -- Methode 4: Suche nach beliebigen Spielern die kürzlich im Fahrzeug waren
+                    print('[DarkRoses] Suche nach kürzlich aktiven Spielern (ohne Kennzeichen)...')
                     MySQL.Async.fetchAll('SELECT * FROM vehicle_players WHERE identifier != @identifier ORDER BY last_seen DESC LIMIT 10', {
                         ['@identifier'] = identifier
                     }, function(recentPlayers)
                         if recentPlayers[1] then
+                            print('[DarkRoses] Gefunden ' .. #recentPlayers .. ' kürzlich aktive Spieler')
                             for _, playerData in ipairs(recentPlayers) do
                                 local targetPlayer = ESX.GetPlayerFromIdentifier(playerData.identifier)
                                 if targetPlayer then
+                                    print('[DarkRoses] ✓ Kürzlich aktiver Spieler gefunden: ' .. playerData.player_name .. ' (Source: ' .. targetPlayer.source .. ')')
                                     cb({
                                         playerId = targetPlayer.source,
                                         playerName = playerData.player_name,
@@ -289,15 +321,19 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
                                         plate = playerData.plate
                                     })
                                     return
+                                else
+                                    print('[DarkRoses] ✗ Kürzlich aktiver Spieler offline: ' .. playerData.player_name)
                                 end
                             end
                         end
                         
+                        print('[DarkRoses] ✗ Keine aktiven Spieler gefunden')
                         cb(nil)
                     end)
                 end
             end)
         else
+            print('[DarkRoses] ✗ Keine Fahrzeugdaten für Spieler gefunden')
             cb(nil)
         end
     end)

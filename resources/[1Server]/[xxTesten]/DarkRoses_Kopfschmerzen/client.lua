@@ -378,10 +378,12 @@ local function RestorePlayerToVehicle(vehicleData)
         
         ESX.TriggerServerCallback('darkroses:findPlayersInVehicle', function(playerData)
             if playerData then
-                print('[DarkRoses] ✓ Spieler gefunden: ' .. playerData.playerName)
+                print('[DarkRoses] ✓ Spieler gefunden: ' .. playerData.playerName .. ' (Server ID: ' .. playerData.playerId .. ')')
                 
                 -- Teleportiere zu dem Spieler
                 local targetPlayer = GetPlayerFromServerId(playerData.playerId)
+                print('[DarkRoses] Target Player ID: ' .. targetPlayer)
+                
                 if targetPlayer ~= -1 then
                     local targetPed = GetPlayerPed(targetPlayer)
                     local targetCoords = GetEntityCoords(targetPed)
