@@ -232,7 +232,17 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
                     print('[DarkRoses] Gefunden ' .. #players .. ' Spieler im gleichen Fahrzeug')
                     -- Finde den ersten aktiven Spieler
                     for _, playerData in ipairs(players) do
-                        local targetPlayer = ESX.GetPlayerFromIdentifier(playerData.identifier)
+                        -- Suche Spieler über alle aktiven Spieler
+                        local targetPlayer = nil
+                        local allPlayers = ESX.GetPlayers()
+                        for _, playerId in ipairs(allPlayers) do
+                            local player = ESX.GetPlayerFromId(playerId)
+                            if player and player.getIdentifier() == playerData.identifier then
+                                targetPlayer = player
+                                break
+                            end
+                        end
+                        
                         if targetPlayer then
                             print('[DarkRoses] ✓ Aktiver Spieler gefunden: ' .. playerData.player_name .. ' (Source: ' .. targetPlayer.source .. ')')
                             cb({
@@ -258,7 +268,17 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
                         if platePlayers[1] then
                             print('[DarkRoses] Gefunden ' .. #platePlayers .. ' Spieler mit gleichem Kennzeichen')
                             for _, playerData in ipairs(platePlayers) do
-                                local targetPlayer = ESX.GetPlayerFromIdentifier(playerData.identifier)
+                                -- Suche Spieler über alle aktiven Spieler
+                                local targetPlayer = nil
+                                local allPlayers = ESX.GetPlayers()
+                                for _, playerId in ipairs(allPlayers) do
+                                    local player = ESX.GetPlayerFromId(playerId)
+                                    if player and player.getIdentifier() == playerData.identifier then
+                                        targetPlayer = player
+                                        break
+                                    end
+                                end
+                                
                                 if targetPlayer then
                                     print('[DarkRoses] ✓ Aktiver Spieler mit Kennzeichen gefunden: ' .. playerData.player_name .. ' (Source: ' .. targetPlayer.source .. ')')
                                     cb({
@@ -282,7 +302,17 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
                             if recentPlayers[1] then
                                 print('[DarkRoses] Gefunden ' .. #recentPlayers .. ' kürzlich aktive Spieler')
                                 for _, playerData in ipairs(recentPlayers) do
-                                    local targetPlayer = ESX.GetPlayerFromIdentifier(playerData.identifier)
+                                    -- Suche Spieler über alle aktiven Spieler
+                                    local targetPlayer = nil
+                                    local allPlayers = ESX.GetPlayers()
+                                    for _, playerId in ipairs(allPlayers) do
+                                        local player = ESX.GetPlayerFromId(playerId)
+                                        if player and player.getIdentifier() == playerData.identifier then
+                                            targetPlayer = player
+                                            break
+                                        end
+                                    end
+                                    
                                     if targetPlayer then
                                         print('[DarkRoses] ✓ Kürzlich aktiver Spieler gefunden: ' .. playerData.player_name .. ' (Source: ' .. targetPlayer.source .. ')')
                                         cb({
@@ -311,7 +341,17 @@ ESX.RegisterServerCallback('darkroses:findPlayersInVehicle', function(source, cb
                         if recentPlayers[1] then
                             print('[DarkRoses] Gefunden ' .. #recentPlayers .. ' kürzlich aktive Spieler')
                             for _, playerData in ipairs(recentPlayers) do
-                                local targetPlayer = ESX.GetPlayerFromIdentifier(playerData.identifier)
+                                -- Suche Spieler über alle aktiven Spieler
+                                local targetPlayer = nil
+                                local allPlayers = ESX.GetPlayers()
+                                for _, playerId in ipairs(allPlayers) do
+                                    local player = ESX.GetPlayerFromId(playerId)
+                                    if player and player.getIdentifier() == playerData.identifier then
+                                        targetPlayer = player
+                                        break
+                                    end
+                                end
+                                
                                 if targetPlayer then
                                     print('[DarkRoses] ✓ Kürzlich aktiver Spieler gefunden: ' .. playerData.player_name .. ' (Source: ' .. targetPlayer.source .. ')')
                                     cb({
