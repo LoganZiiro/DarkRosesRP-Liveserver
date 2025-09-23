@@ -98,6 +98,252 @@ Citizen.CreateThread(function()
     end
 end)
 
+-- Lokale Fahrzeug-Suche nach Teleportation
+local function FindVehicleNearPlayer(coords, vehicleNetId, plate, vehicleModel)
+    local vehicle = nil
+    local searchRadius = 3000.0 -- 3000 Meter Radius um den Spieler
+    
+    print('[DarkRoses] Lokale Suche in ' .. searchRadius .. 'm Radius...')
+    
+    -- Methode 1: Suche über NetID
+    if vehicleNetId and vehicleNetId ~= 0 then
+        vehicle = NetworkGetEntityFromNetworkId(vehicleNetId)
+        if DoesEntityExist(vehicle) then
+            local vehCoords = GetEntityCoords(vehicle)
+            local distance = #(coords - vehCoords)
+            
+            if distance <= searchRadius then
+                print('[DarkRoses] ✓ Fahrzeug über NetID in lokaler Suche gefunden (Distanz: ' .. math.floor(distance) .. 'm)')
+                return vehicle
+            else
+                print('[DarkRoses] ✗ Fahrzeug zu weit entfernt (Distanz: ' .. math.floor(distance) .. 'm)')
+                vehicle = nil
+            end
+        end
+    end
+    
+    -- Methode 2: Suche über Kennzeichen im Radius
+    if not vehicle and plate and plate ~= "UNKNOWN" then
+        print('[DarkRoses] Lokale Suche über Kennzeichen: ' .. plate)
+        
+        local handle, veh = FindFirstVehicle()
+        local success
+        
+        repeat
+            if DoesEntityExist(veh) then
+                local vehCoords = GetEntityCoords(veh)
+                local distance = #(coords - vehCoords)
+                
+                if distance <= searchRadius then
+                    local vehPlate = GetVehicleNumberPlateText(veh)
+                    if vehPlate and vehPlate == plate then
+                        vehicle = veh
+                        print('[DarkRoses] ✓ Exaktes Kennzeichen-Match in lokaler Suche gefunden (Distanz: ' .. math.floor(distance) .. 'm)')
+                        break
+                    end
+                end
+            end
+            success, veh = FindNextVehicle(handle)
+        until not success
+        
+        EndFindVehicle(handle)
+    end
+    
+    -- Methode 3: Suche über Fahrzeugmodell im Radius
+    if not vehicle and vehicleModel then
+        print('[DarkRoses] Lokale Suche über Fahrzeugmodell: ' .. vehicleModel)
+        
+        local handle, veh = FindFirstVehicle()
+        local success
+        local candidates = {}
+        
+        repeat
+            if DoesEntityExist(veh) then
+                local vehCoords = GetEntityCoords(veh)
+                local distance = #(coords - vehCoords)
+                
+                if distance <= searchRadius then
+                    local vehModel = GetEntityModel(veh)
+                    if vehModel == vehicleModel then
+                        table.insert(candidates, {vehicle = veh, distance = distance})
+                    end
+                end
+            end
+            success, veh = FindNextVehicle(handle)
+        until not success
+        
+        EndFindVehicle(handle)
+        
+        if #candidates > 0 then
+            -- Sortiere nach Distanz (nächste zuerst)
+            table.sort(candidates, function(a, b) return a.distance < b.distance end)
+            vehicle = candidates[1].vehicle
+            print('[DarkRoses] ✓ Fahrzeugmodell in lokaler Suche gefunden (Distanz: ' .. math.floor(candidates[1].distance) .. 'm)')
+        end
+    end
+    
+    -- Methode 4: Nächstes verfügbares Fahrzeug im Radius
+    if not vehicle then
+        print('[DarkRoses] Lokale Suche nach verfügbarem Fahrzeug...')
+        
+        local handle, veh = FindFirstVehicle()
+        local success
+        local closestVehicle = nil
+        local closestDistance = math.huge
+        
+        repeat
+            if DoesEntityExist(veh) then
+                local vehCoords = GetEntityCoords(veh)
+                local distance = #(coords - vehCoords)
+                
+                if distance <= searchRadius then
+                    -- Prüfe ob Fahrzeug mindestens einen freien Sitz hat
+                    local hasFreeSeat = false
+                    for i = -1, 6 do
+                        if IsVehicleSeatFree(veh, i) then
+                            hasFreeSeat = true
+                            break
+                        end
+                    end
+                    
+                    if hasFreeSeat and distance < closestDistance then
+                        closestVehicle = veh
+                        closestDistance = distance
+                    end
+                end
+            end
+            success, veh = FindNextVehicle(handle)
+        until not success
+        
+        EndFindVehicle(handle)
+        
+        if closestVehicle then
+            vehicle = closestVehicle
+            print('[DarkRoses] ✓ Nächstes verfügbares Fahrzeug in lokaler Suche gefunden (Distanz: ' .. math.floor(closestDistance) .. 'm)')
+        end
+    end
+    
+    return vehicle
+end
+
+-- Wiederherstellung mit gefundenem Fahrzeug
+local function RestorePlayerToVehicleWithFoundVehicle(vehicle, seat, plate)
+    if not DoesEntityExist(vehicle) then return false end
+    
+    local playerPed = PlayerPedId()
+    local vehicleCoords = GetEntityCoords(vehicle)
+    
+    print('[DarkRoses] ===== FAHRZEUG WIEDERHERSTELLUNG =====')
+    print('[DarkRoses] Kennzeichen: ' .. (GetVehicleNumberPlateText(vehicle) or 'UNKNOWN'))
+    print('[DarkRoses] Position: ' .. math.floor(vehicleCoords.x) .. ', ' .. math.floor(vehicleCoords.y) .. ', ' .. math.floor(vehicleCoords.z))
+    
+    -- Spieler zum Fahrzeug teleportieren
+    SetEntityCoords(playerPed, vehicleCoords.x, vehicleCoords.y, vehicleCoords.z)
+    Citizen.Wait(1000)
+    
+    -- Prüfen ob Sitzplatz frei ist
+    if IsVehicleSeatFree(vehicle, seat) then
+        TaskWarpPedIntoVehicle(playerPed, vehicle, seat)
+        print('[DarkRoses] ✓ Erfolgreich in Fahrzeug gesetzt: ' .. (GetVehicleNumberPlateText(vehicle) or 'UNKNOWN'))
+        
+        if ESX and ESX.ShowNotification then
+            ESX.ShowNotification('Du wurdest in dein vorheriges Fahrzeug gesetzt!')
+        end
+        
+        TriggerServerEvent('darkroses:vehicleRestored')
+        return true
+    else
+        -- Sitzplatz ist besetzt, versuche anderen freien Sitz
+        for i = -1, 6 do
+            if IsVehicleSeatFree(vehicle, i) then
+                TaskWarpPedIntoVehicle(playerPed, vehicle, i)
+                print('[DarkRoses] ✓ Auf alternativen Sitz gesetzt: ' .. i)
+                
+                if ESX and ESX.ShowNotification then
+                    ESX.ShowNotification('Du wurdest auf einen anderen Sitz in deinem Fahrzeug gesetzt!')
+                end
+                
+                TriggerServerEvent('darkroses:vehicleRestored')
+                return true
+            end
+        end
+        
+        -- Alle Sitze besetzt, Spieler neben das Fahrzeug setzen
+        SetEntityCoords(playerPed, vehicleCoords.x + 2.0, vehicleCoords.y, vehicleCoords.z)
+        print('[DarkRoses] Alle Sitze besetzt, Spieler neben Fahrzeug gesetzt')
+        
+        if ESX and ESX.ShowNotification then
+            ESX.ShowNotification('Alle Sitze in deinem Fahrzeug sind besetzt!')
+        end
+        
+        TriggerServerEvent('darkroses:vehicleRestored')
+        return true
+    end
+end
+
+-- Globale Fahrzeug-Suche (Fallback)
+local function RestorePlayerToVehicleGlobal(vehicleData)
+    local vehicleNetId = vehicleData.vehicle_netid
+    local seat = vehicleData.seat_index
+    local plate = vehicleData.plate
+    local vehicleModel = vehicleData.vehicle_model
+    
+    print('[DarkRoses] Führe globale Fahrzeug-Suche durch...')
+    
+    local vehicle = nil
+    
+    -- Globale Suche über Kennzeichen
+    if plate and plate ~= "UNKNOWN" then
+        print('[DarkRoses] Globale Suche über Kennzeichen: ' .. plate)
+        
+        local handle, veh = FindFirstVehicle()
+        local success
+        local candidates = {}
+        
+        repeat
+            if DoesEntityExist(veh) then
+                local vehPlate = GetVehicleNumberPlateText(veh)
+                if vehPlate and vehPlate == plate then
+                    table.insert(candidates, veh)
+                end
+            end
+            success, veh = FindNextVehicle(handle)
+        until not success
+        
+        EndFindVehicle(handle)
+        
+        if #candidates > 0 then
+            -- Wähle das Fahrzeug mit der höchsten Network-Priorität
+            local bestVehicle = nil
+            local bestNetworkId = 0
+            
+            for _, candidate in ipairs(candidates) do
+                local netId = NetworkGetNetworkIdFromEntity(candidate)
+                if netId > bestNetworkId then
+                    bestVehicle = candidate
+                    bestNetworkId = netId
+                end
+            end
+            
+            vehicle = bestVehicle
+            print('[DarkRoses] ✓ Bestes Fahrzeug aus ' .. #candidates .. ' Kandidaten ausgewählt')
+        end
+    end
+    
+    -- Führe Wiederherstellung durch
+    if vehicle then
+        RestorePlayerToVehicleWithFoundVehicle(vehicle, seat, plate)
+    else
+        print('[DarkRoses] ✗ Kein Fahrzeug in globaler Suche gefunden')
+        
+        if ESX and ESX.ShowNotification then
+            ESX.ShowNotification('Dein vorheriges Fahrzeug wurde nicht gefunden!')
+        end
+        
+        TriggerServerEvent('darkroses:vehicleRestored')
+    end
+end
+
 -- Spieler wiederherstellen nach Reconnect
 local function RestorePlayerToVehicle(vehicleData)
     if not vehicleData then return end
@@ -126,271 +372,56 @@ local function RestorePlayerToVehicle(vehicleData)
         print('[DarkRoses] ✗ Keine gültige NetID verfügbar')
     end
     
-    -- Methode 2: Suche über Kennzeichen (globale Suche)
-    if not vehicle and plate and plate ~= "UNKNOWN" then
-        print('[DarkRoses] Methode 2: Globale Suche über Kennzeichen: ' .. plate)
-        
-        local handle, veh = FindFirstVehicle()
-        local success
-        local foundCount = 0
-        local candidates = {}
-        
-        repeat
-            if DoesEntityExist(veh) then
-                local vehPlate = GetVehicleNumberPlateText(veh)
-                if vehPlate and vehPlate == plate then
-                    foundCount = foundCount + 1
-                    table.insert(candidates, veh)
-                    print('[DarkRoses] ✓ Exaktes Kennzeichen-Match gefunden (#' .. foundCount .. ')')
-                end
-            end
-            success, veh = FindNextVehicle(handle)
-        until not success
-        
-        EndFindVehicle(handle)
-        
-        if #candidates > 0 then
-            -- Wähle das Fahrzeug mit der höchsten Network-Priorität
-            local bestVehicle = nil
-            local bestNetworkId = 0
-            
-            for _, candidate in ipairs(candidates) do
-                local netId = NetworkGetNetworkIdFromEntity(candidate)
-                if netId > bestNetworkId then
-                    bestVehicle = candidate
-                    bestNetworkId = netId
-                end
-            end
-            
-            vehicle = bestVehicle
-            print('[DarkRoses] ✓ Bestes Fahrzeug aus ' .. #candidates .. ' Kandidaten ausgewählt (NetID: ' .. bestNetworkId .. ')')
-        else
-            print('[DarkRoses] ✗ Kein exaktes Kennzeichen-Match gefunden')
-        end
-    else
-        print('[DarkRoses] ✗ Kein gültiges Kennzeichen verfügbar')
-    end
-    
-    -- Methode 3: Suche über Fahrzeugmodell + Kennzeichen-Ähnlichkeit
-    if not vehicle and vehicleModel then
-        print('[DarkRoses] Methode 3: Suche über Fahrzeugmodell + Kennzeichen-Ähnlichkeit')
-        
-        local handle, veh = FindFirstVehicle()
-        local success
-        local candidates = {}
-        
-        repeat
-            if DoesEntityExist(veh) then
-                local vehModel = GetEntityModel(veh)
-                if vehModel == vehicleModel then
-                    local vehPlate = GetVehicleNumberPlateText(veh)
-                    local score = 0
-                    
-                    -- Bewerte Fahrzeug basierend auf Kennzeichen-Ähnlichkeit
-                    if vehPlate and plate and plate ~= "UNKNOWN" then
-                        local similarity = 0
-                        local plateLen = math.min(#plate, #vehPlate)
-                        
-                        for i = 1, plateLen do
-                            if plate:sub(i, i) == vehPlate:sub(i, i) then
-                                similarity = similarity + 1
-                            end
-                        end
-                        
-                        score = similarity
-                    else
-                        score = 1 -- Mindest-Score für Modell-Match
-                    end
-                    
-                    if score > 0 then
-                        table.insert(candidates, {vehicle = veh, score = score, plate = vehPlate})
-                    end
-                end
-            end
-            success, veh = FindNextVehicle(handle)
-        until not success
-        
-        EndFindVehicle(handle)
-        
-        if #candidates > 0 then
-            -- Sortiere nach Score (höchste zuerst)
-            table.sort(candidates, function(a, b) return a.score > b.score end)
-            
-            vehicle = candidates[1].vehicle
-            print('[DarkRoses] ✓ Bestes Modell-Match gefunden (Score: ' .. candidates[1].score .. ', Kennzeichen: ' .. (candidates[1].plate or 'N/A') .. ')')
-        else
-            print('[DarkRoses] ✗ Kein passendes Fahrzeugmodell gefunden')
-        end
-    end
-    
-    -- Methode 4: Suche nach ähnlichen Kennzeichen (mindestens 3 Zeichen Übereinstimmung)
-    if not vehicle and plate and plate ~= "UNKNOWN" then
-        print('[DarkRoses] Methode 4: Suche nach ähnlichen Kennzeichen')
-        
-        local handle, veh = FindFirstVehicle()
-        local success
-        local candidates = {}
-        
-        repeat
-            if DoesEntityExist(veh) then
-                local vehPlate = GetVehicleNumberPlateText(veh)
-                if vehPlate then
-                    -- Berechne Ähnlichkeit der Kennzeichen
-                    local similarity = 0
-                    local plateLen = math.min(#plate, #vehPlate)
-                    
-                    for i = 1, plateLen do
-                        if plate:sub(i, i) == vehPlate:sub(i, i) then
-                            similarity = similarity + 1
-                        end
-                    end
-                    
-                    -- Mindestens 3 Zeichen müssen übereinstimmen
-                    if similarity >= 3 then
-                        table.insert(candidates, {vehicle = veh, similarity = similarity, plate = vehPlate})
-                    end
-                end
-            end
-            success, veh = FindNextVehicle(handle)
-        until not success
-        
-        EndFindVehicle(handle)
-        
-        if #candidates > 0 then
-            -- Sortiere nach Ähnlichkeit (höchste zuerst)
-            table.sort(candidates, function(a, b) return a.similarity > b.similarity end)
-            
-            vehicle = candidates[1].vehicle
-            print('[DarkRoses] ✓ Ähnliches Kennzeichen gefunden (Ähnlichkeit: ' .. candidates[1].similarity .. '/8, Kennzeichen: ' .. candidates[1].plate .. ')')
-        else
-            print('[DarkRoses] ✗ Kein ähnliches Kennzeichen gefunden')
-        end
-    end
-    
-    -- Methode 5: Letzter Fallback - Suche nach verfügbarem Fahrzeug
+    -- Methode 2: Teleportation zu anderen Spielern im Fahrzeug
     if not vehicle then
-        print('[DarkRoses] Methode 5: Letzter Fallback - Suche nach verfügbarem Fahrzeug')
+        print('[DarkRoses] Methode 2: Suche nach anderen Spielern im Fahrzeug...')
         
-        local handle, veh = FindFirstVehicle()
-        local success
-        local candidates = {}
-        
-        repeat
-            if DoesEntityExist(veh) then
-                -- Prüfe ob Fahrzeug mindestens einen freien Sitz hat
-                local hasFreeSeat = false
-                for i = -1, 6 do
-                    if IsVehicleSeatFree(veh, i) then
-                        hasFreeSeat = true
-                        break
-                    end
-                end
+        ESX.TriggerServerCallback('darkroses:findPlayersInVehicle', function(playerData)
+            if playerData then
+                print('[DarkRoses] ✓ Spieler im Fahrzeug gefunden: ' .. playerData.playerName)
                 
-                if hasFreeSeat then
-                    local netId = NetworkGetNetworkIdFromEntity(veh)
-                    table.insert(candidates, {vehicle = veh, netId = netId})
-                end
-            end
-            success, veh = FindNextVehicle(handle)
-        until not success
-        
-        EndFindVehicle(handle)
-        
-        if #candidates > 0 then
-            -- Wähle das Fahrzeug mit der höchsten Network ID
-            table.sort(candidates, function(a, b) return a.netId > b.netId end)
-            
-            vehicle = candidates[1].vehicle
-            print('[DarkRoses] ✓ Verfügbares Fahrzeug gefunden (NetID: ' .. candidates[1].netId .. ')')
-        else
-            print('[DarkRoses] ✗ Kein verfügbares Fahrzeug gefunden')
-        end
-    end
-    
-    -- Zusammenfassung der Suche
-    if vehicle then
-        local finalCoords = GetEntityCoords(vehicle)
-        local finalPlate = GetVehicleNumberPlateText(vehicle)
-        print('[DarkRoses] ===== FAHRZEUG GEFUNDEN =====')
-        print('[DarkRoses] Kennzeichen: ' .. (finalPlate or 'UNKNOWN'))
-        print('[DarkRoses] Position: ' .. math.floor(finalCoords.x) .. ', ' .. math.floor(finalCoords.y) .. ', ' .. math.floor(finalCoords.z))
-        print('[DarkRoses] =============================')
-    else
-        print('[DarkRoses] ===== KEIN FAHRZEUG GEFUNDEN =====')
-        print('[DarkRoses] Alle Suchmethoden fehlgeschlagen')
-        print('[DarkRoses] ==================================')
-    end
-    
-    if DoesEntityExist(vehicle) then
-        local playerPed = PlayerPedId()
-        local vehicleCoords = GetEntityCoords(vehicle)
-        
-        -- Zusätzliche Validierung: Prüfe ob es wirklich das richtige Fahrzeug ist
-        local currentPlate = GetVehicleNumberPlateText(vehicle)
-        local isValidVehicle = true
-        
-        if plate and plate ~= "UNKNOWN" and currentPlate and currentPlate ~= plate then
-            -- Prüfe ob es wenigstens ein ähnliches Kennzeichen ist
-            if not currentPlate:find(plate:sub(1, 3)) then
-                print('[DarkRoses] Warnung: Kennzeichen stimmt nicht überein (' .. currentPlate .. ' vs ' .. plate .. ')')
-                -- Aber wir versuchen es trotzdem, da es das beste Match sein könnte
-            end
-        end
-        
-        -- Spieler zum Fahrzeug teleportieren
-        SetEntityCoords(playerPed, vehicleCoords.x, vehicleCoords.y, vehicleCoords.z)
-        Citizen.Wait(1000) -- Kurz warten
-        
-        -- Prüfen ob Sitzplatz frei ist
-        if IsVehicleSeatFree(vehicle, seat) then
-            TaskWarpPedIntoVehicle(playerPed, vehicle, seat)
-            print('[DarkRoses] Erfolgreich in Fahrzeug gesetzt: ' .. (currentPlate or 'UNKNOWN'))
-            
-            -- Benachrichtigung
-            if ESX and ESX.ShowNotification then
-                ESX.ShowNotification('Du wurdest in dein vorheriges Fahrzeug gesetzt!')
-            end
-            
-            -- Daten löschen nach erfolgreicher Wiederherstellung
-            TriggerServerEvent('darkroses:vehicleRestored')
-            return true
-        else
-            -- Sitzplatz ist besetzt, versuche anderen freien Sitz
-            for i = -1, 6 do
-                if IsVehicleSeatFree(vehicle, i) then
-                    TaskWarpPedIntoVehicle(playerPed, vehicle, i)
-                    print('[DarkRoses] Auf alternativen Sitz gesetzt: ' .. i)
+                -- Teleportiere zu dem Spieler
+                local targetPlayer = GetPlayerFromServerId(playerData.playerId)
+                if targetPlayer ~= -1 then
+                    local targetPed = GetPlayerPed(targetPlayer)
+                    local targetCoords = GetEntityCoords(targetPed)
                     
-                    if ESX and ESX.ShowNotification then
-                        ESX.ShowNotification('Du wurdest auf einen anderen Sitz in deinem Fahrzeug gesetzt!')
+                    print('[DarkRoses] Teleportiere zu Spieler: ' .. playerData.playerName)
+                    SetEntityCoords(PlayerPedId(), targetCoords.x, targetCoords.y, targetCoords.z)
+                    Citizen.Wait(2000) -- Warten bis Teleportation abgeschlossen ist
+                    
+                    -- Jetzt lokale Suche nach dem Fahrzeug
+                    local foundVehicle = FindVehicleNearPlayer(targetCoords, playerData.vehicleNetId, plate, vehicleModel)
+                    
+                    if foundVehicle then
+                        print('[DarkRoses] ✓ Fahrzeug nach Teleportation gefunden')
+                        -- Führe die Wiederherstellung mit dem gefundenen Fahrzeug durch
+                        RestorePlayerToVehicleWithFoundVehicle(foundVehicle, seat, plate)
+                    else
+                        print('[DarkRoses] ✗ Fahrzeug nach Teleportation nicht gefunden')
+                        -- Führe normale globale Suche durch
+                        RestorePlayerToVehicleGlobal(vehicleData)
                     end
-                    
-                    TriggerServerEvent('darkroses:vehicleRestored')
-                    return true
+                else
+                    print('[DarkRoses] ✗ Zielspieler nicht mehr online')
+                    -- Führe normale globale Suche durch
+                    RestorePlayerToVehicleGlobal(vehicleData)
                 end
+            else
+                print('[DarkRoses] ✗ Keine anderen Spieler im Fahrzeug gefunden')
+                -- Führe normale globale Suche durch
+                RestorePlayerToVehicleGlobal(vehicleData)
             end
-            
-            -- Alle Sitze besetzt, Spieler neben das Fahrzeug setzen
-            SetEntityCoords(playerPed, vehicleCoords.x + 2.0, vehicleCoords.y, vehicleCoords.z)
-            print('[DarkRoses] Alle Sitze besetzt, Spieler neben Fahrzeug gesetzt')
-            
-            if ESX and ESX.ShowNotification then
-                ESX.ShowNotification('Alle Sitze in deinem Fahrzeug sind besetzt!')
-            end
-            
-            TriggerServerEvent('darkroses:vehicleRestored')
-            return true
-        end
+        end)
+        return -- Wichtig: Return hier, da die Funktion asynchron ist
+    end
+    
+    -- Führe Wiederherstellung durch wenn Fahrzeug gefunden wurde
+    if vehicle then
+        RestorePlayerToVehicleWithFoundVehicle(vehicle, seat, plate)
     else
-        print('[DarkRoses] Fahrzeug konnte nicht gefunden werden')
-        
-        if ESX and ESX.ShowNotification then
-            ESX.ShowNotification('Dein vorheriges Fahrzeug wurde nicht gefunden!')
-        end
-        
-        -- Daten löschen da Fahrzeug nicht existiert
-        TriggerServerEvent('darkroses:vehicleRestored')
-        return false
+        print('[DarkRoses] Kein Fahrzeug in direkter Suche gefunden, führe globale Suche durch...')
+        RestorePlayerToVehicleGlobal(vehicleData)
     end
 end
 
