@@ -12,7 +12,7 @@ AddEventHandler('onResourceStart', function(resourceName)
     
     print('[DarkRoses] Kopfschmerzen System gestartet')
     
-    -- Erweiterte Tabelle für Fahrzeugdaten
+    -- Vereinfachte Tabelle für Fahrzeugdaten (ohne Koordinaten)
     MySQL.Async.execute([[
         CREATE TABLE IF NOT EXISTS vehicle_crash_data (
             identifier VARCHAR(50) PRIMARY KEY,
@@ -20,10 +20,6 @@ AddEventHandler('onResourceStart', function(resourceName)
             seat_index INT NOT NULL,
             plate VARCHAR(12),
             vehicle_model INT,
-            coords_x FLOAT,
-            coords_y FLOAT,
-            coords_z FLOAT,
-            heading FLOAT,
             last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         )
     ]], {}, function(rowsChanged)
@@ -55,18 +51,14 @@ AddEventHandler('darkroses:saveVehicleData', function(vehicleNetId, seat, plate,
     end
     
     MySQL.Async.execute([[
-        REPLACE INTO vehicle_crash_data (identifier, vehicle_netid, seat_index, plate, vehicle_model, coords_x, coords_y, coords_z, heading, last_seen)
-        VALUES (@identifier, @vehicle_netid, @seat_index, @plate, @vehicle_model, @coords_x, @coords_y, @coords_z, @heading, NOW())
+        REPLACE INTO vehicle_crash_data (identifier, vehicle_netid, seat_index, plate, vehicle_model, last_seen)
+        VALUES (@identifier, @vehicle_netid, @seat_index, @plate, @vehicle_model, NOW())
     ]], {
         ['@identifier'] = identifier,
         ['@vehicle_netid'] = vehicleNetId,
         ['@seat_index'] = seat,
         ['@plate'] = plate,
-        ['@vehicle_model'] = vehicleModel or 0,
-        ['@coords_x'] = coords and coords.x or 0.0,
-        ['@coords_y'] = coords and coords.y or 0.0,
-        ['@coords_z'] = coords and coords.z or 0.0,
-        ['@heading'] = heading or 0.0
+        ['@vehicle_model'] = vehicleModel or 0
     }, function(rowsChanged)
         if rowsChanged > 0 then
             print('[DarkRoses] Fahrzeugdaten gespeichert für ' .. xPlayer.getName() .. ' in ' .. plate .. ' (NetID: ' .. vehicleNetId .. ')')
@@ -112,13 +104,7 @@ ESX.RegisterServerCallback('darkroses:getVehicleData', function(source, cb)
                 vehicle_netid = results[1].vehicle_netid,
                 seat_index = results[1].seat_index,
                 plate = results[1].plate,
-                vehicle_model = results[1].vehicle_model,
-                coords = {
-                    x = results[1].coords_x,
-                    y = results[1].coords_y,
-                    z = results[1].coords_z
-                },
-                heading = results[1].heading
+                vehicle_model = results[1].vehicle_model
             })
         else
             cb(nil)
@@ -128,7 +114,7 @@ end)
 
 -- Fahrzeugdaten aktualisieren (wenn Spieler noch im Fahrzeug ist)
 RegisterNetEvent('darkroses:updateVehicleData')
-AddEventHandler('darkroses:updateVehicleData', function(vehicleNetId, coords, heading)
+AddEventHandler('darkroses:updateVehicleData', function(vehicleNetId)
     local source = source
     local xPlayer = ESX.GetPlayerFromId(source)
     
@@ -138,18 +124,14 @@ AddEventHandler('darkroses:updateVehicleData', function(vehicleNetId, coords, he
     
     MySQL.Async.execute([[
         UPDATE vehicle_crash_data 
-        SET coords_x = @coords_x, coords_y = @coords_y, coords_z = @coords_z, heading = @heading, last_seen = NOW()
-        WHERE identifier = @identifier AND vehicle_netid = @vehicle_netid
+        SET vehicle_netid = @vehicle_netid, last_seen = NOW()
+        WHERE identifier = @identifier
     ]], {
         ['@identifier'] = identifier,
-        ['@vehicle_netid'] = vehicleNetId,
-        ['@coords_x'] = coords.x,
-        ['@coords_y'] = coords.y,
-        ['@coords_z'] = coords.z,
-        ['@heading'] = heading
+        ['@vehicle_netid'] = vehicleNetId
     }, function(rowsChanged)
         if rowsChanged > 0 then
-            print('[DarkRoses] Fahrzeugdaten aktualisiert für ' .. xPlayer.getName())
+            print('[DarkRoses] Fahrzeugdaten aktualisiert für ' .. xPlayer.getName() .. ' (NetID: ' .. vehicleNetId .. ')')
         end
     end)
 end)
