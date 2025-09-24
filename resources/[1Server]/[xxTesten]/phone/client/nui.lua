@@ -22,6 +22,11 @@ RegisterNUICallback("setupFinished", function(data, cb)
   cb("OK")
 end)
 
+RegisterNUICallback("setup:getPlayerData", function(data, cb)
+  local playerData = Phone.API.TriggerServerEvent("phone:getPlayerData")
+  cb(playerData)
+end)
+
 RegisterNUICallback("setup:createAccount", function(data, cb)
   local status = Phone.API.TriggerServerEvent("phone:createAccount", data)
 

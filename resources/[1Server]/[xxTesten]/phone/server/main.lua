@@ -122,12 +122,53 @@ Phone.API.RegisterServerEvent('phone:updatePosition', function(source, position)
   end
 end)
 
+function GetPlayerName(source)
+  local firstName = "Unknown"
+  local lastName = "Player"
+  
+  if Config.UsingESX then
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if xPlayer then
+      local identifier = xPlayer.getIdentifier()
+      
+      -- Query database for player name
+      local p = promise.new()
+      MySQL.Async.fetchAll("SELECT firstname, lastname FROM users WHERE identifier = @identifier", {
+        ["@identifier"] = identifier
+      }, function(result)
+        if result[1] then
+          firstName = result[1].firstname or "Unknown"
+          lastName = result[1].lastname or "Player"
+        end
+        p:resolve()
+      end)
+      Citizen.Await(p)
+    end
+  elseif Config.UsingQB then
+    local player = QBCore.Functions.GetPlayer(source)
+    if player then
+      local charInfo = player.PlayerData.charinfo
+      if charInfo and charInfo.firstname and charInfo.lastname then
+        firstName = charInfo.firstname
+        lastName = charInfo.lastname
+      end
+    end
+  end
+  
+  return firstName, lastName
+end
+
 Phone.API.RegisterServerEvent('phone:createAccount', function(source, account)
   local phone = GetPlayerPhone(source)
 
+  -- Get player name from framework and generate email automatically
+  local firstName, lastName = GetPlayerName(source)
+  local fullName = firstName .. " " .. lastName
+  local email = firstName .. "." .. lastName .. "@los-santos.us"
+
   -- Check to see if email is being used
   local p = promise.new()
-  MySQL.Async.fetchAll("SELECT email FROM homelands_phone_accounts WHERE email=@email", { ["@email"] = account.email },
+  MySQL.Async.fetchAll("SELECT email FROM homelands_phone_accounts WHERE email=@email", { ["@email"] = email },
     function(result)
       if result[1] then
         p:resolve(true)
@@ -145,8 +186,8 @@ Phone.API.RegisterServerEvent('phone:createAccount', function(source, account)
 
   local p = promise.new()
   MySQL.Async.execute("INSERT INTO homelands_phone_accounts (email, name, password) VALUES (@email, @name, @password)", {
-    ["@email"] = account.email,
-    ["@name"] = account.name,
+    ["@email"] = email,
+    ["@name"] = fullName,
     ["@password"] = account.password
   }, function()
     p:resolve(true)
@@ -154,9 +195,20 @@ Phone.API.RegisterServerEvent('phone:createAccount', function(source, account)
 
   Citizen.Await(p)
 
-  phone.setAccount('main', { name = account.name, email = account.email })
+  phone.setAccount('main', { name = fullName, email = email })
 
   return false
+end)
+
+Phone.API.RegisterServerEvent('phone:getPlayerData', function(source)
+  local firstName, lastName = GetPlayerName(source)
+  local fullName = firstName .. " " .. lastName
+  local email = firstName .. "." .. lastName .. "@los-santos.us"
+  
+  return {
+    name = fullName,
+    email = email
+  }
 end)
 
 Phone.API.RegisterServerEvent('phone:login', function(source, account)

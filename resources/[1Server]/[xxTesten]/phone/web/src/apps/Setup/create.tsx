@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { FC, useState } from "react";
+import { FC, useState, useEffect } from "react";
 import { FaRocket } from "react-icons/fa";
 import AppTemplate, { Splitter } from "../../components/AppTemplate";
 import { IPageElement } from "../../components/Pages";
@@ -8,7 +8,17 @@ import { useCore } from "../../providers/CoreProvider";
 
 const CreatePage: FC<IPageElement> = ({ setPage }) => {
   const [error, setError] = useState<string | null>(null);
+  const [playerData, setPlayerData] = useState<{name: string, email: string} | null>(null);
+  const [loading, setLoading] = useState(true);
   const { locales } = useCore();
+
+  useEffect(() => {
+    // Load player data when component mounts
+    post("setup:getPlayerData").then((data: any) => {
+      setPlayerData(data);
+      setLoading(false);
+    });
+  }, []);
 
   const createAccount = (e: any) => {
     e.preventDefault();
@@ -21,14 +31,14 @@ const CreatePage: FC<IPageElement> = ({ setPage }) => {
       return;
     }
 
-    if (/\s/g.test(e.target.email.value)) {
-      setError(locales?.noSpacesInEmail);
+    if (!playerData) {
+      setError("Spielerdaten konnten nicht geladen werden");
       return;
     }
 
     post("setup:createAccount", {
-      name: e.target.name.value,
-      email: e.target.email.value + "@" + locales?.emailProvider,
+      name: playerData.name,
+      email: playerData.email,
       password: e.target.password.value,
     }).then((data: any) => {
       if (data.status) {
@@ -50,51 +60,58 @@ const CreatePage: FC<IPageElement> = ({ setPage }) => {
           </h1>
         </div>
 
-        <form
-          id="createAccount"
-          onSubmit={createAccount}
-          className="mb-2 w-full"
-        >
-          <div className="grid w-full gap-1">
-            <label>{locales?.name}</label>
-            <input className="input" name="name" required />
+        {loading ? (
+          <div className="flex justify-center items-center h-32">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+          </div>
+        ) : (
+          <form
+            id="createAccount"
+            onSubmit={createAccount}
+            className="mb-2 w-full"
+          >
+            <div className="grid w-full gap-1">
+              <label>{locales?.name}</label>
+              <input 
+                className="input bg-gray-100 dark:bg-gray-700 cursor-not-allowed" 
+                name="name" 
+                value={playerData?.name || ""} 
+                readOnly 
+                disabled 
+              />
 
-            <label>{locales?.email}</label>
-            <div className="flex gap-2 items-center justify-center">
+              <label>{locales?.email}</label>
+              <input
+                className="input bg-gray-100 dark:bg-gray-700 cursor-not-allowed"
+                name="email"
+                value={playerData?.email || ""}
+                readOnly
+                disabled
+              />
+
+              <label>{locales?.password}</label>
               <input
                 className="input"
-                name="email"
+                name="password"
+                type={"password"}
                 maxLength={24}
-                minLength={3}
+                minLength={4}
                 required
+                placeholder="Passwort eingeben..."
               />
-              <div className="input max-w-[50%] text-sm h-full flex items-center !w-fit">
-                <p className="text-ellipsis overflow-hidden">
-                  @{locales?.emailProvider}
-                </p>
-              </div>
+              <label>{locales?.repeatPassword}</label>
+              <input
+                className="input"
+                name="password2"
+                type={"password"}
+                maxLength={24}
+                minLength={4}
+                required
+                placeholder="Passwort wiederholen..."
+              />
             </div>
-
-            <label>{locales?.password}</label>
-            <input
-              className="input"
-              name="password"
-              type={"password"}
-              maxLength={24}
-              minLength={4}
-              required
-            />
-            <label>{locales?.repeatPassword}</label>
-            <input
-              className="input"
-              name="password2"
-              type={"password"}
-              maxLength={24}
-              minLength={4}
-              required
-            />
-          </div>
-        </form>
+          </form>
+        )}
 
         <div className="p-3 text-red-500">{error}</div>
       </div>
@@ -103,9 +120,10 @@ const CreatePage: FC<IPageElement> = ({ setPage }) => {
         <button
           type="submit"
           form="createAccount"
+          disabled={loading || !playerData}
           className="btn-2 bg-blue-500 text-lg !rounded-xl flex items-center justify-center brightness-100 disabled:brightness-75 disabled:cursor-default"
         >
-          {locales?.create}
+          {loading ? "Lädt..." : locales?.create}
         </button>
         <button
           onClick={() => setPage("account")}

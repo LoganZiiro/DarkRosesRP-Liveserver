@@ -1,5 +1,5 @@
 Locales = {
-    emailProvider = 'gtamail.com', -- this is what comes after the @ in an email (i.e chezza@gtamail.com)
+    emailProvider = 'los-santos.us', -- this is what comes after the @ in an email (i.e chezza@los-santos.us)
 
     -- phone app
     enterNumber = 'Enter Number',
