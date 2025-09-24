@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Einstellungen - DarkRoses Tablet</title>
+    <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+    <div class="settings-app">
+        <div class="settings-container">
+            <div class="settings-header">
+                <h2>⚙️ Einstellungen</h2>
+                <p>System Konfiguration</p>
+            </div>
+            
+            <div class="settings-content">
+                <div class="settings-section">
+                    <h3>Tablet</h3>
+                    <div class="setting-item">
+                        <label for="setting-transparency">Start-Transparenz</label>
+                        <input type="range" id="setting-transparency" min="0" max="100" value="80">
+                    </div>
+                    <div class="setting-item switch">
+                        <label>
+                            <input type="checkbox" id="setting-darkmode">
+                            Dark Mode als Standard
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>Apps</h3>
+                    <div class="setting-item">
+                        <label for="setting-start-app">Start-App</label>
+                        <select id="setting-start-app">
+                            <option value="home">Startseite</option>
+                            <option value="login">Login</option>
+                            <option value="profile">Profil</option>
+                        </select>
+                    </div>
+                    <div class="setting-item switch">
+                        <label>
+                            <input type="checkbox" id="setting-admin-lock">
+                            Admin-App nur mit Code
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="settings.js"></script>
+</body>
+</html>

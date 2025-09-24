@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DarkRoses Tablet</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="tablet-container" class="tablet-container">
+        <!-- Tablet Device -->
+        <div class="tablet-device">
+            <!-- Tablet Hardware Details -->
+            <div class="tablet-speaker"></div>
+            <div class="tablet-camera"></div>
+            
+            <!-- Tablet Screen -->
+            <div class="tablet-screen">
+                <!-- Tablet Header mit Controls -->
+                <div class="tablet-header">
+                    <div class="header-controls">
+                        <!-- Transparenz Regler -->
+                        <div class="transparency-control">
+                            <label for="transparency-slider">Transparenz:</label>
+                            <input type="range" id="transparency-slider" min="0.1" max="1.0" step="0.05" value="0.8">
+                            <span id="transparency-value">80%</span>
+                        </div>
+                        
+                        <!-- Dark/Light Mode Toggle -->
+                        <button id="theme-toggle" class="control-btn theme-btn" title="Dark/Light Mode">
+                            <i class="icon">🌙</i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Tablet Content -->
+                <div class="tablet-content">
+                    <!-- Login Required Page -->
+                    <div id="login-required-page" class="page">
+                        <div class="login-required-container">
+                            <div class="login-required-header">
+                                <h1>🔐 Anmeldung erforderlich</h1>
+                                <p>Sie müssen sich anmelden, um das DarkRoses Tablet zu verwenden</p>
+                            </div>
+                            
+                    <div class="login-required-actions">
+                        <button id="show-login-btn" class="action-btn login-btn">
+                            <span class="btn-icon">🔐</span>
+                            <span class="btn-text">Anmelden</span>
+                        </button>
+                        
+                        <button id="show-register-btn" class="action-btn register-btn">
+                            <span class="btn-icon">📝</span>
+                            <span class="btn-text">Registrieren</span>
+                        </button>
+                    </div>
+                            
+                            <div class="login-required-info">
+                                <p><strong>Neu hier?</strong> Registrieren Sie sich mit einem gültigen Admin Code</p>
+                                <p><strong>Bereits registriert?</strong> Melden Sie sich mit Ihren Zugangsdaten an</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Home Page -->
+                    <div id="home-page" class="page">
+                        <div class="welcome-section">
+                            <h1>Willkommen zum DarkRoses Tablet</h1>
+                            <p>Ihr All-in-One System für alle Bedürfnisse</p>
+                        </div>
+                        
+                        <div class="apps-grid">
+                            <div class="app-card" data-app="settings">
+                                <div class="app-icon">⚙️</div>
+                                <h3>Einstellungen</h3>
+                                <p>Tablet &amp; Apps konfigurieren</p>
+                                <div class="app-status">Verfügbar</div>
+                            </div>
+
+                            <div class="app-card" data-app="profile">
+                                <div class="app-icon">👤</div>
+                                <h3>Profil</h3>
+                                <p>Benutzerprofil verwalten</p>
+                                <div class="app-status">Verfügbar</div>
+                            </div>
+
+                            <div class="app-card" data-app="admin">
+                                <div class="app-icon">🛡️</div>
+                                <h3>Admin</h3>
+                                <p>Codes &amp; Nutzerverwaltung</p>
+                                <div class="app-status">Verfügbar</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- App Container -->
+                    <div id="app-container" class="page">
+                        <div class="app-header">
+                            <button id="back-to-home" class="back-btn">← Zurück</button>
+                            <h2 id="app-title">App</h2>
+                        </div>
+                        <div id="app-content" class="app-content">
+                            <!-- App content wird hier dynamisch geladen -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>

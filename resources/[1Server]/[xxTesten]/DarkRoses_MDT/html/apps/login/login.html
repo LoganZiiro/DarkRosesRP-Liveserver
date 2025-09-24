@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - DarkRoses Tablet</title>
+    <link rel="stylesheet" href="login.css">
+</head>
+<body>
+    <div class="login-app">
+        <div class="login-container">
+            <div class="login-header">
+                <h2>Anmelden</h2>
+                <p>Melden Sie sich in Ihrem Konto an</p>
+            </div>
+            
+            <form id="login-form" class="login-form">
+                <div class="form-group">
+                    <label for="username">Benutzername</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Passwort</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                
+                <div class="form-options">
+                    <label class="remember-me">
+                        <input type="checkbox" id="remember">
+                        <span>Angemeldet bleiben</span>
+                    </label>
+                    <a href="#" class="forgot-password">Passwort vergessen?</a>
+                </div>
+                
+                <button type="submit" class="login-btn">
+                    <span class="btn-text">Anmelden</span>
+                    <span class="btn-loader" style="display: none;">⏳</span>
+                </button>
+                
+                <!-- Test Button für direkten Login -->
+                <button type="button" id="test-login-btn" class="test-login-btn" style="margin-top: 10px; background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; width: 100%;">
+                    🚀 Test Login (Direkt)
+                </button>
+            </form>
+            
+            <div class="login-footer">
+                <p>Noch kein Konto? <a href="#" id="switch-to-register">Jetzt registrieren</a></p>
+            </div>
+            
+            <div id="login-message" class="message" style="display: none;"></div>
+        </div>
+    </div>
+    
+    <script src="login.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+    "defaultTransparency": 1.0,
+    "minTransparency": 0.1,
+    "maxTransparency": 1.0,
+    "defaultDarkMode": true,
+    "version": "1.0.0"
+}

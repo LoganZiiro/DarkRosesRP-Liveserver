@@ -1,0 +1,66 @@
+.admin-app {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 30px;
+    box-sizing: border-box;
+    color: var(--text-primary);
+}
+
+.admin-header {
+    margin-bottom: 30px;
+}
+
+.admin-header h1 {
+    font-size: 2.2rem;
+    margin-bottom: 10px;
+}
+
+.admin-header p {
+    font-size: 1rem;
+    opacity: 0.8;
+    color: var(--text-secondary);
+}
+
+.admin-content {
+    flex: 1;
+    display: grid;
+    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.admin-card {
+    background: rgba(var(--surface-color), calc(var(--surface-alpha) * 0.95));
+    border: 1px solid rgba(var(--border-color), var(--border-alpha));
+    border-radius: 16px;
+    padding: 25px;
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.admin-card h2 {
+    font-size: 1.4rem;
+    margin: 0;
+}
+
+.admin-card p {
+    margin: 0;
+    opacity: 0.85;
+}
+
+.placeholder {
+    margin-top: 10px;
+    padding: 20px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.3);
+    text-align: center;
+}
+
+.placeholder span {
+    display: block;
+    font-size: 2rem;
+    margin-bottom: 10px;
+}

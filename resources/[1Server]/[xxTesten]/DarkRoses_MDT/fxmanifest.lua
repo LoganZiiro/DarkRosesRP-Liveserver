@@ -1,0 +1,42 @@
+fx_version 'cerulean'
+game 'gta5'
+
+author 'DarkRosesRP'
+description 'All in One Tablet System'
+version '1.0.0'
+
+client_scripts {
+    'client/main.lua',
+    'client/tablet.lua',
+    'client/apps/*.lua'
+}
+
+server_scripts {
+    'server/main.lua',
+    'server/apps/*.lua'
+}
+
+ui_page 'html/index.html'
+
+files {
+    'html/index.html',
+    'html/style.css',
+    'html/script.js',
+    'html/apps/login/login.html',
+    'html/apps/login/login.css',
+    'html/apps/login/login.js',
+    'html/apps/register/register.html',
+    'html/apps/register/register.css',
+    'html/apps/register/register.js',
+    'html/apps/settings/settings.html',
+    'html/apps/settings/settings.css',
+    'html/apps/settings/settings.js',
+    'html/apps/profile/profile.html',
+    'html/apps/profile/profile.css',
+    'html/apps/profile/profile.js'
+}
+
+exports {
+    'openTablet',
+    'closeTablet'
+}

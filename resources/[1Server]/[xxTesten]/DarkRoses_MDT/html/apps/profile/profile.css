@@ -1,0 +1,137 @@
+/* Profile App Styles */
+.profile-app {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px;
+    box-sizing: border-box;
+    color: var(--text-primary);
+}
+
+.profile-container {
+    width: 100%;
+    max-width: 800px;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.profile-header h2 {
+    margin: 0;
+    font-size: 2rem;
+}
+
+.profile-header p {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.profile-content {
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+}
+
+.profile-info {
+    flex: 1;
+    min-width: 280px;
+    background: rgba(var(--surface-color), calc(var(--surface-alpha) * 0.95));
+    border: 1px solid rgba(var(--border-color), var(--border-alpha));
+    border-radius: 16px;
+    padding: 25px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    backdrop-filter: blur(10px);
+}
+
+.profile-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+}
+
+.profile-details h3 {
+    margin: 0;
+    font-size: 1.4rem;
+}
+
+.profile-details p {
+    margin: 5px 0 0;
+    opacity: 0.7;
+}
+
+.profile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 220px;
+}
+
+.profile-btn {
+    padding: 12px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(var(--border-color), var(--border-alpha));
+    background: rgba(var(--surface-color), calc(var(--surface-alpha) * 0.9));
+    color: var(--text-primary);
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.profile-btn:hover {
+    background: rgba(var(--surface-color), calc(var(--surface-alpha) * 1.1));
+}
+
+.logout-btn {
+    background: rgba(220, 53, 69, 0.35);
+    border-color: rgba(220, 53, 69, 0.4);
+}
+
+.logout-btn:hover {
+    background: rgba(220, 53, 69, 0.5);
+}
+
+/* Dark Mode Support */
+.profile-app.dark-mode .profile-container {
+    background: rgba(30, 30, 30, 0.95);
+    color: #ffffff;
+}
+
+.profile-app.dark-mode .profile-header p {
+    color: #adb5bd;
+}
+
+.profile-app.dark-mode .profile-info {
+    background: rgba(40, 167, 69, 0.2);
+    border-color: rgba(40, 167, 69, 0.3);
+}
+
+.profile-app.dark-mode .profile-details p {
+    color: #e9ecef;
+}
+
+.profile-app.dark-mode .profile-btn {
+    background: rgba(40, 167, 69, 0.2);
+    border-color: rgba(40, 167, 69, 0.3);
+}
+
+.profile-app.dark-mode .profile-btn:hover {
+    background: rgba(40, 167, 69, 0.3);
+}
+
+.profile-app.dark-mode .logout-btn {
+    background: rgba(220, 53, 69, 0.2);
+    border-color: rgba(220, 53, 69, 0.3);
+}
+
+.profile-app.dark-mode .logout-btn:hover {
+    background: rgba(220, 53, 69, 0.3);
+}
