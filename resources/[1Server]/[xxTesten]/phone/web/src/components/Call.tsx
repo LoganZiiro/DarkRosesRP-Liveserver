@@ -68,6 +68,7 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
       }
 
       setStatus(locales?.disconnected);
+      setParticipants([]);
 
       // remove notification
       setTimeout(() => {
@@ -87,7 +88,7 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
   };
 
   const addParticipant = (contactNumber: string) => {
-    setParticipants([...participants, contactNumber]);
+    setParticipants((prev) => prev.includes(contactNumber) ? prev : [...prev, contactNumber]);
     post("phone:addParticipant", { callid, participant: contactNumber });
     setShowContactsModal(false);
   };
@@ -152,15 +153,14 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
           toggleMute();
         }
       } else if (e.data.type === `participantLeft:${callid}`) {
-        const newParticipants = participants.filter(p => p !== e.data.participant);
-        setParticipants(newParticipants);
-        
-        // Beende den Anruf, wenn nur noch ein Teilnehmer übrig ist
-        if (connected && newParticipants.length === 0) {
-          declineCall(true);
-        }
+        setParticipants((prev: any[]) => prev.filter((p) => p !== e.data.participant));
       } else if (e.data.type === `participantAdded:${callid}`) {
-        setParticipants([...participants, e.data.participant]);
+        setParticipants((prev: any[]) => {
+          if (prev.includes(e.data.participant)) {
+            return prev;
+          }
+          return [...prev, e.data.participant];
+        });
       } else if (e.data.type === "yaca:external:microphoneMuteStateChanged") {
         // Yaca mute state changed event
         setIsMuted(e.data.muted);
@@ -174,7 +174,7 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
     return () => {
       window.removeEventListener("message", listener);
     };
-  }, [interval, connected, declined, incoming, callid, participants]);
+  }, [interval, connected, declined, incoming, callid]);
 
   return (
     <>
