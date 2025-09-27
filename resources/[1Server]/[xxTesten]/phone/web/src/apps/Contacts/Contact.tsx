@@ -1,6 +1,6 @@
 import { Tooltip } from "@mui/material";
 import { FC, useRef, useState } from "react";
-import { FaArrowLeft, FaComment, FaPhone } from "react-icons/fa";
+import { FaArrowLeft, FaComment, FaPhone, FaStar } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import AppTemplate, {
   AppHeader,
@@ -17,6 +17,7 @@ const ContactPage: FC<IPageElement> = ({ setPage, args }) => {
   const [deleteModal, setDeleteModal] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [profile, setProfile] = useState<string | null>(args.profile);
+  const [isFavorite, setIsFavorite] = useState(args.favourite || false);
   const name = useRef<HTMLInputElement>(null);
   const number = useRef<HTMLInputElement>(null);
   const profileInput = useRef<HTMLInputElement>(null);
@@ -76,6 +77,17 @@ const ContactPage: FC<IPageElement> = ({ setPage, args }) => {
     navigate("/messages", { state: { data: { number: args.number } } });
   };
 
+  const toggleFavorite = async () => {
+    try {
+      const result = await post("toggleFavorite", { id: args.id });
+      setIsFavorite(result);
+      // Update the args object as well
+      args.favourite = result;
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+    }
+  };
+
   return (
     <AppTemplate className="absolute pt-10 px-5">
       <AppHeader className="flex gap-2">
@@ -126,11 +138,18 @@ const ContactPage: FC<IPageElement> = ({ setPage, args }) => {
               </button>
             </Tooltip>
 
-            {/* <Tooltip title="Favourite">
-              <button className="back-btn">
+            <Tooltip title={isFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen"}>
+              <button 
+                onClick={toggleFavorite} 
+                className={`back-btn transition-colors ${
+                  isFavorite 
+                    ? "text-yellow-500 hover:text-yellow-400" 
+                    : "text-gray-400 hover:text-yellow-500"
+                }`}
+              >
                 <FaStar />
               </button>
-            </Tooltip> */}
+            </Tooltip>
           </div>
         )}
 

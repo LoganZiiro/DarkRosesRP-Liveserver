@@ -188,7 +188,9 @@ function BootPhone()
 
   SendNUIMessage({
     type = 'setImageProvider',
-    apiKey = Config.ImgBBProviderKey
+    ziplineServerURL = Config.ZiplineServerURL,
+    ziplineApiToken = Config.ZiplineApiToken,
+    ziplineFolderId = Config.ZiplineFolderId
   })
 
   Phone.API.TriggerServerEvent('phone:syncSettings', settings)

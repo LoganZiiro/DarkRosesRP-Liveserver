@@ -81,16 +81,6 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
   const handleColorChange = (e: any) => {
     post("setSetting", { key: "darkMode", value: e.target.checked });
     setDarkMode(e.target.checked);
-
-    if (!e.target.checked) {
-      var aSound = null;
-
-      var sounds = ["blind.mp3", "blind2.mp3"];
-      aSound = sounds[Math.floor(Math.random() * sounds.length)];
-
-      const sound = playSound("colormode/" + aSound);
-      sound.currentTime = 0;
-    }
   };
 
   const handleBrightnessChange = (e: any, value: number) => {

@@ -17,3 +17,8 @@ RegisterNUICallback("editContact", function (data, cb)
   Phone.API.TriggerServerEvent("editContact", data)
   cb("OK")
 end)
+
+RegisterNUICallback("toggleFavorite", function (data, cb)
+  local result = Phone.API.TriggerServerEvent("toggleFavorite", data.id)
+  cb(result)
+end)

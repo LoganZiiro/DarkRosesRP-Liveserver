@@ -20,9 +20,13 @@ Config.StartingDigits = "555" -- the starting digits for phone number (max 4) (e
 Config.SaveInterval = 10 -- how often should the phone save data to database (minutes) | default: 10
 Config.MaxAccountsPerApp = 2 -- how many accounts can the user create per app, put 0 for unlimited | default: 2
 
--- Camera (Get an API Key from https://api.imgbb.com/)
--- for devs: head over to web/src/lib/cam.js to create your own logic
-Config.ImgBBProviderKey = ""
+-- Camera (Zipline Configuration)
+-- Zipline server URL (e.g., "https://your-zipline-server.com")
+Config.ZiplineServerURL = "https://files.darkroses-rp.de/"
+-- Zipline API token for authentication
+Config.ZiplineApiToken = "MTc1ODkzMzg4NTg2Ng==.N2IxMzQyOWZiNmI5OWE4NjU5YTFiM2VhZWNkMmE2ODkuNWFiMjBiNGQ1MDBkYWEzY2E5MjE3Y2NiNTliOTQ1Njk3ZDBmMGRhMDE1ZTVhNjQ1YTIxODUwMGI2NDRhOGQ3NGE0OTM0NGVhOTQ4MzA0NjhlMmU5Yjg0OGQ5ZjA0MWQ2ZjdiMDg2YWVhMmE5ZDc4MWNjYzY2NjI5MWRlZTg1MTRkMTU0MGM2MWNiZTEwNTQyNDA3ODdlMWY2MzVjYTBmNg=="
+-- Optional: Folder ID for organizing uploads
+Config.ZiplineFolderId = "cmg1iztta000701mte0li3bb4"
 
 -- Default Contacts (players cannot remove/edit)
 -- name = Label

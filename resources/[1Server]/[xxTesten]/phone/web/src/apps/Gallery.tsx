@@ -52,6 +52,7 @@ const Gallery = () => {
     setOptions(true);
   };
 
+
   return (
     <AppTemplate className="px-5 pt-10 pb-10 flex flex-col">
       <AppHeader className="flex items-center justify-between">

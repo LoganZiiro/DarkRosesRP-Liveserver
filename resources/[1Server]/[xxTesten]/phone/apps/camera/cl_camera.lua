@@ -2,8 +2,8 @@ local currentCamMode = false
 cameraFocus = false
 
 RegisterNUICallback('openCamera', function(data, cb)
-  if #Config.ImgBBProviderKey < 1 then
-    print('[^4Phone^7] Message to server developers, make sure to add a ImgBB key into your config, in order to use the camera.')
+  if #Config.ZiplineServerURL < 1 or #Config.ZiplineApiToken < 1 then
+    print('[^4Phone^7] Message to server developers, make sure to add Zipline server URL and API token into your config, in order to use the camera.')
     ClosePhone(true)
     return
   end

@@ -47,14 +47,36 @@ const Contacts = () => {
 const MainPage: FC<IPageElement> = ({ setPage }) => {
   const [contacts, setContacts] = useState([]);
   const [filtered, setFiltered]: any = useState<any>(null);
+  const [activeTab, setActiveTab] = useState<'contacts' | 'favorites'>('contacts');
   const { locales } = useCore();
 
   const handleSearch = (e: any) => {
     const value = e.target.value.toLowerCase();
-    var results = contacts.filter((data: any) =>
-      data.name.toLowerCase().includes(value)
+    const contactsToSearch = activeTab === 'favorites' 
+      ? contacts.filter((contact: any) => contact.favourite)
+      : contacts;
+    
+    var results = contactsToSearch.filter((data: any) =>
+      data.name.toLowerCase().includes(value) || 
+      data.number.toLowerCase().includes(value)
     );
     setFiltered(results);
+  };
+
+  const toggleFavorite = async (contactId: string) => {
+    try {
+      const result = await post("toggleFavorite", { id: contactId });
+      // Update the contact in the local state
+      setContacts((prevContacts: any) => 
+        prevContacts.map((contact: any) => 
+          contact.id === contactId 
+            ? { ...contact, favourite: result }
+            : contact
+        )
+      );
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+    }
   };
 
   useEffect(() => {
@@ -64,9 +86,41 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
     });
   }, []);
 
+  const getDisplayContacts = () => {
+    if (activeTab === 'favorites') {
+      return contacts.filter((contact: any) => contact.favourite);
+    }
+    return contacts;
+  };
+
   return (
     <AppTemplate className="pt-10 pb-10 flex flex-col px-5 absolute">
       <AppHeader>{locales?.contactsTitle}</AppHeader>
+      
+      {/* Tabs */}
+      <div className="flex mb-4">
+        <button
+          onClick={() => setActiveTab('contacts')}
+          className={`flex-1 py-2 px-4 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === 'contacts'
+              ? 'border-blue-500 text-blue-500'
+              : 'border-transparent text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Kontakte
+        </button>
+        <button
+          onClick={() => setActiveTab('favorites')}
+          className={`flex-1 py-2 px-4 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === 'favorites'
+              ? 'border-blue-500 text-blue-500'
+              : 'border-transparent text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Favoriten
+        </button>
+      </div>
+
       <div className="flex gap-1">
         <input
           className="w-full rounded-sm !bg-opacity-5 bg-black dark:bg-white p-1 text-zinc-900 dark:text-white px-2 dark:placeholder:text-white placeholder:!text-opacity-30 focus:ring-2 focus:bg-opacity-10 hover:bg-opacity-10 transition-all ring-blue-400 outline-none font-medium"
@@ -84,7 +138,7 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
       <Splitter />
 
       <div className="grid gap-1 overflow-auto">
-        {contacts.length > 0 ? (
+        {getDisplayContacts().length > 0 ? (
           filtered ? (
             filtered.length > 0 &&
             filtered.map((contact: IContact) => (
@@ -92,23 +146,29 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
                 key={v4()}
                 number={contact.number}
                 name={contact.name}
-                favourite={false}
+                favourite={contact.favourite}
+                id={contact.id}
                 onClick={() => setPage("contact", contact)}
+                onToggleFavorite={toggleFavorite}
               />
             ))
           ) : (
-            contacts.map((contact: IContact) => (
+            getDisplayContacts().map((contact: IContact) => (
               <Contact
                 key={v4()}
                 number={contact.number}
                 name={contact.name}
-                favourite={false}
+                favourite={contact.favourite}
+                id={contact.id}
                 onClick={() => setPage("contact", contact)}
+                onToggleFavorite={toggleFavorite}
               />
             ))
           )
         ) : (
-          <div className="text-center mt-2">{locales?.noContactsFound}</div>
+          <div className="text-center mt-2">
+            {activeTab === 'favorites' ? 'Keine Favoriten gefunden' : locales?.noContactsFound}
+          </div>
         )}
       </div>
     </AppTemplate>
@@ -120,9 +180,11 @@ interface IContact {
   number: string;
   onClick: any;
   favourite: boolean;
+  id?: string;
+  onToggleFavorite?: (id: string) => void;
 }
 
-const Contact: FC<IContact> = ({ name, number, onClick, favourite }) => {
+const Contact: FC<IContact> = ({ name, number, onClick, favourite, id, onToggleFavorite }) => {
   const navigate = useNavigate();
   const { locales } = useCore();
 
@@ -136,19 +198,30 @@ const Contact: FC<IContact> = ({ name, number, onClick, favourite }) => {
     navigate("/messages", { state: { data: { number } } });
   };
 
+  const handleToggleFavorite = (e: any) => {
+    e.stopPropagation();
+    if (id && onToggleFavorite) {
+      onToggleFavorite(id);
+    }
+  };
+
   return (
     <div
       onClick={onClick}
       className="p-2 cursor-pointer flex justify-between items-center rounded-md hover:!bg-opacity-10 bg-black dark:bg-white !bg-opacity-5"
     >
       <div className="flex gap-2 items-center">
-        {favourite && (
-          <p className="text-yellow-500">
-            <FaStar />
-          </p>
-        )}
-
-        <h1>{name}</h1>
+        <div className="flex flex-col">
+          <div className="flex items-center gap-2">
+            <h1>{name}</h1>
+            {favourite && (
+              <p className="text-yellow-500">
+                <FaStar />
+              </p>
+            )}
+          </div>
+          <p className="text-sm text-gray-400">{number}</p>
+        </div>
       </div>
 
       <div className="flex gap-2 items-center">

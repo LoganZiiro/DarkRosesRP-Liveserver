@@ -76,8 +76,8 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
     self.messages[number].hide = true;
   end
 
-  self.addContact = function(id, name, number, profile)
-    self.contacts[#self.contacts + 1] = { id = id, name = name, number = number, profile = profile }
+  self.addContact = function(id, name, number, profile, favourite)
+    self.contacts[#self.contacts + 1] = { id = id, name = name, number = number, profile = profile, favourite = favourite or false }
   end
 
   self.removeContact = function(id)
@@ -88,12 +88,22 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
     end
   end
 
-  self.editContact = function(id, name, number, profile)
+  self.editContact = function(id, name, number, profile, favourite)
     for k, v in pairs(self.contacts) do
       if v.id == id then
-        self.contacts[k] = { id = id, name = name, number = number, profile = profile }
+        self.contacts[k] = { id = id, name = name, number = number, profile = profile, favourite = favourite or false }
       end
     end
+  end
+
+  self.toggleFavorite = function(id)
+    for k, v in pairs(self.contacts) do
+      if v.id == id then
+        self.contacts[k].favourite = not self.contacts[k].favourite
+        return self.contacts[k].favourite
+      end
+    end
+    return false
   end
 
   self.findContact = function(number)

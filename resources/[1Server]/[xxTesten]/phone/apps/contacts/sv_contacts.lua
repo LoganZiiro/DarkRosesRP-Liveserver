@@ -5,6 +5,7 @@ Phone.API.RegisterServerEvent("getContacts", function(source)
   local formattedContacts = {}
   for k, v in pairs(Config.DefaultContacts) do
     v.default = true
+    v.favourite = false  -- Default contacts cannot be favorites
     table.insert(formattedContacts, v)
   end
 
@@ -17,7 +18,7 @@ end)
 
 Phone.API.RegisterServerEvent("addContact", function(source, contact)
   local phone = GetPlayerPhone(source)
-  phone.addContact(contact.id, contact.name, contact.number, contact.profile)
+  phone.addContact(contact.id, contact.name, contact.number, contact.profile, contact.favourite)
 end)
 
 Phone.API.RegisterServerEvent("removeContact", function(source, contactId)
@@ -27,5 +28,17 @@ end)
 
 Phone.API.RegisterServerEvent("editContact", function(source, contact)
   local phone = GetPlayerPhone(source)
-  phone.editContact(contact.id, contact.name, contact.number, contact.profile)
+  phone.editContact(contact.id, contact.name, contact.number, contact.profile, contact.favourite)
+end)
+
+Phone.API.RegisterServerEvent("toggleFavorite", function(source, contactId)
+  local phone = GetPlayerPhone(source)
+  local isFavorite = phone.toggleFavorite(contactId)
+  
+  -- Save the phone data to database immediately
+  SavePhone(phone, function()
+    -- Phone saved successfully
+  end)
+  
+  return isFavorite
 end)

@@ -1,7 +1,8 @@
 import { differenceInDays, format } from "date-fns";
 import { FC, useEffect, useState } from "react";
-import { FaPhone, FaPhoneSlash } from "react-icons/fa";
+import { FaPhone, FaPhoneSlash, FaUserPlus } from "react-icons/fa";
 import { v4 } from "uuid";
+import { useNavigate } from "react-router-dom";
 import AppTemplate, {
   AppHeader,
   Modal,
@@ -81,11 +82,19 @@ interface ICall {
 }
 
 const Call: FC<ICall> = ({ contact, date, missed, hidden, deleteCall }) => {
+  const navigate = useNavigate();
+  const { locales } = useCore();
+
   const handleClick = () => {
     post("call", { number: contact.number });
   };
 
   const handleContext = () => deleteCall();
+
+  const handleSaveContact = (e: any) => {
+    e.stopPropagation();
+    navigate("/contacts", { state: { adding: true, number: contact.number } });
+  };
 
   return (
     <div
@@ -98,14 +107,23 @@ const Call: FC<ICall> = ({ contact, date, missed, hidden, deleteCall }) => {
         <p>{contact.name}</p>
       </div>
 
-      <p className="dark:text-slate-400 text-slate-500 text-sm">
-        {format(
-          new Date(date * 1000),
-          differenceInDays(new Date(), new Date(date * 1000)) < 1
-            ? "HH:mm"
-            : "dd/LL/yyyy"
-        )}
-      </p>
+      <div className="flex items-center gap-2">
+        <button
+          onClick={handleSaveContact}
+          className="p-1 opacity-50 hover:opacity-100 hover:text-blue-400 transition-colors"
+          title={locales?.addToContacts || "Zu Kontakten hinzufügen"}
+        >
+          <FaUserPlus />
+        </button>
+        <p className="dark:text-slate-400 text-slate-500 text-sm">
+          {format(
+            new Date(date * 1000),
+            differenceInDays(new Date(), new Date(date * 1000)) < 1
+              ? "HH:mm"
+              : "dd/LL/yyyy"
+          )}
+        </p>
+      </div>
     </div>
   );
 };

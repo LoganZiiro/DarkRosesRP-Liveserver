@@ -32,12 +32,12 @@ Config.Apps = {
   {
     id = "appstore",
     name = "App Store",
-    default = true,
+    default = false,
   },
   {
     id = "mail",
     name = "Mail",
-    default = true,
+    default = false,
   },
   {
     id = "notes",
@@ -69,7 +69,7 @@ Config.Apps = {
   {
     id = "dispatch",
     name = "Dispatch",
-    jobs = { "police", "ambulance" },
+    --jobs = { "police", "ambulance" },
     default = false,
   },
 }

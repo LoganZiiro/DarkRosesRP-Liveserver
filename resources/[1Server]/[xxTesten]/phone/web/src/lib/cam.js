@@ -30,13 +30,17 @@ function dataURItoBlob(dataURI) {
 }
 
 class RenderUI {
-  apiKey;
+  ziplineServerURL;
+  ziplineApiToken;
+  ziplineFolderId;
 
   initialize() {
     window.addEventListener("message", (event) => {
       this.request = event.data.request;
       if (event.data.type == "setImageProvider") {
-        this.apiKey = event.data.apiKey;
+        this.ziplineServerURL = event.data.ziplineServerURL;
+        this.ziplineApiToken = event.data.ziplineApiToken;
+        this.ziplineFolderId = event.data.ziplineFolderId;
       }
     });
 
@@ -234,19 +238,64 @@ class RenderUI {
 
       const getFormData = () => {
         const formData = new FormData();
-        formData.append("image", dataURItoBlob(imageURL), `${v4()}.png`);
+        formData.append("file", dataURItoBlob(imageURL), `${v4()}.png`);
 
         return formData;
       };
 
-      fetch(`https://api.imgbb.com/1/upload?key=${this.apiKey}`, {
+      // Prepare headers for Zipline API
+      const headers = {
+        'Authorization': `${this.ziplineApiToken}`, // Zipline doesn't use Bearer prefix
+        'Accept': 'application/json'
+      };
+      
+      // Add folder header if specified
+      if (this.ziplineFolderId) {
+        headers['x-zipline-folder'] = this.ziplineFolderId;
+      }
+      
+      // Upload URL
+      const uploadURL = `${this.ziplineServerURL}api/upload`;
+
+      fetch(uploadURL, {
         method: "POST",
         mode: "cors",
+        headers: headers,
         body: getFormData(),
       })
-        .then((response) => response.json())
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          
+          // Check if response is JSON
+          const contentType = response.headers.get('content-type');
+          if (!contentType || !contentType.includes('application/json')) {
+            // If not JSON, read as text to see what we got
+            return response.text().then(text => {
+              throw new Error(`Expected JSON but got: ${contentType || 'unknown content type'}`);
+            });
+          }
+          
+          return response.json();
+        })
         .then((data) => {
-          res(data.data.url);
+          // Handle different possible response formats
+          if (data.files && data.files.length > 0) {
+            res(data.files[0].url);
+          } else if (data.url) {
+            res(data.url);
+          } else if (data.data && data.data.url) {
+            res(data.data.url);
+          } else if (data.file && data.file.url) {
+            res(data.file.url);
+          } else {
+            throw new Error('No valid URL found in Zipline response');
+          }
+        })
+        .catch((error) => {
+          console.error('Zipline upload error:', error);
+          res(null);
         });
     });
 }
