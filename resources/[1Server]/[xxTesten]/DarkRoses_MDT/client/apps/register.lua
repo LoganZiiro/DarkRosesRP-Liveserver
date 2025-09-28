@@ -41,7 +41,6 @@ function RegisterApp.handleRegister(registerData)
     local password = registerData.password
     local confirmPassword = registerData.confirmPassword
     local adminCode = registerData.adminCode
-    local email = registerData.email or ''
     
     -- Validierung
     if not username or not password or not confirmPassword or not adminCode then
@@ -74,26 +73,15 @@ function RegisterApp.handleRegister(registerData)
         return false
     end
     
-    if email ~= '' and not RegisterApp.isValidEmail(email) then
-        RegisterApp.showError('Bitte geben Sie eine gültige E-Mail-Adresse ein')
-        return false
-    end
-    
     -- An Server senden
     TriggerServerEvent('tablet:registerUser', {
         username = username,
         password = password,
-        adminCode = adminCode,
-        email = email
+        confirmPassword = confirmPassword,
+        adminCode = adminCode
     })
-    
-    return true
-end
 
--- E-Mail Validierung
-function RegisterApp.isValidEmail(email)
-    local pattern = '^[%w._%+-]+@[%w._%+-]+%.%w+$'
-    return string.match(email, pattern) ~= nil
+    return true
 end
 
 -- Registrierung Erfolg

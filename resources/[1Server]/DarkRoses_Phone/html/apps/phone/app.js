@@ -62,64 +62,27 @@ $(document).ready(function() {
             if (response) {
                 isSpeakerMode = response.enabled || false;
                 speakerAvailable = response.available || false;
-                
+
                 updateSpeakerUI();
-                
+
                 if (isDebugMode) {
                     console.log('[Speaker] Status geladen:', response);
                 }
             }
         });
     }
-    
-    // Lautsprecher-UI aktualisieren
+
     function updateSpeakerUI() {
-        const speakerBtn = $("#speaker-toggle-btn");
-        const speakerIcon = $("#speaker-icon");
-        const speakerIndicator = $("#speaker-indicator");
-        const speakerHint = $("#speaker-hint");
-        
-        if (activeCall && activeCall.status === 'active') {
-            // Lautsprecher-Button nur bei aktiven Anrufen anzeigen
-            if (speakerAvailable) {
-                speakerBtn.removeClass('hidden');
-                
-                // Button-Status aktualisieren
-                if (isSpeakerMode) {
-                    speakerBtn.addClass('active');
-                    speakerIcon.attr('src', 'img/speaker-on-icon.png');
-                    speakerIcon.attr('alt', 'Lautsprecher aus');
-                    
-                    // Indikator anzeigen
-                    speakerIndicator.removeClass('hidden').addClass('active');
-                } else {
-                    speakerBtn.removeClass('active');
-                    speakerIcon.attr('src', 'img/speaker-off-icon.png');
-                    speakerIcon.attr('alt', 'Lautsprecher an');
-                    
-                    // Indikator verstecken
-                    speakerIndicator.addClass('hidden').removeClass('active');
-                }
-                
-                // Hinweis nur am Anfang des Anrufs zeigen
-                if (!isSpeakerMode && !speakerHint.hasClass('shown-once')) {
-                    speakerHint.removeClass('hidden');
-                    
-                    // Nach 5 Sekunden wieder verstecken
-                    setTimeout(() => {
-                        speakerHint.addClass('hidden').addClass('shown-once');
-                    }, 5000);
-                }
-            } else {
-                speakerBtn.addClass('hidden');
-                speakerIndicator.addClass('hidden');
-                speakerHint.addClass('hidden');
-            }
+        const isActiveCall = activeCall && activeCall.status === 'active';
+        const canUseSpeaker = speakerAvailable && isActiveCall;
+
+        speakerToggleBtn.toggleClass('disabled', !canUseSpeaker);
+
+        if (!canUseSpeaker) {
+            isSpeakerMode = false;
+            updateSpeakerUIState(false);
         } else {
-            // Bei inaktiven Anrufen alles verstecken
-            speakerBtn.addClass('hidden');
-            speakerIndicator.addClass('hidden');
-            speakerHint.addClass('hidden');
+            updateSpeakerUIState(isSpeakerMode);
         }
     }
     
@@ -164,208 +127,228 @@ $(document).ready(function() {
         }
     });
     
-    // Eingehenden Anruf anzeigen
+    const callDialog = $("#call-info-dialog");
+    const callAvatar = $("#call-avatar");
+    const callInfoName = $("#call-info-name");
+    const callInfoNumber = $("#call-info-number");
+    const callStatusText = $("#call-status-text");
+    const callSessionTimer = $("#call-session-timer");
+    const muteToggleBtn = $("#mute-toggle-btn");
+    const groupCallBtn = $("#group-call-btn");
+    const speakerToggleBtn = $("#speaker-toggle-btn");
+    const acceptCallBtn = $("#accept-call-btn");
+    const endCallBtn = $("#end-call-btn");
+
+    function showCallDialog() {
+        callDialog.removeClass("hidden");
+    }
+
+    function hideCallDialog() {
+        callDialog.addClass("hidden");
+    }
+
+    function updateTimerVisibility(isVisible) {
+        callSessionTimer.toggleClass("hidden", !isVisible);
+    }
+
+    function setTimerDisplay(value) {
+        callSessionTimer.text(value);
+    }
+
+    function updateMuteUI(isMuted) {
+        muteToggleBtn.attr("data-state", isMuted ? "on" : "off");
+        muteToggleBtn.toggleClass("active", isMuted);
+    }
+
+    function updateSpeakerUIState(isActive) {
+        speakerToggleBtn.attr("data-state", isActive ? "on" : "off");
+        speakerToggleBtn.toggleClass("active", isActive);
+    }
+
+    function resetCallControls() {
+        updateMuteUI(false);
+        updateSpeakerUIState(false);
+        groupCallBtn.addClass("disabled");
+    }
+
+    function handleMuteToggle() {
+        if (!activeCall || activeCall.status !== "active") return;
+
+        const isMuted = muteToggleBtn.attr("data-state") === "on";
+        const newState = !isMuted;
+        updateMuteUI(newState);
+
+        $.post('https://DarkRoses_Phone/toggleMute', JSON.stringify({
+            muted: newState
+        }));
+    }
+
+    function handleSpeakerToggle() {
+        if (!activeCall || activeCall.status !== 'active') {
+            return;
+        }
+
+        speakerToggleBtn.addClass('switching');
+        setTimeout(() => {
+            speakerToggleBtn.removeClass('switching');
+        }, 500);
+
+        $.post('https://DarkRoses_Phone/toggleSpeaker', JSON.stringify({}), function(response) {
+            if (response && response.success) {
+                isSpeakerMode = response.speakerMode;
+                updateSpeakerUIState(isSpeakerMode);
+
+                if (isDebugMode) {
+                    console.log('[Speaker] Toggle erfolgreich:', isSpeakerMode);
+                }
+            }
+        });
+    }
+
+    muteToggleBtn.on("click", handleMuteToggle);
+    speakerToggleBtn.on("click", handleSpeakerToggle);
+
+    function populateCallHeader(name, number) {
+        const initials = name ? name.charAt(0).toUpperCase() : '#';
+        const avatarColor = getAvatarColor(name || number);
+
+        callAvatar.css('background-color', avatarColor);
+        callAvatar.find('span').text(initials);
+        callInfoName.text(name || 'Unbekannt');
+        callInfoNumber.text(number || '');
+    }
+
     function showIncomingCall(caller) {
-        debugLog('Eingehender Anruf von:', caller);
-        
-        // Avatar initialisieren
-        const initials = caller.name ? caller.name.charAt(0).toUpperCase() : '#';
-        const avatarColor = getAvatarColor(caller.name || caller.number);
-        
-        // Avatar anzeigen
-        $(".call-avatar").css('background-color', avatarColor);
-        $(".call-avatar span").text(initials);
-        
-        // Name und Nummer anzeigen
-        $("#call-info-name").text(caller.name || 'Unbekannt');
-        $("#call-info-number").text(caller.number || '');
-        
-        // Anrufstatus setzen
-        $("#call-status-text").text('Eingehender Anruf');
-        $("#call-timer").addClass('hidden');
-        
-        // Button-Sichtbarkeit anpassen für eingehenden Anruf
-        $("#accept-call-btn").removeClass('hidden'); // Annahme-Button anzeigen
-        $("#end-call-btn").removeClass('hidden');     // Ablehnungs-Button anzeigen
-        $("#speaker-toggle-btn").addClass('hidden');  // Lautsprecher-Button verstecken
-        
-        // Dialog anzeigen
-        $("#call-info-dialog").removeClass('hidden');
-        
-        // Aktiven Anruf setzen
+        populateCallHeader(caller.name, caller.number);
+
+        callStatusText.text('Eingehender Anruf');
+        updateTimerVisibility(false);
+
+        acceptCallBtn.removeClass('hidden');
+        endCallBtn.removeClass('hidden');
+        speakerToggleBtn.addClass('hidden');
+        updateMuteUI(false);
+
+        showCallDialog();
+
         activeCall = {
             number: caller.number,
             name: caller.name,
             direction: 'incoming',
             status: 'ringing'
         };
-        
-        // Lautsprecher-Status laden für zukünftige Verwendung
+
         loadSpeakerStatus();
     }
-    
-    // Ausgehenden Anruf starten
+
     function startOutgoingCall(number) {
-        debugLog('Starte ausgehenden Anruf:', number);
-        
-        // Kontakt für die Nummer suchen
         $.post('https://DarkRoses_Phone/findContactByNumber', JSON.stringify({
             number: number
         }), function(response) {
             const contact = response && response.contact;
-            
-            // Avatar initialisieren
-            const initials = contact && contact.name ? contact.name.charAt(0).toUpperCase() : '#';
-            const avatarColor = getAvatarColor(contact ? contact.name : number);
-            
-            // Avatar anzeigen
-            $(".call-avatar").css('background-color', avatarColor);
-            $(".call-avatar span").text(initials);
-            
-            // Name und Nummer anzeigen
-            $("#call-info-name").text(contact ? contact.name : number);
-            $("#call-info-number").text(number);
-            
-            // Anrufstatus setzen
-            $("#call-status-text").text('Anrufen...');
-            $("#call-timer").addClass('hidden');
-            
-            // Button-Sichtbarkeit anpassen für ausgehenden Anruf
-            $("#accept-call-btn").addClass('hidden');  // Annahme-Button ausblenden
-            $("#end-call-btn").removeClass('hidden');  // Nur Auflegen anzeigen
-            $("#speaker-toggle-btn").addClass('hidden'); // Lautsprecher-Button verstecken
-            
-            // Dialog anzeigen
-            $("#call-info-dialog").removeClass('hidden');
-            
-            // Aktiven Anruf setzen
+            const displayName = contact ? contact.name : number;
+
+            populateCallHeader(displayName, number);
+
+            callStatusText.text('Anrufen...');
+            updateTimerVisibility(false);
+
+            acceptCallBtn.addClass('hidden');
+            endCallBtn.removeClass('hidden');
+            speakerToggleBtn.addClass('hidden');
+            updateMuteUI(false);
+
+            showCallDialog();
+
             activeCall = {
                 number: number,
-                name: contact ? contact.name : number,
+                name: displayName,
                 direction: 'outgoing',
                 status: 'calling'
             };
-            
-            // Anruf an Server senden
+
             $.post('https://DarkRoses_Phone/startCall', JSON.stringify({
                 number: number
             }));
-            
-            // Lautsprecher-Status laden
+
             loadSpeakerStatus();
         });
     }
-    
-    // Anruf annehmen
+
     function acceptCall() {
         if (!activeCall) return;
-        
-        debugLog('Anruf angenommen:', activeCall.number);
-        
-        // Anrufstatus aktualisieren
+
         activeCall.status = 'active';
-        $("#call-status-text").text('Anruf aktiv');
-        $("#call-timer").removeClass('hidden');
-        
-        // Button-Sichtbarkeit anpassen für aktiven Anruf
-        $("#accept-call-btn").addClass('hidden');  // Annahme-Button ausblenden
-        $("#end-call-btn").removeClass('hidden');  // Nur Auflegen anzeigen
-        
-        // Timer starten
+        callStatusText.text('Anruf aktiv');
+        updateTimerVisibility(true);
+
+        acceptCallBtn.addClass('hidden');
+        endCallBtn.removeClass('hidden');
+        speakerToggleBtn.removeClass('hidden');
+        updateSpeakerUI();
+
         startCallTimer();
-        
-        // Server benachrichtigen
+
         $.post('https://DarkRoses_Phone/acceptCall', JSON.stringify({
             number: activeCall.number
         }));
-        
-        // Lautsprecher-UI aktualisieren
+
         setTimeout(() => {
             loadSpeakerStatus();
-            updateSpeakerUI();
         }, 500);
     }
-    
-    // Anruf beenden
+
     function endCall() {
         if (!activeCall) return;
-        
-        debugLog('Anruf beendet:', activeCall.number);
-        
-        // Server benachrichtigen
+
         $.post('https://DarkRoses_Phone/endCall', JSON.stringify({
             number: activeCall.number,
             duration: callDuration
         }));
-        
-        // Timer stoppen
+
         stopCallTimer();
-        
-        // Dialog ausblenden
-        $("#call-info-dialog").addClass('hidden');
-        
-        // Lautsprecher-Status zurücksetzen
+        hideCallDialog();
+
         isSpeakerMode = false;
-        updateSpeakerUI();
-        
-        // Anruf zurücksetzen
+        updateSpeakerUIState(false);
+        updateMuteUI(false);
+
         activeCall = null;
-        
-        // Anrufliste neu laden
         loadCallHistory();
     }
-    
-    // Anruf ablehnen
+
     function rejectCall() {
         if (!activeCall) return;
-        
-        debugLog('Anruf abgelehnt:', activeCall.number);
-        
-        // Server benachrichtigen
+
         $.post('https://DarkRoses_Phone/rejectCall', JSON.stringify({
             number: activeCall.number
         }));
-        
-        // Dialog ausblenden
-        $("#call-info-dialog").addClass('hidden');
-        
-        // Anruf zurücksetzen
+
+        hideCallDialog();
         activeCall = null;
-        
-        // Anrufliste neu laden
         loadCallHistory();
     }
-    
-    // Timer für Anrufdauer starten
+
     function startCallTimer() {
         callDuration = 0;
-        updateCallTimerDisplay();
-        
+        setTimerDisplay("00:00");
+
         callTimer = setInterval(function() {
             callDuration++;
-            updateCallTimerDisplay();
+            const minutes = Math.floor(callDuration / 60);
+            const seconds = callDuration % 60;
+            setTimerDisplay(`${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`);
         }, 1000);
     }
-    
-    // Timer für Anrufdauer stoppen
+
     function stopCallTimer() {
         if (callTimer) {
             clearInterval(callTimer);
             callTimer = null;
         }
+        updateTimerVisibility(false);
     }
-    
-    // Anruf-Timer anzeigen
-    function updateCallTimerDisplay() {
-        const minutes = Math.floor(callDuration / 60);
-        const seconds = callDuration % 60;
-        
-        const formattedMinutes = String(minutes).padStart(2, '0');
-        const formattedSeconds = String(seconds).padStart(2, '0');
-        
-        $("#call-timer").text(`${formattedMinutes}:${formattedSeconds}`);
-    }
-    
+
     // Funktion zum Generieren einer Avatarfarbe basierend auf dem Namen/Nummer
     function getAvatarColor(text) {
         // Liste von Farben im Material Design Stil
@@ -493,22 +476,18 @@ $(document).ready(function() {
                 
                 // Anruf-Item HTML
                 html += `
-                    <div class="call-item" data-number="${call.num}">
+                    <div class="call-item" data-number="${call.num}" data-name="${call.name || ""}">
                         <div class="call-avatar" style="background-color: ${avatarColor}">
                             <span>${initials}</span>
                         </div>
                         <div class="call-info">
-                            <div class="call-name">${call.name || call.num}</div>
+                            <div class="call-name">${(call.name || call.num)}${call.favorite === 1 ? ' ★' : ''}</div>
                             <div class="call-details">
-                                <span class="call-type ${callTypeClass}">
-                                    <img src="${callTypeIcon}" class="call-type-icon">
-                                </span>
+                                <span class="call-type ${call.type}"><span class="call-type-icon">${call.type === 'incoming' ? '↑' : call.type === 'outgoing' ? '↓' : '✖'}</span>${call.typeLabel || ''}</span>
                                 <span class="call-time">${callTime}</span>
                             </div>
                         </div>
-                        <button class="call-action" data-number="${call.num}">
-                            <img src="img/call-icon.png" alt="Anrufen">
-                        </button>
+                        <button class="call-action" data-number="${call.num}"><span class="icon icon-call"></span></button>
                     </div>
                 `;
             });
@@ -615,7 +594,7 @@ $(document).ready(function() {
     });
     
     // Event-Listener für Auflegen-Button
-    $("#end-call-btn").click(function() {
+    endCallBtn.click(function() {
         if (activeCall) {
             if (activeCall.status === 'ringing' && activeCall.direction === 'incoming') {
                 rejectCall();
@@ -626,148 +605,58 @@ $(document).ready(function() {
     });
 
     // Event-Listener für Annehmen-Button
-    $("#accept-call-btn").click(function() {
+    acceptCallBtn.click(function() {
         if (activeCall && activeCall.status === 'ringing' && activeCall.direction === 'incoming') {
             acceptCall();
         }
     });
-    
-    // YACA LAUTSPRECHER EVENT-LISTENER
-    
-    // Lautsprecher-Toggle Event
-    $("#speaker-toggle-btn").click(function() {
-        if (!activeCall || activeCall.status !== 'active') {
-            return;
-        }
-        
-        // Button-Animation
-        $(this).addClass('switching');
-        setTimeout(() => {
-            $(this).removeClass('switching');
-        }, 500);
-        
-        // Toggle-Request an Server senden
-        $.post('https://DarkRoses_Phone/toggleSpeaker', JSON.stringify({}), function(response) {
-            if (response && response.success) {
-                isSpeakerMode = response.speakerMode;
-                updateSpeakerUI();
-                
-                if (isDebugMode) {
-                    console.log('[Speaker] Toggle erfolgreich:', isSpeakerMode);
+
+    // Keyboard-Eingabe für Tastatur
+    $(document).keydown(function(e) {
+        if (currentTab !== 'keypad') {
+            if (activeCall && activeCall.status === 'active' && speakerAvailable) {
+                if (['s', 'l', 'h'].includes(e.key.toLowerCase())) {
+                    e.preventDefault();
+                    speakerToggleBtn.click();
                 }
             }
-        });
-    });
-    
-    // Tooltip für Lautsprecher-Button
-    $("#speaker-toggle-btn").hover(
-        function() {
-            $(this).attr('title', isSpeakerMode ? 'Lautsprecher ausschalten' : 'Lautsprecher einschalten');
+            return;
         }
-    );
-    
-    // Nachrichten vom Server empfangen
+
+        const key = e.key;
+
+        if (/^[0-9*#]$/.test(key)) {
+            handleKeypadInput(key);
+        } else if (key === 'Backspace') {
+            const input = $("#dialed-number");
+            input.val(input.val().slice(0, -1));
+        } else if (key === 'Enter') {
+            const number = $("#dialed-number").val();
+            if (number && number.trim() !== '') {
+                startOutgoingCall(number);
+            }
+        }
+    });
+
     window.addEventListener('message', function(event) {
         const data = event.data;
-        
+
         if (data.action === "incomingCall") {
-            // Eingehenden Anruf anzeigen
             showIncomingCall({
                 name: data.name,
                 number: data.number
             });
         } else if (data.action === "callAccepted") {
-            // Anruf wurde angenommen
             acceptCall();
         } else if (data.action === "callEnded") {
-            // Anruf wurde beendet
             endCall();
         } else if (data.action === "callRejected") {
-            // Anruf wurde abgelehnt
             rejectCall();
-        } else if (data.action === "updateCallHistory") {
-            // Anrufliste aktualisieren
-            loadCallHistory();
-        } else if (data.action === "updateThemeMode") {
-            // Theme-Modus aktualisieren
-            currentThemeMode = data.themeMode || 'dark';
-            applyThemeMode(currentThemeMode);
-        } else if (data.action === "show" && data.tab === "phone") {
-            // Wenn das Telefon angezeigt wird und die phone-Tab aktiv ist
-            debugLog('Phone app visible via "show" message');
-            setTimeout(function() {
-                initializePhoneApp();
-                applyThemeMode(currentThemeMode);
-            }, 100);
         } else if (data.action === "speakerStatusChanged") {
-            // Lautsprecher-Status vom Server aktualisiert
             isSpeakerMode = data.enabled || false;
-            updateSpeakerUI();
-            
-            if (isDebugMode) {
-                console.log('[Speaker] Status vom Server aktualisiert:', isSpeakerMode);
-            }
-        } else if (data.action === "phoneAnimationChanged") {
-            // Animation-Änderung vom Animation-System
-            if (data.animationType === 'speaker') {
-                // Telefon wurde weggesteckt - UI entsprechend anpassen
-                if (activeCall && activeCall.status === 'active') {
-                    // Kurze Verzögerung für Lautsprecher-Aktivierung
-                    setTimeout(() => {
-                        loadSpeakerStatus();
-                    }, 200);
-                }
-            } else if (data.animationType === 'calling' && isSpeakerMode) {
-                // Telefon wurde wieder rausgeholt - Lautsprecher deaktiviert
-                setTimeout(() => {
-                    loadSpeakerStatus();
-                }, 200);
-            }
-        }
-    });
-    
-    // Keyboard-Eingabe für Tastatur
-    $(document).keydown(function(e) {
-        // Nur wenn die Tastatur aktiv ist
-        if (currentTab !== 'keypad') {
-            // Keyboard-Shortcuts für Lautsprecher
-            if (activeCall && activeCall.status === 'active') {
-                // 'S' für Speaker Toggle
-                if (e.key.toLowerCase() === 's' && speakerAvailable) {
-                    e.preventDefault();
-                    $("#speaker-toggle-btn").click();
-                }
-                
-                // 'L' für Lautsprecher Toggle (alternative)
-                if (e.key.toLowerCase() === 'l' && speakerAvailable) {
-                    e.preventDefault();
-                    $("#speaker-toggle-btn").click();
-                }
-                
-                // 'H' für Hide/Hold (Telefon wegstecken/rausholen)
-                if (e.key.toLowerCase() === 'h') {
-                    e.preventDefault();
-                    $("#speaker-toggle-btn").click();
-                }
-            }
-            return;
-        }
-        
-        const key = e.key;
-        
-        // Nummern, * und # zulassen
-        if (/^[0-9*#]$/.test(key)) {
-            handleKeypadInput(key);
-        } else if (key === 'Backspace') {
-            // Letztes Zeichen löschen
-            const input = $("#dialed-number");
-            input.val(input.val().slice(0, -1));
-        } else if (key === 'Enter') {
-            // Anrufen
-            const number = $("#dialed-number").val();
-            if (number && number.trim() !== '') {
-                startOutgoingCall(number);
-            }
+            updateSpeakerUIState(isSpeakerMode);
+        } else if (data.action === "muteStatusChanged") {
+            updateMuteUI(!!data.muted);
         }
     });
     
@@ -822,4 +711,80 @@ $(document).ready(function() {
     window.endCall = endCall;
     window.rejectCall = rejectCall;
     window.initializePhoneApp = initializePhoneApp;
+
+    const callSearchInput = $("#call-search");
+    const dialerSearchRow = $("#dialer-search-row");
+    const callHistoryPanel = $("#call-history");
+    const keypadPanel = $("#keypad");
+
+    function showHistoryPanel() {
+        callHistoryPanel.removeClass("hidden").addClass("active");
+        keypadPanel.removeClass("active").addClass("hidden");
+        $("#history-tab-btn").addClass("active");
+        $("#keypad-tab-btn").removeClass("active");
+        dialerSearchRow.show();
+    }
+
+    function showKeypadPanel() {
+        callHistoryPanel.removeClass("active").addClass("hidden");
+        keypadPanel.removeClass("hidden").addClass("active");
+        $("#history-tab-btn").removeClass("active");
+        $("#keypad-tab-btn").addClass("active");
+        dialerSearchRow.hide();
+    }
+
+    function renderKeypad() {
+        const keypadGrid = $(".keypad-grid");
+        const keys = [
+            { key: "1", sub: "" },
+            { key: "2", sub: "ABC" },
+            { key: "3", sub: "DEF" },
+            { key: "4", sub: "GHI" },
+            { key: "5", sub: "JKL" },
+            { key: "6", sub: "MNO" },
+            { key: "7", sub: "PQRS" },
+            { key: "8", sub: "TUV" },
+            { key: "9", sub: "WXYZ" },
+            { key: "*", sub: "" },
+            { key: "0", sub: "+" },
+            { key: "#", sub: "" }
+        ];
+
+        keypadGrid.empty();
+
+        keys.forEach(({ key, sub }) => {
+            const button = $(`
+                <button class="keypad-btn" data-key="${key}">
+                    <span class="digit">${key}</span>
+                    ${sub ? `<span class="digit-sub">${sub}</span>` : ""}
+                </button>
+            `);
+            keypadGrid.append(button);
+        });
+    }
+
+    $("#history-tab-btn").on("click", showHistoryPanel);
+    $("#keypad-tab-btn").on("click", showKeypadPanel);
+
+    showHistoryPanel();
+
+    $("#dialed-number").on("focus", showKeypadPanel);
+    $(".dialer-search-bar input").on("focus", showHistoryPanel);
+
+    callSearchInput.on("input", function() {
+        const value = $(this).val().toLowerCase();
+        $(".call-item").each(function() {
+            const text = $(this).text().toLowerCase();
+            $(this).toggle(text.includes(value));
+        });
+    });
+
+    renderKeypad();
+
+    $(document).on("click", ".keypad-btn", function() {
+        const key = $(this).data("key");
+        const input = $("#dialed-number");
+        input.val(input.val() + key);
+        input.trigger("input");
+    });
 });

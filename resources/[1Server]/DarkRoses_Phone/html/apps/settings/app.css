@@ -1,21 +1,19 @@
 /* Settings App Styles - Updated with better light/dark mode */
 .settings-content {
-    padding: 10px 10px;
-    height: calc(100% - 40px); /* Höhe minus Header */
+    padding: 16px 18px;
+    height: calc(100% - 40px);
     overflow-y: auto;
     transition: all 0.3s ease;
     position: relative;
-    z-index: 6;
+    color: #f8f9ff;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
-/* Verstecke die äußere Scrollbar */
 #settings-screen {
     overflow: hidden;
-}
-
-/* Dark Mode (Default) - Full screen coverage */
-#settings-screen {
-    background-color: #121212;
+    background-color: #111320;
     width: 100%;
     height: 100%;
     position: absolute;
@@ -24,78 +22,227 @@
     z-index: 5;
 }
 
-.settings-content {
-    color: white;
-    background-color: transparent;
+.user-card {
+    background: linear-gradient(135deg, rgba(98, 0, 255, 0.28), rgba(0, 174, 239, 0.22));
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+    backdrop-filter: blur(12px);
 }
 
-.settings-section {
-    margin-bottom: 20px;
-    background-color: #222;
-    border-radius: 8px;
-    padding: 12px;
-    transition: all 0.3s ease;
+.user-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 600;
+    text-transform: uppercase;
 }
 
-.settings-section h3 {
+.user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.user-name {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+
+.user-balance {
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+.user-phone {
+    font-size: 12px;
+    opacity: 0.65;
+    letter-spacing: 0.3px;
+}
+
+.settings-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.settings-menu-item {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid transparent;
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: transform 0.2s ease, background 0.2s ease, border 0.2s ease;
+    cursor: pointer;
+    color: inherit;
+    text-align: left;
+}
+
+.settings-menu-item:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.settings-menu-item.active {
+    border-color: rgba(98, 0, 255, 0.6);
+    background: radial-gradient(circle at top left, rgba(98, 0, 255, 0.22), rgba(98, 0, 255, 0.08));
+}
+
+.item-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.item-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.1);
+    position: relative;
+}
+
+.item-icon::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 16px;
+    height: 16px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+.profile-icon::after {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 12C9.23858 12 7 9.76142 7 7C7 4.23858 9.23858 2 12 2C14.7614 2 17 4.23858 17 7C17 9.76142 14.7614 12 12 12Z' stroke='%23F5F7FF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M4 20.5C4.94702 17.1979 8.10578 15 12 15C15.8942 15 19.053 17.1979 20 20.5' stroke='%23F5F7FF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.appearance-icon::after {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M21 12.79C20.2446 12.93 19.4715 13 18.6857 13C14.0928 13 10.219 10.0942 8.85143 6C8.57285 6 8.29428 6 8.02857 6C4.60714 6 2 8.68629 2 12C2 15.3137 4.60714 18 8.02857 18C12.0214 18 15.3571 14.94 16.2 11H16.2857C17.7257 11 19.1014 10.74 20.3714 10.27C20.6001 11.0803 20.7156 11.9331 20.7143 12.79V12.79Z' stroke='%23F5F7FF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.wallpaper-icon::after {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M21 15V7C21 4.79086 19.2091 3 17 3H7C4.79086 3 3 4.79086 3 7V17C3 19.2091 4.79086 21 7 21H15' stroke='%23F5F7FF' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M9 11L11.1818 13.1176C11.3756 13.3055 11.6698 13.3055 11.8636 13.1176L13 12M7 15L8.2 13.8128C8.38317 13.6334 8.66683 13.6334 8.85 13.8128L12 16.9L13.15 15.7625C13.3332 15.583 13.6168 15.583 13.8 15.7625L17 19' stroke='%23F5F7FF' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='16.75' cy='16.75' r='3.75' stroke='%23F5F7FF' stroke-width='1.6'/%3E%3Cpath d='M16.75 15.25V16.75L17.75 17.75' stroke='%23F5F7FF' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.position-icon::after {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 2C13.3261 2 14.5979 2.52678 15.5355 3.46447C16.4732 4.40215 17 5.67392 17 7C17 12 12 21 12 21C12 21 7 12 7 7C7 5.67392 7.52678 4.40215 8.46447 3.46447C9.40215 2.52678 10.6739 2 12 2Z' stroke='%23F5F7FF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='7' r='2' stroke='%23F5F7FF' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+
+.item-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.settings-panels {
+    position: relative;
+    flex: 1;
+}
+
+.settings-panel {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 18px 16px;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(14px);
+}
+
+.settings-panel.active {
+    display: flex;
+}
+
+.panel-header h3 {
     font-size: 16px;
-    margin-bottom: 10px;
-    color: #3498db;
-    border-bottom: 1px solid #444;
-    padding-bottom: 5px;
-    transition: all 0.3s ease;
+    font-weight: 600;
+    margin: 0;
+    color: #fff;
 }
 
-.settings-item {
+.panel-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.detail-row {
     display: flex;
     justify-content: space-between;
-    padding: 8px 0;
-    border-bottom: 1px solid #333;
-    transition: all 0.3s ease;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.settings-item:last-child {
+.detail-row:last-child {
     border-bottom: none;
 }
 
-.settings-label {
-    font-weight: bold;
-    color: #ccc;
-    transition: color 0.3s ease;
+.detail-label {
+    font-size: 13px;
+    opacity: 0.7;
 }
 
-.settings-value {
-    color: white;
-    transition: color 0.3s ease;
+.detail-value {
+    font-size: 14px;
+    font-weight: 500;
 }
 
 #custom-wallpaper-url {
-    background-color: #333;
-    color: white;
-    border: 1px solid #444;
-    border-radius: 4px;
-    padding: 5px;
+    background-color: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 10px;
     width: 100%;
-    margin-top: 5px;
-    font-size: 12px;
-    transition: all 0.3s ease;
+    margin-top: 6px;
+    font-size: 13px;
+}
+
+.wallpaper-buttons {
+    margin-top: 10px;
+    display: flex;
+    gap: 10px;
 }
 
 #set-custom-wallpaper-btn,
 #reset-wallpaper-btn {
-    background-color: #3498db;
+    flex: 1;
+    background: linear-gradient(135deg, rgba(98, 0, 255, 0.85), rgba(0, 174, 239, 0.75));
     color: white;
     border: none;
-    border-radius: 4px;
-    padding: 5px 10px;
-    margin-right: 5px;
+    border-radius: 12px;
+    padding: 10px 12px;
     cursor: pointer;
-    font-size: 12px;
-    transition: all 0.3s ease;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
 #reset-wallpaper-btn {
-    background-color: #e74c3c;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+#set-custom-wallpaper-btn:hover,
+#reset-wallpaper-btn:hover {
+    transform: translateY(-2px);
+    opacity: 0.95;
 }
 
 /* Verbesserte Scrollbar-Stile für die Settings-App */
@@ -115,42 +262,39 @@
 .light-mode .settings-content::-webkit-scrollbar-thumb {
     background: rgba(0, 0, 0, 0.2);
 }
-.wallpaper-section {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-}
-
-.wallpaper-section .settings-label {
-    margin-bottom: 8px;
-    width: 100%;
-}
 
 .wallpaper-grid {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    gap: 10px;
-    margin-top: 8px;
-    max-height: 300px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+    max-height: 220px;
     overflow-y: auto;
-    padding: 5px;
-    border-radius: 4px;
-    transition: all 0.3s ease;
-    background-color: rgba(0, 0, 0, 0.2);
+    padding-right: 4px;
 }
 
 .wallpaper-item {
     width: 100%;
-    height: 80px;
-    border-radius: 5px;
+    height: 96px;
+    border-radius: 14px;
     cursor: pointer;
-    transition: transform 0.2s, border-color 0.2s;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     background-size: cover;
     background-position: center;
     position: relative;
     overflow: hidden;
-    border: 2px solid #444;
+    border: 2px solid transparent;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+}
+
+.wallpaper-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
+}
+
+.wallpaper-item.selected {
+    border: 2px solid rgba(98, 0, 255, 0.85);
+    box-shadow: 0 14px 32px rgba(98, 0, 255, 0.38);
 }
 
 .wallpaper-name {
@@ -158,160 +302,76 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: rgba(0, 0, 0, 0.7);
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.82), transparent 70%);
     color: white;
     font-size: 12px;
-    padding: 4px;
-    text-align: center;
-    transition: all 0.3s ease;
+    padding: 8px;
+    text-align: left;
+    letter-spacing: 0.3px;
 }
 
-.wallpaper-item:hover {
-    transform: scale(1.02);
-    border-color: #666;
-}
-
-.wallpaper-item.selected {
-    border: 2px solid #3498db;
-    box-shadow: 0 0 8px rgba(52, 152, 219, 0.8);
-}
-
-.no-wallpapers, .debug-info {
+.no-wallpapers,
+.debug-info {
     width: 100%;
     text-align: center;
-    color: #aaa;
+    color: rgba(255, 255, 255, 0.6);
     font-size: 12px;
     padding: 10px 0;
-    transition: color 0.3s ease;
 }
 
 .debug-info {
-    color: #666;
     font-size: 10px;
     margin-top: 10px;
-    background-color: rgba(0, 0, 0, 0.2);
-    border-radius: 3px;
-    padding: 3px;
-    transition: all 0.3s ease;
+    background-color: rgba(0, 0, 0, 0.22);
+    border-radius: 6px;
+    padding: 6px;
 }
 
-/* Theme Selector Styles - Enhanced */
-.theme-selector {
+.custom-wallpaper-container {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.wallpaper-buttons {
     display: flex;
     gap: 10px;
 }
 
+.theme-selector {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+}
+
 .theme-btn {
     flex: 1;
-    padding: 10px 15px;
-    border-radius: 20px;
-    border: none;
+    padding: 12px 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     cursor: pointer;
-    font-weight: bold;
+    font-weight: 600;
     font-size: 14px;
-    transition: all 0.3s ease;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border 0.2s ease;
     display: flex;
     justify-content: center;
     align-items: center;
+    color: inherit;
+    background: rgba(255, 255, 255, 0.05);
 }
 
-/* Dark Mode Button */
-#theme-dark-btn {
-    background-color: #222;
-    color: #fff;
-    border: 1px solid #444;
+.theme-btn:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.1);
 }
 
-#theme-dark-btn.active {
-    background-color: #121212;
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
-    border: 1px solid #3498db;
+.theme-btn.active {
+    border-color: rgba(98, 0, 255, 0.65);
+    background: radial-gradient(circle at top left, rgba(98, 0, 255, 0.28), rgba(98, 0, 255, 0.1));
+    box-shadow: 0 12px 28px rgba(98, 0, 255, 0.35);
 }
 
-/* Light Mode Button */
-#theme-light-btn {
-    background-color: #ddd;
-    color: #333;
-    border: 1px solid #ccc;
-}
-
-#theme-light-btn.active {
-    background-color: #f0f0f0;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    border: 1px solid #3498db;
-}
-
-/* Light Theme Specific Styles */
-.light-mode#settings-screen {
-    background-color: #f5f5f5;
-}
-
-.light-mode .settings-content {
-    background-color: transparent;
-    color: #333;
-}
-
-.light-mode .settings-section {
-    background-color: #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-.light-mode .settings-section h3 {
-    color: #2980b9;
-    border-bottom-color: #eee;
-}
-
-.light-mode .settings-item {
-    border-bottom-color: #eee;
-}
-
-.light-mode .settings-label {
-    color: #555;
-}
-
-.light-mode .settings-value {
-    color: #333;
-}
-
-.light-mode #custom-wallpaper-url {
-    background-color: white;
-    color: #333;
-    border-color: #ddd;
-}
-
-.light-mode .wallpaper-grid {
-    background-color: rgba(0, 0, 0, 0.05);
-}
-
-.light-mode .wallpaper-item {
-    border-color: #ddd;
-}
-
-.light-mode .wallpaper-item:hover {
-    border-color: #bbb;
-}
-
-.light-mode .wallpaper-name {
-    background: rgba(255, 255, 255, 0.8);
-    color: #333;
-}
-
-.light-mode .no-wallpapers, 
-.light-mode .debug-info {
-    color: #777;
-}
-
-.light-mode .debug-info {
-    background-color: rgba(0, 0, 0, 0.05);
-}
-
-/* Theme buttons without icons - simplified version */
-.theme-btn {
-    position: relative;
-    overflow: hidden;
-}
-
-/* Custom colors for balance based on amount */
 .balance-positive {
     color: #2ecc71 !important;
 }
@@ -324,127 +384,224 @@
     color: #e74c3c !important;
 }
 
-/* App Header Styles for Light/Dark Mode */
-.light-mode .app-header h2 {
-    color: #333;
-}
-
-/* Telefonposition Steuerelemente */
 .position-control {
     display: flex;
     flex-direction: column;
-    gap: 15px;
-    width: 100%;
+    gap: 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 14px;
 }
 
-.position-preview {
-    background-color: rgba(0, 0, 0, 0.2);
-    border-radius: 8px;
-    height: 120px;
-    position: relative;
-    margin-bottom: 5px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    overflow: hidden;
-}
-
-.phone-preview {
-    position: absolute;
-    width: 30px;
-    height: 60px;
-    background-color: #333;
-    border: 2px solid #FF0000;
-    border-radius: 5px;
-    transform: translate(-50%, -50%);
-    left: 50%;
-    top: 50%;
-    transition: all 0.2s ease;
-    box-shadow: 0 0 5px rgba(255, 0, 0, 0.5);
-}
-
-.position-sliders {
+.position-info {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
 }
 
-.slider-group {
+.position-hint {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.6);
+    line-height: 1.4;
+}
+
+.position-values {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+}
+
+.position-value {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.position-slider {
-    flex: 1;
-    height: 5px;
-    -webkit-appearance: none;
-    appearance: none;
-    background: #444;
-    outline: none;
-    border-radius: 3px;
+.axis-label {
+    font-size: 11px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    opacity: 0.7;
 }
 
-.position-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 15px;
-    height: 15px;
-    border-radius: 50%;
-    background: #3498db;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-
-.position-slider::-webkit-slider-thumb:hover {
-    background: #2980b9;
-}
-
-.slider-value {
-    min-width: 40px;
-    text-align: right;
-    color: #bbb;
-    font-size: 12px;
+.axis-value {
+    font-weight: 600;
+    font-size: 13px;
 }
 
 .position-buttons {
     display: flex;
-    gap: 10px;
-    margin-top: 5px;
+    gap: 12px;
 }
 
 .position-buttons button {
     flex: 1;
-    background-color: #3498db;
+    background: rgba(98, 0, 255, 0.88);
     color: white;
     border: none;
-    border-radius: 4px;
-    padding: 5px 10px;
+    border-radius: 12px;
+    padding: 10px 12px;
     cursor: pointer;
-    font-size: 12px;
-    transition: background-color 0.2s;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-#reset-position-btn {
-    background-color: #e74c3c;
+.position-buttons button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#toggle-position-mode.active {
+    background: linear-gradient(135deg, rgba(98, 0, 255, 0.95), rgba(0, 174, 239, 0.85));
+    box-shadow: 0 0 16px rgba(98, 0, 255, 0.4);
+    transform: translateY(-1px);
 }
 
 .position-buttons button:hover {
-    filter: brightness(1.1);
+    transform: translateY(-2px);
+    opacity: 0.95;
 }
 
-/* Light mode styles */
-.light-mode .position-preview {
-    background-color: rgba(0, 0, 0, 0.05);
-    border: 1px solid rgba(0, 0, 0, 0.1);
+#reset-position-btn {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
 }
 
-.light-mode .phone-preview {
-    background-color: #f0f0f0;
+.light-mode#settings-screen {
+    background-color: #f2f6ff;
 }
 
-.light-mode .position-slider {
-    background: #ddd;
+.light-mode .settings-content {
+    color: #17203a;
 }
 
-.light-mode .slider-value {
-    color: #666;
+.light-mode .user-card {
+    background: linear-gradient(135deg, rgba(182, 215, 255, 0.7), rgba(255, 255, 255, 0.95));
+    border-color: rgba(23, 32, 58, 0.08);
+    box-shadow: 0 12px 28px rgba(15, 32, 65, 0.16);
+}
+
+.light-mode .user-avatar {
+    background: rgba(23, 32, 58, 0.12);
+    color: #17203a;
+}
+
+.light-mode .settings-menu-item {
+    background: rgba(23, 32, 58, 0.05);
+    color: #17203a;
+    border-color: rgba(23, 32, 58, 0.06);
+}
+
+.light-mode .settings-menu-item:hover {
+    background: rgba(23, 32, 58, 0.12);
+}
+
+.light-mode .settings-menu-item.active {
+    background: rgba(98, 0, 255, 0.12);
+    border-color: rgba(98, 0, 255, 0.32);
+}
+
+.light-mode .settings-panel {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(23, 32, 58, 0.08);
+    box-shadow: 0 14px 30px rgba(15, 32, 65, 0.16);
+}
+
+.light-mode .panel-header h3 {
+    color: #17203a;
+}
+
+.light-mode .detail-row {
+    border-bottom-color: rgba(23, 32, 58, 0.08);
+}
+
+.light-mode .detail-value {
+    color: #17203a;
+}
+
+.light-mode .theme-btn {
+    background: rgba(23, 32, 58, 0.06);
+    border-color: rgba(23, 32, 58, 0.08);
+    color: #17203a;
+}
+
+.light-mode .theme-btn:hover {
+    background: rgba(23, 32, 58, 0.12);
+}
+
+.light-mode .theme-btn.active {
+    background: rgba(98, 0, 255, 0.14);
+    border-color: rgba(98, 0, 255, 0.32);
+    box-shadow: 0 12px 28px rgba(98, 0, 255, 0.24);
+}
+
+.light-mode #custom-wallpaper-url {
+    background-color: rgba(23, 32, 58, 0.06);
+    color: #17203a;
+    border-color: rgba(23, 32, 58, 0.1);
+}
+
+.light-mode #set-custom-wallpaper-btn {
+    background: linear-gradient(135deg, rgba(98, 0, 255, 0.92), rgba(0, 174, 239, 0.85));
+    color: #fff;
+}
+
+.light-mode #reset-position-btn,
+.light-mode #reset-wallpaper-btn {
+    background: rgba(23, 32, 58, 0.16);
+    color: #17203a;
+}
+
+.light-mode .wallpaper-item {
+    box-shadow: 0 10px 22px rgba(15, 32, 65, 0.18);
+}
+
+.light-mode .wallpaper-item.selected {
+    border-color: rgba(98, 0, 255, 0.7);
+    box-shadow: 0 16px 34px rgba(98, 0, 255, 0.28);
+}
+
+.light-mode .wallpaper-name {
+    background: linear-gradient(0deg, rgba(23, 32, 58, 0.75), transparent 70%);
+}
+
+.light-mode .item-icon {
+    background: rgba(23, 32, 58, 0.12);
+}
+
+.light-mode .item-subtitle {
+    color: rgba(23, 32, 58, 0.6);
+}
+
+.light-mode .no-wallpapers,
+.light-mode .debug-info {
+    color: rgba(23, 32, 58, 0.6);
+}
+
+.light-mode .position-control {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: rgba(23, 32, 58, 0.08);
+}
+
+.light-mode .position-hint {
+    color: rgba(23, 32, 58, 0.6);
+}
+
+.light-mode .position-value {
+    background: rgba(23, 32, 58, 0.08);
+    border-color: rgba(23, 32, 58, 0.12);
+}
+
+.light-mode .axis-label {
+    color: rgba(23, 32, 58, 0.6);
+}
+
+.light-mode .axis-value {
+    color: #17203a;
 }

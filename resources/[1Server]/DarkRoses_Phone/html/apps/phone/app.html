@@ -1,96 +1,86 @@
-<!-- apps/phone/app.html - KOMPLETT MIT LAUTSPRECHER UI -->
+<!-- apps/phone/app.html - UI überarbeitet -->
 <div id="phone-dialer-screen" class="phone-tab">
     <div class="app-header">
         <button class="back-btn"><img src="img/back-icon.png" alt="Zurück" class="back-icon"></button>
         <h2>Telefon</h2>
+        <span class="header-spacer"></span>
     </div>
-    
-    <!-- Tabs für Anrufliste und Tastatur -->
-    <div class="phone-tabs">
-        <button id="history-tab-btn" class="tab-btn active">Anrufliste</button>
-        <button id="keypad-tab-btn" class="tab-btn">Tastatur</button>
+
+    <div class="dialer-content">
+        <div class="dialer-tabs">
+            <button id="history-tab-btn" class="tab-pill active">Anrufliste</button>
+            <button id="keypad-tab-btn" class="tab-pill">Tastatur</button>
+        </div>
+
+        <div class="dialer-panels" id="dialer-panels">
+            <div id="call-history" class="dialer-panel active">
+                <div class="dialer-search-row" id="dialer-search-row">
+                    <div class="dialer-search-bar">
+                        <span class="icon icon-search"></span>
+                        <input type="text" id="call-search" placeholder="Anrufe durchsuchen...">
+                    </div>
+                </div>
+                <div class="call-list" id="call-list">
+                    <div class="calls-loading">Anrufliste wird geladen...</div>
+                </div>
+            </div>
+
+            <div id="keypad" class="dialer-panel hidden">
+                <div class="number-display">
+                    <input type="text" id="dialed-number" placeholder="Nummer eingeben">
+                    <button id="clear-number-btn" class="clear-btn">&times;</button>
+                </div>
+                <div class="keypad-grid"></div>
+                <div class="dialer-call-action">
+                    <button id="call-btn" class="dialer-primary-action" title="Anrufen">
+                        <span class="icon icon-call"></span>
+                        <span class="label">Anrufen</span>
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
-    
-    <!-- Anrufliste -->
-    <div id="call-history" class="phone-content active">
-        <div class="search-bar">
-            <img src="img/search-icon.png" alt="Suchen" class="search-icon">
-            <input type="text" id="call-search" placeholder="Anrufe durchsuchen...">
-        </div>
-        
-        <div class="call-list">
-            <!-- Anrufliste wird dynamisch befüllt -->
-            <div class="calls-loading">Anrufliste wird geladen...</div>
-        </div>
-    </div>
-    
-    <!-- Tastatur -->
-    <div id="keypad" class="phone-content">
-        <div class="number-display">
-            <input type="text" id="dialed-number" placeholder="Nummer eingeben" style="width: 100%; transform: translateX(-12px);">
-            <button id="clear-number-btn" class="clear-btn">&times;</button>
-        </div>
-        
-        <div class="keypad-grid">
-            <button class="keypad-btn" data-key="1">1</button>
-            <button class="keypad-btn" data-key="2">2<div class="sub-text">ABC</div></button>
-            <button class="keypad-btn" data-key="3">3<div class="sub-text">DEF</div></button>
-            <button class="keypad-btn" data-key="4">4<div class="sub-text">GHI</div></button>
-            <button class="keypad-btn" data-key="5">5<div class="sub-text">JKL</div></button>
-            <button class="keypad-btn" data-key="6">6<div class="sub-text">MNO</div></button>
-            <button class="keypad-btn" data-key="7">7<div class="sub-text">PQRS</div></button>
-            <button class="keypad-btn" data-key="8">8<div class="sub-text">TUV</div></button>
-            <button class="keypad-btn" data-key="9">9<div class="sub-text">WXYZ</div></button>
-            <button class="keypad-btn" data-key="*">*</button>
-            <button class="keypad-btn" data-key="0">0<div class="sub-text">+</div></button>
-            <button class="keypad-btn" data-key="#">#</button>
-        </div>
-        
-        <button id="call-btn" class="call-action-btn">
-            <img src="img/call-icon.png" alt="Anrufen">
-        </button>
-    </div>
-    
-    <!-- Anruf-Info Dialog (erweitert mit Lautsprecher) -->
-    <div id="call-info-dialog" class="dialog hidden">
+
+    <div id="call-info-dialog" class="call-dialog hidden">
         <div class="dialog-content">
-            <div class="call-avatar">
-                <span>A</span>
+            <div class="dialog-hero">
+                <div class="call-avatar" id="call-avatar">
+                    <span>A</span>
+                </div>
+                <div class="call-info-wrapper">
+                    <div class="call-info-header">
+                        <h3 id="call-info-name">Name</h3>
+                        <span id="call-info-number" class="call-info-secondary">Nummer</span>
+                        <span id="call-session-timer" class="call-info-secondary hidden">00:00</span>
+                    </div>
+                    <span id="call-status-text" class="call-status-label">Anrufen...</span>
+                </div>
             </div>
-            <h3 id="call-info-name">Name</h3>
-            <p id="call-info-number">Nummer</p>
-            
-            <!-- NEU: Lautsprecher-Indikator -->
-            <div class="speaker-indicator hidden" id="speaker-indicator">
-                <img src="img/speaker-on.png" alt="Lautsprecher">
-                <span>Lautsprecher aktiv</span>
-            </div>
-            
-            <div class="call-status">
-                <span id="call-status-text">Anrufen...</span>
-                <div class="call-timer hidden" id="call-timer">00:00</div>
-            </div>
-            
-            <div class="call-actions">
-                <!-- Accept Call Button (nur für eingehende Anrufe) -->
-                <button id="accept-call-btn" class="accept-call-btn hidden">
-                    <img src="img/accept-call-icon.png" alt="Annehmen">
+
+            <div class="call-action-row">
+                <button id="mute-toggle-btn" class="call-round-btn" data-state="off">
+                    <span class="call-round-icon icon-mic"></span>
+                    <span class="call-round-label">Stumm</span>
                 </button>
-                
-                <!-- NEU: Speaker Toggle Button (nur während aktiven Anrufs) -->
-                <button id="speaker-toggle-btn" class="speaker-toggle-btn hidden">
-                    <img src="img/speaker-off.png" alt="Lautsprecher" id="speaker-icon">
+                <button id="group-call-btn" class="call-round-btn disabled" title="Gruppenanruf demnächst verfügbar">
+                    <span class="call-round-icon icon-plus"></span>
+                    <span class="call-round-label">Gruppe</span>
                 </button>
-                
-                <!-- End Call Button (für alle Anrufzustände) -->
-                <button id="end-call-btn" class="end-call-btn">
-                    <img src="img/end-call-icon.png" alt="Auflegen">
+                <button id="speaker-toggle-btn" class="call-round-btn" data-state="off">
+                    <span class="call-round-icon icon-speaker"></span>
+                    <span class="call-round-label">Lautsprecher</span>
                 </button>
             </div>
-            
-            <!-- NEU: Lautsprecher-Hinweis -->
-            <div class="speaker-hint hidden" id="speaker-hint">
-                <p>💡 Tipp: Telefon wegstecken (ESC) aktiviert automatisch den Lautsprecher</p>
+
+            <div class="call-footer-actions">
+                <button id="accept-call-btn" class="call-footer-btn accept hidden">
+                    <span class="icon icon-call"></span>
+                    <span class="label">Annehmen</span>
+                </button>
+                <button id="end-call-btn" class="call-footer-btn danger">
+                    <span class="icon icon-end-call"></span>
+                    <span class="label">Auflegen</span>
+                </button>
             </div>
         </div>
     </div>

@@ -4,77 +4,94 @@
         <h2>Einstellungen</h2>
     </div>
     <div class="settings-content">
-        <div class="settings-section">
-            <h3>Persönliche Daten</h3>
-            <div class="settings-item">
-                <span class="settings-label">Vorname:</span>
-                <span id="settings-firstname" class="settings-value">Wird geladen...</span>
+        <div class="user-card">
+            <div class="user-avatar" id="settings-avatar">
+                <span id="settings-avatar-letter">-</span>
             </div>
-            <div class="settings-item">
-                <span class="settings-label">Nachname:</span>
-                <span id="settings-lastname" class="settings-value">Wird geladen...</span>
-            </div>
-            <div class="settings-item">
-                <span class="settings-label">Telefonnummer:</span>
-                <span id="settings-phonenumber" class="settings-value">Wird geladen...</span>
-            </div>
-            <div class="settings-item">
-                <span class="settings-label">Guthaben:</span>
-                <span id="settings-balance" class="settings-value">Wird geladen...</span>
-            </div>
-        </div>
-        
-        <!-- Neuer Abschnitt für Erscheinungsbild -->
-        <div class="settings-section">
-            <h3>Erscheinungsbild</h3>
-            <div class="settings-item">
-                <span class="settings-label">Darstellung:</span>
-                <div class="theme-selector">
-                    <button id="theme-dark-btn" class="theme-btn active">Dunkel</button>
-                    <button id="theme-light-btn" class="theme-btn">Hell</button>
-                </div>
-            </div>
-        </div>
-        
-        <div class="settings-section wallpaper-section">
-            <h3>Hintergrundbild</h3>
-            <div class="wallpaper-grid">
-                <!-- Hintergrundbilder werden hier dynamisch eingefügt -->
-                <div class="loading-wallpapers">Lade Hintergrundbilder...</div>
-            </div>
-            
-            <!-- Eigenes Hintergrundbild URL direkt darunter im selben Kasten -->
-            <div class="custom-wallpaper-container">
-                <span class="settings-label">Eigenes Hintergrundbild URL:</span>
-                <input type="text" id="custom-wallpaper-url" placeholder="URL zum Hintergrundbild">
-                <div class="wallpaper-buttons">
-                    <button id="set-custom-wallpaper-btn">Hintergrundbild speichern</button>
-                    <button id="reset-wallpaper-btn">Zurücksetzen</button>
-                </div>
+            <div class="user-info">
+                <span class="user-name" id="settings-fullname">Wird geladen...</span>
+                <span class="user-balance" id="settings-balance">Guthaben: Wird geladen...</span>
+                <span class="user-phone" id="settings-phonenumber">Tel.: Wird geladen...</span>
             </div>
         </div>
 
-        <div class="settings-section">
-            <h3>Telefonposition</h3>
-            <div class="position-control">
-                <div class="position-preview">
-                    <div class="phone-preview"></div>
+        <div class="settings-menu" id="settings-menu">
+            <button class="settings-menu-item active" data-target="appearance" type="button">
+                <div class="item-left">
+                    <span class="item-icon appearance-icon"></span>
+                    <span class="item-title">Erscheinungsbild</span>
                 </div>
-                <div class="position-sliders">
-                    <div class="slider-group">
-                        <span class="settings-label">H:</span>
-                        <input type="range" id="position-x-slider" min="0" max="100" value="50" class="position-slider">
-                        <span id="position-x-value" class="slider-value">50%</span>
-                    </div>
-                    <div class="slider-group">
-                        <span class="settings-label">V:</span>
-                        <input type="range" id="position-y-slider" min="0" max="100" value="50" class="position-slider">
-                        <span id="position-y-value" class="slider-value">50%</span>
+            </button>
+            <button class="settings-menu-item" data-target="wallpaper" type="button">
+                <div class="item-left">
+                    <span class="item-icon wallpaper-icon"></span>
+                    <span class="item-title">Hintergrundbild</span>
+                </div>
+            </button>
+            <button class="settings-menu-item" data-target="position" type="button">
+                <div class="item-left">
+                    <span class="item-icon position-icon"></span>
+                    <span class="item-title">Telefonposition</span>
+                </div>
+            </button>
+        </div>
+
+        <div class="settings-panels">
+            <div class="settings-panel active" data-panel="appearance">
+                <div class="panel-header">
+                    <h3>Erscheinungsbild</h3>
+                </div>
+                <div class="panel-body">
+                    <div class="theme-selector">
+                        <button id="theme-dark-btn" class="theme-btn active">Dunkel</button>
+                        <button id="theme-light-btn" class="theme-btn">Hell</button>
                     </div>
                 </div>
-                <div class="position-buttons">
-                    <button id="save-position-btn">Position speichern</button>
-                    <button id="reset-position-btn">Zurücksetzen</button>
+            </div>
+
+            <div class="settings-panel" data-panel="wallpaper">
+                <div class="panel-header">
+                    <h3>Hintergrundbild</h3>
+                </div>
+                <div class="panel-body">
+                    <div class="wallpaper-grid">
+                        <div class="loading-wallpapers">Lade Hintergrundbilder...</div>
+                    </div>
+                    <div class="custom-wallpaper-container">
+                        <span class="settings-label">Eigene URL</span>
+                        <input type="text" id="custom-wallpaper-url" placeholder="URL zum Hintergrundbild">
+                        <div class="wallpaper-buttons">
+                            <button id="set-custom-wallpaper-btn">Speichern</button>
+                            <button id="reset-wallpaper-btn">Zurücksetzen</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-panel" data-panel="position">
+                <div class="panel-header">
+                    <h3>Telefonposition</h3>
+                </div>
+                <div class="panel-body">
+                    <div class="position-control">
+                        <div class="position-info">
+                            <span class="position-hint">Starte den Modus, um das Telefon direkt auf dem Bildschirm zu verschieben. Nach dem Platzieren erneut klicken, um zu speichern.</span>
+                            <div class="position-values">
+                                <div class="position-value">
+                                    <span class="axis-label">H</span>
+                                    <span id="position-x-value" class="axis-value">50%</span>
+                                </div>
+                                <div class="position-value">
+                                    <span class="axis-label">V</span>
+                                    <span id="position-y-value" class="axis-value">50%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="position-buttons">
+                            <button id="toggle-position-mode">Position starten</button>
+                            <button id="reset-position-btn">Zurücksetzen</button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

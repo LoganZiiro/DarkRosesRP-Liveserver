@@ -26,15 +26,6 @@ class LoginApp {
             e.preventDefault();
             this.switchToRegisterPage();
         });
-        
-        // Test Login Button
-        const testLoginBtn = document.getElementById('test-login-btn');
-        if (testLoginBtn) {
-            testLoginBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                this.testLogin();
-            });
-        }
 
         // PostMessage Listener für dynamische Höhe
         window.addEventListener('message', (event) => {
@@ -87,24 +78,21 @@ class LoginApp {
     showInputError(input, message) {
         this.clearInputError(input);
         
-        input.style.borderColor = '#dc3545';
-        input.style.backgroundColor = 'rgba(220, 53, 69, 0.1)';
-        
+        input.classList.add('has-error');
+
         const errorDiv = document.createElement('div');
         errorDiv.className = 'input-error';
         errorDiv.textContent = message;
-        errorDiv.style.color = '#dc3545';
-        errorDiv.style.fontSize = '0.8rem';
-        errorDiv.style.marginTop = '5px';
         
-        input.parentNode.appendChild(errorDiv);
+        const wrapper = input.closest('.input-wrapper') || input.parentNode;
+        wrapper.appendChild(errorDiv);
     }
     
     clearInputError(input) {
-        input.style.borderColor = '';
-        input.style.backgroundColor = '';
+        input.classList.remove('has-error');
         
-        const errorDiv = input.parentNode.querySelector('.input-error');
+        const wrapper = input.closest('.input-wrapper') || input.parentNode;
+        const errorDiv = wrapper.querySelector('.input-error');
         if (errorDiv) {
             errorDiv.remove();
         }
@@ -122,7 +110,6 @@ class LoginApp {
         const formData = new FormData(this.form);
         const username = formData.get('username').trim();
         const password = formData.get('password');
-        const remember = formData.get('remember') === 'on';
         
         // Validate all inputs
         const inputs = this.form.querySelectorAll('input[required]');
@@ -141,17 +128,12 @@ class LoginApp {
         
         // Show loading state
         this.setLoadingState(true);
-        
+
         // Einfache Authentifizierung (für Demo-Zwecke)
         // In einer echten Anwendung würde hier eine Server-Validierung stattfinden
         if (username && password && username.length >= 3 && password.length >= 6) {
             this.showMessage('Erfolgreich angemeldet!', 'success');
-            
-            // Store login data if remember is checked
-            if (remember) {
-                this.storeLoginData(username);
-            }
-            
+
             // Redirect after success
             setTimeout(() => {
                 this.redirectToMain();
@@ -159,23 +141,22 @@ class LoginApp {
         } else {
             this.showMessage('Benutzername (min. 3 Zeichen) und Passwort (min. 6 Zeichen) erforderlich', 'error');
         }
-        
+
         this.setLoadingState(false);
     }
     
     setLoadingState(loading) {
         const submitBtn = this.form.querySelector('.login-btn');
-        const btnText = submitBtn.querySelector('.btn-text');
-        const btnLoader = submitBtn.querySelector('.btn-loader');
-        
+        if (!submitBtn) return;
+
         if (loading) {
             submitBtn.disabled = true;
-            btnText.style.display = 'none';
-            btnLoader.style.display = 'inline-block';
+            submitBtn.classList.add('loading');
+            submitBtn.setAttribute('aria-busy', 'true');
         } else {
             submitBtn.disabled = false;
-            btnText.style.display = 'inline-block';
-            btnLoader.style.display = 'none';
+            submitBtn.classList.remove('loading');
+            submitBtn.removeAttribute('aria-busy');
         }
     }
     
@@ -222,15 +203,6 @@ class LoginApp {
                 this.redirectToMain();
             }, 1000);
         }, 500);
-    }
-    
-    storeLoginData(username) {
-        try {
-            localStorage.setItem('tablet_username', username);
-            localStorage.setItem('tablet_remember', 'true');
-        } catch (error) {
-            console.warn('Could not store login data:', error);
-        }
     }
     
     checkForMessages() {

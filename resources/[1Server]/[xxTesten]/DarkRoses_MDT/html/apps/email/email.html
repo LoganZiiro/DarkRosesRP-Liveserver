@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Mail – DarkRoses Tablet</title>
+    <link rel="stylesheet" href="email.css">
+</head>
+<body>
+    <div class="email-app" data-theme="dark">
+        <aside class="email-sidebar">
+            <header class="email-sidebar__header">
+                <div class="email-sidebar__title">
+                    <span class="email-sidebar__icon">📧</span>
+                    <div>
+                        <h2>Mailbox</h2>
+                        <p class="email-sidebar__subtitle">Verwalte bis zu drei Adressen</p>
+                    </div>
+                </div>
+                <button id="email-refresh-btn" class="email-btn email-btn--ghost" title="Aktualisieren">
+                    ⟳
+                </button>
+            </header>
+
+            <div class="email-account-section">
+                <div class="email-account-section__header">
+                    <h3>Konten</h3>
+                    <button id="email-new-account-btn" class="email-btn email-btn--primary" title="Neue Adresse">
+                        ➕
+                    </button>
+                </div>
+                <div id="email-account-list" class="email-account-list"></div>
+                <p class="email-account-hint">Standardadresse wird automatisch aus Vor- und Nachnamen erstellt.</p>
+            </div>
+        </aside>
+
+        <main class="email-main">
+            <header class="email-main__header">
+                <div>
+                    <h1 id="email-selected-address">Keine Adresse ausgewählt</h1>
+                    <p id="email-selected-meta" class="email-main__meta">Wähle oder erstelle ein Konto, um zu starten.</p>
+                </div>
+                <div class="email-main__actions">
+                    <button id="email-compose-btn" class="email-btn email-btn--accent" disabled>✉️ Schreiben</button>
+                    <button id="email-inbox-btn" class="email-btn email-btn--ghost" disabled>📥 Posteingang</button>
+                    <button id="email-sent-btn" class="email-btn email-btn--ghost" disabled>📤 Gesendet</button>
+                </div>
+            </header>
+
+            <section id="email-content" class="email-content">
+                <div class="email-empty-state">
+                    <div class="email-empty-state__icon">📱</div>
+                    <h2>Willkommen in der Mail App</h2>
+                    <p>Hier kannst du E-Mails schreiben, deine Nachrichten verwalten und zusätzliche Adressen anlegen.</p>
+                    <button id="email-empty-create" class="email-btn email-btn--accent">Neue Adresse erstellen</button>
+                </div>
+            </section>
+        </main>
+
+        <div id="email-account-modal" class="email-modal" hidden>
+            <div class="email-modal__dialog">
+                <header class="email-modal__header">
+                    <h2>Neue E-Mail-Adresse</h2>
+                    <button class="email-modal__close" data-email-modal-close>✖</button>
+                </header>
+                <form id="email-account-form" class="email-form">
+                    <div class="email-form__row">
+                        <label for="email-local-part">Adresse</label>
+                        <div class="email-form__inline">
+                            <input id="email-local-part" name="localPart" type="text" placeholder="vorname.nachname" required maxlength="48">
+                            <span class="email-form__suffix">@los-santos.us</span>
+                        </div>
+                        <small>Nur Buchstaben, Zahlen, Punkt und Unterstrich sind erlaubt.</small>
+                    </div>
+                    <div class="email-form__row">
+                        <label for="email-label">Anzeigename (optional)</label>
+                        <input id="email-label" name="label" type="text" placeholder="Privat, Dienstlich ..." maxlength="32">
+                    </div>
+                    <div class="email-form__row">
+                        <label for="email-password">Passwort</label>
+                        <input id="email-password" name="password" type="password" placeholder="Mindestens 6 Zeichen" minlength="6" required>
+                    </div>
+                    <footer class="email-modal__footer">
+                        <button type="button" class="email-btn email-btn--ghost" data-email-modal-close>Abbrechen</button>
+                        <button type="submit" class="email-btn email-btn--accent">Adresse anlegen</button>
+                    </footer>
+                </form>
+            </div>
+        </div>
+
+        <div id="email-compose-drawer" class="email-compose" hidden>
+            <header class="email-compose__header">
+                <h2>Neue Nachricht</h2>
+                <button id="email-compose-close" class="email-modal__close">✖</button>
+            </header>
+            <form id="email-compose-form" class="email-form">
+                <div class="email-form__row">
+                    <label for="email-compose-from">Von</label>
+                    <input id="email-compose-from" name="from" type="text" readonly>
+                </div>
+                <div class="email-form__row">
+                    <label for="email-compose-to">An</label>
+                    <input id="email-compose-to" name="to" type="email" placeholder="empfänger@los-santos.us" required>
+                </div>
+                <div class="email-form__row">
+                    <label for="email-compose-subject">Betreff</label>
+                    <input id="email-compose-subject" name="subject" type="text" placeholder="Worum geht es?" maxlength="120" required>
+                </div>
+                <div class="email-form__row">
+                    <label for="email-compose-body">Nachricht</label>
+                    <textarea id="email-compose-body" name="body" rows="8" placeholder="Deine Nachricht"></textarea>
+                </div>
+                <div class="email-form__row email-form__row--password" hidden>
+                    <label for="email-compose-password">Kontopasswort</label>
+                    <input id="email-compose-password" name="accountPassword" type="password" placeholder="Passwort eingeben">
+                </div>
+                <footer class="email-modal__footer">
+                    <button type="button" class="email-btn email-btn--ghost" id="email-compose-cancel">Abbrechen</button>
+                    <button type="submit" class="email-btn email-btn--accent">Senden</button>
+                </footer>
+            </form>
+        </div>
+
+        <div id="email-toast" class="email-toast" hidden>
+            <span id="email-toast-icon">ℹ️</span>
+            <p id="email-toast-message">Hinweis</p>
+        </div>
+    </div>
+
+    <script src="email.js"></script>
+</body>
+</html>
+

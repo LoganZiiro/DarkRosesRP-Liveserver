@@ -2,30 +2,36 @@
     <div class="app-header">
         <button class="back-btn"><img src="img/back-icon.png" alt="Zurück" class="back-icon"></button>
         <h2>Kontakte</h2>
-        <button id="add-contact-btn"><img src="img/add-icon.png" alt="Hinzufügen" class="add-icon"></button>
+        <span class="header-spacer"></span>
     </div>
     
     <div class="contacts-content">
-        <!-- Eigene Nummer -->
-        <div class="own-number-section">
-            <span>Eigene Nummer</span>
-            <div class="own-number-display">
-                <div class="contact-avatar" style="background-color: #29B6F6;">
-                    <span>#</span>
+        <div class="contacts-hero">
+            <div class="own-number-card">
+                <div class="own-number-avatar">#</div>
+                <div class="own-number-info">
+                    <span class="own-number-label">Eigene Nummer</span>
+                    <span id="own-phone-number" class="own-number-value">(555) 618-3489</span>
                 </div>
-                <span id="own-phone-number">(555) 618-3489</span>
+                <button id="add-contact-btn" class="contacts-primary-action" title="Kontakt hinzufügen">
+                    <span class="icon icon-plus"></span>
+                </button>
+            </div>
+
+            <div class="contacts-tabs">
+                <button id="contacts-tab" class="tab-btn active">Kontakte</button>
+                <button id="favorites-tab" class="tab-btn">Favoriten</button>
             </div>
         </div>
-        
-        <!-- Suchleiste -->
-        <div class="search-bar">
-            <img src="img/search-icon.png" alt="Suchen" class="search-icon">
-            <input type="text" id="contact-search" placeholder="Suchen...">
+
+        <div class="contacts-search-row">
+            <div class="search-bar">
+                <span class="icon icon-search"></span>
+                <input type="text" id="contact-search" placeholder="Suchen...">
+            </div>
         </div>
-        
-        <!-- Kontaktliste -->
+
         <div class="contacts-list" id="contacts-list">
-            <!-- Kontakte werden hier dynamisch eingefügt -->
             <div class="contacts-loading">Kontakte werden geladen...</div>
         </div>
     </div>
@@ -33,30 +39,42 @@
     <!-- Kontaktformular (versteckt) -->
     <div id="contact-form" class="contact-form hidden">
         <div class="form-header">
-            <button id="cancel-contact-btn">Abbrechen</button>
+            <button id="cancel-contact-btn" class="ghost-btn">Abbrechen</button>
             <h3>Neuer Kontakt</h3>
-            <button id="save-contact-btn">Speichern</button>
+            <button id="save-contact-btn" class="primary-btn">Speichern</button>
         </div>
         <div class="form-content">
-            <div class="form-group">
-                <label for="contact-name">Name</label>
-                <input type="text" id="contact-name" placeholder="Name eingeben">
+            <div class="form-hero">
+                <div class="contact-avatar big-avatar form-avatar" id="form-avatar-preview">
+                    <span>#</span>
+                </div>
+                <div class="form-hero-text">
+                    <h2 id="form-name-preview">Neuer Kontakt</h2>
+                    <span id="form-number-preview" class="form-number-preview">Noch keine Nummer</span>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="contact-number">Nummer</label>
-                <input type="text" id="contact-number" placeholder="Telefonnummer eingeben">
-            </div>
-            <div class="form-group">
-                <label for="contact-avatar-url">Profilbild URL (optional)</label>
-                <input type="text" id="contact-avatar-url" placeholder="https://beispiel.com/bild.jpg">
-                <div class="avatar-preview"></div>
-                <div class="avatar-url-hint">Gib eine URL zu einem Bild im Internet ein.</div>
-            </div>
-            <div class="form-group">
-                <label class="checkbox-label">
-                    <input type="checkbox" id="contact-favorite">
-                    Als Favorit markieren
-                </label>
+
+            <div class="form-grid">
+                <div class="form-card">
+                    <label for="contact-name">Name</label>
+                    <input type="text" id="contact-name" placeholder="Name eingeben">
+                </div>
+                <div class="form-card">
+                    <label for="contact-number">Nummer</label>
+                    <input type="text" id="contact-number" placeholder="Telefonnummer eingeben">
+                </div>
+                <div class="form-card">
+                    <label for="contact-avatar-url">Profilbild URL (optional)</label>
+                    <input type="text" id="contact-avatar-url" placeholder="https://beispiel.com/bild.jpg">
+                    <div class="avatar-preview"></div>
+                    <div class="avatar-url-hint">Gib eine URL zu einem Bild im Internet ein.</div>
+                </div>
+                <div class="form-card">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="contact-favorite">
+                        Als Favorit markieren
+                    </label>
+                </div>
             </div>
         </div>
     </div>
@@ -66,39 +84,44 @@
         <div class="details-header">
             <button id="back-to-contacts-btn">Zurück</button>
             <h3>Kontaktdetails</h3>
-            <button id="edit-contact-btn">Bearbeiten</button>
+            <button id="edit-contact-btn" class="ghost-btn">Bearbeiten</button>
         </div>
         <div class="details-content">
-            <div class="contact-avatar big-avatar" id="detail-avatar">
-                <span>A</span>
+            <div class="details-hero">
+                <div class="contact-avatar big-avatar" id="detail-avatar">
+                    <span>A</span>
+                </div>
+                <div class="details-name-block">
+                    <h2 id="detail-name">Name</h2>
+                    <span class="details-number" id="detail-number">Keine Nummer</span>
+                </div>
             </div>
-            <h2 id="detail-name">Name</h2>
-            <div class="detail-actions">
-                <button id="call-contact-btn" class="action-btn">
-                    <img src="img/call-icon.png" alt="Anrufen">
-                    <span>Anrufen</span>
+
+            <div class="details-actions">
+                <button id="call-contact-btn" class="details-action-btn primary">
+                    <span class="icon icon-call"></span>
+                    <span class="action-label">Anrufen</span>
                 </button>
-                <button id="favorite-contact-btn" class="action-btn">
-                    <img src="img/star-icon.png" alt="Favorit">
-                    <span>Favorit</span>
+                <button id="favorite-contact-btn" class="details-action-btn secondary">
+                    <span class="icon icon-star-outline"></span>
+                    <span class="action-label">Favorit</span>
                 </button>
-                <button id="delete-contact-btn" class="action-btn">
-                    <img src="img/delete-icon.png" alt="Löschen">
-                    <span>Löschen</span>
+                <button id="delete-contact-btn" class="details-action-btn danger">
+                    <span class="icon icon-trash"></span>
+                    <span class="action-label">Löschen</span>
                 </button>
             </div>
-            <div class="detail-info">
-                <div class="info-item">
-                    <span class="info-label">Telefon</span>
-                    <span id="detail-number" class="info-value"></span>
+
+            <div class="details-info-card">
+                <div class="info-row">
+                    <div class="info-label">Telefon</div>
+                    <div class="info-value" id="detail-number-inline"></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Favorit</div>
+                    <div class="info-value" id="detail-favorite">Nein</div>
                 </div>
             </div>
         </div>
-    </div>
-    
-    <!-- Tabs für Kontakte/Favoriten -->
-    <div class="contacts-tabs">
-        <button id="contacts-tab" class="tab-btn active">Kontakte</button>
-        <button id="favorites-tab" class="tab-btn">Favoriten</button>
     </div>
 </div>

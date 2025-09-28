@@ -16,34 +16,20 @@
             
             <div class="settings-content">
                 <div class="settings-section">
-                    <h3>Tablet</h3>
+                    <h3>Anzeige</h3>
                     <div class="setting-item">
-                        <label for="setting-transparency">Start-Transparenz</label>
-                        <input type="range" id="setting-transparency" min="0" max="100" value="80">
+                        <div class="setting-label">
+                            <label for="setting-transparency">Transparenz</label>
+                            <span id="setting-transparency-value">100%</span>
+                        </div>
+                        <input type="range" id="setting-transparency" min="10" max="100" value="100">
                     </div>
-                    <div class="setting-item switch">
-                        <label>
-                            <input type="checkbox" id="setting-darkmode">
-                            Dark Mode als Standard
-                        </label>
-                    </div>
-                </div>
-
-                <div class="settings-section">
-                    <h3>Apps</h3>
                     <div class="setting-item">
-                        <label for="setting-start-app">Start-App</label>
-                        <select id="setting-start-app">
-                            <option value="home">Startseite</option>
-                            <option value="login">Login</option>
-                            <option value="profile">Profil</option>
+                        <label for="setting-theme">Farbmodus</label>
+                        <select id="setting-theme">
+                            <option value="dark">Dark Mode</option>
+                            <option value="light">Light Mode</option>
                         </select>
-                    </div>
-                    <div class="setting-item switch">
-                        <label>
-                            <input type="checkbox" id="setting-admin-lock">
-                            Admin-App nur mit Code
-                        </label>
                     </div>
                 </div>
             </div>

@@ -1,0 +1,124 @@
+<div id="messenger-screen" class="phone-tab">
+    <div class="app-header">
+        <button class="back-btn"><img src="img/back-icon.png" alt="Zurück" class="back-icon"></button>
+        <h2>Nachrichten</h2>
+        <span class="header-spacer"></span>
+    </div>
+
+    <div class="messenger-home" id="messenger-home-view">
+        <div class="messenger-content">
+            <div class="messenger-hero">
+                <div class="messenger-balance-card">
+                    <div class="messenger-hero-avatar">
+                        <span class="icon icon-message"></span>
+                    </div>
+                    <div class="messenger-hero-info">
+                        <span class="hero-label">Telefonguthaben</span>
+                        <h3 id="messenger-hero-balance">0 $</h3>
+                        <span class="hero-sub" id="messenger-hero-cost">SMS Kosten: 0,05 $</span>
+                    </div>
+                    <button id="messenger-new-chat" class="messenger-primary-action">
+                        <span class="icon icon-plus"></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="messenger-actions">
+                <div class="messenger-search-bar">
+                    <span class="icon icon-search"></span>
+                    <input type="text" id="messenger-search" placeholder="Unterhaltungen durchsuchen">
+                </div>
+            </div>
+
+            <div id="messenger-home-empty" class="messenger-empty-state hidden">
+                <img src="img/contacts-app.png" alt="Nachrichten" class="messenger-empty-icon">
+                <h3>Keine Nachrichten</h3>
+                <p>Starte eine neue Konversation, um hier deine Threads zu sehen.</p>
+                <button class="messenger-secondary-action" id="messenger-empty-new-chat">
+                    <span class="icon icon-plus"></span>
+                    <span>Neue Nachricht</span>
+                </button>
+            </div>
+
+            <div class="messenger-thread-list" id="messenger-thread-list">
+                <div class="messenger-threads-loading">Unterhaltungen werden geladen…</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="messenger-chat hidden" id="messenger-chat-view">
+        <div class="messenger-chat-header">
+            <button id="messenger-back-btn" class="chat-back-btn" title="Zurück">
+                <span class="icon icon-back"></span>
+            </button>
+            <div class="messenger-chat-avatar" id="messenger-chat-avatar">
+                <span>A</span>
+            </div>
+            <div class="messenger-chat-info">
+                <h3 id="messenger-chat-name">Empfänger</h3>
+                <span id="messenger-chat-number" class="messenger-chat-number">Nummer</span>
+            </div>
+            <div class="messenger-chat-actions">
+                <button id="messenger-call-contact" title="Anrufen">
+                    <span class="icon icon-call"></span>
+                </button>
+                <button id="messenger-delete-thread" class="danger" title="Unterhaltung löschen">
+                    <span class="icon icon-trash"></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="messenger-message-list" id="messenger-message-list">
+            <div class="messenger-empty-message">Keine Nachrichten vorhanden</div>
+        </div>
+
+        <div class="messenger-compose-box">
+            <div class="messenger-compose-row">
+                <textarea id="messenger-message-input" maxlength="1024" placeholder="Nachricht schreiben…"></textarea>
+                <div class="messenger-compose-actions">
+                    <span id="messenger-char-count">0/1024</span>
+                    <button id="messenger-send-btn" class="primary" disabled>
+                        <span class="icon icon-send"></span>
+                        <span>Senden</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="messenger-new-chat-dialog hidden" id="messenger-new-chat-dialog">
+        <div class="messenger-new-chat-content">
+            <div class="dialog-header">
+                <button id="messenger-new-chat-cancel" class="ghost-btn">Abbrechen</button>
+                <h3>Neue Nachricht</h3>
+                <button id="messenger-new-chat-create" class="primary" disabled>Erstellen</button>
+            </div>
+            <div class="dialog-body">
+                <div class="messenger-recipient-toggle">
+                    <button class="toggle-btn active" data-mode="number" id="messenger-toggle-number">Nummer</button>
+                    <button class="toggle-btn" data-mode="contact" id="messenger-toggle-contact">Kontakt</button>
+                </div>
+
+                <div class="messenger-number-mode" id="messenger-number-mode">
+                    <label for="messenger-recipient-number">Nummer eingeben</label>
+                    <input type="text" id="messenger-recipient-number" placeholder="Telefonnummer">
+                </div>
+
+                <div class="messenger-contact-mode hidden" id="messenger-contact-mode">
+                    <label for="messenger-contact-select">Kontakt auswählen</label>
+                    <div class="contact-select-wrapper">
+                        <select id="messenger-contact-select">
+                            <option value="">Kontakt wählen…</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label for="messenger-first-message">Nachricht</label>
+                <textarea id="messenger-first-message" maxlength="1024" placeholder="Nachricht eingeben…"></textarea>
+                <div class="messenger-new-chat-hint">
+                    SMS kosten Guthaben. Prüfe dein Konto, bevor du Nachrichten sendest.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

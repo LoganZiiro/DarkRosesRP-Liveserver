@@ -1,82 +1,105 @@
 // Settings App JavaScript
-class SettingsApp {
-    constructor() {
-        this.init();
-    }
-    
-    init() {
-        this.setupEventListeners();
-    }
-    
-    setupEventListeners() {
-        // Settings changes
-        document.querySelectorAll('select, input[type="checkbox"]').forEach(element => {
-            element.addEventListener('change', () => {
-                this.saveSettings();
-            });
-        });
-    }
-    
-    saveSettings() {
-        console.log('Settings saved');
-        // Hier würde die Settings-Speicherung implementiert werden
+const SETTINGS_STORAGE_KEY = 'tablet_settings';
+
+function loadStoredSettings() {
+    try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+    } catch (err) {
+        console.warn('Einstellungen konnten nicht geladen werden:', err);
+        return null;
     }
 }
 
-// Initialize when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    const transparencySlider = document.getElementById('setting-transparency');
-    const darkModeCheckbox = document.getElementById('setting-darkmode');
-    const startAppSelect = document.getElementById('setting-start-app');
-    const adminLockCheckbox = document.getElementById('setting-admin-lock');
-
-    const settings = {
-        transparency: Number(localStorage.getItem('tablet_transparency') || 80),
-        darkMode: localStorage.getItem('tablet_darkmode') === 'true',
-        startApp: localStorage.getItem('tablet_startapp') || 'home',
-        adminLock: localStorage.getItem('tablet_adminlock') === 'true'
-    };
-
-    transparencySlider.value = settings.transparency;
-    darkModeCheckbox.checked = settings.darkMode;
-    startAppSelect.value = settings.startApp;
-    adminLockCheckbox.checked = settings.adminLock;
-
-    transparencySlider.addEventListener('input', () => {
-        settings.transparency = Number(transparencySlider.value);
-        localStorage.setItem('tablet_transparency', settings.transparency);
-        postSettingUpdate('transparency', settings.transparency);
-    });
-
-    darkModeCheckbox.addEventListener('change', () => {
-        settings.darkMode = darkModeCheckbox.checked;
-        localStorage.setItem('tablet_darkmode', settings.darkMode);
-        postSettingUpdate('darkmode', settings.darkMode);
-    });
-
-    startAppSelect.addEventListener('change', () => {
-        settings.startApp = startAppSelect.value;
-        localStorage.setItem('tablet_startapp', settings.startApp);
-        postSettingUpdate('startApp', settings.startApp);
-    });
-
-    adminLockCheckbox.addEventListener('change', () => {
-        settings.adminLock = adminLockCheckbox.checked;
-        localStorage.setItem('tablet_adminlock', settings.adminLock);
-        postSettingUpdate('adminLock', settings.adminLock);
-    });
-
-    window.addEventListener('message', (event) => {
-        if (event.data.type === 'themeChange') {
-            document.querySelector('.settings-app').classList.toggle('dark-mode', event.data.darkMode);
-        }
-    });
-});
+function persistSettings(settings) {
+    try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    } catch (err) {
+        console.warn('Einstellungen konnten nicht gespeichert werden:', err);
+    }
+}
 
 function postSettingUpdate(key, value) {
+    if (!window.parent) return;
     window.parent.postMessage({
         type: 'settingsUpdate',
         key,
         value
     }, '*');
 }
+
+function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    const root = document.querySelector('.settings-app');
+    if (!root) return;
+    root.classList.toggle('dark-mode', isDark);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const transparencySlider = document.getElementById('setting-transparency');
+    const transparencyValue = document.getElementById('setting-transparency-value');
+    const themeSelect = document.getElementById('setting-theme');
+
+    if (!transparencySlider || !transparencyValue || !themeSelect) {
+        console.error('Settings Elemente nicht gefunden');
+        return;
+    }
+
+    const stored = loadStoredSettings();
+    const settings = {
+        transparency: stored?.transparency ?? 100,
+        theme: stored?.theme ?? 'dark'
+    };
+
+    transparencySlider.value = settings.transparency;
+    transparencyValue.textContent = `${settings.transparency}%`;
+    themeSelect.value = settings.theme;
+    applyTheme(settings.theme);
+
+    transparencySlider.addEventListener('input', () => {
+        const value = Number(transparencySlider.value);
+        settings.transparency = value;
+        transparencyValue.textContent = `${value}%`;
+        persistSettings(settings);
+        postSettingUpdate('transparency', value / 100);
+    });
+
+    themeSelect.addEventListener('change', () => {
+        const value = themeSelect.value === 'light' ? 'light' : 'dark';
+        settings.theme = value;
+        applyTheme(value);
+        persistSettings(settings);
+        postSettingUpdate('darkmode', value === 'dark');
+    });
+
+    // Beim Laden aktuelle Werte an Parent melden
+    postSettingUpdate('transparency', settings.transparency / 100);
+    postSettingUpdate('darkmode', settings.theme === 'dark');
+
+    window.addEventListener('message', (event) => {
+        if (event.data.type === 'themeChange' && typeof event.data.darkMode === 'boolean') {
+            const newTheme = event.data.darkMode ? 'dark' : 'light';
+            settings.theme = newTheme;
+            themeSelect.value = newTheme;
+            applyTheme(newTheme);
+            persistSettings(settings);
+        }
+        if (event.data.type === 'settings:init' && event.data.payload) {
+            const payload = event.data.payload;
+            if (payload.transparency !== undefined) {
+                const value = Math.round(Math.max(10, Math.min(100, payload.transparency * 100)));
+                settings.transparency = value;
+                transparencySlider.value = value;
+                transparencyValue.textContent = `${value}%`;
+            }
+            if (typeof payload.darkMode === 'boolean') {
+                const theme = payload.darkMode ? 'dark' : 'light';
+                settings.theme = theme;
+                themeSelect.value = theme;
+                applyTheme(theme);
+            }
+            persistSettings(settings);
+        }
+    });
+});

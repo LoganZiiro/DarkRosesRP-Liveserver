@@ -2,16 +2,63 @@ local tabletOpen = false
 local isUserAuthenticated = false
 local currentUser = nil
 local tabletData = {
-    transparency = 0.8,
-    darkMode = false,
+    transparency = 1.0,
+    darkMode = true,
     currentPage = 'home'
 }
+
+local function persistTabletData()
+    TriggerServerEvent('tablet:settings:update', {
+        transparency = tabletData.transparency,
+        darkMode = tabletData.darkMode
+    })
+end
+
+RegisterNetEvent('tablet:settings:sync')
+AddEventHandler('tablet:settings:sync', function(payload)
+    if type(payload) ~= 'table' then return end
+
+    if payload.transparency then
+        updateTabletTransparency(payload.transparency, true)
+    end
+    if payload.darkMode ~= nil then
+        updateTabletDarkMode(payload.darkMode, true)
+    end
+
+    SendNUIMessage({
+        type = 'loadSettings',
+        data = payload
+    })
+end)
+
+function updateTabletTransparency(value, suppressPersist)
+    tabletData.transparency = value
+    if not suppressPersist then
+        persistTabletData()
+    end
+    SendNUIMessage({
+        type = 'updateTransparency',
+        data = { transparency = tabletData.transparency }
+    })
+end
+
+function updateTabletDarkMode(value, suppressPersist)
+    tabletData.darkMode = value
+    if not suppressPersist then
+        persistTabletData()
+    end
+    SendNUIMessage({
+        type = 'toggleDarkMode',
+        data = { darkMode = tabletData.darkMode }
+    })
+end
 
 -- Export Funktionen
 exports('openTablet', function()
     if not tabletOpen then
         tabletOpen = true
         SetNuiFocus(true, true)
+        TriggerServerEvent('tablet:settings:request')
         SendNUIMessage({
             type = 'openTablet',
             data = tabletData
@@ -24,6 +71,7 @@ exports('openTabletCommand', function()
     if not tabletOpen then
         tabletOpen = true
         SetNuiFocus(true, true)
+        TriggerServerEvent('tablet:settings:request')
         SendNUIMessage({
             type = 'openTablet',
             data = tabletData
@@ -35,6 +83,7 @@ end)
 exports('openTabletIfAuthenticated', function()
     local isAuthenticated = exports['DarkRoses_MDT']:isUserAuthenticated()
     if isAuthenticated then
+        TriggerServerEvent('tablet:settings:request')
         exports['DarkRoses_MDT']:openTablet()
     else
         -- Zeige Login-Seite
@@ -64,6 +113,10 @@ RegisterNUICallback('updateTransparency', function(data, cb)
         type = 'updateTransparency',
         data = { transparency = tabletData.transparency }
     })
+    persistTabletData()
+    TriggerServerEvent('tablet:settings:update', {
+        transparency = tabletData.transparency
+    })
     cb('ok')
 end)
 
@@ -73,7 +126,28 @@ RegisterNUICallback('toggleDarkMode', function(data, cb)
         type = 'toggleDarkMode',
         data = { darkMode = tabletData.darkMode }
     })
+    persistTabletData()
+    TriggerServerEvent('tablet:settings:update', {
+        darkMode = tabletData.darkMode
+    })
     cb('ok')
+end)
+
+RegisterNUICallback('tabletSettingsUpdate', function(data, cb)
+    if type(data) ~= 'table' then
+        cb({ success = false })
+        return
+    end
+
+    if data.transparency then
+        updateTabletTransparency(data.transparency, true)
+    end
+    if data.darkMode ~= nil then
+        updateTabletDarkMode(data.darkMode, true)
+    end
+
+    persistTabletData()
+    cb({ success = true })
 end)
 
 RegisterNUICallback('navigateToHome', function(data, cb)
@@ -85,27 +159,80 @@ RegisterNUICallback('navigateToHome', function(data, cb)
     cb('ok')
 end)
 
+RegisterNUICallback('closeTablet', function(data, cb)
+    tabletOpen = false
+    SetNuiFocus(false, false)
+    SendNUIMessage({ type = 'closeTablet' })
+    cb('ok')
+end)
+
 RegisterNUICallback('loginUser', function(data, cb)
-    local username = data.username
-    local password = data.password
-    local remember = data.remember or false
-
-    if not username or username == '' or not password or password == '' then
-        cb({
-            success = false,
-            message = 'Benutzername und Passwort sind erforderlich'
-        })
-        return
-    end
-
-    TriggerServerEvent('tablet:loginUser', username, password, remember)
     cb({ success = true })
 end)
 
 RegisterNUICallback('registerUser', function(data, cb)
+    if not data then
+        cb({ success = false, message = 'Ungültige Daten' })
+        return
+    end
+
     TriggerServerEvent('tablet:registerUser', data)
     cb({ success = true })
 end)
+
+RegisterNUICallback('adminCodes:listRequest', function(_, cb)
+    TriggerServerEvent('adminCodes:listRequest')
+    cb({ success = true })
+end)
+
+RegisterNUICallback('adminCodes:generateRequest', function(_, cb)
+    TriggerServerEvent('adminCodes:generateRequest')
+    cb({ success = true })
+end)
+
+RegisterNUICallback('adminCodes:deleteRequest', function(data, cb)
+    if not data or not data.code then
+        cb({ success = false, message = 'Code fehlt' })
+        return
+    end
+
+    TriggerServerEvent('adminCodes:deleteRequest', data.code)
+    cb({ success = true })
+end)
+
+-- Admin Code Events
+RegisterNetEvent('tablet:adminCodes:list')
+AddEventHandler('tablet:adminCodes:list', function(codes)
+    SendNUIMessage({
+        type = 'adminCodes:listResponse',
+        data = { codes = codes }
+    })
+end)
+
+RegisterNetEvent('tablet:adminCodes:new')
+AddEventHandler('tablet:adminCodes:new', function(codeData)
+    SendNUIMessage({
+        type = 'adminCodes:newResponse',
+        data = { code = codeData }
+    })
+end)
+
+RegisterNetEvent('tablet:adminCodes:deleted')
+AddEventHandler('tablet:adminCodes:deleted', function(payload)
+    SendNUIMessage({
+        type = 'adminCodes:deletedResponse',
+        data = payload
+    })
+end)
+
+RegisterNetEvent('tablet:adminCodes:error')
+AddEventHandler('tablet:adminCodes:error', function(message)
+    SendNUIMessage({
+        type = 'adminCodes:errorResponse',
+        data = { message = message }
+    })
+end)
+
 
 -- Authentifizierung Funktionen
 exports('isUserAuthenticated', function()
@@ -143,13 +270,7 @@ AddEventHandler('tablet:loginSuccess', function(userData)
     exports['DarkRoses_MDT']:setUserAuthenticated(userData, true)
     
     -- Tablet mit Hauptseite öffnen
-    SendNUIMessage({
-        type = 'loginSuccess',
-        data = {
-            user = userData,
-            currentPage = 'home'
-        }
-    })
+    TriggerServerEvent('tablet:settings:request')
 end)
 
 -- Logout Handler

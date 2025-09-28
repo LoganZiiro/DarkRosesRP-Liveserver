@@ -9,6 +9,14 @@ $(document).ready(function() {
     let phonePositionY = 50; // Default Position Y (in Prozent)
     let positionChanged = false;
     
+    // Zustandsvariablen für Drag-Modus
+    let isPositionModeActive = false;
+    let isDraggingPhone = false;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let dragPointerId = null;
+    let lastPreviewSentAt = 0;
+    
     // Check debug mode
     $.post('https://DarkRoses_Phone/checkDebugMode', JSON.stringify({}), function(response) {
         isDebugMode = response.debug === true;
@@ -28,13 +36,36 @@ $(document).ready(function() {
         }
     });
     
+    // Panel Navigation
+    const PANEL_ORDER = ["appearance", "wallpaper", "position"];
+    let activePanel = "appearance";
+
+    function setActivePanel(panel) {
+        if (activePanel === panel) return;
+
+        $(".settings-menu-item").removeClass("active");
+        $(`.settings-menu-item[data-target="${panel}"]`).addClass("active");
+
+        $(".settings-panel").removeClass("active");
+        $(`.settings-panel[data-panel="${panel}"]`).addClass("active");
+
+        activePanel = panel;
+    }
+
+    $(document).on("click", ".settings-menu-item", function() {
+        const target = $(this).data("target");
+        if (PANEL_ORDER.includes(target)) {
+            setActivePanel(target);
+        }
+    });
+
     // Load settings
     function loadSettings() {
         // Show loading status
-        $("#settings-firstname").text("Loading...");
-        $("#settings-lastname").text("Loading...");
-        $("#settings-phonenumber").text("Loading...");
-        $("#settings-balance").text("Loading...");
+        $("#settings-phonenumber").text("Tel.: Loading...");
+        $("#settings-balance").text("Guthaben: Loading...");
+        $("#settings-fullname").text("Wird geladen...");
+        $("#settings-avatar-letter").text("-");
         
         // Load wallpapers
         requestAvailableWallpapers();
@@ -45,9 +76,16 @@ $(document).ready(function() {
         
         $.post('https://DarkRoses_Phone/getPlayerInfo', JSON.stringify({}), function(playerInfo) {
             if (playerInfo) {
-                $("#settings-firstname").text(playerInfo.firstName || "Not available");
-                $("#settings-lastname").text(playerInfo.lastName || "Not available");
-                $("#settings-phonenumber").text(playerInfo.phoneNumber || "Not available");
+                const firstName = playerInfo.firstName || "Not available";
+                const lastName = playerInfo.lastName || "Not available";
+                const phoneNumber = playerInfo.phoneNumber || "Not available";
+                $("#settings-phonenumber").text(`Tel.: ${phoneNumber}`);
+
+                const fullName = `${firstName} ${lastName}`.trim();
+                $("#settings-fullname").text(fullName);
+
+                const avatarLetter = (firstName?.[0] || lastName?.[0] || "?").toUpperCase();
+                $("#settings-avatar-letter").text(avatarLetter);
                 
                 // Set theme mode if available
                 if (playerInfo.themeMode) {
@@ -57,14 +95,14 @@ $(document).ready(function() {
                 }
                 
                 // Format and display balance
-                const balance = playerInfo.balance !== undefined ? playerInfo.balance : 0;
-                $("#settings-balance").text(balance.toFixed(2) + " $");
+                const balanceValue = playerInfo.balance !== undefined ? playerInfo.balance : 0;
+                $("#settings-balance").text(`Guthaben: ${balanceValue.toFixed(2)} $`);
                 
                 // Set color based on balance
                 $("#settings-balance").removeClass("balance-positive balance-warning balance-negative");
-                if (balance <= 0) {
+                if (balanceValue <= 0) {
                     $("#settings-balance").addClass("balance-negative");
-                } else if (balance < 5) {
+                } else if (balanceValue < 5) {
                     $("#settings-balance").addClass("balance-warning");
                 } else {
                     $("#settings-balance").addClass("balance-positive");
@@ -77,10 +115,8 @@ $(document).ready(function() {
                     updatePositionControls();
                 }
             } else {
-                $("#settings-firstname").text("Error loading");
-                $("#settings-lastname").text("Error loading");
-                $("#settings-phonenumber").text("Error loading");
-                $("#settings-balance").text("Error loading");
+                $("#settings-phonenumber").text("Tel.: Error loading");
+                $("#settings-balance").text("Guthaben: Error loading");
                 
                 // Error handling - try again after 2 seconds
                 setTimeout(function() {
@@ -91,8 +127,8 @@ $(document).ready(function() {
             // On network error
             $("#settings-firstname").text("Connection error");
             $("#settings-lastname").text("Please try again");
-            $("#settings-phonenumber").text("Error");
-            $("#settings-balance").text("Error");
+            $("#settings-phonenumber").text("Tel.: Error");
+            $("#settings-balance").text("Guthaben: Error");
             
             // Try again after 3 seconds
             setTimeout(function() {
@@ -115,22 +151,12 @@ $(document).ready(function() {
     function applyThemeMode(mode) {
         debugLog("Applying theme mode:", mode);
         
+        const targets = ["#phone-container", "#settings-screen", ".app-header", ".settings-content", ".settings-panel", ".settings-menu-item", ".user-card"]; 
+
         if (mode === 'light') {
-            // Apply light mode
-            $("#phone-container").addClass("light-mode");
-            
-            // Also apply to specific elements inside the phone
-            $("#settings-screen").addClass("light-mode");
-            $(".app-header").addClass("light-mode");
-            $(".settings-content").addClass("light-mode");
+            targets.forEach((selector) => $(selector).addClass("light-mode"));
         } else {
-            // Apply dark mode (default)
-            $("#phone-container").removeClass("light-mode");
-            
-            // Also remove from specific elements inside the phone
-            $("#settings-screen").removeClass("light-mode");
-            $(".app-header").removeClass("light-mode");
-            $(".settings-content").removeClass("light-mode");
+            targets.forEach((selector) => $(selector).removeClass("light-mode"));
         }
     }
     
@@ -265,85 +291,224 @@ $(document).ready(function() {
         $("#custom-wallpaper-url").val('');
     });
     
-    // Positionsslider initialisieren
+    // Positionssteuerung initialisieren
     function initializePositionControls() {
-        // Aktuelle Werte setzen
         updatePositionControls();
-        
-        // Event-Listener für X-Slider
-        $("#position-x-slider").on("input", function() {
-            const value = parseInt($(this).val());
-            phonePositionX = value;
-            $("#position-x-value").text(value + "%");
-            updatePhonePreview(value, phonePositionY);
-            positionChanged = true;
-        });
-        
-        // Event-Listener für Y-Slider
-        $("#position-y-slider").on("input", function() {
-            const value = parseInt($(this).val());
-            phonePositionY = value;
-            $("#position-y-value").text(value + "%");
-            updatePhonePreview(phonePositionX, value);
-            positionChanged = true;
-        });
-        
-        // Event-Listener für Speichern-Button
-        $("#save-position-btn").click(function() {
+    }
+
+    function updatePositionControls() {
+        $("#position-x-value").text(phonePositionX + "%");
+        $("#position-y-value").text(phonePositionY + "%");
+    }
+
+    function toggleGlobalPositionMode(enable) {
+        const button = $("#toggle-position-mode");
+        const resetBtn = $("#reset-position-btn");
+        const phoneContainer = $("#phone-container");
+
+        if (enable) {
+            button.text("Position speichern");
+            button.addClass("active");
+            resetBtn.prop("disabled", true);
+            phoneContainer.addClass("drag-mode");
+            phoneContainer.css("will-change", "left, top");
+
+            preparePhoneForDrag();
+            syncPositionFromPhone();
+
+            phoneContainer.off("pointerdown.positionDrag");
+            $(document).off("pointermove.positionDrag pointerup.positionDrag pointercancel.positionDrag");
+
+            phoneContainer.on("pointerdown.positionDrag", startPointerDrag);
+            $(document).on("pointermove.positionDrag", handlePointerMove);
+            $(document).on("pointerup.positionDrag pointercancel.positionDrag", stopPointerDrag);
+        } else {
+            button.text("Position starten");
+            button.removeClass("active");
+            resetBtn.prop("disabled", false);
+            phoneContainer.removeClass("drag-mode");
+
+            phoneContainer.css("will-change", "");
+
+            phoneContainer.off("pointerdown.positionDrag");
+            $(document).off("pointermove.positionDrag pointerup.positionDrag pointercancel.positionDrag");
+
+            stopPointerDrag();
+
             if (positionChanged) {
                 savePhonePosition(phonePositionX, phonePositionY);
                 positionChanged = false;
-                
-                // Aktualisiere tatsächliche Telefonposition erst nach dem Speichern
-                $.post('https://DarkRoses_Phone/previewPhonePosition', JSON.stringify({
-                    positionX: phonePositionX,
-                    positionY: phonePositionY
-                }));
             }
+        }
+    }
+
+    function startPointerDrag(event) {
+        const pointer = event.originalEvent || event;
+        if (pointer.button !== undefined && pointer.button !== 0) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const phoneContainer = $("#phone-container");
+        const rect = phoneContainer[0].getBoundingClientRect();
+
+        dragOffsetX = pointer.clientX - rect.left;
+        dragOffsetY = pointer.clientY - rect.top;
+        dragPointerId = pointer.pointerId !== undefined ? pointer.pointerId : null;
+        isDraggingPhone = true;
+
+        $(document.body).addClass("phone-dragging");
+        movePhoneTo(pointer.clientX - dragOffsetX, pointer.clientY - dragOffsetY, { emitPreview: false });
+    }
+
+    function handlePointerMove(event) {
+        const pointer = event.originalEvent || event;
+        if (!isDraggingPhone) return;
+        if (dragPointerId !== null && pointer.pointerId !== undefined && pointer.pointerId !== dragPointerId) {
+            return;
+        }
+
+        event.preventDefault();
+        schedulePhoneMove(pointer.clientX - dragOffsetX, pointer.clientY - dragOffsetY);
+    }
+
+    function stopPointerDrag(event) {
+        if (!isDraggingPhone) return;
+
+        const pointer = event && (event.originalEvent || event);
+        if (dragPointerId !== null && pointer && pointer.pointerId !== undefined && pointer.pointerId !== dragPointerId) {
+            return;
+        }
+
+        isDraggingPhone = false;
+        if (dragPointerId !== null) {
+            const phoneContainer = $("#phone-container");
+            if (phoneContainer[0].releasePointerCapture) {
+                try {
+                    phoneContainer[0].releasePointerCapture(dragPointerId);
+                } catch (e) {
+                    // capture already released
+                }
+            }
+        }
+
+        dragPointerId = null;
+        dragOffsetX = 0;
+        dragOffsetY = 0;
+        $(document.body).removeClass("phone-dragging");
+        cancelPendingDrag();
+    }
+
+    function schedulePhoneMove(left, top) {
+        movePhoneTo(left, top);
+    }
+
+    function cancelPendingDrag() {
+        // no-op after refactor
+    }
+
+    function movePhoneTo(left, top, options = {}) {
+        const phoneContainer = $("#phone-container");
+        const rect = phoneContainer[0].getBoundingClientRect();
+
+        const screenW = window.innerWidth;
+        const screenH = window.innerHeight;
+        const width = rect.width;
+        const height = rect.height;
+
+        let clampedLeft = Math.max(0, Math.min(screenW - width, left));
+        let clampedTop = Math.max(0, Math.min(screenH - height, top));
+
+        phoneContainer.css({
+            left: clampedLeft,
+            top: clampedTop,
+            transform: "none"
         });
-        
-        // Event-Listener für Zurücksetzen-Button
-        $("#reset-position-btn").click(function() {
-            phonePositionX = 50;
-            phonePositionY = 50;
-            $("#position-x-slider").val(50);
-            $("#position-y-slider").val(50);
-            $("#position-x-value").text("50%");
-            $("#position-y-value").text("50%");
-            updatePhonePreview(50, 50);
-            
-            // Direkt speichern und anwenden beim Zurücksetzen
-            savePhonePosition(50, 50);
+
+        const centerX = clampedLeft + width / 2;
+        const centerY = clampedTop + height / 2;
+        phonePositionX = Math.round((centerX / screenW) * 100);
+        phonePositionY = Math.round((centerY / screenH) * 100);
+        phonePositionX = Math.max(0, Math.min(100, phonePositionX));
+        phonePositionY = Math.max(0, Math.min(100, phonePositionY));
+
+        updatePositionControls();
+        positionChanged = true;
+
+        const now = performance.now();
+        const shouldEmit = options.emitPreview !== false && (now - lastPreviewSentAt > 40);
+
+        if (shouldEmit) {
+            lastPreviewSentAt = now;
             $.post('https://DarkRoses_Phone/previewPhonePosition', JSON.stringify({
-                positionX: 50,
-                positionY: 50
+                positionX: phonePositionX,
+                positionY: phonePositionY
             }));
-            
-            positionChanged = false;
+        }
+    }
+
+    function preparePhoneForDrag() {
+        const phoneContainer = $("#phone-container");
+        if (!phoneContainer.length) return;
+
+        const rect = phoneContainer[0].getBoundingClientRect();
+
+        phoneContainer.css({
+            left: rect.left,
+            top: rect.top,
+            transform: "none"
         });
+
+        syncPositionFromPhone();
     }
-    
-    // UI-Elemente für Position aktualisieren
-    function updatePositionControls() {
-        $("#position-x-slider").val(phonePositionX);
-        $("#position-y-slider").val(phonePositionY);
-        $("#position-x-value").text(phonePositionX + "%");
-        $("#position-y-value").text(phonePositionY + "%");
-        
-        // Vorschau aktualisieren
-        updatePhonePreview(phonePositionX, phonePositionY);
+
+    function syncPositionFromPhone() {
+        const phoneContainer = $("#phone-container");
+        const rect = phoneContainer[0].getBoundingClientRect();
+        const screenW = window.innerWidth;
+        const screenH = window.innerHeight;
+
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+
+        phonePositionX = Math.round((centerX / screenW) * 100);
+        phonePositionY = Math.round((centerY / screenH) * 100);
+
+        updatePositionControls();
     }
-    
-    // Telefonvorschau aktualisieren
-    function updatePhonePreview(x, y) {
-        $(".phone-preview").css({
-            "left": x + "%",
-            "top": y + "%"
-        });
-        
-        // Live-Vorschau deaktiviert - nur die Miniaturvorschau wird aktualisiert
-        // Die tatsächliche Telefonposition wird erst beim Klicken auf "Speichern" aktualisiert
-    }
+
+    $("#toggle-position-mode").off("click.position").on("click.position", function() {
+        isPositionModeActive = !isPositionModeActive;
+        toggleGlobalPositionMode(isPositionModeActive);
+
+        if (isPositionModeActive) {
+            preparePhoneForDrag();
+        }
+
+        $.post('https://DarkRoses_Phone/togglePositionMode', JSON.stringify({
+            active: isPositionModeActive
+        }));
+    });
+
+    $("#reset-position-btn").off("click.position").on("click.position", function() {
+        if (isPositionModeActive) {
+            isPositionModeActive = false;
+            toggleGlobalPositionMode(false);
+        }
+
+        phonePositionX = 50;
+        phonePositionY = 50;
+        updatePositionControls();
+
+        savePhonePosition(50, 50);
+        $.post('https://DarkRoses_Phone/previewPhonePosition', JSON.stringify({
+            positionX: 50,
+            positionY: 50
+        }));
+
+        positionChanged = false;
+    });
     
     // Telefonposition speichern
     function savePhonePosition(x, y) {
@@ -398,9 +563,8 @@ $(document).ready(function() {
         } else if (data.action === "updatePhonePosition" && data.positionX !== undefined && data.positionY !== undefined) {
             phonePositionX = data.positionX;
             phonePositionY = data.positionY;
-            
-            // UI aktualisieren, wenn Settings App geöffnet ist
-            if ($("#position-x-slider").length > 0) {
+
+            if ($("#toggle-position-mode").length > 0) {
                 updatePositionControls();
             }
         }

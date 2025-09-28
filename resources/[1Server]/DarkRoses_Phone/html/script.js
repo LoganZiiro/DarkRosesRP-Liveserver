@@ -9,7 +9,8 @@ $(document).ready(function() {
     const appElementIds = {
         "phone": "phone-dialer-screen",      // Phone-App verwendet phone-dialer-screen
         "contacts": "contacts-screen",        // Contacts-App verwendet contacts-screen
-        "settings": "settings-screen"         // Settings-App verwendet settings-screen
+        "settings": "settings-screen",         // Settings-App verwendet settings-screen
+        "messenger": "messenger-screen"       // Messenger-App verwendet messenger-screen
     };
     
     // Debug-Modus prüfen

@@ -30,6 +30,13 @@ Config.Apps = {
         screen = "phone",
         enabled = true
     },
+    {
+        id = 4,
+        name = "Nachrichten",
+        icon = "img/nessenger-app.png",
+        screen = "messenger",
+        enabled = true
+    },
     -- Weitere Apps können hier hinzugefügt werden
 }
 
@@ -177,6 +184,14 @@ Config.YacaVoice = {
             lockZ = false
         }
     }
+}
+
+Config.MessengerApp = {
+    EnableSmsCost = true,
+    SmsCost = 0.05,
+    MaxMessageLength = 1024,
+    HistoryLimit = 120,
+    AutoMarkRead = true
 }
 
 -- Debug-Modus bitte im Livebetrieb rausnehmen

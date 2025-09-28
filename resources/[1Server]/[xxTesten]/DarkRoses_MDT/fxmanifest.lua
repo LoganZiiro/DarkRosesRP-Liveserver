@@ -28,12 +28,18 @@ files {
     'html/apps/register/register.html',
     'html/apps/register/register.css',
     'html/apps/register/register.js',
+    'html/apps/admin/admin.html',
+    'html/apps/admin/admin.css',
+    'html/apps/admin/admin.js',
     'html/apps/settings/settings.html',
     'html/apps/settings/settings.css',
     'html/apps/settings/settings.js',
     'html/apps/profile/profile.html',
     'html/apps/profile/profile.css',
-    'html/apps/profile/profile.js'
+    'html/apps/profile/profile.js',
+    'html/apps/email/email.html',
+    'html/apps/email/email.css',
+    'html/apps/email/email.js'
 }
 
 exports {

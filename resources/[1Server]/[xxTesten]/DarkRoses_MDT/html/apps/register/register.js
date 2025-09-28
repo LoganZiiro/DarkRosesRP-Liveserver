@@ -6,337 +6,276 @@ class RegisterApp {
         this.switchToLogin = document.getElementById('switch-to-login');
 
         this.passwordInput = document.getElementById('password');
-        this.strengthFill = document.querySelector('.strength-fill');
-        this.strengthText = document.querySelector('.strength-text');
+        this.confirmPasswordInput = document.getElementById('confirm-password');
+        this.adminCodeInput = document.getElementById('admin-code');
+        this.usernameInput = document.getElementById('username');
+        this.strengthFill = document.getElementById('strength-fill');
+        this.strengthText = document.getElementById('strength-text');
 
         this.init();
     }
-    
+
     init() {
         this.setupEventListeners();
-        this.checkForMessages();
-        this.setupResizeObserver();
-    }
-    
-    setupEventListeners() {
-        // Form Submit
-        this.form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            this.handleRegister();
-        });
-        
-        // Switch to Login
-        this.switchToLogin.addEventListener('click', (e) => {
-            e.preventDefault();
-            this.switchToLoginPage();
-        });
-        
-        // Password Strength Check
-        this.passwordInput.addEventListener('input', () => {
-            this.checkPasswordStrength();
-            this.validatePasswordMatch();
-        });
-        
-        // Confirm Password Check
-        this.confirmPasswordInput.addEventListener('input', () => {
-            this.validatePasswordMatch();
-        });
-        
-        // Input Validation
         this.setupInputValidation();
-
-        // Passwort Stärke
         this.setupPasswordStrength();
+        this.setupResizeObserver();
+        this.checkForMessages();
+    }
 
-        // PostMessage Listener für dynamische Höhe
+    setupEventListeners() {
+        if (this.form) {
+            this.form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                this.handleRegister();
+            });
+        }
+
+        if (this.switchToLogin) {
+            this.switchToLogin.addEventListener('click', (event) => {
+                event.preventDefault();
+                this.switchToLoginPage();
+            });
+        }
+
+        if (this.passwordInput) {
+            this.passwordInput.addEventListener('input', () => {
+                this.updatePasswordStrength();
+                this.validatePasswordMatch();
+            });
+        }
+
+        if (this.confirmPasswordInput) {
+            this.confirmPasswordInput.addEventListener('input', () => {
+                this.validatePasswordMatch();
+            });
+        }
+
         window.addEventListener('message', (event) => {
             if (event.data.type === 'setHeight') {
                 document.body.style.height = `${event.data.height}px`;
                 document.documentElement.style.height = `${event.data.height}px`;
             }
+
+            if (event.data.type === 'registerUserResponse') {
+                this.setLoadingState(false);
+                const { success, message } = event.data;
+                if (success) {
+                    this.showMessage(message || 'Registrierung erfolgreich!', 'success');
+                    this.form.reset();
+                    this.resetStrengthIndicator();
+                    setTimeout(() => this.switchToLoginPage(), 2000);
+                } else {
+                    this.showMessage(message || 'Registrierung fehlgeschlagen.', 'error');
+                }
+            }
         });
     }
-    
+
     setupInputValidation() {
-        const inputs = this.form.querySelectorAll('input[required]');
-        inputs.forEach(input => {
-            input.addEventListener('blur', () => {
-                this.validateInput(input);
-            });
-            
-            input.addEventListener('input', () => {
-                this.clearInputError(input);
-            });
+        if (!this.form) return;
+        const inputs = this.form.querySelectorAll('input');
+        inputs.forEach((input) => {
+            input.addEventListener('blur', () => this.validateInput(input));
+            input.addEventListener('input', () => this.clearInputError(input));
         });
     }
-    
+
+    setupPasswordStrength() {
+        if (!this.strengthFill || !this.strengthText) return;
+        this.resetStrengthIndicator();
+    }
+
+    resetStrengthIndicator() {
+        if (!this.strengthFill || !this.strengthText) return;
+        this.strengthFill.className = 'strength-fill';
+        this.strengthText.className = 'strength-text';
+        this.strengthText.textContent = 'Passwort eingeben';
+    }
+
     validateInput(input) {
+        if (!input) return false;
         const value = input.value.trim();
-        const fieldName = input.name;
-        
-        if (!value) {
-            this.showInputError(input, `${this.getFieldLabel(fieldName)} ist erforderlich`);
+        const field = input.name;
+
+        if (!value && input.required) {
+            this.showInputError(input, `${this.getFieldLabel(field)} ist erforderlich`);
             return false;
         }
-        
-        switch(fieldName) {
+
+        switch (field) {
             case 'username':
                 if (value.length < 3) {
                     this.showInputError(input, 'Benutzername muss mindestens 3 Zeichen lang sein');
                     return false;
                 }
                 if (!/^[a-zA-Z0-9_]+$/.test(value)) {
-                    this.showInputError(input, 'Benutzername darf nur Buchstaben, Zahlen und Unterstriche enthalten');
+                    this.showInputError(input, 'Nur Buchstaben, Zahlen und Unterstriche erlaubt');
                     return false;
                 }
                 break;
-                
+
             case 'password':
                 if (value.length < 6) {
                     this.showInputError(input, 'Passwort muss mindestens 6 Zeichen lang sein');
                     return false;
                 }
                 break;
-                
+
             case 'confirm-password':
                 if (value !== this.passwordInput.value) {
                     this.showInputError(input, 'Passwörter stimmen nicht überein');
                     return false;
                 }
                 break;
-                
+
             case 'admin-code':
                 if (value.length < 4) {
                     this.showInputError(input, 'Admin Code muss mindestens 4 Zeichen lang sein');
                     return false;
                 }
                 break;
-                
-            case 'email':
-                if (value && !this.isValidEmail(value)) {
-                    this.showInputError(input, 'Bitte geben Sie eine gültige E-Mail-Adresse ein');
-                    return false;
-                }
-                break;
         }
-        
+
         this.clearInputError(input);
         return true;
     }
-    
-    isValidEmail(email) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(email);
-    }
-    
-    checkPasswordStrength() {
-        const password = this.passwordInput.value;
-        const strength = this.calculatePasswordStrength(password);
-        
-        this.strengthFill.className = 'strength-fill';
-        this.strengthText.className = 'strength-text';
-        
-        if (password.length === 0) {
-            this.strengthText.textContent = 'Passwort eingeben';
-            return;
-        }
-        
-        switch(strength.level) {
-            case 'weak':
-                this.strengthFill.classList.add('weak');
-                this.strengthText.classList.add('weak');
-                this.strengthText.textContent = 'Schwach - ' + strength.feedback;
-                break;
-            case 'fair':
-                this.strengthFill.classList.add('fair');
-                this.strengthText.classList.add('fair');
-                this.strengthText.textContent = 'Mittel - ' + strength.feedback;
-                break;
-            case 'good':
-                this.strengthFill.classList.add('good');
-                this.strengthText.classList.add('good');
-                this.strengthText.textContent = 'Gut - ' + strength.feedback;
-                break;
-            case 'strong':
-                this.strengthFill.classList.add('strong');
-                this.strengthText.classList.add('strong');
-                this.strengthText.textContent = 'Stark - ' + strength.feedback;
-                break;
-        }
-    }
-    
-    calculatePasswordStrength(password) {
-        let score = 0;
-        let feedback = [];
-        
-        if (password.length >= 8) score += 1;
-        else feedback.push('mindestens 8 Zeichen');
-        
-        if (/[a-z]/.test(password)) score += 1;
-        else feedback.push('Kleinbuchstaben');
-        
-        if (/[A-Z]/.test(password)) score += 1;
-        else feedback.push('Großbuchstaben');
-        
-        if (/[0-9]/.test(password)) score += 1;
-        else feedback.push('Zahlen');
-        
-        if (/[^a-zA-Z0-9]/.test(password)) score += 1;
-        else feedback.push('Sonderzeichen');
-        
-        if (password.length >= 12) score += 1;
-        
-        if (score <= 2) {
-            return { level: 'weak', feedback: feedback.join(', ') || 'zu einfach' };
-        } else if (score <= 3) {
-            return { level: 'fair', feedback: 'könnte besser sein' };
-        } else if (score <= 4) {
-            return { level: 'good', feedback: 'gutes Passwort' };
-        } else {
-            return { level: 'strong', feedback: 'sehr starkes Passwort' };
-        }
-    }
-    
-    validatePasswordMatch() {
-        const password = this.passwordInput.value;
-        const confirmPassword = this.confirmPasswordInput.value;
-        
-        if (confirmPassword && password !== confirmPassword) {
-            this.showInputError(this.confirmPasswordInput, 'Passwörter stimmen nicht überein');
-            return false;
-        } else if (confirmPassword && password === confirmPassword) {
-            this.clearInputError(this.confirmPasswordInput);
-            this.confirmPasswordInput.classList.add('success');
-            return true;
-        }
-        
-        return true;
-    }
-    
+
     showInputError(input, message) {
+        if (!input) return;
         this.clearInputError(input);
-        
-        input.classList.add('error');
-        input.classList.remove('success');
-        
+        input.classList.add('has-error');
+
         const errorDiv = document.createElement('div');
         errorDiv.className = 'input-error';
         errorDiv.textContent = message;
-        
-        input.parentNode.appendChild(errorDiv);
+
+        const wrapper = input.closest('.input-wrapper') || input.parentNode;
+        wrapper.appendChild(errorDiv);
     }
-    
+
     clearInputError(input) {
-        input.classList.remove('error', 'success');
-        
-        const errorDiv = input.parentNode.querySelector('.input-error');
+        if (!input) return;
+        input.classList.remove('has-error');
+
+        const wrapper = input.closest('.input-wrapper') || input.parentNode;
+        const errorDiv = wrapper.querySelector('.input-error');
         if (errorDiv) {
             errorDiv.remove();
         }
     }
-    
-    getFieldLabel(fieldName) {
-        const labels = {
-            'username': 'Benutzername',
-            'password': 'Passwort',
-            'confirm-password': 'Passwort bestätigen',
-            'admin-code': 'Admin Code',
-            'email': 'E-Mail'
-        };
-        return labels[fieldName] || fieldName;
+
+    validatePasswordMatch() {
+        if (!this.passwordInput || !this.confirmPasswordInput) return true;
+        const password = this.passwordInput.value;
+        const confirmPassword = this.confirmPasswordInput.value;
+
+        if (confirmPassword && password !== confirmPassword) {
+            this.showInputError(this.confirmPasswordInput, 'Passwörter stimmen nicht überein');
+            return false;
+        }
+
+        this.clearInputError(this.confirmPasswordInput);
+        return true;
     }
-    
+
+    updatePasswordStrength() {
+        if (!this.passwordInput) return;
+        const password = this.passwordInput.value || '';
+
+        if (password.length === 0) {
+            this.resetStrengthIndicator();
+            return;
+        }
+
+        const strength = this.calculatePasswordStrength(password);
+        this.strengthFill.className = `strength-fill ${strength.level}`;
+        this.strengthText.className = `strength-text ${strength.level}`;
+        this.strengthText.textContent = strength.label;
+    }
+
+    calculatePasswordStrength(password) {
+        let score = 0;
+
+        if (password.length >= 8) score += 1;
+        if (/[a-z]/.test(password)) score += 1;
+        if (/[A-Z]/.test(password)) score += 1;
+        if (/[0-9]/.test(password)) score += 1;
+        if (/[^a-zA-Z0-9]/.test(password)) score += 1;
+
+        if (score <= 2) {
+            return { level: 'weak', label: 'Schwach – bitte stärkeres Passwort wählen' };
+        }
+        if (score === 3) {
+            return { level: 'fair', label: 'Mittel – noch ausbaufähig' };
+        }
+        if (score === 4) {
+            return { level: 'good', label: 'Gut – fast geschafft' };
+        }
+        return { level: 'strong', label: 'Stark – sehr gutes Passwort' };
+    }
+
     async handleRegister() {
+        if (!this.form) return;
+
         const formData = new FormData(this.form);
         const userData = {
             username: formData.get('username').trim(),
             password: formData.get('password'),
             confirmPassword: formData.get('confirm-password'),
-            adminCode: formData.get('admin-code').trim(),
-            email: formData.get('email').trim(),
-            terms: formData.get('terms') === 'on'
+            adminCode: formData.get('admin-code').trim()
         };
-        
-        // Validate all inputs
-        const inputs = this.form.querySelectorAll('input[required]');
+
         let isValid = true;
-        
-        inputs.forEach(input => {
+        const requiredInputs = this.form.querySelectorAll('input[required]');
+        requiredInputs.forEach((input) => {
             if (!this.validateInput(input)) {
                 isValid = false;
             }
         });
-        
-        // Check terms acceptance
-        if (!userData.terms) {
-            this.showMessage('Bitte akzeptieren Sie die Nutzungsbedingungen', 'error');
-            return;
-        }
-        
+
         if (!isValid) {
-            this.showMessage('Bitte korrigieren Sie die Fehler', 'error');
+            this.showMessage('Bitte korrigieren Sie die rot markierten Felder.', 'error');
             return;
         }
-        
-        // Show loading state
+
         this.setLoadingState(true);
-        
-        try {
-            // Send to FiveM
-            const result = await this.sendToFiveM('registerUser', userData);
-            
-            if (result.success) {
-                this.showMessage('Registrierung erfolgreich! Sie können sich jetzt anmelden.', 'success');
-                
-                // Clear form
-                this.form.reset();
-                this.strengthText.textContent = 'Passwort eingeben';
-                this.strengthFill.className = 'strength-fill';
-                
-                // Switch to login after success
-                setTimeout(() => {
-                    this.switchToLoginPage();
-                }, 2000);
-            } else {
-                this.showMessage(result.message || 'Registrierung fehlgeschlagen', 'error');
-            }
-        } catch (error) {
-            console.error('Register error:', error);
-            this.showMessage('Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.', 'error');
-        } finally {
-            this.setLoadingState(false);
-        }
+
+        window.parent.postMessage({
+            type: 'registerUser',
+            data: userData
+        }, '*');
     }
-    
+
     setLoadingState(loading) {
+        if (!this.form) return;
         const submitBtn = this.form.querySelector('.register-btn');
-        const btnText = submitBtn.querySelector('.btn-text');
-        const btnLoader = submitBtn.querySelector('.btn-loader');
-        
+        if (!submitBtn) return;
+
         if (loading) {
             submitBtn.disabled = true;
-            btnText.style.display = 'none';
-            btnLoader.style.display = 'inline-block';
+            submitBtn.classList.add('loading');
+            submitBtn.setAttribute('aria-busy', 'true');
         } else {
             submitBtn.disabled = false;
-            btnText.style.display = 'inline-block';
-            btnLoader.style.display = 'none';
+            submitBtn.classList.remove('loading');
+            submitBtn.removeAttribute('aria-busy');
         }
     }
-    
+
     showMessage(message, type = 'info') {
+        if (!this.messageDiv) return;
         this.messageDiv.textContent = message;
         this.messageDiv.className = `message ${type}`;
         this.messageDiv.style.display = 'block';
-        
-        // Auto-hide after 5 seconds
-        setTimeout(() => {
+
+        clearTimeout(this.hideMessageTimeout);
+        this.hideMessageTimeout = setTimeout(() => {
             this.messageDiv.style.display = 'none';
         }, 5000);
     }
-    
+
     switchToLoginPage() {
-        // Send message to parent to switch to login app
         if (window.parent && window.parent.postMessage) {
             window.parent.postMessage({
                 type: 'switchApp',
@@ -344,54 +283,19 @@ class RegisterApp {
             }, '*');
         }
     }
-    
+
     checkForMessages() {
-        // Check for any stored messages from previous sessions
         const storedMessage = sessionStorage.getItem('register_message');
         if (storedMessage) {
-            const messageData = JSON.parse(storedMessage);
-            this.showMessage(messageData.text, messageData.type);
+            const payload = JSON.parse(storedMessage);
+            this.showMessage(payload.text, payload.type);
             sessionStorage.removeItem('register_message');
         }
-    }
-    
-    sendToFiveM(action, data) {
-        return new Promise((resolve, reject) => {
-            // Check if we're in FiveM environment
-            if (typeof SendNUIMessage !== 'undefined') {
-                SendNUIMessage({
-                    type: action,
-                    data: data
-                });
-                
-                // Listen for response
-                const responseHandler = (event) => {
-                    if (event.data.type === `${action}Response`) {
-                        window.removeEventListener('message', responseHandler);
-                        resolve(event.data.data);
-                    }
-                };
-                
-                window.addEventListener('message', responseHandler);
-                
-                // Timeout after 10 seconds
-                setTimeout(() => {
-                    window.removeEventListener('message', responseHandler);
-                    reject(new Error('Request timeout'));
-                }, 10000);
-            } else {
-                // Fallback for testing outside FiveM
-                console.log('Register request:', { action, data });
-                setTimeout(() => {
-                    resolve({ success: true, message: 'Test registration successful' });
-                }, 1000);
-            }
-        });
     }
 
     setupResizeObserver() {
         if (typeof ResizeObserver === 'undefined') return;
-        const observer = new ResizeObserver(entries => {
+        const observer = new ResizeObserver((entries) => {
             for (const entry of entries) {
                 const height = entry.contentRect.height;
                 window.parent.postMessage({
@@ -403,17 +307,26 @@ class RegisterApp {
         });
         observer.observe(document.body);
     }
+
+    getFieldLabel(field) {
+        const labels = {
+            'username': 'Benutzername',
+            'password': 'Passwort',
+            'confirm-password': 'Passwort bestätigen',
+            'admin-code': 'Admin Code'
+        };
+        return labels[field] || field;
+    }
 }
 
-// Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     new RegisterApp();
 });
 
-// Listen for theme changes from parent
 window.addEventListener('message', (event) => {
     if (event.data.type === 'themeChange') {
         const registerApp = document.querySelector('.register-app');
+        if (!registerApp) return;
         if (event.data.darkMode) {
             registerApp.classList.add('dark-mode');
         } else {
@@ -421,3 +334,4 @@ window.addEventListener('message', (event) => {
         }
     }
 });
+

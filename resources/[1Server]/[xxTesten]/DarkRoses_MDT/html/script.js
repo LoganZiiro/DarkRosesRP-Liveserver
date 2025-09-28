@@ -1,8 +1,9 @@
 // Tablet JavaScript
-let currentTransparency = 0.8;
-let isDarkMode = false;
+let currentTransparency = 1.0;
+let isDarkMode = true;
 let currentPage = 'home';
 let currentApp = null;
+let navigationStack = [];
 let isUserAuthenticated = false;
 let currentUser = null;
 
@@ -41,6 +42,11 @@ const apps = {
         icon: '👤',
         url: 'apps/profile/profile.html'
     },
+    'email': {
+        title: 'E-Mail',
+        icon: '📧',
+        url: 'apps/email/email.html'
+    },
     'admin': {
         title: 'Admin',
         icon: '🛡️',
@@ -54,10 +60,95 @@ document.addEventListener('DOMContentLoaded', function() {
     setupEventListeners();
 });
 
+function loadLocalSettings() {
+    try {
+        const raw = localStorage.getItem('tablet_settings');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed !== 'object' || parsed === null) return null;
+        return {
+            transparency: Math.max(0.1, Math.min(1, (parsed.transparency ?? 100) / 100)),
+            darkmode: parsed.theme ? parsed.theme === 'dark' : !!parsed.darkMode
+        };
+    } catch (err) {
+        console.warn('Lokale Tablet-Einstellungen konnten nicht gelesen werden:', err);
+        return null;
+    }
+}
+
+function persistLocalSettings() {
+    try {
+        const data = {
+            transparency: Math.round(currentTransparency * 100),
+            theme: isDarkMode ? 'dark' : 'light'
+        };
+        localStorage.setItem('tablet_settings', JSON.stringify(data));
+    } catch (err) {
+        console.warn('Lokale Tablet-Einstellungen konnten nicht gespeichert werden:', err);
+    }
+}
+
+function postToGame(endpoint, payload = {}) {
+    if (typeof fetch !== 'function' || typeof GetParentResourceName !== 'function') {
+        return;
+    }
+
+    fetch(`https://${GetParentResourceName()}/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+        body: JSON.stringify(payload)
+    }).catch(err => console.error(`${endpoint} request failed:`, err));
+}
+
 function initializeTablet() {
-    updateTransparency(currentTransparency);
-    updateTheme(isDarkMode);
+    const stored = loadLocalSettings();
+    if (stored) {
+        currentTransparency = stored.transparency;
+        isDarkMode = stored.darkmode;
+    }
+
+    updateTransparency(currentTransparency, { notifyServer: false, notifyGame: false });
+    updateTheme(isDarkMode, { notifyServer: false, notifyGame: false });
     transparencySlider.value = currentTransparency;
+    transparencyValue.textContent = `${Math.round(currentTransparency * 100)}%`;
+    updateThemeToggleIcon();
+}
+
+function navigateTo(pageId, options = {}) {
+    if (!pageId) {
+        return;
+    }
+
+    const { reset = false } = options;
+
+    if (reset) {
+        navigationStack = [];
+    } else if (currentPage && currentPage !== pageId) {
+        navigationStack.push(currentPage);
+    }
+
+    currentPage = pageId;
+    showPage(pageId);
+}
+
+function navigateBack() {
+    if (navigationStack.length === 0) {
+        if (currentPage !== 'home') {
+            navigateToHome();
+        }
+        return;
+    }
+
+    const previousPage = navigationStack.pop();
+
+    if (previousPage === 'home') {
+        navigateToHome();
+        return;
+    }
+
+    currentPage = previousPage;
+    currentApp = null;
+    showPage(previousPage);
 }
 
 function setupEventListeners() {
@@ -72,6 +163,22 @@ function setupEventListeners() {
         toggleTheme();
     });
 
+    const closeBtn = document.getElementById('close-tablet-btn');
+    if (closeBtn) {
+        closeBtn.addEventListener('click', function() {
+            if (typeof SendNUIMessage !== 'undefined') {
+                SendNUIMessage({ type: 'closeTablet' });
+            }
+            if (typeof fetch === 'function' && typeof GetParentResourceName === 'function') {
+                fetch(`https://${GetParentResourceName()}/closeTablet`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+                    body: JSON.stringify({})
+                }).catch(err => console.error('closeTablet request failed:', err));
+            }
+        });
+    }
+
     // App Cards
     document.querySelectorAll('.app-card').forEach(card => {
         card.addEventListener('click', function() {
@@ -81,9 +188,11 @@ function setupEventListeners() {
     });
 
     // Back to Home Button
-    backToHomeBtn.addEventListener('click', function() {
-        navigateToHome();
-    });
+    if (backToHomeBtn) {
+        backToHomeBtn.addEventListener('click', function() {
+            navigateBack();
+        });
+    }
     
     // Login Required Buttons
     const showLoginBtn = document.getElementById('show-login-btn');
@@ -104,7 +213,12 @@ function setupEventListeners() {
     
 }
 
-function updateTransparency(value) {
+function updateTransparency(value, options) {
+    options = options || {};
+    const notifyServer = options.notifyServer !== false;
+    const notifyGame = options.notifyGame !== false;
+    const persist = options.persist !== false;
+
     const clamped = Math.max(0.1, Math.min(value, 1));
     currentTransparency = clamped;
 
@@ -116,8 +230,18 @@ function updateTransparency(value) {
     transparencyValue.textContent = percentage + '%';
 
     tabletContainer.style.opacity = clamped;
+    if (persist) {
+        persistLocalSettings();
+    }
 
-    if (typeof SendNUIMessage !== 'undefined') {
+    if (notifyServer) {
+        postToGame('tabletSettingsUpdate', {
+            transparency: currentTransparency,
+            darkMode: isDarkMode
+        });
+    }
+
+    if (notifyGame && typeof SendNUIMessage !== 'undefined') {
         SendNUIMessage({
             type: 'updateTransparency',
             data: { transparency: currentTransparency }
@@ -126,26 +250,19 @@ function updateTransparency(value) {
 }
 
 function toggleTheme() {
-    isDarkMode = !isDarkMode;
-    updateTheme(isDarkMode);
-    
-    // Icon aktualisieren
-    const icon = themeToggle.querySelector('.icon');
-    icon.textContent = isDarkMode ? '☀️' : '🌙';
-    
-    // An FiveM senden
-    if (typeof SendNUIMessage !== 'undefined') {
-        SendNUIMessage({
-            type: 'toggleDarkMode',
-            data: { darkMode: isDarkMode }
-        });
-    }
+    updateTheme(!isDarkMode);
 }
 
-function updateTheme(darkMode) {
-    const root = tabletContainer;
+function updateTheme(darkMode, options) {
+    options = options || {};
+    const notifyServer = options.notifyServer !== false;
+    const notifyGame = options.notifyGame !== false;
+    const persist = options.persist !== false;
 
-    if (darkMode) {
+    const root = tabletContainer;
+    isDarkMode = !!darkMode;
+
+    if (isDarkMode) {
         root.classList.remove('light-mode');
         root.classList.add('dark-mode');
     } else {
@@ -153,19 +270,39 @@ function updateTheme(darkMode) {
         root.classList.add('light-mode');
     }
 
-    const accentColor = darkMode ? '#0d6efd' : '#0a58ca';
+    const accentColor = isDarkMode ? '#0d6efd' : '#0a58ca';
     document.documentElement.style.setProperty('--accent-color', accentColor);
 
-    if (typeof SendNUIMessage !== 'undefined') {
+    updateThemeToggleIcon();
+    if (persist) {
+        persistLocalSettings();
+    }
+
+    if (notifyServer) {
+        postToGame('tabletSettingsUpdate', {
+            transparency: currentTransparency,
+            darkMode: isDarkMode
+        });
+    }
+
+    if (notifyGame && typeof SendNUIMessage !== 'undefined') {
         SendNUIMessage({
             type: 'themeChange',
-            data: { darkMode }
+            data: { darkMode: isDarkMode }
         });
     }
 }
 
+function updateThemeToggleIcon() {
+    const icon = themeToggle.querySelector('.icon');
+    if (!icon) return;
+    icon.textContent = isDarkMode ? '☀️' : '🌙';
+}
+
 function navigateToHome() {
+    navigationStack = [];
     currentPage = 'home';
+    currentApp = null;
     showPage('home');
     
     // An FiveM senden
@@ -205,9 +342,9 @@ function openApp(appName) {
     
     currentApp = appName;
     appTitle.textContent = app.title;
-    
+
     // App Container anzeigen
-    showPage('app-container');
+    navigateTo('app-container');
     
     // App in iframe laden
     loadAppInIframe(app.url);
@@ -305,15 +442,15 @@ function loadAppInIframe(url) {
 
 
 function showLoginRequired() {
-    showPage('login-required');
+    navigateTo('login-required', { reset: true });
 }
 
 function checkAuthentication() {
     // Prüfe ob Benutzer bereits angemeldet ist
     if (isUserAuthenticated) {
-        showPage('home');
+        navigateToHome();
     } else {
-        showPage('login-required');
+        navigateTo('login-required', { reset: true });
     }
 }
 
@@ -322,9 +459,9 @@ function setUserAuthenticated(user, authenticated) {
     currentUser = user;
     
     if (authenticated) {
-        showPage('home');
+        navigateToHome();
     } else {
-        showPage('login-required');
+        navigateTo('login-required', { reset: true });
     }
 }
 
@@ -334,16 +471,65 @@ window.addEventListener('message', function(event) {
     const data = event.data;
     
     switch(data.type) {
+        case 'registerUser':
+            fetch(`https://${GetParentResourceName()}/registerUser`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+                body: JSON.stringify(data.data)
+            }).catch(err => console.error('Register request failed:', err));
+            break;
+
+        case 'registerUserResponse':
+            postMessageToIframe(data);
+            break;
+
+        case 'adminCodes:listRequest':
+        case 'adminCodes:generateRequest':
+        case 'adminCodes:deleteRequest':
+            fetch(`https://${GetParentResourceName()}/${data.type}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+                body: JSON.stringify(data.data || {})
+            }).catch(err => console.error('Admin code request failed:', err));
+            break;
         case 'switchApp':
             // App wechseln
             if (data.app && apps[data.app]) {
                 openApp(data.app);
+                if (data.app === 'admin' && data.view) {
+                    const iframe = document.getElementById('app-iframe');
+                    if (iframe && iframe.contentWindow) {
+                        iframe.contentWindow.postMessage({
+                            type: 'adminNavigate',
+                            data: { view: data.view }
+                        }, '*');
+                    }
+                }
             }
             break;
             
         case 'redirectToMain':
             // Zur Hauptseite zurückkehren
             navigateToHome();
+            break;
+
+        case 'settingsUpdate':
+            if (!data.key) break;
+            switch (data.key) {
+                case 'transparency':
+                    if (typeof data.value === 'number') {
+                        updateTransparency(data.value);
+                        persistLocalSettings();
+                    }
+                    break;
+                case 'darkmode':
+                    if (typeof data.value === 'boolean') {
+                        isDarkMode = data.value;
+                        updateTheme(isDarkMode);
+                        persistLocalSettings();
+                    }
+                    break;
+            }
             break;
     }
 });
@@ -358,19 +544,19 @@ window.addEventListener('message', function(event) {
             tabletContainer.style.display = 'flex';
             tabletContainer.classList.add('open');
             if (data.data) {
-                currentTransparency = data.data.transparency || 0.8;
-                isDarkMode = data.data.darkMode || false;
+                currentTransparency = data.data.transparency ?? 1.0;
+                isDarkMode = data.data.darkMode ?? true;
                 updateTransparency(currentTransparency);
                 updateTheme(isDarkMode);
                 
                 // Bestimmte Seite anzeigen wenn spezifiziert
                 if (data.data.currentPage) {
-                    showPage(data.data.currentPage);
+                    navigateTo(data.data.currentPage, { reset: true });
                 } else {
-                    showPage('login-required');
+                    navigateTo('login-required', { reset: true });
                 }
             } else {
-                showPage('login-required');
+                navigateTo('login-required', { reset: true });
             }
             break;
             
@@ -396,7 +582,7 @@ window.addEventListener('message', function(event) {
         case 'navigateToHome':
             if (data.data && data.data.currentPage) {
                 currentPage = data.data.currentPage;
-                showPage(currentPage);
+                navigateTo(currentPage, { reset: data.data.currentPage === 'home' });
             }
             break;
             
@@ -409,6 +595,25 @@ window.addEventListener('message', function(event) {
             console.log('Login success received, setting user as authenticated');
             setUserAuthenticated({ username: 'user', loginTime: Date.now() }, true);
             break;
+
+        case 'loadSettings':
+            if (data.data) {
+                if (typeof data.data.transparency === 'number') {
+                    updateTransparency(data.data.transparency, {
+                        notifyServer: false,
+                        notifyGame: false,
+                        persist: true
+                    });
+                }
+                if (typeof data.data.darkMode === 'boolean') {
+                    updateTheme(data.data.darkMode, {
+                        notifyServer: false,
+                        notifyGame: false,
+                        persist: true
+                    });
+                }
+            }
+            break;
             
         case 'switchApp':
             // App wechseln
@@ -420,6 +625,17 @@ window.addEventListener('message', function(event) {
 
         case 'appHeightChanged':
             adjustIframeHeight(data);
+            break;
+
+        case 'adminCodes:listResponse':
+        case 'adminCodes:newResponse':
+        case 'adminCodes:deletedResponse':
+        case 'adminCodes:errorResponse':
+            postMessageToIframe(data);
+            break;
+
+        case 'adminNavigate':
+            postMessageToIframe(data);
             break;
     }
 });
@@ -435,6 +651,13 @@ function adjustIframeHeight(data) {
     iframe.style.minHeight = `${newHeight}px`;
     appContent.style.height = `${newHeight}px`;
     appContent.style.minHeight = `${newHeight}px`;
+}
+
+function postMessageToIframe(payload) {
+    const iframe = document.getElementById('app-iframe');
+    if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage(payload, '*');
+    }
 }
 
 // Tablet schließen mit ESC

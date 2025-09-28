@@ -85,6 +85,11 @@ $(document).ready(function() {
                             debugLog("#phone-screen exists:", $("#phone-screen").length > 0);
                             debugLog("#phone-dialer-screen exists:", $("#phone-dialer-screen").length > 0);
                         }
+
+                        if (app.screen === 'messenger' && isDebugMode) {
+                            debugLog("Messenger-App HTML geladen. ID-Check:");
+                            debugLog("#messenger-screen exists:", $("#messenger-screen").length > 0);
+                        }
                     },
                     error: function(xhr, status, error) {
                         console.error(`Fehler beim Laden von ${app.name} HTML:`, error);

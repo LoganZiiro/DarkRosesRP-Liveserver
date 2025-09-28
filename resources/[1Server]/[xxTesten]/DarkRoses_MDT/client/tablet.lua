@@ -1,9 +1,9 @@
 -- Tablet spezifische Funktionen
 local tabletConfig = {
-    defaultTransparency = 0.8,
+    defaultTransparency = 1.0,
     minTransparency = 0.1,
     maxTransparency = 1.0,
-    defaultDarkMode = false
+    defaultDarkMode = true
 }
 
 -- Tablet Einstellungen laden

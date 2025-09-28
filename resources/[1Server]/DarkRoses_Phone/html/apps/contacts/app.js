@@ -7,9 +7,14 @@ $(document).ready(function() {
     // Event-Listener für die tabChanged Events
     $(document).on("tabChanged", function(event, tab) {
         if (tab === "contacts") {
-            // Sicherstellen, dass Kontakte richtig aktiviert sind
-            $("#contacts-screen").addClass("active");
-            // Original-Code für Kontakte-Initialisierung...
+            $("#contact-details").addClass("hidden");
+            $("#contact-form").addClass("hidden");
+            $("#contacts-tab").addClass("active");
+            $("#favorites-tab").removeClass("active");
+
+            currentView = 'contacts';
+            loadContacts();
+            loadOwnPhoneNumber();
         }
     });
     
@@ -62,6 +67,11 @@ $(document).ready(function() {
     }
     
     // Beim Laden der App - Dialog muss versteckt sein
+    $(document).ready(function() {
+        $("#contact-details").addClass("hidden");
+        $("#contact-form").addClass("hidden");
+    });
+
     $(document).on("tabChanged", function(event, tab) {
         if (tab === "contacts") {
             // Sicherstellen, dass der Dialog versteckt ist
@@ -177,6 +187,11 @@ $(document).ready(function() {
     
     // Kontakte laden
     function loadContacts() {
+        $("#contact-details").addClass("hidden");
+        $("#contact-form").addClass("hidden");
+        $("#contacts-tab").addClass("active");
+        $("#favorites-tab").removeClass("active");
+        $("#contacts-list").empty();
         $("#contacts-list").html('<div class="contacts-loading">Kontakte werden geladen...</div>');
         
         $.post('https://DarkRoses_Phone/getContacts', JSON.stringify({}), function(response) {
@@ -323,7 +338,7 @@ $(document).ready(function() {
                                 <div class="contact-number">${contact.number || 'Keine Nummer'}</div>
                             </div>
                             <button class="contact-call" data-number="${contact.number || ''}">
-                                <img src="img/call-icon.png" alt="Anrufen">
+                                <span class="icon icon-call"></span>
                             </button>
                         </div>
                     `;
@@ -411,6 +426,8 @@ $(document).ready(function() {
             
             $("#detail-name").text(name);
             $("#detail-number").text(contact.number || 'Keine Nummer');
+            $("#detail-number-inline").text(contact.number || 'Keine Nummer');
+            $("#detail-favorite").text(contact.favorite === 1 ? 'Ja' : 'Nein');
             
             // Avatar anzeigen (Bild oder Initiale)
             const hasAvatar = contact.avatar && contact.avatar.trim() !== '';
@@ -428,10 +445,15 @@ $(document).ready(function() {
             $("#detail-avatar").find("span").text(initials);
             
             // Favoritenstatus aktualisieren
+            const favBtn = $("#favorite-contact-btn");
+            const favIcon = favBtn.find(".icon");
+            const favLabel = favBtn.find(".action-label");
             if (contact.favorite === 1) {
-                $("#favorite-contact-btn").find("span").text("Entfernen");
+                favIcon.removeClass("icon-star-outline").addClass("icon-star-filled");
+                favLabel.text("Entfernen");
             } else {
-                $("#favorite-contact-btn").find("span").text("Hinzufügen");
+                favIcon.removeClass("icon-star-filled").addClass("icon-star-outline");
+                favLabel.text("Favorit");
             }
             
             // Bearbeiten-Button mit Kontakt-ID versehen
@@ -506,21 +528,39 @@ $(document).ready(function() {
             console.error("Fehler bei der Suche:", error);
         }
     });
+
+    $("#contact-name").on("input", function() {
+        const nameVal = $(this).val().trim();
+        $("#form-name-preview").text(nameVal || "Neuer Kontakt");
+        if (!$("#form-avatar-preview").hasClass("has-image")) {
+            const initials = nameVal ? nameVal.charAt(0).toUpperCase() : "#";
+            $("#form-avatar-preview span").text(initials);
+        }
+    });
+
+    $("#contact-number").on("input", function() {
+        const numberVal = $(this).val().trim();
+        $("#form-number-preview").text(numberVal || "Noch keine Nummer");
+    });
     
     // Event-Listener für die Tabs
-    $("#contacts-tab").click(function() {
+    $(document).on("click", "#contacts-tab", function() {
         try {
             currentView = 'contacts';
             filterAndRenderContacts();
+            $("#contacts-tab").addClass("active");
+            $("#favorites-tab").removeClass("active");
         } catch (error) {
             console.error("Fehler beim Tab-Wechsel:", error);
         }
     });
     
-    $("#favorites-tab").click(function() {
+    $(document).on("click", "#favorites-tab", function() {
         try {
             currentView = 'favorites';
             filterAndRenderContacts();
+            $("#favorites-tab").addClass("active");
+            $("#contacts-tab").removeClass("active");
         } catch (error) {
             console.error("Fehler beim Tab-Wechsel:", error);
         }
@@ -575,8 +615,18 @@ $(document).ready(function() {
                 if (response && response.success) {
                     // Kontaktliste neu laden
                     loadContacts();
-                    // Kontaktdetails schließen
-                    $("#contact-details").addClass("hidden");
+                    const favBtn = $("#favorite-contact-btn");
+                    const favIcon = favBtn.find(".icon");
+                    const favLabel = favBtn.find(".action-label");
+                    if (newFavoriteStatus === 1) {
+                        favIcon.removeClass("icon-star-outline").addClass("icon-star-filled");
+                        favLabel.text("Entfernen");
+                        $("#detail-favorite").text("Ja");
+                    } else {
+                        favIcon.removeClass("icon-star-filled").addClass("icon-star-outline");
+                        favLabel.text("Favorit");
+                        $("#detail-favorite").text("Nein");
+                    }
                 }
             });
         } catch (error) {
@@ -628,13 +678,21 @@ $(document).ready(function() {
     });
     
     // Event-Listener für den Hinzufügen-Button
-    $("#add-contact-btn").click(function() {
+    $(document).on("click", "#add-contact-btn", function() {
         try {
             // Formular zurücksetzen
             $("#contact-name").val("");
             $("#contact-number").val("");
             $("#contact-avatar-url").val("");
             $("#contact-favorite").prop("checked", false);
+
+            $("#form-name-preview").text("Neuer Kontakt");
+            $("#form-number-preview").text("Noch keine Nummer");
+            $("#form-avatar-preview").css({
+                "background-image": "none",
+                "background-color": "rgba(255, 255, 255, 0.12)"
+            }).removeClass("has-image");
+            $("#form-avatar-preview span").text("#");
             
             // Formular anzeigen
             $("#contact-form").removeClass("hidden");
@@ -657,6 +715,25 @@ $(document).ready(function() {
             $("#contact-avatar-url").val(safeString(contact.avatar));
             $("#contact-favorite").prop("checked", contact.favorite === 1);
             
+            const displayName = safeString(contact.name, "Kontakt");
+            $("#form-name-preview").text(displayName);
+            $("#form-number-preview").text(contact.number || "Noch keine Nummer");
+
+            if (contact.avatar && contact.avatar.trim() !== '') {
+                $("#form-avatar-preview").css({
+                    "background-image": `url('${contact.avatar}')`,
+                    "background-color": "transparent"
+                }).addClass("has-image");
+                $("#form-avatar-preview span").text("");
+            } else {
+                $("#form-avatar-preview").css({
+                    "background-image": "none",
+                    "background-color": "rgba(255, 255, 255, 0.12)"
+                }).removeClass("has-image");
+                const initials = displayName ? displayName.charAt(0).toUpperCase() : "#";
+                $("#form-avatar-preview span").text(initials);
+            }
+
             // Formular-Header für Bearbeiten anpassen
             $(".form-header h3").text("Kontakt bearbeiten");
             $("#save-contact-btn").data("mode", "edit").data("id", contactId);
@@ -696,10 +773,22 @@ $(document).ready(function() {
                     "background-image": `url('${url}')`,
                     "display": "block"
                 }).addClass("visible");
+                $("#form-avatar-preview").css({
+                    "background-image": `url('${url}')`,
+                    "background-color": "transparent"
+                }).addClass("has-image");
+                $("#form-avatar-preview span").text("");
             } else {
                 $(".avatar-preview").css({
                     "display": "none"
                 }).removeClass("visible");
+                $("#form-avatar-preview").css({
+                    "background-image": "none",
+                    "background-color": "rgba(255, 255, 255, 0.12)"
+                }).removeClass("has-image");
+                const nameVal = $("#contact-name").val().trim();
+                const initials = nameVal ? nameVal.charAt(0).toUpperCase() : "#";
+                $("#form-avatar-preview span").text(initials);
             }
         } catch (error) {
             console.error("Fehler bei der Bildvorschau:", error);

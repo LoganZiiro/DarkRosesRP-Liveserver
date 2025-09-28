@@ -28,10 +28,11 @@
     color: var(--text-secondary);
 }
 
+
 .settings-content {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 20px;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 
 .settings-section {
@@ -53,8 +54,16 @@
 .setting-item {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     font-size: 0.95rem;
+}
+
+.setting-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
 }
 
 .setting-item input[type="range"] {

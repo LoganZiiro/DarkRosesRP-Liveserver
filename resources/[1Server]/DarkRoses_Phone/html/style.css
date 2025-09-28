@@ -259,6 +259,15 @@ body {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
+#phone-container.drag-mode {
+    cursor: move;
+    transition: none !important;
+}
+
+body.phone-dragging {
+    cursor: move !important;
+    user-select: none;
+}
     transition: all 0.3s ease;
 }
 

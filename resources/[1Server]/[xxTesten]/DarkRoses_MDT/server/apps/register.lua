@@ -83,12 +83,6 @@ end
 
 -- E-Mail prüfen
 function RegisterApp.validateEmail(email)
-    if email and email ~= '' then
-        local pattern = '^[%w._%+-]+@[%w._%+-]+%.%w+$'
-        if not string.match(email, pattern) then
-            return false, 'Ungültige E-Mail-Adresse'
-        end
-    end
     return true
 end
 
@@ -111,7 +105,6 @@ function RegisterApp.registerUser(identifier, userData)
     local password = userData.password
     local confirmPassword = userData.confirmPassword
     local adminCode = userData.adminCode
-    local email = userData.email or ''
     
     -- Admin Code prüfen
     if not RegisterApp.validateAdminCode(adminCode) then

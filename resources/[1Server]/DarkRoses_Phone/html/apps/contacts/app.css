@@ -23,49 +23,224 @@
     box-sizing: border-box; /* Padding nach innen rechnen */
 }
 
+.app-header .header-spacer {
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+}
+
 .contacts-content {
     flex: 1;
     overflow-y: auto;
-    padding: 5px 10px;
-    position: relative;
-    background-color: #111; /* Vollständig undurchsichtig */
-    width: 100%; /* Volle Breite */
-    box-sizing: border-box; /* Padding nach innen rechnen */
+    padding: 18px 18px 24px;
+    background: linear-gradient(180deg, rgba(14, 16, 24, 0.96), rgba(10, 12, 18, 0.94));
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
 }
 
-/* Eigene Nummer Bereich */
-.own-number-section {
-    background-color: #222;
-    border-radius: 8px;
-    padding: 10px;
-    margin-bottom: 10px;
-    width: 100%; /* Volle Breite */
-    box-sizing: border-box; /* Padding nach innen rechnen */
+.contacts-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
-.own-number-section > span {
-    font-size: 14px;
-    color: #aaa;
-    display: block;
-    margin-bottom: 5px;
-}
-
-.own-number-display {
+.own-number-card {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    padding: 16px;
+    border-radius: 18px;
+    background: radial-gradient(circle at top left, rgba(98, 0, 255, 0.28), rgba(0, 174, 239, 0.18));
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 18px 32px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(16px);
+    gap: 16px;
 }
 
-.contact-avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
+.own-number-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.12);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: white;
-    font-weight: bold;
-    margin-right: 10px;
+    font-weight: 600;
+    font-size: 20px;
+    color: #fff;
+}
+
+.own-number-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.own-number-label {
+    font-size: 12px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    opacity: 0.7;
+    color: #fff;
+}
+
+.own-number-value {
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.contacts-primary-action {
+    width: 44px;
+    height: 44px;
+    border-radius: 16px;
+    border: none;
+    background: linear-gradient(135deg, rgba(98, 0, 255, 0.88), rgba(0, 174, 239, 0.78));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 14px 24px rgba(0, 0, 0, 0.3);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    padding: 0;
+}
+
+.contacts-primary-action:hover {
+    transform: translateY(-2px);
+    opacity: 0.9;
+}
+
+.contacts-primary-action img {
+    width: 18px;
+    height: 18px;
+}
+
+.contacts-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 14px;
+    padding: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.contacts-tabs .tab-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.6);
+    font-weight: 600;
     font-size: 14px;
+    letter-spacing: 0.3px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.contacts-tabs .tab-btn.active {
+    background: linear-gradient(135deg, rgba(98, 0, 255, 0.32), rgba(0, 174, 239, 0.24));
+    color: #fff;
+    box-shadow: 0 12px 22px rgba(0, 0, 0, 0.28);
+}
+
+.contacts-search-row {
+    display: flex;
+    align-items: center;
+}
+
+.contacts-search-row .search-bar {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    height: 46px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.22);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.contacts-search-row .search-bar:focus-within {
+    border-color: rgba(98, 0, 255, 0.45);
+    box-shadow: 0 16px 28px rgba(98, 0, 255, 0.25);
+    background: rgba(98, 0, 255, 0.14);
+}
+
+.contacts-search-row .search-bar .icon {
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.contacts-search-row .search-bar input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-size: 15px;
+}
+
+.contacts-search-row .search-bar input::placeholder {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.contacts-list {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.contacts-group {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 16px 30px rgba(0, 0, 0, 0.28);
+}
+
+.contacts-group-header {
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    color: rgba(255, 255, 255, 0.65);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    gap: 12px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.contact-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    transform: translateY(-1px);
+}
+
+.contact-item:last-child {
+    border-bottom: none;
+}
+
+.contact-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 16px;
+    color: #fff;
     background-size: cover;
     background-position: center;
     overflow: hidden;
@@ -79,114 +254,50 @@
     height: 100%;
 }
 
-/* Versteckt den Buchstaben, wenn ein Bild angezeigt wird */
 .contact-avatar.has-image span {
     display: none;
 }
 
-#own-phone-number {
-    color: white;
-    font-size: 16px;
-}
-
-/* Suchleiste */
-.search-bar {
-    display: flex;
-    align-items: center;
-    background-color: #333;
-    border-radius: 15px;
-    padding: 0 10px;
-    margin-bottom: 15px;
-    height: 35px;
-    width: 100%; /* Volle Breite */
-    box-sizing: border-box; /* Padding nach innen rechnen */
-}
-
-.search-icon {
-    width: 16px;
-    height: 16px;
-    margin-right: 8px;
-}
-
-#contact-search {
-    flex: 1;
-    background: none;
-    border: none;
-    color: white;
-    font-size: 14px;
-    outline: none;
-}
-
-#contact-search::placeholder {
-    color: #999;
-}
-
-/* Kontaktliste */
-.contacts-list {
-    position: relative;
-    width: 100%; /* Volle Breite */
-}
-
-.contacts-group {
-    margin-bottom: 10px;
-    width: 100%; /* Volle Breite */
-}
-
-.contacts-group-header {
-    background-color: #333;
-    color: white;
-    font-size: 14px;
-    padding: 5px 10px;
-    border-radius: 4px;
-    margin-bottom: 5px;
-    font-weight: bold;
-    width: 100%; /* Volle Breite */
-    box-sizing: border-box; /* Padding nach innen rechnen */
-}
-
-.contact-item {
-    display: flex;
-    align-items: center;
-    padding: 8px 10px;
-    border-bottom: 1px solid #333;
-    position: relative;
-    width: 100%; /* Volle Breite */
-    box-sizing: border-box; /* Padding nach innen rechnen */
-}
-
-.contact-item:last-child {
-    border-bottom: none;
-}
-
 .contact-info {
     flex: 1;
-    margin-left: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
 .contact-name {
-    color: white;
-    font-size: 14px;
-    font-weight: bold;
-    margin-bottom: 2px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
 }
 
 .contact-number {
-    color: #aaa;
     font-size: 12px;
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .contact-call {
-    background: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
     border: none;
-    color: #2ecc71;
-    font-size: 20px;
+    background: linear-gradient(135deg, rgba(46, 204, 113, 0.85), rgba(39, 174, 96, 0.85));
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    padding: 5px;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    padding: 0;
+}
+
+.contact-call:hover {
+    transform: translateY(-2px);
+    opacity: 0.9;
 }
 
 .contact-call img {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
 }
 
 .contacts-loading {
@@ -323,84 +434,174 @@
 }
 
 .hidden {
-    display: none;
+    display: none !important;
 }
 
 /* Kontaktdetails */
-.details-content {
-    padding: 15px;
-    overflow-y: auto;
+.contact-details {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(180deg, rgba(14, 16, 24, 0.98), rgba(10, 12, 18, 0.95));
+    z-index: 12;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    background-color: #111;
-    width: 100%; /* Volle Breite */
-    box-sizing: border-box; /* Padding nach innen rechnen */
 }
 
-.big-avatar {
-    width: 80px;
-    height: 80px;
-    font-size: 32px;
-    margin-bottom: 10px;
-}
-
-.details-content h2 {
-    color: white;
-    margin-bottom: 20px;
-    text-align: center;
-}
-
-.detail-actions {
+.details-header {
     display: flex;
-    justify-content: space-around;
-    width: 100%;
-    margin-bottom: 20px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    background: rgba(0, 0, 0, 0.4);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.action-btn {
+.details-header button {
     background: none;
     border: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    color: white;
+    color: #67b5ff;
+    font-weight: 600;
+    letter-spacing: 0.3px;
     cursor: pointer;
 }
 
-.action-btn img {
-    width: 24px;
-    height: 24px;
-    margin-bottom: 5px;
+.details-header .ghost-btn {
+    color: rgba(255, 255, 255, 0.7);
 }
 
-.detail-info {
-    width: 100%;
-    background-color: #222;
-    border-radius: 8px;
-    padding: 10px;
-    box-sizing: border-box; /* Padding nach innen rechnen */
+.details-content {
+    flex: 1;
+    padding: 20px 18px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    overflow-y: auto;
 }
 
-.info-item {
-    padding: 10px;
-    border-bottom: 1px solid #333;
+.details-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px;
+    border-radius: 18px;
+    background: radial-gradient(circle at top left, rgba(98, 0, 255, 0.28), rgba(0, 174, 239, 0.18));
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 18px 32px rgba(0, 0, 0, 0.35);
 }
 
-.info-item:last-child {
-    border-bottom: none;
+.big-avatar {
+    width: 78px;
+    height: 78px;
+    border-radius: 24px;
+    font-size: 30px;
+    background: rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    overflow: hidden;
+}
+
+.details-name-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.details-name-block h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.details-number {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.7);
+    letter-spacing: 0.4px;
+}
+
+.details-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.details-action-btn {
+    border: none;
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 12px;
+    cursor: pointer;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    color: #fff;
+    min-height: 86px;
+    gap: 10px;
+}
+
+.details-action-btn .icon {
+    font-size: 24px;
+}
+
+.details-action-btn .action-label {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.3px;
+    opacity: 0.85;
+    text-transform: uppercase;
+}
+
+
+.details-action-btn.primary {
+    background: linear-gradient(135deg, rgba(46, 204, 113, 0.85), rgba(39, 174, 96, 0.85));
+}
+
+.details-action-btn.secondary {
+    background: linear-gradient(135deg, rgba(98, 0, 255, 0.28), rgba(0, 174, 239, 0.24));
+}
+
+.details-action-btn.danger {
+    background: linear-gradient(135deg, rgba(231, 76, 60, 0.85), rgba(192, 57, 43, 0.78));
+}
+
+.details-action-btn:hover {
+    transform: translateY(-2px);
+    opacity: 0.93;
+}
+
+.details-info-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 
 .info-label {
-    display: block;
-    color: #999;
     font-size: 12px;
-    margin-bottom: 4px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
 }
 
 .info-value {
-    color: white;
-    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
 }
 
 /* Avatar Anpassungen für Profilbilder */
@@ -539,8 +740,8 @@
 
 /* Grundlegende Farbänderungen für Light-Mode */
 .light-mode #contacts-screen {
-    background-color: #f8f9fa;
-    color: #333;
+    background-color: #f7f9ff;
+    color: #1f2935;
 }
 
 .light-mode #contacts-screen .app-header {
@@ -553,7 +754,7 @@
 }
 
 .light-mode .contacts-content {
-    background-color: #f8f9fa;
+    background: linear-gradient(180deg, rgba(240, 244, 255, 0.96), rgba(234, 240, 255, 0.94));
 }
 
 .light-mode .back-icon {
@@ -579,39 +780,64 @@
 }
 
 /* Light-Mode für Suchleiste */
-.light-mode .search-bar {
-    background-color: #e9ecef;
-    border: 1px solid #dee2e6;
+.light-mode .contacts-search-row .search-bar {
+    background: rgba(31, 41, 53, 0.08);
+    border: 1px solid rgba(31, 41, 53, 0.08);
+    box-shadow: 0 12px 22px rgba(31, 41, 53, 0.12);
 }
 
-.light-mode .search-icon {
-    filter: brightness(0.3);
+.light-mode .contacts-search-row .search-bar:focus-within {
+    border-color: rgba(98, 0, 255, 0.4);
+    box-shadow: 0 14px 26px rgba(98, 0, 255, 0.18);
+    background: rgba(98, 0, 255, 0.14);
+}
+
+.light-mode .contacts-search-row .search-bar .icon {
+    color: rgba(31, 41, 53, 0.65);
+}
+
+.light-mode .contacts-search-row .search-bar input {
+    color: #1f2935;
+}
+
+.light-mode .contacts-search-row .search-bar input::placeholder {
+    color: rgba(31, 41, 53, 0.5);
 }
 
 .light-mode #contact-search {
-    color: #333;
+    color: #1f2935;
 }
 
 .light-mode #contact-search::placeholder {
-    color: #6c757d;
+    color: rgba(31, 41, 53, 0.45);
 }
 
 /* Light-Mode für Kontaktliste */
+.light-mode .contacts-group {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(31, 41, 53, 0.06);
+    box-shadow: 0 14px 24px rgba(31, 41, 53, 0.14);
+}
+
 .light-mode .contacts-group-header {
-    background-color: #e9ecef;
-    color: #495057;
+    color: rgba(31, 41, 53, 0.55);
+    border-color: rgba(31, 41, 53, 0.08);
 }
 
 .light-mode .contact-item {
-    border-bottom: 1px solid #dee2e6;
+    border-bottom: 1px solid rgba(31, 41, 53, 0.08);
+}
+
+.light-mode .contact-item:hover {
+    background: rgba(31, 41, 53, 0.06);
 }
 
 .light-mode .contact-name {
-    color: #333;
+    color: #1f2935;
 }
 
 .light-mode .contact-number {
-    color: #6c757d;
+    color: rgba(31, 41, 53, 0.55);
 }
 
 .light-mode .contacts-loading,
@@ -622,16 +848,17 @@
 
 /* Light-Mode für Tabs */
 .light-mode .contacts-tabs {
-    background-color: #f0f0f0;
-    border-top: 1px solid #dee2e6;
+    background: rgba(31, 41, 53, 0.08);
+    border: 1px solid rgba(31, 41, 53, 0.06);
 }
 
 .light-mode .tab-btn {
-    color: #6c757d;
+    color: rgba(31, 41, 53, 0.55);
 }
 
 .light-mode .tab-btn.active {
-    color: #007bff;
+    background: rgba(98, 0, 255, 0.14);
+    color: #1f2935;
 }
 
 /* Light-Mode für Formulare und Details */
@@ -787,4 +1014,361 @@
 .phone-tab.active #contacts-screen {
     width: 100%;
     height: 100%;
+}
+
+/* Light Mode */
+.light-mode .contact-details {
+    background: linear-gradient(180deg, rgba(242, 246, 255, 0.96), rgba(236, 242, 255, 0.94));
+}
+
+.light-mode .details-header {
+    background: rgba(255, 255, 255, 0.85);
+    border-bottom: 1px solid rgba(31, 41, 53, 0.08);
+}
+
+.light-mode .details-header button {
+    color: #1f5ad4;
+}
+
+.light-mode .details-header .ghost-btn {
+    color: rgba(31, 41, 53, 0.6);
+}
+
+.light-mode .details-content {
+    color: #1f2935;
+}
+
+.light-mode .details-hero {
+    background: linear-gradient(135deg, rgba(206, 224, 255, 0.85), rgba(255, 255, 255, 0.95));
+    border: 1px solid rgba(31, 41, 53, 0.08);
+    box-shadow: 0 16px 26px rgba(31, 41, 53, 0.12);
+}
+
+.light-mode .big-avatar {
+    background: rgba(31, 41, 53, 0.12);
+    color: #1f2935;
+}
+
+.light-mode .details-name-block h2 {
+    color: #1f2935;
+}
+
+.light-mode .details-number {
+    color: rgba(31, 41, 53, 0.6);
+}
+
+.light-mode .details-action-btn.primary {
+    background: linear-gradient(135deg, rgba(46, 204, 113, 0.78), rgba(39, 174, 96, 0.78));
+}
+
+.light-mode .details-action-btn.secondary {
+    background: rgba(98, 0, 255, 0.12);
+    color: #1f2935;
+}
+
+.light-mode .details-action-btn.danger {
+    background: linear-gradient(135deg, rgba(231, 76, 60, 0.85), rgba(192, 57, 43, 0.78));
+}
+
+.light-mode .details-info-card {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(31, 41, 53, 0.08);
+    box-shadow: 0 14px 24px rgba(31, 41, 53, 0.14);
+}
+
+.light-mode .info-label {
+    color: rgba(31, 41, 53, 0.55);
+}
+
+.light-mode .info-value {
+    color: #1f2935;
+}
+
+.details-action-btn .action-label {
+    margin-top: 8px;
+    font-size: 12px;
+    letter-spacing: 0.3px;
+    opacity: 0.8;
+}
+
+
+.contacts-primary-action .icon,
+.search-bar .icon,
+.contact-call .icon,
+.details-action-btn .icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: inherit;
+}
+
+.icon {
+    font-family: "Material Icons", Arial, sans-serif;
+    font-style: normal;
+    font-weight: normal;
+    line-height: 1;
+    -webkit-font-feature-settings: "liga";
+    -webkit-font-smoothing: antialiased;
+}
+
+.icon-plus::before {
+    content: "+";
+    font-size: 20px;
+}
+
+.icon-search::before {
+    content: "\1F50D";
+    font-size: 16px;
+}
+
+.icon-call::before {
+    content: "\260E";
+    font-size: 16px;
+}
+
+.icon-star::before {
+    content: "\2605";
+    font-size: 16px;
+}
+
+.icon-star-outline::before {
+    content: "\2606";
+    font-size: 18px;
+}
+
+.icon-star-filled::before {
+    content: "\2605";
+    font-size: 18px;
+}
+
+.icon-trash::before {
+    content: "\2716";
+    font-size: 18px;
+}
+
+.light-mode .contacts-primary-action .icon,
+.light-mode .details-action-btn .icon {
+    color: inherit;
+}
+
+.contact-form {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(180deg, rgba(14, 16, 24, 0.98), rgba(10, 12, 18, 0.95));
+    display: flex;
+    flex-direction: column;
+    z-index: 12;
+}
+
+.contact-form .form-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(0, 0, 0, 0.4);
+}
+
+.contact-form .form-header h3 {
+    color: #fff;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.contact-form .ghost-btn {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.7);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+}
+
+.contact-form .primary-btn {
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(98, 0, 255, 0.88), rgba(0, 174, 239, 0.78));
+    color: #fff;
+    padding: 10px 16px;
+    cursor: pointer;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.28);
+}
+
+.contact-form .form-content {
+    flex: 1;
+    padding: 20px 18px 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.form-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px;
+    border-radius: 18px;
+    background: radial-gradient(circle at top left, rgba(98, 0, 255, 0.28), rgba(0, 174, 239, 0.18));
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 18px 32px rgba(0, 0, 0, 0.35);
+}
+
+.form-avatar {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.form-hero-text {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-hero-text h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.form-number-preview {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.form-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.form-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.22);
+}
+
+.form-card label {
+    font-size: 12px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.form-card input[type="text"] {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    font-size: 14px;
+}
+
+.form-card input[type="text"]::placeholder {
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.form-card .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    font-size: 14px;
+    background: rgba(0, 0, 0, 0.25);
+    padding: 12px 14px;
+    border-radius: 12px;
+}
+
+.form-card .avatar-preview {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background-size: cover;
+    background-position: center;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    display: none;
+}
+
+.form-card .avatar-preview.visible {
+    display: block;
+}
+
+.form-card .avatar-url-hint {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.light-mode .contact-form {
+    background: linear-gradient(180deg, rgba(242, 246, 255, 0.96), rgba(236, 242, 255, 0.94));
+}
+
+.light-mode .contact-form .form-header {
+    background: rgba(255, 255, 255, 0.85);
+    border-bottom: 1px solid rgba(31, 41, 53, 0.08);
+}
+
+.light-mode .contact-form .ghost-btn {
+    color: rgba(31, 41, 53, 0.6);
+}
+
+.light-mode .contact-form .form-header h3 {
+    color: #1f2935;
+}
+
+.light-mode .contact-form .primary-btn {
+    background: linear-gradient(135deg, rgba(98, 0, 255, 0.85), rgba(0, 174, 239, 0.78));
+}
+
+.light-mode .form-hero {
+    background: linear-gradient(135deg, rgba(206, 224, 255, 0.85), rgba(255, 255, 255, 0.95));
+    border: 1px solid rgba(31, 41, 53, 0.08);
+    box-shadow: 0 16px 26px rgba(31, 41, 53, 0.12);
+}
+
+.light-mode .form-hero-text h2 {
+    color: #1f2935;
+}
+
+.light-mode .form-number-preview {
+    color: rgba(31, 41, 53, 0.6);
+}
+
+.light-mode .form-card {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(31, 41, 53, 0.08);
+    box-shadow: 0 14px 24px rgba(31, 41, 53, 0.14);
+}
+
+.light-mode .form-card label {
+    color: rgba(31, 41, 53, 0.55);
+}
+
+.light-mode .form-card input[type="text"] {
+    background: rgba(31, 41, 53, 0.08);
+    color: #1f2935;
+}
+
+.light-mode .form-card input[type="text"]::placeholder {
+    color: rgba(31, 41, 53, 0.45);
+}
+
+.light-mode .form-card .avatar-url-hint {
+    color: rgba(31, 41, 53, 0.5);
+}
+
+@media (max-width: 340px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
 }

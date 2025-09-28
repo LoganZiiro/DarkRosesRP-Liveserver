@@ -10,17 +10,63 @@
     <div class="admin-app">
         <header class="admin-header">
             <h1>Admin Center</h1>
-            <p>Verwalte Zugänge, Codes und Systemeinstellungen.</p>
+            <p>Verwalte interne Tools und Systemeinstellungen.</p>
         </header>
 
         <main class="admin-content">
-            <section class="admin-card">
-                <h2>Übersicht</h2>
-                <p>Hier kannst du später Admin Codes, Benutzerrechte und Systemlogs verwalten.</p>
-                <div class="placeholder">
-                    <span>🛠️</span>
-                    <p>Platzhalter – bitte Inhalte ergänzen.</p>
+            <section class="admin-home" data-admin-view="home">
+                <div class="admin-grid" id="admin-app-grid">
+                    <button class="admin-app-card" data-admin-app="codes">
+                        <span class="app-icon">🔐</span>
+                        <div class="app-info">
+                            <h3>Code Verwaltung</h3>
+                            <p>Generiere neue Admin Codes und behalte den Überblick.</p>
+                        </div>
+                    </button>
                 </div>
+            </section>
+
+            <section class="admin-view" id="admin-view-codes" data-admin-view="codes" hidden>
+                <header class="admin-subheader">
+                    <button class="back-btn" type="button" data-admin-back>←</button>
+                    <div>
+                        <h2>Admin Codes</h2>
+                        <p>Vergebe neue Zugänge für die Tablet-Registrierung.</p>
+                    </div>
+                </header>
+
+                <section class="admin-card codes-card">
+                    <div class="card-header">
+                        <h3>Aktive Codes</h3>
+                        <button id="generate-code" class="primary-btn">+ Neuer Code</button>
+                    </div>
+
+                    <div class="codes-meta">
+                        <div class="stat">
+                            <span class="stat-label">Aktive Codes</span>
+                            <span class="stat-value" id="codes-count">0</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Zuletzt erzeugt</span>
+                            <span class="stat-value" id="last-created">–</span>
+                        </div>
+                    </div>
+
+                    <div class="codes-table" id="codes-table">
+                        <div class="table-header">
+                            <span>Code</span>
+                            <span>Rolle</span>
+                            <span>Erstellt am</span>
+                            <span>Aktionen</span>
+                        </div>
+                        <div class="table-body" id="codes-body"></div>
+                    </div>
+
+                    <div class="empty-state" id="codes-empty" style="display: none;">
+                        <span>Keine Codes vorhanden.</span>
+                        <p>Erstelle oben einen neuen Code, um ihn an Spieler zu vergeben.</p>
+                    </div>
+                </section>
             </section>
         </main>
     </div>
