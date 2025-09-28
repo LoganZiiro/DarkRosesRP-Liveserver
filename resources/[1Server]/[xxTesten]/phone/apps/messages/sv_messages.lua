@@ -33,6 +33,12 @@ Phone.API.RegisterServerEvent("messages:closeMessage", function(source, number)
   TriggerClientEvent("phone:refreshMessages", source, '')
 end)
 
+Phone.API.RegisterServerEvent("messages:deleteChat", function(source, number)
+  local phone = GetPlayerPhone(source)
+  phone.deleteChat(number)
+  TriggerClientEvent("phone:refreshMessages", source, '')
+end)
+
 Phone.API.RegisterServerEvent("messages:delMessage", function(source, msg)
   local phone = GetPlayerPhone(source)
   phone.removeMessage(msg.target, msg.id)
@@ -80,14 +86,20 @@ Phone.API.RegisterServerEvent("messages:sendMessage", function(source, msg)
     end
   end
 
-  phone.addMessage(tostring(msg.number), phone.getNumber(), msg.id, msg.msg, msg.gps, msg.images, true, os.time())
+  -- Handle contact sharing
+  local messageContent = msg.msg
+  if msg.contact then
+    messageContent = "[Kontakt geteilt]"
+  end
+
+  phone.addMessage(tostring(msg.number), phone.getNumber(), msg.id, messageContent, msg.gps, msg.images, true, os.time(), msg.contact)
   TriggerClientEvent("phone:refreshMessages", source, msg.number)
 
   local isDispatch = false
   for k, v in pairs(Config.DefaultContacts) do
     if v.connectToDispatch then
       if v.number == msg.number then
-        TriggerEvent('dispatch:add', source, msg.number, msg.msg, msg.gps)
+        TriggerEvent('dispatch:add', source, msg.number, messageContent, msg.gps)
         isDispatch = true
         break
       end
@@ -106,8 +118,9 @@ Phone.API.RegisterServerEvent("messages:sendMessage", function(source, msg)
       {
       from = phone.getNumber(),
       id = msg.id,
-      msg = msg.msg,
+      msg = messageContent,
       images = msg.images,
+      contact = msg.contact,
       read = false,
       timestamp = os.time()
     }
@@ -115,14 +128,47 @@ Phone.API.RegisterServerEvent("messages:sendMessage", function(source, msg)
     return
   end
 
-  targetPhone.addMessage(tostring(phone.getNumber()), phone.getNumber(), msg.id, msg.msg, msg.gps, msg.images, false, os.time())
+  targetPhone.addMessage(tostring(phone.getNumber()), phone.getNumber(), msg.id, messageContent, msg.gps, msg.images, false, os.time(), msg.contact)
   TriggerClientEvent("phone:refreshMessages", targetPhone.source, phone.number)
 
-  if #msg.msg < 1 and #msg.images > 0 then
-    msg.msg = 'Image'
+  if #messageContent < 1 and #msg.images > 0 then
+    messageContent = 'Image'
   end
 
-  TriggerClientEvent("phone:notify", targetPhone.source, { app = "messages", title = targetPhone.findContact(phone.getNumber()).name, content = msg.msg, sound = "notify.mp3", data = { number = phone.getNumber() } })
+  TriggerClientEvent("phone:notify", targetPhone.source, { app = "messages", title = targetPhone.findContact(phone.getNumber()).name, content = messageContent, sound = "notify.mp3", data = { number = phone.getNumber() } })
+end)
+
+Phone.API.RegisterServerEvent("messages:addSharedContact", function(source, contactData)
+  local phone = GetPlayerPhone(source)
+  
+  if not contactData or not contactData.name or not contactData.number then
+    TriggerClientEvent("phone:notify", source, {
+      title = "Messages",
+      description = "Ungültige Kontaktdaten",
+      type = "error"
+    })
+    return
+  end
+
+  -- Check if contact already exists
+  local existingContact = phone.findContact(contactData.number)
+  if existingContact then
+    TriggerClientEvent("phone:notify", source, {
+      title = "Messages",
+      description = "Kontakt existiert bereits",
+      type = "warning"
+    })
+    return
+  end
+
+  -- Add the contact
+  phone.addContact(nil, contactData.name, contactData.number, contactData.profile or nil)
+  
+  TriggerClientEvent("phone:notify", source, {
+    title = "Messages",
+    description = string.format("Kontakt '%s' wurde hinzugefügt", contactData.name),
+    type = "success"
+  })
 end)
 
 function FormatedMessages(phone)

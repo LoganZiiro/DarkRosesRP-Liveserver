@@ -46,6 +46,7 @@ server_scripts {
   "server/main.lua",
   "server/functions.lua",
   "server/classes/phone.lua",
+  "server/voicemail_upload.lua",
   "apps/**/sv_*.lua"
 }
 

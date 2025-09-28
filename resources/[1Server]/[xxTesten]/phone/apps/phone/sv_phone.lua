@@ -2,6 +2,7 @@ Calls = {}
 CallID = 0
 CallTimers = {} -- Track call durations and costs
 GroupCalls = {} -- Track group call participants
+VoicemailTimers = {} -- Track voicemail recording timers
 
 Phone.API.RegisterServerEvent("phone:getNotifications", function(source)
   local phone = GetPlayerPhone(source)
@@ -58,6 +59,92 @@ Phone.API.RegisterServerEvent("phone:call", function(source, number)
   local target = GetPlayerPhone(GetPlayerFromPhone(number))
   if target then
     TriggerClientEvent("phone:call", target.source, { app = "phone", title = phone.settings.hideNumber and 'Unknown Number' or target.findContact(phone.getNumber()).name, incoming = true, CallID = CallID })
+    
+    -- Start voicemail timer if enabled
+    if Config.MailboxSystem.enabled and Config.MailboxSystem.voicemailEnabled then
+      VoicemailTimers[CallID] = {
+        startTime = os.time(),
+        callerNumber = phone.getNumber(),
+        targetNumber = number,
+        targetSource = target.source
+      }
+      
+      -- Start voicemail timer
+      CreateThread(function()
+        Wait(Config.MailboxSystem.voicemailTimeout * 1000)
+        
+        if VoicemailTimers[CallID] and Calls[CallID] then
+          print("[Voicemail] Timer expired, starting voicemail for call " .. CallID)
+          
+          -- Call wasn't answered, start voicemail
+          TriggerClientEvent("phone:startVoicemail", target.source, CallID, phone.getNumber())
+          
+          -- Also send missed call SMS
+          if Config.MailboxSystem.sendMissedCallSMS then
+            local currentTime = os.date("%H:%M", os.time())
+            local callerName = phone.findContact(phone.getNumber()).name
+            local smsMessage = string.format(Config.MailboxSystem.missedCallSMSMessage, callerName, currentTime, phone.getNumber())
+            
+            target.addMessage(tostring(phone.getNumber()), "mailbox", math.random(100000, 999999), smsMessage, nil, nil, false, os.time())
+            TriggerClientEvent("phone:refreshMessages", target.source, phone.getNumber())
+          end
+          
+          -- Mark call as missed and end it
+          TriggerEvent("phone:endCall", target.source, CallID, true)
+        end
+      end)
+    end
+  else
+    -- Target is offline, start voicemail timer for caller as well
+    if Config.MailboxSystem.enabled and Config.MailboxSystem.voicemailEnabled then
+      VoicemailTimers[CallID] = {
+        startTime = os.time(),
+        callerNumber = phone.getNumber(),
+        targetNumber = number,
+        targetSource = source,
+        offlineTarget = true
+      }
+
+      CreateThread(function()
+        Wait(Config.MailboxSystem.voicemailTimeout * 1000)
+
+        if VoicemailTimers[CallID] then
+          print("[Voicemail] Offline timer expired, starting voicemail for caller " .. source)
+          TriggerClientEvent("phone:startVoicemail", source, CallID, number, true)
+          TriggerEvent("phone:endCall", source, CallID, true)
+          TriggerClientEvent("phone:callEndedForVoicemail", source, CallID)
+        end
+      end)
+    end
+
+    -- Send missed call SMS if enabled
+    if Config.MailboxSystem.enabled and Config.MailboxSystem.sendMissedCallSMS then
+      local currentTime = os.date("%H:%M", os.time())
+      local callerName = phone.findContact(phone.getNumber()).name
+      local smsMessage = string.format(Config.MailboxSystem.missedCallSMSMessage, callerName, currentTime, phone.getNumber())
+      
+      -- Send SMS to offline player
+      UpdateMessagesOffline(
+        number,
+        "mailbox",
+        {
+          from = "mailbox",
+          id = math.random(100000, 999999),
+          msg = smsMessage,
+          images = nil,
+          read = false,
+          timestamp = os.time()
+        }
+      )
+    end
+    
+    -- Add missed call to offline player's call history
+    local targetIdentifier = GetIdentifierFromPhone(number)
+    if targetIdentifier then
+      AddMissedCallOffline(targetIdentifier, phone.getNumber(), os.time(), phone.settings.hideNumber or false)
+    end
+    
+    -- End the call for the caller will happen after voicemail timer (on client)
   end
 end)
 
@@ -67,6 +154,12 @@ Phone.API.RegisterServerEvent("phone:answerCall", function(source, callid)
 
   if not call then
     return
+  end
+
+  -- Cancel voicemail timer if call is answered
+  if VoicemailTimers[callid] then
+    print("[Voicemail] Call answered, canceling voicemail timer for call " .. callid)
+    VoicemailTimers[callid] = nil
   end
 
   local started = false
@@ -235,6 +328,12 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
 
     if target then
       target.addToCallhistory(call.started, os.time(), missed, phone and phone.settings.hideNumber or false, not missed)
+      
+      -- If call was missed, trigger voicemail
+      if missed and Config.MailboxSystem.enabled and Config.MailboxSystem.voicemailEnabled then
+        print("[Voicemail] Call missed, triggering voicemail for call " .. callid)
+        TriggerClientEvent("phone:startVoicemail", target.source, callid, phone.getNumber())
+      end
     end
   else
     phone.addToCallhistory(call.started, os.time(), missed, target and target.settings.hideNumber or false, not missed)
@@ -282,6 +381,12 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
   end
 
   Calls[callid] = nil
+  
+  -- Clean up voicemail timer
+  if VoicemailTimers[callid] then
+    print("[Voicemail] Cleaning up voicemail timer for call " .. callid)
+    VoicemailTimers[callid] = nil
+  end
 end)
 
 -- Mute/Unmute handler
@@ -402,3 +507,115 @@ function GetCallHistory(phone)
 
   return formattedCalls
 end
+
+-- Voicemail handlers
+Phone.API.RegisterServerEvent("phone:startVoicemailRecording", function(source, callid)
+  local phone = GetPlayerPhone(source)
+  local voicemailTimer = VoicemailTimers[callid]
+  
+  if not voicemailTimer then
+    return
+  end
+  
+  -- Notify caller that voicemail has started
+  local callerSource = GetPlayerFromPhone(voicemailTimer.callerNumber)
+  if callerSource then
+    TriggerClientEvent("phone:notify", callerSource, {
+      title = "Voicemail",
+      description = "Voicemail-Aufnahme gestartet...",
+      type = "info"
+    })
+  end
+  
+  -- Start recording timer
+  CreateThread(function()
+    local startTime = os.time()
+    while VoicemailTimers[callid] and Calls[callid] do
+      Wait(1000)
+      local duration = os.time() - startTime
+      
+      if duration >= Config.MailboxSystem.voicemailMaxDuration then
+        -- Max duration reached, end recording
+        TriggerClientEvent("phone:endVoicemailRecording", source, callid, true)
+        break
+      end
+    end
+  end)
+end)
+
+Phone.API.RegisterServerEvent("phone:endVoicemailRecording", function(source, callid, audioUrl, duration, isOfflineMode, targetNumber, audioFormat)
+  local phone = GetPlayerPhone(source)
+  local voicemailTimer = VoicemailTimers[callid]
+  
+  print("[Voicemail] Received audio URL: " .. tostring(audioUrl))
+  print("[Voicemail] Received audio format: " .. tostring(audioFormat))
+  
+  if isOfflineMode then
+    -- Offline mode: save voicemail for the target player
+    print("[Voicemail] Processing offline voicemail for: " .. targetNumber)
+    local targetIdentifier = GetIdentifierFromPhone(targetNumber)
+    if targetIdentifier then
+      if audioUrl and audioUrl ~= "" then
+        local voicemailId = math.random(100000, 999999)
+        SaveVoicemailWithAudio(targetIdentifier, phone.getNumber(), duration or 1, os.time(), audioUrl)
+        print("[Voicemail] Voicemail saved for offline player: " .. targetNumber)
+      else
+        print("[Voicemail] Error: No audio URL received for offline voicemail")
+      end
+    else
+      print("[Voicemail] Error: Could not find identifier for phone number: " .. targetNumber)
+    end
+
+    if VoicemailTimers[callid] then
+      VoicemailTimers[callid] = nil
+    end
+  else
+    -- Online mode: save voicemail for the current player
+    if voicemailTimer then
+      local voicemailId = math.random(100000, 999999)
+      phone.addVoicemail(voicemailId, voicemailTimer.callerNumber, duration or 1, os.time(), audioUrl or "")
+
+      -- Prepare data for immediate client update
+      local voicemailData = {
+        id = voicemailId,
+        from = voicemailTimer.callerNumber,
+        duration = duration or 1,
+        timestamp = os.time(),
+        audioUrl = audioUrl or "",
+        listened = false
+      }
+      TriggerClientEvent("phone:voicemailAdded", source, voicemailData)
+
+      -- Notify caller
+      local callerSource = GetPlayerFromPhone(voicemailTimer.callerNumber)
+      if callerSource then
+        TriggerClientEvent("phone:notify", callerSource, {
+          title = "Voicemail",
+          description = "Voicemail wurde hinterlassen",
+          type = "success"
+        })
+      end
+
+      -- Clean up
+      VoicemailTimers[callid] = nil
+    end
+  end
+  
+  -- End the call
+  TriggerEvent("phone:endCall", source, callid, false)
+end)
+
+Phone.API.RegisterServerEvent("phone:getVoicemails", function(source)
+  local phone = GetPlayerPhone(source)
+  return phone.getVoicemails()
+end)
+
+Phone.API.RegisterServerEvent("phone:deleteVoicemail", function(source, voicemailId)
+  local phone = GetPlayerPhone(source)
+  phone.deleteVoicemail(voicemailId)
+end)
+
+Phone.API.RegisterServerEvent("phone:markVoicemailListened", function(source, voicemailId)
+  local phone = GetPlayerPhone(source)
+  phone.markVoicemailListened(voicemailId)
+end)

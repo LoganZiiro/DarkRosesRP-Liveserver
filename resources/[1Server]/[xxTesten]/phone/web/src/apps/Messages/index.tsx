@@ -48,8 +48,11 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
   const [messages, setMessages] = useState([]);
   const [filtered, setFiltered]: any = useState<any>(null);
   const [closeChatModal, setCloseChat] = useState(false);
+  const [deleteChatModal, setDeleteChat] = useState(false);
   const [newMsg, setNewMsg] = useState(false);
   const [selectedChat, setSelectedChat] = useState<number | null>(null);
+  const [contextMenu, setContextMenu] = useState<{x: number, y: number, number: number} | null>(null);
+  const [showContextMenu, setShowContextMenu] = useState(false);
   const { locales } = useCore();
 
   const openMessage = (contact: any) => {
@@ -81,10 +84,16 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
       }
     };
 
+    const handleClickOutside = () => {
+      setContextMenu(null);
+    };
+
     window.addEventListener("message", listener);
+    window.addEventListener("click", handleClickOutside);
 
     return () => {
       window.removeEventListener("message", listener);
+      window.removeEventListener("click", handleClickOutside);
     };
   }, []);
 
@@ -98,6 +107,31 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
       setSelectedChat(null);
       setCloseChat(false);
     });
+  };
+
+  const openDeleteModal = (number: number) => {
+    setSelectedChat(number);
+    setDeleteChat(true);
+  };
+
+  const handleDeleteChat = () => {
+    post("deleteChat", { number: selectedChat }).then(() => {
+      setSelectedChat(null);
+      setDeleteChat(false);
+    });
+  };
+
+  const handleContextMenu = (e: React.MouseEvent, number: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    console.log('Context menu triggered for number:', number);
+    setContextMenu({ x: e.clientX, y: e.clientY, number });
+    setShowContextMenu(true);
+  };
+
+  const closeContextMenu = () => {
+    setContextMenu(null);
+    setShowContextMenu(false);
   };
 
   return (
@@ -128,7 +162,7 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
                 key={msg.id}
                 {...msg}
                 open={openMessage}
-                close={openCloseModal}
+                onContextMenu={handleContextMenu}
               />
             ))
           ) : (
@@ -137,7 +171,7 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
                 key={msg.id}
                 {...msg}
                 open={openMessage}
-                close={openCloseModal}
+                onContextMenu={handleContextMenu}
               />
             ))
           )
@@ -160,6 +194,50 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
           </button>
         </div>
       </Modal>
+      
+      <Modal isOpen={deleteChatModal} close={() => setDeleteChat(false)}>
+        <h1 className="text-lg mb-1">Chat löschen</h1>
+        <p className="text-sm text-gray-500 mb-3">Möchtest du diesen Chat wirklich dauerhaft löschen? Diese Aktion kann nicht rückgängig gemacht werden.</p>
+        <div className="flex gap-1 mt-3">
+          <button className="btn" onClick={() => setDeleteChat(false)}>
+            Abbrechen
+          </button>
+          <button onClick={handleDeleteChat} className="btn-2 bg-red-500">
+            Löschen
+          </button>
+        </div>
+      </Modal>
+
+      {/* Kontextmenü Modal */}
+      <Modal isOpen={showContextMenu} close={closeContextMenu}>
+        <div className="grid gap-2">
+          <h2 className="text-lg mb-2">Chat-Optionen</h2>
+          <button
+            className="btn flex items-center gap-2"
+            onClick={() => {
+              if (contextMenu) {
+                openCloseModal(contextMenu.number);
+                closeContextMenu();
+              }
+            }}
+          >
+            <span>📁</span>
+            Chat schließen
+          </button>
+          <button
+            className="btn-2 bg-red-500 flex items-center gap-2"
+            onClick={() => {
+              if (contextMenu) {
+                openDeleteModal(contextMenu.number);
+                closeContextMenu();
+              }
+            }}
+          >
+            <span>🗑️</span>
+            Chat löschen
+          </button>
+        </div>
+      </Modal>
     </AppTemplate>
   );
 };
@@ -169,15 +247,27 @@ interface IMessage {
   date: number;
   msg: string;
   read: boolean;
-  close: (number: number) => void;
+  onContextMenu: (e: React.MouseEvent, number: number) => void;
   open: (number: number) => void;
 }
 
-const Message: FC<IMessage> = ({ read, open, contact, date, msg, close }) => {
+const Message: FC<IMessage> = ({ read, open, contact, date, msg, onContextMenu }) => {
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    console.log('Message context menu triggered');
+    onContextMenu(e, contact.number);
+  };
+
+  const handleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    open(contact);
+  };
+
   return (
     <div
-      onContextMenu={() => close(contact.number)}
-      onClick={() => open(contact)}
+      onContextMenu={handleContextMenu}
+      onClick={handleClick}
       className="dark:bg-white select-none h-fit bg-black relative flex gap-3 hover:!bg-opacity-10 cursor-pointer items-center dark:text-white !bg-opacity-5 rounded-md p-2 w-full overflow-hidden"
     >
       {!read && (
@@ -193,14 +283,25 @@ const Message: FC<IMessage> = ({ read, open, contact, date, msg, close }) => {
       <div className="w-full overflow-hidden">
         <div className="flex w-full gap-1 justify-between">
           <h1 className="text-ellipsis overflow-hidden">{contact.name}</h1>
-          <p className="text-xs opacity-60 font-normal right-2 capitalize">
-            {format(
-              new Date(date * 1000),
-              differenceInDays(new Date(), new Date(date * 1000)) < 1
-                ? "HH:mm"
-                : "dd/LL/yyyy"
-            )}
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-xs opacity-60 font-normal right-2 capitalize">
+              {format(
+                new Date(date * 1000),
+                differenceInDays(new Date(), new Date(date * 1000)) < 1
+                  ? "HH:mm"
+                  : "dd/LL/yyyy"
+              )}
+            </p>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onContextMenu(e as any, contact.number);
+              }}
+              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1"
+            >
+              ⋯
+            </button>
+          </div>
         </div>
         <p className="dark:text-slate-400 text-slate-500 text-sm font-normal text-ellipsis overflow-hidden whitespace-nowrap">
           {msg}

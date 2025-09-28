@@ -72,4 +72,9 @@ Config.Apps = {
     --jobs = { "police", "ambulance" },
     default = false,
   },
+  {
+    id = "voicemail",
+    name = "Voicemail",
+    default = true,
+  },
 }

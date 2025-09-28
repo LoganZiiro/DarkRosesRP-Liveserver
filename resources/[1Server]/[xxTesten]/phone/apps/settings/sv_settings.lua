@@ -46,3 +46,146 @@ Phone.API.RegisterServerEvent("phone:changePassword", function(source, oldPass, 
     ["@password"] = newPass
   })
 end)
+
+-- Settings Management Functions
+Phone.API.RegisterServerEvent("settings:getSettings", function(source)
+  local phone = GetPlayerPhone(source)
+  
+  -- Check if phone exists (player might be in character selection)
+  if not phone then
+    -- Return default settings if phone doesn't exist yet
+    return {
+      background = './backgrounds/default.jpg',
+      darkMode = true,
+      animations = true,
+      brightness = 100,
+      notifications = true,
+      volume = 15,
+      ringtone = 'default',
+      hideNumber = false,
+      flightMode = false,
+      twitterMentions = true,
+      uiPosition = {x = 0, y = 0}
+    }
+  end
+  
+  local identifier = phone.identifier
+  
+  local result = MySQL.Sync.fetchAll("SELECT * FROM homelands_phone_settings WHERE identifier=@identifier", {
+    ["@identifier"] = identifier
+  })
+  
+  -- Get UI position from phone_position (3D model position is used for UI position)
+  local phonePosition = phone.getPhonePosition()
+  local uiPosition = {x = phonePosition.x, y = phonePosition.y}
+  
+  if result and result[1] then
+    local settings = result[1]
+    return {
+      background = settings.background or './backgrounds/default.jpg',
+      darkMode = settings.dark_mode == 1,
+      animations = settings.animations == 1,
+      brightness = settings.brightness or 100,
+      notifications = settings.notifications == 1,
+      volume = settings.volume or 15,
+      ringtone = settings.ringtone or 'default',
+      hideNumber = settings.hide_number == 1,
+      flightMode = settings.flight_mode == 1,
+      twitterMentions = settings.twitter_mentions == 1,
+      uiPosition = uiPosition
+    }
+  else
+    -- Return default settings if no settings found
+    return {
+      background = './backgrounds/default.jpg',
+      darkMode = true,
+      animations = true,
+      brightness = 100,
+      notifications = true,
+      volume = 15,
+      ringtone = 'default',
+      hideNumber = false,
+      flightMode = false,
+      twitterMentions = true,
+      uiPosition = uiPosition
+    }
+  end
+end)
+
+Phone.API.RegisterServerEvent("settings:saveSettings", function(source, settings)
+  local phone = GetPlayerPhone(source)
+  
+  -- Check if phone exists (player might be in character selection)
+  if not phone then
+    return false
+  end
+  
+  local identifier = phone.identifier
+  
+  -- Convert settings to database format (excluding ui_position as it's stored in phone_position)
+  local dbSettings = {
+    background = settings.background or './backgrounds/default.jpg',
+    dark_mode = settings.darkMode and 1 or 0,
+    animations = settings.animations and 1 or 0,
+    brightness = settings.brightness or 100,
+    notifications = settings.notifications and 1 or 0,
+    volume = settings.volume or 15,
+    ringtone = settings.ringtone or 'default',
+    hide_number = settings.hideNumber and 1 or 0,
+    flight_mode = settings.flightMode and 1 or 0,
+    twitter_mentions = settings.twitterMentions and 1 or 0
+  }
+  
+  -- Check if settings already exist
+  local existing = MySQL.Sync.fetchAll("SELECT id FROM homelands_phone_settings WHERE identifier=@identifier", {
+    ["@identifier"] = identifier
+  })
+  
+  if existing and existing[1] then
+    -- Update existing settings
+    MySQL.Sync.execute([[
+      UPDATE homelands_phone_settings 
+      SET background=@background, dark_mode=@dark_mode, animations=@animations, 
+          brightness=@brightness, notifications=@notifications, volume=@volume, 
+          ringtone=@ringtone, hide_number=@hide_number, flight_mode=@flight_mode, 
+          twitter_mentions=@twitter_mentions, updated_at=NOW()
+      WHERE identifier=@identifier
+    ]], {
+      ["@identifier"] = identifier,
+      ["@background"] = dbSettings.background,
+      ["@dark_mode"] = dbSettings.dark_mode,
+      ["@animations"] = dbSettings.animations,
+      ["@brightness"] = dbSettings.brightness,
+      ["@notifications"] = dbSettings.notifications,
+      ["@volume"] = dbSettings.volume,
+      ["@ringtone"] = dbSettings.ringtone,
+      ["@hide_number"] = dbSettings.hide_number,
+      ["@flight_mode"] = dbSettings.flight_mode,
+      ["@twitter_mentions"] = dbSettings.twitter_mentions
+    })
+  else
+    -- Insert new settings
+    MySQL.Sync.execute([[
+      INSERT INTO homelands_phone_settings 
+      (identifier, background, dark_mode, animations, brightness, notifications, 
+       volume, ringtone, hide_number, flight_mode, twitter_mentions)
+      VALUES (@identifier, @background, @dark_mode, @animations, @brightness, 
+              @notifications, @volume, @ringtone, @hide_number, @flight_mode, 
+              @twitter_mentions)
+    ]], {
+      ["@identifier"] = identifier,
+      ["@background"] = dbSettings.background,
+      ["@dark_mode"] = dbSettings.dark_mode,
+      ["@animations"] = dbSettings.animations,
+      ["@brightness"] = dbSettings.brightness,
+      ["@notifications"] = dbSettings.notifications,
+      ["@volume"] = dbSettings.volume,
+      ["@ringtone"] = dbSettings.ringtone,
+      ["@hide_number"] = dbSettings.hide_number,
+      ["@flight_mode"] = dbSettings.flight_mode,
+      ["@twitter_mentions"] = dbSettings.twitter_mentions
+    })
+  end
+  
+  return true
+end)

@@ -121,6 +121,34 @@ const CoreProvider: FC = ({ children }) => {
     post("setupFinished");
   }
 
+  // Load settings from database when component mounts
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const dbSettings = await post("settings:getSettings");
+        if (dbSettings && dbSettings.background) {
+          setBackground("./backgrounds/default.jpg");
+          changeBackground(dbSettings.background);
+          setDarkMode(dbSettings.darkMode);
+          setAnimations(dbSettings.animations);
+          setBrightness(dbSettings.brightness);
+          setFlightmode(dbSettings.flightMode);
+          setHideNumber(dbSettings.hideNumber);
+          setNotifications(dbSettings.notifications);
+          setVolume(dbSettings.volume);
+          setUIPosition(dbSettings.uiPosition || { x: 0, y: 0 });
+        }
+      } catch (error) {
+        console.error("Failed to load settings from database:", error);
+      }
+    };
+
+    // Only load settings if phone is loaded (not in character selection)
+    if (open) {
+      loadSettings();
+    }
+  }, [open]);
+
   const startDownload = (dl: any) => {
     const id = v4();
     const timeout = Math.floor(Math.random() * 7000) + 2000;

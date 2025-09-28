@@ -13,6 +13,7 @@ import Phone from "./apps/Phone";
 import Settings from "./apps/Settings";
 import Tor from "./apps/Tor";
 import Twitter from "./apps/Twitter";
+import Voicemail from "./apps/Voicemail";
 
 export const elements: { [key: string]: ReactElement } = {
   ["phone"]: <Phone />,
@@ -29,4 +30,5 @@ export const elements: { [key: string]: ReactElement } = {
   ["calculator"]: <Calculator />,
   ["appstore"]: <AppStore />,
   ["settings"]: <Settings />,
+  ["voicemail"]: <Voicemail setPage={() => {}} args={{}} />,
 };

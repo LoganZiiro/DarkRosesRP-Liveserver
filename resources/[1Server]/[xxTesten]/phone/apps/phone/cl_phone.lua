@@ -294,3 +294,72 @@ if not Config.OpenPhoneWhilstDead then
     })
   end)
 end
+
+-- Voicemail handlers
+local pendingVoicemail = nil
+
+local function startVoicemailUI(callid, callerNumber, isOfflineMode)
+  SendNUIMessage({
+    type = "startVoicemail",
+    callid = callid,
+    callerNumber = callerNumber,
+    isOfflineMode = isOfflineMode or false
+  })
+
+  Phone.API.TriggerServerEvent("phone:startVoicemailRecording", callid)
+end
+
+RegisterNetEvent("phone:startVoicemail", function(callid, callerNumber, isOfflineMode)
+  print("[Voicemail] Client received startVoicemail event: " .. callid .. " from " .. callerNumber .. " offline: " .. tostring(isOfflineMode))
+
+  if isOfflineMode then
+    pendingVoicemail = { callid = callid, callerNumber = callerNumber, isOfflineMode = true }
+  else
+    startVoicemailUI(callid, callerNumber, isOfflineMode)
+  end
+end)
+
+RegisterNetEvent("phone:callEnded", function(callid)
+  if pendingVoicemail and pendingVoicemail.callid == callid then
+    startVoicemailUI(pendingVoicemail.callid, pendingVoicemail.callerNumber, true)
+    pendingVoicemail = nil
+  end
+end)
+
+RegisterNUICallback("endVoicemailRecording", function(data, cb)
+  print("[Voicemail] Client sending endVoicemailRecording: " .. data.callid .. " offline: " .. tostring(data.isOfflineMode))
+  Phone.API.TriggerServerEvent("phone:endVoicemailRecording", data.callid, data.audioUrl, data.duration, data.isOfflineMode, data.targetNumber, data.audioFormat)
+  cb("OK")
+end)
+
+RegisterNetEvent("phone:voicemailAdded")
+AddEventHandler("phone:voicemailAdded", function(voicemailData)
+  print("[Voicemail] Received voicemailAdded event")
+  SendNUIMessage({
+    type = "voicemailAdded",
+    data = voicemailData
+  })
+end)
+
+RegisterNetEvent("phone:callEndedForVoicemail")
+AddEventHandler("phone:callEndedForVoicemail", function(callid)
+  if pendingVoicemail and pendingVoicemail.callid == callid then
+    startVoicemailUI(pendingVoicemail.callid, pendingVoicemail.callerNumber, true)
+    pendingVoicemail = nil
+  end
+end)
+
+RegisterNUICallback("getVoicemails", function(data, cb)
+  local voicemails = Phone.API.TriggerServerEvent("phone:getVoicemails")
+  cb(voicemails)
+end)
+
+RegisterNUICallback("deleteVoicemail", function(data, cb)
+  Phone.API.TriggerServerEvent("phone:deleteVoicemail", data.voicemailId)
+  cb("OK")
+end)
+
+RegisterNUICallback("markVoicemailListened", function(data, cb)
+  Phone.API.TriggerServerEvent("phone:markVoicemailListened", data.voicemailId)
+  cb("OK")
+end)

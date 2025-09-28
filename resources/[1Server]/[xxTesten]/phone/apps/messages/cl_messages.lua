@@ -58,3 +58,13 @@ RegisterNUICallback("closeMessage", function(data, cb)
   Phone.API.TriggerServerEvent("messages:closeMessage", data.number)
   cb("OK")
 end)
+
+RegisterNUICallback("addSharedContact", function(data, cb)
+  Phone.API.TriggerServerEvent("messages:addSharedContact", data)
+  cb("OK")
+end)
+
+RegisterNUICallback("deleteChat", function(data, cb)
+  Phone.API.TriggerServerEvent("messages:deleteChat", data.number)
+  cb("OK")
+end)

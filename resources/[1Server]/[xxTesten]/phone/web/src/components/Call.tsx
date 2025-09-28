@@ -64,7 +64,7 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
       setDeclined(true);
 
       if (ser) {
-        post("endCall", { callid });
+        post("endCall", { callid, missed: true });
       }
 
       setStatus(locales?.disconnected);

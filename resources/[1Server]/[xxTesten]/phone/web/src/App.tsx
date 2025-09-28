@@ -17,6 +17,7 @@ import Call from "./components/Call";
 // @ts-ignore
 import { RenderUI } from "./lib/cam.js";
 import Setup from "./apps/Setup";
+import VoicemailInterface from "./components/VoicemailInterface";
 
 const App = () => {
   const location = useLocation();
@@ -83,6 +84,8 @@ const App = () => {
   // Drag & Drop handlers
   const [isDragModeEnabled, setIsDragModeEnabled] = useState(false);
   const [isDraggingPhone, setIsDraggingPhone] = useState(false);
+  const [voicemailActive, setVoicemailActive] = useState(false);
+  const [voicemailData, setVoicemailData] = useState<any>(null);
 
   const handleMouseMove = (e: MouseEvent) => {
     if (isDraggingPhone && isDragModeEnabled) {
@@ -218,7 +221,14 @@ const App = () => {
           }
         }
       }
-    }
+      } else if (data.type === "startVoicemail") {
+        setVoicemailActive(true);
+        setVoicemailData({
+          callid: data.callid,
+          callerNumber: data.callerNumber,
+          isOfflineMode: data.isOfflineMode || false
+        });
+      }
   };
 
   useEffect(() => {
@@ -353,6 +363,17 @@ const App = () => {
           )}
         </AnimatePresence>
       </div>
+      {voicemailActive && voicemailData && (
+        <VoicemailInterface
+          callid={voicemailData.callid}
+          callerNumber={voicemailData.callerNumber}
+          isOfflineMode={voicemailData.isOfflineMode}
+          onEnd={() => {
+            setVoicemailActive(false);
+            setVoicemailData(null);
+          }}
+        />
+      )}
     </>
   );
 };

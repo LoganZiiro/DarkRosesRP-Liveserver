@@ -291,6 +291,27 @@ function GetSettings()
   return settings
 end
 
+function LoadSettingsFromDatabase()
+  local dbSettings = Phone.API.TriggerServerEvent("settings:getSettings")
+  if dbSettings then
+    -- Update KVP with database values
+    SetResourceKvp('background', dbSettings.background or './backgrounds/default.jpg')
+    SetResourceKvp('darkMode', tostring(dbSettings.darkMode))
+    SetResourceKvp('animations', tostring(dbSettings.animations))
+    SetResourceKvp('brightness', tostring(dbSettings.brightness))
+    SetResourceKvp('notifications', tostring(dbSettings.notifications))
+    SetResourceKvp('volume', tostring(dbSettings.volume))
+    SetResourceKvp('ringtone', dbSettings.ringtone or 'default')
+    SetResourceKvp('hideNumber', tostring(dbSettings.hideNumber))
+    SetResourceKvp('flightMode', tostring(dbSettings.flightMode))
+    SetResourceKvp('twitterMentions', tostring(dbSettings.twitterMentions))
+    SetResourceKvp('uiPosition', json.encode(dbSettings.uiPosition or {x = 0, y = 0}))
+    
+    return dbSettings
+  end
+  return nil
+end
+
 function Reset()
   Phone.Open = false
   Phone.Loaded = false

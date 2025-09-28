@@ -53,6 +53,45 @@ function GetPlayerFromIdentifier(identifier)
   end
 end
 
+function GetIdentifierFromPhone(number)
+  local p = promise.new()
+  MySQL.Async.fetchScalar("SELECT identifier FROM homelands_phones WHERE phone_number=@number", {
+    ["@number"] = number
+  }, function(identifier)
+    p:resolve(identifier)
+  end)
+  return Citizen.Await(p)
+end
+
+function AddMissedCallOffline(identifier, callerNumber, timestamp, hidden)
+  local p = promise.new()
+  MySQL.Async.fetchAll("SELECT call_history FROM homelands_phones WHERE identifier=@identifier", {
+    ["@identifier"] = identifier
+  }, function(result)
+    if #result > 0 then
+      local callHistory = json.decode(result[1].call_history) or {}
+      table.insert(callHistory, {
+        id = #callHistory + 1,
+        number = callerNumber,
+        hidden = hidden,
+        time = timestamp,
+        missed = true,
+        read = false
+      })
+      
+      MySQL.Async.execute("UPDATE homelands_phones SET call_history=@call_history WHERE identifier=@identifier", {
+        ["@call_history"] = json.encode(callHistory),
+        ["@identifier"] = identifier
+      }, function()
+        p:resolve(true)
+      end)
+    else
+      p:resolve(false)
+    end
+  end)
+  return Citizen.Await(p)
+end
+
 function GetPhones()
   local phones = {}
   for k, v in pairs(Phones) do

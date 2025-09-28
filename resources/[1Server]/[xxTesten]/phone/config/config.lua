@@ -28,11 +28,20 @@ Config.ZiplineApiToken = "MTc1ODkzMzg4NTg2Ng==.N2IxMzQyOWZiNmI5OWE4NjU5YTFiM2VhZ
 -- Optional: Folder ID for organizing uploads
 Config.ZiplineFolderId = "cmg1iztta000701mte0li3bb4"
 
+-- Voicemail (Zipline Configuration)
+-- Zipline server URL for voicemails (can be different from camera)
+Config.VoicemailZiplineServerURL = "https://files.darkroses-rp.de/"
+-- Zipline API token for voicemails (using same as camera)
+Config.VoicemailZiplineApiToken = "MTc1ODkzMzg4NTg2Ng==.N2IxMzQyOWZiNmI5OWE4NjU5YTFiM2VhZWNkMmE2ODkuNWFiMjBiNGQ1MDBkYWEzY2E5MjE3Y2NiNTliOTQ1Njk3ZDBmMGRhMDE1ZTVhNjQ1YTIxODUwMGI2NDRhOGQ3NGE0OTM0NGVhOTQ4MzA0NjhlMmU5Yjg0OGQ5ZjA0MWQ2ZjdiMDg2YWVhMmE5ZDc4MWNjYzY2NjI5MWRlZTg1MTRkMTU0MGM2MWNiZTEwNTQyNDA3ODdlMWY2MzVjYTBmNg=="
+-- Optional: Folder ID for voicemails (using same as camera for now)
+Config.VoicemailZiplineFolderId = "cmg2chroj001901mtc48brlek"
+
 -- Default Contacts (players cannot remove/edit)
 -- name = Label
 -- number = QB/ESX Job Name
 -- connectToDispath = connect to dispatch app
 Config.DefaultContacts = {
+  { name = "Mailbox", number = "mailbox", connectToDispatch = false },
   { name = "Police", number = "police", connectToDispatch = true },
   { name = "Medic", number = "medic", connectToDispatch = true }
 }
@@ -81,4 +90,21 @@ Config.BalanceSystem = {
   insufficientBalanceMessage = "Insufficient balance",
   callEndedDueToBalanceMessage = "Call ended - insufficient balance",
   balanceDeductedMessage = "Balance deducted: $%s"
+}
+
+-- Mailbox System
+Config.MailboxSystem = {
+  enabled = true, -- enable/disable mailbox system
+  
+  -- Voicemail settings
+  voicemailEnabled = true, -- enable voicemail recording
+  voicemailTimeout = 10, -- seconds before voicemail starts
+  
+  -- SMS settings for missed calls
+  sendMissedCallSMS = true, -- send SMS when call is missed
+  missedCallSMSMessage = "Sie haben einen verpassten Anruf von %s um %s.",
+  
+  -- Voicemail storage
+  maxVoicemails = 50, -- maximum voicemails per player
+  voicemailMaxDuration = 120, -- maximum voicemail duration in seconds
 }

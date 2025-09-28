@@ -71,7 +71,8 @@ Phone.API.RegisterServerEvent("loadPhone", function(source)
         phoneData.apps,
         phoneData.gallery,
         phoneData.call_history,
-        phoneData.phone_position
+        phoneData.phone_position,
+        phoneData.voicemails
       )
     else
       local number = GenerateNumber()

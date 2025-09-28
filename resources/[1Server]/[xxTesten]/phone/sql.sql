@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS `homelands_phones` (
   `gallery` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `call_history` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `phone_position` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `voicemails` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -127,6 +128,25 @@ CREATE TABLE IF NOT EXISTS `homelands_phone_balances` (
   `identifier` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `balance` decimal(10,2) NOT NULL DEFAULT 0.00,
   `last_updated` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `identifier` (`identifier`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `homelands_phone_settings` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `identifier` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `background` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT './backgrounds/default.jpg',
+  `dark_mode` tinyint(1) DEFAULT 1,
+  `animations` tinyint(1) DEFAULT 1,
+  `brightness` int(3) DEFAULT 100,
+  `notifications` tinyint(1) DEFAULT 1,
+  `volume` int(3) DEFAULT 15,
+  `ringtone` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT 'default',
+  `hide_number` tinyint(1) DEFAULT 0,
+  `flight_mode` tinyint(1) DEFAULT 0,
+  `twitter_mentions` tinyint(1) DEFAULT 1,
+  `created_at` timestamp DEFAULT current_timestamp(),
+  `updated_at` timestamp DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `identifier` (`identifier`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

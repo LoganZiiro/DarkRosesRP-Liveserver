@@ -14,7 +14,7 @@ import { useCore } from "../../providers/CoreProvider";
 
 const AddContactPage: FC<IPageElement> = ({ setPage, args }) => {
   const [profileModal, setProfileModal] = useState(false);
-  const [profile, setProfile] = useState<string | null>(null);
+  const [profile, setProfile] = useState<string | null>(args?.profile || null);
   const profileInput = useRef<HTMLInputElement>(null);
   const { locales } = useCore();
 
@@ -61,13 +61,19 @@ const AddContactPage: FC<IPageElement> = ({ setPage, args }) => {
           onSubmit={handleAdd}
           className="w-full text-center grid gap-1 mt-3"
         >
-          <input className="input" name="name" placeholder="Name" required />
+          <input 
+            className="input" 
+            name="name" 
+            placeholder="Name" 
+            defaultValue={args?.name || ""}
+            required 
+          />
           <input
             className="input"
             name="number"
             placeholder={locales?.phoneNumber}
             type={"tel"}
-            defaultValue={args && args?.number}
+            defaultValue={args?.number || ""}
             required
           />
           <Splitter />

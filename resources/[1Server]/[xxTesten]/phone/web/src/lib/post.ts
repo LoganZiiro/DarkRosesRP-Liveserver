@@ -1,5 +1,5 @@
-export const post = (endpoint: string, data?: any) => {
-  return new Promise((resolve, reject) => {
+export const post = <T = any>(endpoint: string, data?: any): Promise<T> => {
+  return new Promise<T>((resolve, reject) => {
     fetch(`https://phone/${endpoint}`, {
       method: "POST",
       body: JSON.stringify(data ? data : {}),
@@ -10,7 +10,7 @@ export const post = (endpoint: string, data?: any) => {
         }
         return res.json();
       })
-      .then((result) => resolve(result))
+      .then((result) => resolve(result as T))
       .catch((error) => {
         console.error(`Error in post request to ${endpoint}:`, error);
         reject(error);

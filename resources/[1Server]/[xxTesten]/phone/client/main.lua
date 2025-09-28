@@ -61,6 +61,8 @@ end)
 RegisterNetEvent("phone:loaded", function(data, balance)
   if data.accounts['main'] then
     Phone.SetupNeeded = false
+    -- Load settings from database when phone is loaded
+    LoadSettingsFromDatabase()
   else
     ResetSettings()
   end

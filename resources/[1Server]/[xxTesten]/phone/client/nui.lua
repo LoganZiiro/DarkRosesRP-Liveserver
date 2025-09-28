@@ -13,7 +13,12 @@ RegisterNUICallback('setSetting', function(data, cb)
   end
   
   Wait(150)
-  Phone.API.TriggerServerEvent('phone:syncSettings', GetSettings())
+  
+  -- Save settings to database for persistence
+  local currentSettings = GetSettings()
+  Phone.API.TriggerServerEvent('settings:saveSettings', currentSettings)
+  
+  Phone.API.TriggerServerEvent('phone:syncSettings', currentSettings)
   cb("OK")
 end)
 
@@ -59,4 +64,12 @@ RegisterNUICallback('unfocus', function(data, cb)
     SetNuiFocusKeepInput(true)
   end
   cb('OK')
+end)
+
+RegisterNUICallback('getVoicemailUploadSession', function(data, cb)
+  cb({
+    serverURL = Config.VoicemailZiplineServerURL,
+    apiToken = Config.VoicemailZiplineApiToken,
+    folderId = Config.VoicemailZiplineFolderId
+  })
 end)

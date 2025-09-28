@@ -32,3 +32,13 @@ RegisterNUICallback("settings:changePassword", function(data, cb)
   cb(error)
 end)
 
+RegisterNUICallback("settings:getSettings", function(data, cb)
+  local settings = Phone.API.TriggerServerEvent("settings:getSettings")
+  cb(settings)
+end)
+
+RegisterNUICallback("settings:saveSettings", function(data, cb)
+  local result = Phone.API.TriggerServerEvent("settings:saveSettings", data.settings)
+  cb(result)
+end)
+

@@ -8,11 +8,13 @@ import {
   FaPaperPlane,
   FaTimes,
   FaSmile,
+  FaUserPlus,
 } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import { v4 } from "uuid";
 import AppTemplate, { AppHeader, Modal } from "../../components/AppTemplate";
 import EmojiPicker from "../../components/EmojiPicker";
+import ContactPicker from "../../components/ContactPicker";
 import { IPageElement } from "../../components/Pages";
 import { post } from "../../lib/post";
 import { useCore } from "../../providers/CoreProvider";
@@ -36,6 +38,7 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
 
   const [gps, setGps] = useState(false);
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [contactPickerOpen, setContactPickerOpen] = useState(false);
 
   useEffect(() => {
     post("getChat", { number: args?.number }).then((data: any) => {
@@ -123,12 +126,15 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
   };
 
   const openOptions = (e: any, msg: any) => {
+    e.preventDefault();
     setCurrentMsg(msg);
     setOptions(true);
   };
 
   const delMessage = () => {
-    post("delMessage", { id: currentMsg.id, target: args.number });
+    // Für gesendete Nachrichten: target = args.number, für empfangene: target = from
+    const target = currentMsg.from === args.number ? args.number : currentMsg.from;
+    post("delMessage", { id: currentMsg.id, target: target });
     setCurrentMsg(null);
     setOptions(false);
   };
@@ -150,6 +156,27 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
       msgBox.current.focus();
       msgBox.current.setSelectionRange(cursorPosition + emoji.length, cursorPosition + emoji.length);
     }
+  };
+
+  const sendContact = (contact: any) => {
+    post("sendMessage", {
+      id: v4(),
+      msg: "",
+      number: args.number,
+      contact: contact,
+    });
+  };
+
+  const addContact = (contact: any) => {
+    // Navigate to contacts app with pre-filled data
+    navigate("/contacts", { 
+      state: { 
+        adding: true, 
+        number: contact.number,
+        name: contact.name,
+        profile: contact.profile
+      } 
+    });
   };
 
   return (
@@ -181,7 +208,10 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
                 images={msg.images}
                 date={msg.timestamp}
                 sent={msg.from !== args.number}
+                from={msg.from}
+                contact={msg.contact}
                 click={openOptions}
+                onAddContact={addContact}
               />
             ))}
           </div>
@@ -229,6 +259,14 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
                   <FaCamera />
                 </button>
               </Tooltip>
+              <Tooltip title="Kontakt teilen" placement="top">
+                <button
+                  onClick={() => setContactPickerOpen(true)}
+                  className="btn h-fit !w-fit"
+                >
+                  <FaUserPlus />
+                </button>
+              </Tooltip>
               <Tooltip title="Emoji" placement="top">
                 <button
                   onClick={() => setEmojiPickerOpen(!emojiPickerOpen)}
@@ -271,6 +309,12 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
         onEmojiClick={onEmojiClick}
         onClose={() => setEmojiPickerOpen(false)}
       />
+
+      <ContactPicker
+        isOpen={contactPickerOpen}
+        onClose={() => setContactPickerOpen(false)}
+        onContactSelect={sendContact}
+      />
     </AppTemplate>
   );
 };
@@ -283,13 +327,44 @@ interface IMessage {
   images: Array<string>;
   click: any;
   date: any;
+  from: string;
+  contact?: any;
+  onAddContact?: (contact: any) => void;
 }
 
-const Message: FC<IMessage> = ({ id, sent, msg, gps, images, click, date }) => {
+const Message: FC<IMessage> = ({ id, sent, msg, gps, images, click, date, from, contact, onAddContact }) => {
   const { setBigView } = useCore();
 
   const setWaypoint = () => {
     post("setWaypoint", { coords: gps });
+  };
+
+  const addContact = () => {
+    if (contact && onAddContact) {
+      onAddContact(contact);
+    }
+  };
+
+  // Function to make phone numbers clickable
+  const formatMessage = (text: string) => {
+    // Regex to match phone numbers (3+ digits)
+    const phoneRegex = /(\d{3,})/g;
+    const parts = text.split(phoneRegex);
+    
+    return parts.map((part, index) => {
+      if (phoneRegex.test(part)) {
+        return (
+          <button
+            key={index}
+            onClick={() => post("call", { number: part })}
+            className="text-blue-500 underline hover:text-blue-600 cursor-pointer"
+          >
+            {part}
+          </button>
+        );
+      }
+      return part;
+    });
   };
 
   return (
@@ -301,14 +376,43 @@ const Message: FC<IMessage> = ({ id, sent, msg, gps, images, click, date }) => {
       }`}
     >
       <div
-        onContextMenu={(e) => sent && click(e, { id })}
+        onContextMenu={(e) => click(e, { id, from })}
         className={`rounded-md break-words max-w-full ${
           sent
             ? "dark:bg-blue-500 bg-blue-400"
             : "bg-black dark:bg-white !bg-opacity-5"
         } w-fit p-2 px-3`}
       >
-        {msg}
+        {formatMessage(msg)}
+        {contact && (
+          <div className={`mt-2 p-3 rounded-lg border ${
+            sent 
+              ? "bg-white bg-opacity-20 border-white border-opacity-20" 
+              : "bg-black bg-opacity-10 border-white border-opacity-10"
+          }`}>
+            <div className="flex items-center">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold mr-3 border ${
+                sent 
+                  ? "bg-white bg-opacity-30 border-white border-opacity-30" 
+                  : "bg-white bg-opacity-10 border-white border-opacity-10"
+              }`}>
+                {contact.name.charAt(0).toUpperCase()}
+              </div>
+              <div className="flex-1 mr-4">
+                <p className="font-medium text-white">{contact.name}</p>
+                <p className="text-sm text-gray-300">{contact.number}</p>
+              </div>
+              {!sent && (
+                <button
+                  onClick={addContact}
+                  className="btn !w-fit !h-fit p-2 bg-white bg-opacity-10 hover:bg-opacity-20 border border-white border-opacity-10 rounded-full flex-shrink-0"
+                >
+                  <FaUserPlus />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         {images && images.length > 0 && (
           <div
             className={`grid min-w-[200px] ${

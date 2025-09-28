@@ -1,4 +1,4 @@
-function CreatePhone(src, identifier, number, avatar, contacts, messages, accounts, mail, notes, apps, gallery, call_history, phone_position)
+function CreatePhone(src, identifier, number, avatar, contacts, messages, accounts, mail, notes, apps, gallery, call_history, phone_position, voicemails)
   local self = {}
 
   self.source = src
@@ -13,6 +13,7 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
   self.notes = notes and json.decode(notes) or {}
   self.apps = apps and json.decode(apps) or {}
   self.phonePosition = phone_position and json.decode(phone_position) or {x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0}
+  self.voicemails = voicemails and json.decode(voicemails) or {}
   self.settings = {}
 
   self.setSettings = function(settings)
@@ -48,13 +49,13 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
     return self.messages
   end
 
-  self.addMessage = function(number, from, id, msg, gps, images, sent, timestamp)
+  self.addMessage = function(number, from, id, msg, gps, images, sent, timestamp, contact)
     if not self.messages[number] then
       self.messages[number] = { chat = {} }
     end
 
     self.messages[number].hide = false;
-    table.insert(self.messages[number].chat, { from = from, id = id, msg = msg, gps = gps, images = images, read = sent, timestamp = timestamp })
+    table.insert(self.messages[number].chat, { from = from, id = id, msg = msg, gps = gps, images = images, read = sent, timestamp = timestamp, contact = contact })
   end
 
   self.removeMessage = function(number, id)
@@ -76,7 +77,15 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
     self.messages[number].hide = true;
   end
 
+  self.deleteChat = function(number)
+    self.messages[number] = nil;
+  end
+
   self.addContact = function(id, name, number, profile, favourite)
+    -- Generate ID if not provided
+    if not id then
+      id = "contact_" .. os.time() .. "_" .. math.random(1000, 9999)
+    end
     self.contacts[#self.contacts + 1] = { id = id, name = name, number = number, profile = profile, favourite = favourite or false }
   end
 
@@ -235,6 +244,45 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
     end
   end
 
+  self.getVoicemails = function()
+    return self.voicemails
+  end
+
+  self.addVoicemail = function(id, from, duration, timestamp, audioUrl)
+    -- Check if we're at the maximum limit
+    if #self.voicemails >= Config.MailboxSystem.maxVoicemails then
+      -- Remove the oldest voicemail
+      table.remove(self.voicemails, 1)
+    end
+    
+    table.insert(self.voicemails, {
+      id = id,
+      from = from,
+      duration = duration,
+      timestamp = timestamp,
+      audioUrl = audioUrl,
+      listened = false
+    })
+  end
+
+  self.deleteVoicemail = function(id)
+    for k, v in pairs(self.voicemails) do
+      if v.id == id then
+        table.remove(self.voicemails, k)
+        break
+      end
+    end
+  end
+
+  self.markVoicemailListened = function(id)
+    for k, v in pairs(self.voicemails) do
+      if v.id == id then
+        self.voicemails[k].listened = true
+        break
+      end
+    end
+  end
+
   self.reset = function()
     self.contacts = {}
     self.messages = {}
@@ -244,6 +292,7 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
     self.gallery = {}
     self.settings = {}
     self.notes = {}
+    self.voicemails = {}
   end
 
   return self
