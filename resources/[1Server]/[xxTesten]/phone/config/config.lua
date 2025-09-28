@@ -59,7 +59,7 @@ Config.Ringtones = {
 
 -- Default Backgrounds
 -- Add backgrounds in dist/backgrounds & public/backgrounds
-Config.DefaultBackgrounds = { "default.jpg", "city.gif" }
+Config.DefaultBackgrounds = { "default.jpg", "city.gif", "landschaft.jpg", "ride.gif", "landschaft_2.jpg", "maple_leaves.gif" }
 
 -- Saving (server cache)
 Config.SaveAds = false
