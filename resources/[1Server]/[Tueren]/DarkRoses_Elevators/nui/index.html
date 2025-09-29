@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Elevator</title>
+
+    <script type="text/javascript" src="assets/js/jquery.min.js"></script>
+    <script type="text/javascript" src="assets/js/nui.js"></script>
+    <script type="text/javascript" src="assets/js/main.js?v=3"></script>
+
+    <link href="assets/css/index.css" rel="stylesheet">
+    <link href="assets/css/creator.css" rel="stylesheet">
+
+</head>
+<body>
+
+    <div class="elevator-panel" id="elevator-panel">
+        <div class="panel-header">
+            <div class="display" id="display">1</div>
+        </div>
+
+        <div class="floor-controls">
+            <div class="floor-buttons" id="floorButtons">
+                <!-- Floor buttons will be generated here -->
+            </div>
+        </div>
+
+        <div class="control-buttons">
+            <button class="control-btn door-btn" onclick="openDoors()">◄ ►</button>
+            <button class="control-btn door-btn" onclick="closeDoors()">► ◄</button>
+            <!--<button class="control-btn emergency-btn" onclick="emergencyStop()">STOP</button>-->
+        </div>
+    </div>
+
+    <div class="elevator-panel" id="call-panel">
+        <div class="panel-header">
+            <div class="display">1</div>
+            <div class="small-text">Current Floor</div>
+        </div>
+
+        <div class="floor-controls">
+            <div class="floor-buttons" >
+                <button class="floor-btn" onclick="callElevator()">CALL</button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="app" id="admin-panel">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">Elevator Manager</div>
+            </div>
+            <nav class="nav">
+                <div class="nav-item">
+                    <a href="#" class="nav-link active" data-page="shells">
+                        <div class="nav-icon">🏢</div>
+                        Shells
+                    </a>
+                </div>
+                <div class="nav-item">
+                    <a href="#" class="nav-link" data-page="elevators">
+                        <div class="nav-icon">🚋</div>
+                        Elevators
+                    </a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main content -->
+        <main class="main">
+            <!-- Shells page -->
+            <div class="page active" id="shells-page">
+                <header class="page-header">
+                    <h1 class="page-title">Shells</h1>
+                    <button class="btn" onclick="createShell()">Add Shell</button>
+                </header>
+                <div class="page-content">
+                    <div class="alert">After deleting/adding a shell you need to restart the script for it to take effect!</div>
+                    <div class="grid" id="shells-grid"></div>
+                </div>
+            </div>
+
+            <!-- Elevators page -->
+            <div class="page" id="elevators-page">
+                <header class="page-header">
+                    <h1 class="page-title">Elevators</h1>
+                    <button class="btn" onclick="createElevator()">Add Elevator</button>
+                </header>
+                <div class="page-content">
+                    <div class="alert">Disable the elevator before editing it!</div>
+                    <div class="grid" id="elevators-grid"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script type="text/javascript" src="assets/js/creator.js?v=3"></script>
+</body>
+</html>

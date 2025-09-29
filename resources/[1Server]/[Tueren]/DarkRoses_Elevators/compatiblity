@@ -1,0 +1,29 @@
+If you are a map creator, here's some guidelines for your map to be compatible:
+
+1) A Vertical shaft that connects the floors
+
+2) The position of the elevator on each floor needs to be on the same X,Y coordinates.
+You can have N different elevators, for example, like let's say. 1) Goes from floor 1 to 3. 2) Goes from floor 3 to 5.
+So 1) would be on all floors at for example 5.0, 10.0, with only the Z changing. And 2) could be on 15.5, 5.0 with only Z changing.
+**The key here is: same coordinates, so the elevator moves only vertically**
+
+3) The doors that lead to the shaft need to be objects (can't be part of the mesh)
+
+4) The cabin needs to be a object or non-existent (can't be part of the mesh)
+
+//
+With this script enabled and admin permissions you can do "/elev dev" to figure out the name of objects around the map.
+This should help you find out if a map meets the requirements.
+
+// Common gta doors:
+
+v_ilev_garageliftdoor
+
+v_ilev_fib_doore_l
+v_ilev_fib_doore_r
+
+v_ilev_bl_doore_l
+v_ilev_bl_doore_r
+
+v_ilev_rc_doore_l
+v_ilev_rc_doore_r
