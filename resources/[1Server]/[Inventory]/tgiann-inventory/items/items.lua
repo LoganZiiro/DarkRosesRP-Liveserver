@@ -21,6 +21,10 @@ itemsData = {
     money             = { name = 'money', label = 'Dollar', weight = 1, type = 'item', image = 'money.webp', rareName = "geld", unique = false, useable = false, shouldClose = false, description = '' },
     black_money       = { name = 'black_money', label = 'Dollar', weight = 1, type = 'item', image = 'black_money.webp', rareName = "geld", unique = false, useable = false, shouldClose = false, description = '' },
 
+    -- Test Item 
+    bread             = { name = 'bread', label = 'Brot', weight = 10, type = 'item', image = 'bread.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+    water             = { name = 'water', label = 'Wasser', weight = 10, type = 'item', image = 'water.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+
 
     --Items Beginn
 
