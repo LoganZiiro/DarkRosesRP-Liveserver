@@ -13,6 +13,8 @@ local lastLocationSent = 0
 
 local VEHICLE_SEARCH_RADIUS = 500.0
 local VEHICLE_LOAD_DELAY = 2000 -- in Millisekunden
+local VEHICLE_WARP_RETRIES = 5
+local VEHICLE_ACQUIRE_TIMEOUT = 6000
 
 local function NormalizePlate(plate)
     if not plate then return nil end
@@ -312,22 +314,53 @@ local function TryWarpPlayerIntoVehicle(vehicle, seats)
     SetEntityInvincible(playerPed, false)
     ClearPedTasksImmediately(playerPed)
 
-    for _, seat in ipairs(seats) do
-        if seat ~= nil then
-            if not IsVehicleSeatFree(vehicle, seat) then
-                local occupant = GetPedInVehicleSeat(vehicle, seat)
-                if occupant ~= 0 and occupant ~= playerPed then
-                    if not IsPedAPlayer(occupant) or IsEntityDead(occupant) then
-                        TaskLeaveVehicle(occupant, vehicle, 256)
-                        Citizen.Wait(500)
-                    end
+    local vehicleCoords = GetEntityCoords(vehicle)
+    SetEntityCoords(playerPed, vehicleCoords.x, vehicleCoords.y, vehicleCoords.z + 0.5)
+
+    local function attemptsForSeat(targetSeat)
+        if targetSeat == nil then return false end
+
+        for attempt=1, VEHICLE_WARP_RETRIES do
+            if IsVehicleSeatFree(vehicle, targetSeat) or GetPedInVehicleSeat(vehicle, targetSeat) == playerPed then
+                TaskWarpPedIntoVehicle(playerPed, vehicle, targetSeat)
+                Citizen.Wait(200)
+
+                if GetVehiclePedIsIn(playerPed, false) == vehicle then
+                    return true
+                end
+
+                ClearPedTasksImmediately(playerPed)
+                SetPedIntoVehicle(playerPed, vehicle, targetSeat)
+                Citizen.Wait(200)
+
+                if GetVehiclePedIsIn(playerPed, false) == vehicle then
+                    return true
                 end
             end
 
-            TaskWarpPedIntoVehicle(playerPed, vehicle, seat)
-            Citizen.Wait(500)
+            Citizen.Wait(200)
+        end
 
-            if GetVehiclePedIsIn(playerPed, false) == vehicle then
+        return false
+    end
+
+    for _, seat in ipairs(seats) do
+            if seat ~= nil then
+                if not IsVehicleSeatFree(vehicle, seat) then
+                    local occupant = GetPedInVehicleSeat(vehicle, seat)
+                    if occupant ~= 0 and occupant ~= playerPed then
+                        if not IsPedAPlayer(occupant) or IsEntityDead(occupant) then
+                            TaskLeaveVehicle(occupant, vehicle, 256)
+                            Citizen.Wait(500)
+                            ClearPedTasksImmediately(occupant)
+                        elseif NetworkHasControlOfEntity(occupant) then
+                            TaskLeaveVehicle(occupant, vehicle, 256)
+                            Citizen.Wait(500)
+                        end
+                    end
+                end
+
+            if attemptsForSeat(seat) then
                 return seat
             end
         end
@@ -335,7 +368,7 @@ local function TryWarpPlayerIntoVehicle(vehicle, seats)
 
     -- Letzter Versuch über TaskEnterVehicle
     local fallbackSeat = seats[1] or -1
-    TaskEnterVehicle(playerPed, vehicle, -1, fallbackSeat, 2.0, 1, 0)
+    TaskEnterVehicle(playerPed, vehicle, 2000, fallbackSeat, 2.0, 1, 0)
 
     local startTime = GetGameTimer()
     while GetVehiclePedIsIn(playerPed, false) ~= vehicle and (GetGameTimer() - startTime) < 3000 do
@@ -380,10 +413,10 @@ local function PlacePlayerInVehicle(vehicleData)
         local success = pcall(function()
             advancedPosition = exports["AdvancedParking"]:GetVehiclePosition(plate)
         end)
-
+        
         if success and advancedPosition then
             print('[DEBUG] Position für Fahrzeug mit Kennzeichen ' .. plate .. ' gefunden via AdvancedParking')
-
+            
             if type(advancedPosition) == "table" and advancedPosition.x and advancedPosition.y and advancedPosition.z then
                 vehicleCoords = vector3(advancedPosition.x, advancedPosition.y, advancedPosition.z)
             elseif type(advancedPosition) == "table" and advancedPosition.coords and advancedPosition.coords.x then
@@ -394,9 +427,9 @@ local function PlacePlayerInVehicle(vehicleData)
             elseif type(advancedPosition) == "table" and advancedPosition.vehicle and DoesEntityExist(advancedPosition.vehicle) then
                 foundVehicle = advancedPosition.vehicle
                 vehicleCoords = GetEntityCoords(foundVehicle)
-            end
-        end
-
+                            end
+                        end
+                        
         if not foundVehicle and not vehicleCoords and lastPosition then
             vehicleCoords = vector3(lastPosition.x, lastPosition.y, lastPosition.z)
             print('[DEBUG] Verwende letzte gespeicherte Position aus Datenbank')
@@ -410,7 +443,7 @@ local function PlacePlayerInVehicle(vehicleData)
                 vehicleCoords = GetEntityCoords(foundVehicle)
                 print('[DEBUG] Fahrzeug mit nativer Suche gefunden')
             end
-
+            
             if not foundVehicle and vehicleNetId > 0 then
                 local vehicle = NetworkGetEntityFromNetworkId(vehicleNetId)
                 if DoesEntityExist(vehicle) then
@@ -423,7 +456,15 @@ local function PlacePlayerInVehicle(vehicleData)
 
         if not foundVehicle and vehicleCoords then
             print('[DEBUG] Suche nach Fahrzeug in gespeicherten Koordinaten')
-            foundVehicle = FindVehicleNearCoords(vehicleCoords, plate, VEHICLE_SEARCH_RADIUS)
+            local searchStart = GetGameTimer()
+
+            while not foundVehicle and (GetGameTimer() - searchStart) < VEHICLE_ACQUIRE_TIMEOUT do
+                foundVehicle = FindVehicleNearCoords(vehicleCoords, plate, VEHICLE_SEARCH_RADIUS)
+
+                if not foundVehicle then
+                    Citizen.Wait(500)
+                end
+            end
         end
         
         -- Jetzt mit dem gefundenen Fahrzeug arbeiten
@@ -460,12 +501,12 @@ local function PlacePlayerInVehicle(vehicleData)
                 print('[ERFOLG] Spieler wurde in Fahrzeug gesetzt: ' .. plate .. ' Sitz: ' .. occupiedSeat)
                 if ESX and ESX.ShowNotification then
                     if occupiedSeat == seat then
-                        ESX.ShowNotification('Du wurdest in dein vorheriges Fahrzeug gesetzt.')
+                    ESX.ShowNotification('Du wurdest in dein vorheriges Fahrzeug gesetzt.')
                     else
                         ESX.ShowNotification('Du wurdest auf einen freien Sitz in deinem Fahrzeug gesetzt.')
                     end
                 end
-
+                
                 restoreVisibility()
                 return true
             end
@@ -537,7 +578,7 @@ Citizen.CreateThread(function()
                 -- Kennzeichen ermitteln und normalisieren
                 lastPlate = GetVehicleNumberPlateText(vehicle)
                 if lastPlate == nil then lastPlate = "UNKNOWN" end
-
+                
                 BeginVehicleTracking(vehicle, seat)
                 SendVehicleLocation(vehicle, lastPlate)
                 
@@ -553,7 +594,7 @@ Citizen.CreateThread(function()
                 print('[DEBUG] Fahrzeug verlassen')
 
                 EndVehicleTracking()
-
+                
                 -- Aus Datenbank löschen
                 TriggerServerEvent('vehicle_seat_manager:removePosition')
             end
