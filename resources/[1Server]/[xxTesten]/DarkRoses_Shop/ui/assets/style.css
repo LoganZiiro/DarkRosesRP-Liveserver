@@ -80,6 +80,25 @@ body {
     text-align: center;
 }
 
+.slot-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn.secondary {
+    background: linear-gradient(135deg, #4e9bff, #6fc3ff);
+}
+
+.shop-purchase-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 12px 16px;
+    gap: 12px;
+}
+
 .btn {
     background: linear-gradient(135deg, #ff4e50, #f9d423);
     border: none;

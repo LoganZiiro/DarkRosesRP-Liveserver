@@ -9,6 +9,8 @@ Config.Framework = 'esx'
 Config.InventoryResource = 'tgiann-inventory'
 Config.TargetResource = 'ox_target'
 
+Config.UseCashForPurchases = true
+
 Config.Accounts = {
     purchase = 'bank',
     upgrade = 'bank',

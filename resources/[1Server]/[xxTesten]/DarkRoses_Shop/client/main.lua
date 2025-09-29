@@ -72,16 +72,42 @@ RegisterNUICallback('darkroses_shop:withdrawBalance', function(data, cb)
 end)
 
 RegisterNUICallback('darkroses_shop:purchaseItem', function(data, cb)
-    TriggerServerEvent('darkroses_shop:purchaseItem', data.shopId, data.slotId)
+    TriggerServerEvent('darkroses_shop:purchaseItem', data.shopId, data.slotId, data.paymentMethod)
     cb(true)
 end)
 
-RegisterNetEvent('darkroses_shop:updateCache', function(shopData)
-    cachedShops[shopData.id] = shopData
+RegisterNUICallback('darkroses_shop:addItem', function(data, cb)
+    print('DEBUG: addItem NUI callback called with data:', json.encode(data))
+    
+    -- Öffne ein Dialog um ein Item aus dem Inventar auszuwählen
+    ESX.TriggerServerCallback('darkroses_shop:getPlayerItems', function(items)
+        print('DEBUG: getPlayerItems callback received items:', json.encode(items))
+        
+        if items and #items > 0 then
+            -- Für jetzt nehmen wir das erste verfügbare Item als Beispiel
+            -- In einer vollständigen Implementierung würde hier ein Item-Auswahl Dialog geöffnet
+            local selectedItem = items[1]
+            if selectedItem then
+                print('DEBUG: Adding item to slot:', selectedItem.name, 'to slot', data.slotId)
+                TriggerServerEvent('darkroses_shop:addItemToSlot', data.shopId, data.slotId, selectedItem)
+            end
+        else
+            print('DEBUG: No items found in player inventory')
+            TriggerEvent('esx:showNotification', '~r~Du hast keine Items im Inventar!')
+        end
+    end)
+    cb(true)
 end)
 
 RegisterNetEvent('darkroses_shop:openShop', function(shopId)
     openShopNui(shopId)
+end)
+
+RegisterNetEvent('darkroses_shop:openManagement', function(shopId)
+    -- Öffne Management-Interface mit speziellem Flag
+    SendNUIMessage({ action = 'open', shopId = shopId, management = true })
+    Wait(0)
+    SetNuiFocus(true, true)
 end)
 
 RegisterCommand('closeshopui', function()
@@ -91,16 +117,26 @@ end, false)
 function ShopClient:CreateTargets()
     for _, shop in ipairs(Config.Shops) do
         if shop.target then
-            oxTarget:addModel(shop.target.model, {
+            local options = {
                 {
-                    label = ('%s verwalten'):format(shop.label),
+                    label = ('%s öffnen'):format(shop.label),
                     icon = 'fa-solid fa-store',
                     distance = shop.target.distance or 2.5,
                     onSelect = function()
-                        openShopNui(shop.id)
+                        TriggerServerEvent('darkroses_shop:openShopTarget', shop.id)
+                    end
+                },
+                {
+                    label = ('%s verwalten'):format(shop.label),
+                    icon = 'fa-solid fa-gear',
+                    distance = shop.target.distance or 2.5,
+                    onSelect = function()
+                        TriggerServerEvent('darkroses_shop:openManagement', shop.id)
                     end
                 }
-            })
+            }
+
+            oxTarget:addModel(shop.target.model, options)
         end
     end
 end

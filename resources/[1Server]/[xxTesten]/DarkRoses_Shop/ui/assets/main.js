@@ -57,7 +57,8 @@ var ShopApp = {
             loading: false,
             shopId: null,
             shop: null,
-            error: null
+            error: null,
+            management: false
         }
 
         function resetState()
@@ -67,6 +68,7 @@ var ShopApp = {
             appState.shopId = initialState.shopId
             appState.shop = initialState.shop
             appState.error = initialState.error
+            appState.management = initialState.management
         }
 
         function closeAndNotify() {
@@ -115,10 +117,11 @@ var ShopApp = {
             })
         }
 
-        function purchaseItem(slotId) {
+        function purchaseItem(slotId, paymentMethod) {
             postNui('darkroses_shop:purchaseItem', {
                 shopId: appState.shopId,
-                slotId: slotId
+                slotId: slotId,
+                paymentMethod: paymentMethod
             })
         }
 
@@ -133,6 +136,7 @@ var ShopApp = {
                 appState.shopId = data.shopId
                 appState.shop = null
                 appState.error = null
+                appState.management = data.management || false
                 fetchShopData(data.shopId)
             } else if (data.action === 'close') {
                 resetState()
@@ -187,29 +191,68 @@ var ShopApp = {
                                 Vue.h('div', { 'class': 'slot-item' }, listing.label),
                                 Vue.h('div', null, 'Preis: $' + listing.price),
                                 Vue.h('div', null, listing.infinite ? 'Stückzahl: ∞' : 'Stückzahl: ' + listing.quantity),
-                                Vue.h('button', {
-                                    'class': 'btn',
-                                    onClick: (function (slotNumber) {
-                                        return function () {
-                                            postNui('darkroses_shop:purchaseItem', {
-                                                shopId: appState.shopId,
-                                                slotId: slotNumber
-                                            })
-                                        }
-                                    })(i)
-                                }, 'Kaufen')
+                                Vue.h('div', { 'class': 'slot-actions' }, [
+                                    Vue.h('button', {
+                                        'class': 'btn',
+                                        onClick: (function (slotNumber) {
+                                            return function () {
+                                                purchaseItem(slotNumber, 'cash')
+                                            }
+                                        })(i)
+                                    }, 'Bar kaufen'),
+                                    Vue.h('button', {
+                                        'class': 'btn secondary',
+                                        onClick: (function (slotNumber) {
+                                            return function () {
+                                                purchaseItem(slotNumber, 'bank')
+                                            }
+                                        })(i)
+                                    }, 'Karte kaufen')
+                                ])
                             ])
                         )
                     } else {
+                        var isEmpty = true
+                        var slotContent = []
+                        
+                        if (isEmpty) {
+                            slotContent.push(Vue.h('div', { 'class': 'slot-empty' }, 'Slot ' + i + ' leer'))
+                            
+                            // Zeige "Item hinzufügen" Button nur für Besitzer
+                            if (appState.shop.owner) {
+                                slotContent.push(
+                                    Vue.h('button', {
+                                        'class': 'btn secondary',
+                                        onClick: (function (slotNumber) {
+                                            return function () {
+                                                // Sende Shop-ID und Slot-ID
+                                                postNui('darkroses_shop:addItem', { 
+                                                    shopId: appState.shopId, 
+                                                    slotId: slotNumber 
+                                                })
+                                            }
+                                        })(i)
+                                    }, 'Item hinzufügen')
+                                )
+                            }
+                        }
+                        
                         slotCards.push(
-                            Vue.h('div', { 'class': 'slot-card', key: 'slot-' + i }, [
-                                Vue.h('div', { 'class': 'slot-empty' }, 'Slot ' + i + ' leer')
-                            ])
+                            Vue.h('div', { 'class': 'slot-card', key: 'slot-' + i }, slotContent)
                         )
                     }
                 }
 
                 return slotCards
+            },
+            isOwner: function () {
+                return appState.shop && appState.shop.owner
+            },
+            shopPrice: function () {
+                if (appState.shop && appState.shop.config) {
+                    return appState.shop.config.price
+                }
+                return 0
             },
             buildUpgradeCards: function () {
                 var upgradeCards = []
@@ -251,8 +294,12 @@ var ShopApp = {
     render: function () {
         var self = this
 
+        var headerTitle = this.state.management ? 
+            ((this.state.shop && this.state.shop.name) || 'Shop') + ' - Verwaltung' : 
+            (this.state.shop && this.state.shop.name) || 'Shop'
+            
         var headerNode = Vue.h('header', { 'class': 'shop-header' }, [
-            Vue.h('h1', null, (this.state.shop && this.state.shop.name) || 'Shop'),
+            Vue.h('h1', null, headerTitle),
             Vue.h('button', { 'class': 'btn-close', onClick: this.handleClose }, '×')
         ])
 
@@ -266,6 +313,16 @@ var ShopApp = {
             }
 
             if (!this.state.error && this.state.shop) {
+                if (!this.state.shop.owner && this.state.shop.config) {
+                    bodyChildren.push(
+                        Vue.h('div', { 'class': 'shop-purchase-banner' }, [
+                            Vue.h('div', null, 'Dieser Shop steht zum Verkauf.'),
+                            Vue.h('div', null, 'Preis: $' + this.state.shop.config.price),
+                            Vue.h('button', { 'class': 'btn', onClick: this.claimShop }, 'Shop kaufen')
+                        ])
+                    )
+                }
+
                 var info = Vue.h('div', { 'class': 'shop-info' }, [
                     Vue.h('div', null, 'Level: ' + this.state.shop.level),
                     Vue.h('div', null, 'XP: ' + this.state.shop.xp),
@@ -273,8 +330,9 @@ var ShopApp = {
                     Vue.h('button', { 'class': 'btn', onClick: this.withdrawBalance }, 'Guthaben abheben')
                 ])
 
+                var slotsTitle = this.state.management ? 'Shop-Verwaltung' : 'Angebote'
                 var slotsWrapper = Vue.h('div', { 'class': 'shop-section' }, [
-                    Vue.h('h2', null, 'Angebote'),
+                    Vue.h('h2', null, slotsTitle),
                     Vue.h('div', { 'class': 'slot-list' }, this.buildSlotCards())
                 ])
 
