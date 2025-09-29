@@ -1,0 +1,109 @@
+:root {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    color: #f5f5f5;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+}
+
+.shop-wrapper {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.shop-panel {
+    width: 900px;
+    max-width: 95vw;
+    background: rgba(18, 18, 18, 0.92);
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.shop-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.shop-header h1 {
+    margin: 0;
+    font-size: 2rem;
+}
+
+.btn-close {
+    background: none;
+    border: none;
+    font-size: 1.8rem;
+    color: #f5f5f5;
+    cursor: pointer;
+}
+
+.shop-info {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+.shop-section h2 {
+    margin: 0 0 12px;
+}
+
+.slot-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+.slot-card,
+.upgrade-card {
+    background: rgba(32, 32, 32, 0.8);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.slot-empty {
+    color: #888;
+    text-align: center;
+}
+
+.btn {
+    background: linear-gradient(135deg, #ff4e50, #f9d423);
+    border: none;
+    color: #1a1a1a;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform 0.15s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+.shop-loading,
+.shop-error,
+.shop-no-data {
+    text-align: center;
+    padding: 40px 0;
+    font-size: 1.2rem;
+}
+
+.shop-error {
+    color: #ff6b6b;
+}
+

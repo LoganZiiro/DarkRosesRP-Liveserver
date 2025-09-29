@@ -1,42 +1,42 @@
 {
-    "police": {
-        "updatedAt": 1759105944000,
+    "register": {
         "status": "available",
-        "updatedBy": "system"
-    },
-    "settings": {
-        "updatedAt": 1759105944000,
-        "status": "available",
-        "updatedBy": "system"
-    },
-    "admin": {
-        "updatedAt": 1759105944000,
-        "status": "available",
-        "updatedBy": "system"
+        "updatedAt": 1759108404000,
+        "updatedBy": "steam:11000015afc7ec8"
     },
     "login": {
-        "updatedAt": 1759105944000,
         "status": "available",
-        "updatedBy": "system"
-    },
-    "twitter": {
         "updatedAt": 1759105944000,
-        "status": "available",
         "updatedBy": "system"
     },
     "email": {
-        "updatedAt": 1759105944000,
         "status": "available",
+        "updatedAt": 1759105944000,
         "updatedBy": "system"
     },
-    "register": {
-        "updatedAt": 1759108404000,
+    "twitter": {
         "status": "available",
-        "updatedBy": "steam:11000015afc7ec8"
+        "updatedAt": 1759105944000,
+        "updatedBy": "system"
     },
     "profile": {
-        "updatedAt": 1759107514000,
         "status": "maintenance",
+        "updatedAt": 1759107514000,
         "updatedBy": "steam:11000015afc7ec8"
+    },
+    "settings": {
+        "status": "available",
+        "updatedAt": 1759105944000,
+        "updatedBy": "system"
+    },
+    "police": {
+        "status": "available",
+        "updatedAt": 1759105944000,
+        "updatedBy": "system"
+    },
+    "admin": {
+        "status": "available",
+        "updatedAt": 1759105944000,
+        "updatedBy": "system"
     }
 }
