@@ -91,11 +91,6 @@ Locales = {
     enterNote = 'Enter note...',
     note = 'Note',
 
-    -- tor
-    torTitle = 'Tor Chats®️',
-    torSubheader = 'Your favourite decentralized onion.',
-    noChatsFound = 'No Chats Found',
-    joinOrCreate = 'Join or create a chat!',
     icon = 'Icon',
     wallpaper = 'Wallpaper',
     allDataLoss = 'All data will be erased!',
