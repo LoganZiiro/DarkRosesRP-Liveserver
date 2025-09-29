@@ -23,6 +23,13 @@
                             <p>Generiere neue Admin Codes und behalte den Überblick.</p>
                         </div>
                     </button>
+                    <button class="admin-app-card" data-admin-app="apps">
+                        <span class="app-icon">📱</span>
+                        <div class="app-info">
+                            <h3>App Status</h3>
+                            <p>Aktualisiere Verfügbarkeit und Wartungsmodus der Apps.</p>
+                        </div>
+                    </button>
                 </div>
             </section>
 
@@ -65,6 +72,50 @@
                     <div class="empty-state" id="codes-empty" style="display: none;">
                         <span>Keine Codes vorhanden.</span>
                         <p>Erstelle oben einen neuen Code, um ihn an Spieler zu vergeben.</p>
+                    </div>
+                </section>
+            </section>
+
+            <section class="admin-view" id="admin-view-apps" data-admin-view="apps" hidden>
+                <header class="admin-subheader">
+                    <button class="back-btn" type="button" data-admin-back>←</button>
+                    <div>
+                        <h2>App Statusverwaltung</h2>
+                        <p>Steuere den Status jeder App, ohne das gesamte Tablet zu deaktivieren.</p>
+                    </div>
+                </header>
+
+                <section class="admin-card" id="apps-status-card">
+                    <div class="card-header">
+                        <div>
+                            <h3>Installierte Apps</h3>
+                            <p>Setze Apps auf "In Wartung" oder "Bald", um temporäre Einschränkungen zu kommunizieren.</p>
+                        </div>
+                        <button class="primary-btn" type="button" id="refresh-app-status">Aktualisieren</button>
+                    </div>
+
+                    <div class="apps-status-table" id="apps-status-table">
+                        <div class="table-header">
+                            <span>App</span>
+                            <span>Status</span>
+                            <span>Zuletzt aktualisiert</span>
+                            <span>Verantwortlich</span>
+                            <span>Aktionen</span>
+                        </div>
+                        <div class="table-body" id="apps-status-body"></div>
+                    </div>
+
+                    <div class="empty-state" id="apps-status-empty" style="display: none;">
+                        <span>Keine Apps gefunden.</span>
+                        <p>Überprüfe die Konfiguration der verfügbaren Apps.</p>
+                    </div>
+                    <div class="inline-hint">
+                        <p><strong>Status Bedeutung:</strong></p>
+                        <ul>
+                            <li><span class="status-badge status-available">Verfügbar</span> – App für alle Nutzer freigeschaltet.</li>
+                            <li><span class="status-badge status-maintenance">In Wartung</span> – App bleibt sichtbar, kann aber nicht geöffnet werden.</li>
+                            <li><span class="status-badge status-soon">Bald</span> – App ist angekündigt, aber noch nicht freigeschaltet.</li>
+                        </ul>
                     </div>
                 </section>
             </section>

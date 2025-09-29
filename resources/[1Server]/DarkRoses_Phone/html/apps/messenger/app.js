@@ -325,8 +325,7 @@ $(document).ready(function() {
 
     function updateChatHeader(thread) {
         const initials = (thread.name || thread.number || '?').substring(0, 1).toUpperCase();
-        $('#messenger-chat-name').text(thread.name || 'Unbekannt');
-        $('#messenger-chat-number').text(thread.number || 'Unbekannt');
+        $('#messenger-chat-name').text(thread.name || thread.number || 'Unbekannt');
 
         if (thread.avatar) {
             $('#messenger-chat-avatar').addClass('has-image').css({

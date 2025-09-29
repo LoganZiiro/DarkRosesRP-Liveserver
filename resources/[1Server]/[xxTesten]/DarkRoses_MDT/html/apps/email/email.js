@@ -96,22 +96,22 @@ class EmailApp {
                 this.applyTheme(data.darkMode);
                 break;
             case 'email:initData':
-                this.handleInitialPayload(data.payload);
+                this.handleInitialPayload(data.data);
                 break;
             case 'email:accountCreated':
-                this.handleAccountCreated(data.payload);
+                this.handleAccountCreated(data.data);
                 break;
             case 'email:accountError':
-                this.showToast(data.message || 'Unbekannter Fehler', 'error');
+                this.showToast((data.data && data.data.message) || 'Unbekannter Fehler', 'error');
                 break;
             case 'email:accountRemoved':
-                this.handleAccountRemoved(data.accountId);
+                this.handleAccountRemoved(data.data && data.data.accountId);
                 break;
             case 'email:messages':
-                this.handleMessages(data.payload);
+                this.handleMessages(data.data);
                 break;
             case 'email:sendResult':
-                this.handleSendResult(data.payload);
+                this.handleSendResult(data.data);
                 break;
         }
     }

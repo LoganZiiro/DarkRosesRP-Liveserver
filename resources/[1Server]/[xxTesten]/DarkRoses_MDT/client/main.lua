@@ -1,16 +1,57 @@
 local tabletOpen = false
 local isUserAuthenticated = false
 local currentUser = nil
+local sessionIdentifier = nil
 local tabletData = {
-    transparency = 1.0,
+    transparency = 100,
     darkMode = true,
     currentPage = 'home'
 }
 
+local function toPercent(value)
+    local numericValue = tonumber(value)
+    if not numericValue then
+        return tabletData.transparency or 100
+    end
+
+    if numericValue <= 1 then
+        numericValue = numericValue * 100
+    end
+
+    numericValue = math.max(10, math.min(numericValue, 100))
+
+    return math.floor(numericValue + 0.5)
+end
+
+local function getActiveSessionIdentifier()
+    if sessionIdentifier and sessionIdentifier ~= '' then
+        return sessionIdentifier
+    end
+
+    if currentUser and type(currentUser) == 'table' and currentUser.username and currentUser.username ~= '' then
+        sessionIdentifier = currentUser.username
+        return sessionIdentifier
+    end
+
+    return nil
+end
+
 local function persistTabletData()
+    local identifier = getActiveSessionIdentifier()
+    if not identifier then
+        print('[Tablet][Persist] Kein Benutzer bekannt, Abbruch')
+        return
+    end
+
+    tabletData.transparency = toPercent(tabletData.transparency)
+
+    print(('[Tablet][Persist] Speichere für %s → %d%%, DarkMode=%s'):format(identifier, tabletData.transparency, tostring(tabletData.darkMode)))
+
     TriggerServerEvent('tablet:settings:update', {
         transparency = tabletData.transparency,
-        darkMode = tabletData.darkMode
+        darkMode = tabletData.darkMode,
+        sessionId = identifier,
+        username = identifier
     })
 end
 
@@ -18,11 +59,19 @@ RegisterNetEvent('tablet:settings:sync')
 AddEventHandler('tablet:settings:sync', function(payload)
     if type(payload) ~= 'table' then return end
 
+    print('[Tablet][Sync] Serverwerte erhalten:', json.encode(payload))
+
     if payload.transparency then
         updateTabletTransparency(payload.transparency, true)
     end
     if payload.darkMode ~= nil then
         updateTabletDarkMode(payload.darkMode, true)
+    end
+
+    local identifier = getActiveSessionIdentifier()
+    if not identifier and payload.username then
+        sessionIdentifier = payload.username
+        print('[Tablet][Sync] SessionIdentifier gesetzt auf', sessionIdentifier)
     end
 
     SendNUIMessage({
@@ -32,14 +81,10 @@ AddEventHandler('tablet:settings:sync', function(payload)
 end)
 
 function updateTabletTransparency(value, suppressPersist)
-    tabletData.transparency = value
+    tabletData.transparency = toPercent(value)
     if not suppressPersist then
         persistTabletData()
     end
-    SendNUIMessage({
-        type = 'updateTransparency',
-        data = { transparency = tabletData.transparency }
-    })
 end
 
 function updateTabletDarkMode(value, suppressPersist)
@@ -47,10 +92,6 @@ function updateTabletDarkMode(value, suppressPersist)
     if not suppressPersist then
         persistTabletData()
     end
-    SendNUIMessage({
-        type = 'toggleDarkMode',
-        data = { darkMode = tabletData.darkMode }
-    })
 end
 
 -- Export Funktionen
@@ -58,10 +99,14 @@ exports('openTablet', function()
     if not tabletOpen then
         tabletOpen = true
         SetNuiFocus(true, true)
-        TriggerServerEvent('tablet:settings:request')
+        TriggerServerEvent('tablet:settings:request', getActiveSessionIdentifier())
         SendNUIMessage({
             type = 'openTablet',
-            data = tabletData
+            data = {
+                transparency = tabletData.transparency / 100,
+                darkMode = tabletData.darkMode,
+                currentPage = tabletData.currentPage
+            }
         })
     end
 end)
@@ -71,10 +116,14 @@ exports('openTabletCommand', function()
     if not tabletOpen then
         tabletOpen = true
         SetNuiFocus(true, true)
-        TriggerServerEvent('tablet:settings:request')
+        TriggerServerEvent('tablet:settings:request', getActiveSessionIdentifier())
         SendNUIMessage({
             type = 'openTablet',
-            data = tabletData
+            data = {
+                transparency = tabletData.transparency / 100,
+                darkMode = tabletData.darkMode,
+                currentPage = tabletData.currentPage
+            }
         })
     end
 end)
@@ -83,7 +132,7 @@ end)
 exports('openTabletIfAuthenticated', function()
     local isAuthenticated = exports['DarkRoses_MDT']:isUserAuthenticated()
     if isAuthenticated then
-        TriggerServerEvent('tablet:settings:request')
+        TriggerServerEvent('tablet:settings:request', getActiveSessionIdentifier())
         exports['DarkRoses_MDT']:openTablet()
     else
         -- Zeige Login-Seite
@@ -95,9 +144,7 @@ exports('closeTablet', function()
     if tabletOpen then
         tabletOpen = false
         SetNuiFocus(false, false)
-        SendNUIMessage({
-            type = 'closeTablet'
-        })
+        SendNUIMessage({ type = 'closeTablet' })
     end
 end)
 
@@ -108,14 +155,10 @@ RegisterNUICallback('closeTablet', function(data, cb)
 end)
 
 RegisterNUICallback('updateTransparency', function(data, cb)
-    tabletData.transparency = data.transparency
+    updateTabletTransparency(data and data.transparency, false)
     SendNUIMessage({
         type = 'updateTransparency',
-        data = { transparency = tabletData.transparency }
-    })
-    persistTabletData()
-    TriggerServerEvent('tablet:settings:update', {
-        transparency = tabletData.transparency
+        data = { transparency = tabletData.transparency / 100 }
     })
     cb('ok')
 end)
@@ -127,9 +170,6 @@ RegisterNUICallback('toggleDarkMode', function(data, cb)
         data = { darkMode = tabletData.darkMode }
     })
     persistTabletData()
-    TriggerServerEvent('tablet:settings:update', {
-        darkMode = tabletData.darkMode
-    })
     cb('ok')
 end)
 
@@ -139,30 +179,44 @@ RegisterNUICallback('tabletSettingsUpdate', function(data, cb)
         return
     end
 
-    if data.transparency then
-        updateTabletTransparency(data.transparency, true)
-    end
-    if data.darkMode ~= nil then
-        updateTabletDarkMode(data.darkMode, true)
+    local identifier = getActiveSessionIdentifier()
+    if not identifier then
+        print('[Tablet][Save] Kein Benutzer aktiv, verwerfe Speichern')
+        cb({ success = false, message = 'Kein Benutzer aktiv' })
+        return
     end
 
-    persistTabletData()
+    local payload = {
+        sessionId = identifier,
+        username = identifier
+    }
+
+    if data.transparency ~= nil then
+        payload.transparency = toPercent(data.transparency)
+        updateTabletTransparency(payload.transparency, true)
+        SendNUIMessage({
+            type = 'updateTransparency',
+            data = { transparency = tabletData.transparency / 100 }
+        })
+    end
+
+    if data.darkMode ~= nil then
+        payload.darkMode = data.darkMode
+        updateTabletDarkMode(payload.darkMode, true)
+        SendNUIMessage({
+            type = 'toggleDarkMode',
+            data = { darkMode = tabletData.darkMode }
+        })
+    end
+
+    print('[Tablet][Save] Sende an Server:', json.encode(payload))
+    TriggerServerEvent('tablet:settings:update', payload)
+
     cb({ success = true })
 end)
 
 RegisterNUICallback('navigateToHome', function(data, cb)
     tabletData.currentPage = 'home'
-    SendNUIMessage({
-        type = 'navigateToHome',
-        data = { currentPage = tabletData.currentPage }
-    })
-    cb('ok')
-end)
-
-RegisterNUICallback('closeTablet', function(data, cb)
-    tabletOpen = false
-    SetNuiFocus(false, false)
-    SendNUIMessage({ type = 'closeTablet' })
     cb('ok')
 end)
 
@@ -200,36 +254,67 @@ RegisterNUICallback('adminCodes:deleteRequest', function(data, cb)
     cb({ success = true })
 end)
 
+RegisterNUICallback('adminApps:statusListRequest', function(_, cb)
+    TriggerServerEvent('adminApps:statusListRequest')
+    cb({ success = true })
+end)
+
+RegisterNUICallback('adminApps:updateStatusRequest', function(data, cb)
+    if type(data) ~= 'table' or type(data.app) ~= 'string' or type(data.status) ~= 'string' then
+        cb({ success = false, message = 'Ungültige Daten' })
+        return
+    end
+
+    TriggerServerEvent('adminApps:updateStatusRequest', data)
+    cb({ success = true })
+end)
+
 -- Admin Code Events
 RegisterNetEvent('tablet:adminCodes:list')
 AddEventHandler('tablet:adminCodes:list', function(codes)
-    SendNUIMessage({
-        type = 'adminCodes:listResponse',
-        data = { codes = codes }
-    })
 end)
 
 RegisterNetEvent('tablet:adminCodes:new')
 AddEventHandler('tablet:adminCodes:new', function(codeData)
-    SendNUIMessage({
-        type = 'adminCodes:newResponse',
-        data = { code = codeData }
-    })
 end)
 
 RegisterNetEvent('tablet:adminCodes:deleted')
 AddEventHandler('tablet:adminCodes:deleted', function(payload)
-    SendNUIMessage({
-        type = 'adminCodes:deletedResponse',
-        data = payload
-    })
 end)
 
 RegisterNetEvent('tablet:adminCodes:error')
 AddEventHandler('tablet:adminCodes:error', function(message)
+end)
+
+RegisterNetEvent('tablet:adminApps:statusList')
+AddEventHandler('tablet:adminApps:statusList', function(payload)
     SendNUIMessage({
-        type = 'adminCodes:errorResponse',
-        data = { message = message }
+        type = 'adminApps:statusList',
+        data = payload
+    })
+end)
+
+RegisterNetEvent('tablet:adminApps:statusUpdated')
+AddEventHandler('tablet:adminApps:statusUpdated', function(payload)
+    SendNUIMessage({
+        type = 'adminApps:statusUpdated',
+        data = payload
+    })
+end)
+
+RegisterNetEvent('tablet:adminApps:statusBroadcast')
+AddEventHandler('tablet:adminApps:statusBroadcast', function(payload)
+    SendNUIMessage({
+        type = 'adminApps:statusBroadcast',
+        data = payload
+    })
+end)
+
+RegisterNetEvent('tablet:adminApps:statusError')
+AddEventHandler('tablet:adminApps:statusError', function(payload)
+    SendNUIMessage({
+        type = 'adminApps:statusError',
+        data = payload
     })
 end)
 
@@ -259,6 +344,14 @@ exports('showLoginRequired', function()
                 showRegister = true
             }
         })
+    else
+        SendNUIMessage({
+            type = 'showLoginRequired',
+            data = {
+                message = 'Sie müssen sich anmelden, um das Tablet zu verwenden',
+                showRegister = true
+            }
+        })
     end
 end)
 
@@ -267,6 +360,7 @@ RegisterNetEvent('tablet:loginSuccess')
 AddEventHandler('tablet:loginSuccess', function(userData)
     isUserAuthenticated = true
     currentUser = userData
+    sessionIdentifier = userData.username
     exports['DarkRoses_MDT']:setUserAuthenticated(userData, true)
     
     -- Tablet mit Hauptseite öffnen
@@ -278,6 +372,7 @@ RegisterNetEvent('tablet:logoutSuccess')
 AddEventHandler('tablet:logoutSuccess', function()
     isUserAuthenticated = false
     currentUser = nil
+    sessionIdentifier = nil
     exports['DarkRoses_MDT']:setUserAuthenticated(nil, false)
     
     -- Tablet schließen
@@ -290,12 +385,22 @@ RegisterCommand('tablet', function()
         -- Tablet öffnen und Login Required Seite anzeigen
         tabletOpen = true
         SetNuiFocus(true, true)
+        TriggerServerEvent('tablet:settings:request')
         SendNUIMessage({
             type = 'openTablet',
             data = {
                 transparency = tabletData.transparency,
                 darkMode = tabletData.darkMode,
                 currentPage = 'login-required'
+            }
+        })
+    else
+        SendNUIMessage({
+            type = 'openTablet',
+            data = {
+                transparency = tabletData.transparency,
+                darkMode = tabletData.darkMode,
+                currentPage = tabletData.currentPage or 'home'
             }
         })
     end

@@ -2,12 +2,31 @@ local users = {}
 local codes = {}
 local settings = {}
 local userSettings = {}
+local appStatuses = {}
 
 local USERS_FILE = 'database/users.json'
 local CODES_FILE = 'database/admin_codes.json'
 local SETTINGS_FILE = 'database/tablet_settings.json'
 local USER_SETTINGS_FILE = 'database/user_settings.json'
 local EMAIL_ACCOUNTS_FILE = 'database/email_accounts.json'
+local APP_STATUSES_FILE = 'database/app_statuses.json'
+
+local ALLOWED_APP_STATUSES = {
+    available = true,
+    maintenance = true,
+    soon = true
+}
+
+local KNOWN_APPS = {
+    settings = true,
+    email = true,
+    profile = true,
+    admin = true,
+    login = true,
+    register = true,
+    police = true,
+    twitter = true
+}
 
 local function loadJson(path)
     local data = LoadResourceFile(GetCurrentResourceName(), path)
@@ -36,6 +55,7 @@ local function loadState()
     codes = loadJson(CODES_FILE)
     settings = loadJson(SETTINGS_FILE)
     userSettings = loadJson(USER_SETTINGS_FILE)
+    appStatuses = loadJson(APP_STATUSES_FILE)
 
     if type(users) ~= 'table' then
         users = {}
@@ -61,28 +81,70 @@ local function loadState()
     if type(userSettings) ~= 'table' then
         userSettings = {}
     end
+    if type(appStatuses) ~= 'table' then
+        appStatuses = {}
+    end
+
+    for appName, _ in pairs(KNOWN_APPS) do
+        if not appStatuses[appName] then
+            appStatuses[appName] = {
+                status = 'available',
+                updatedAt = os.time() * 1000,
+                updatedBy = 'system'
+            }
+        end
+    end
+
+    -- normalize existing statuses without forcing save unless needed
+    local changedStatuses = false
+    for app, data in pairs(appStatuses) do
+        if type(data) == 'string' then
+            appStatuses[app] = {
+                status = data,
+                updatedAt = os.time() * 1000,
+                updatedBy = 'system'
+            }
+            changedStatuses = true
+        elseif type(data) ~= 'table' then
+            appStatuses[app] = nil
+            changedStatuses = true
+        else
+            if not appStatuses[app].status or not ALLOWED_APP_STATUSES[appStatuses[app].status] then
+                appStatuses[app].status = 'available'
+                changedStatuses = true
+            end
+            if not appStatuses[app].updatedAt then
+                appStatuses[app].updatedAt = os.time() * 1000
+                changedStatuses = true
+            end
+            if not appStatuses[app].updatedBy then
+                appStatuses[app].updatedBy = 'system'
+                changedStatuses = true
+            end
+        end
+    end
 
     local emailAccounts = loadJson(EMAIL_ACCOUNTS_FILE)
     if type(emailAccounts) ~= 'table' then
         emailAccounts = {}
     end
 
-    local changed = false
+    local changedUsers = false
     for index, entry in ipairs(users) do
         if entry.username then
             if not entry.identifier then
                 entry.identifier = entry.username
-                changed = true
+                changedUsers = true
             end
 
             if not entry.firstname and entry.username then
                 entry.firstname = entry.username
-                changed = true
+                changedUsers = true
             end
 
             if not entry.lastname then
                 entry.lastname = entry.lastname or 'user'
-                changed = true
+                changedUsers = true
             end
 
             local identifierAccounts = emailAccounts[entry.identifier]
@@ -96,13 +158,13 @@ local function loadState()
                 end
                 if not primaryExists then
                     identifierAccounts[1].isPrimary = true
-                    changed = true
+                    changedUsers = true
                 end
             end
         end
     end
 
-    if changed then
+    if changedUsers then
         saveJson(USERS_FILE, users)
         saveJson(EMAIL_ACCOUNTS_FILE, emailAccounts)
     end
@@ -113,40 +175,60 @@ local function saveState()
     saveJson(CODES_FILE, codes)
     saveJson(SETTINGS_FILE, settings)
     saveJson(USER_SETTINGS_FILE, userSettings)
+    saveJson(APP_STATUSES_FILE, appStatuses)
 end
 RegisterNetEvent('tablet:settings:update')
 AddEventHandler('tablet:settings:update', function(payload)
     local src = source
     if type(payload) ~= 'table' then return end
 
-    local identifier = getSessionUser(src)
+    local identifier = payload.sessionId or getSessionUser(src)
+    if not identifier and payload.username then
+        identifier = payload.username
+    end
     if not identifier then return end
 
+    if type(payload.transparency) == 'number' then
+        if payload.transparency <= 1 then
+            payload.transparency = payload.transparency * 100
+        end
+        payload.transparency = math.max(10, math.min(math.floor(payload.transparency + 0.5), 100))
+    end
+
     userSettings[identifier] = userSettings[identifier] or {}
+    userSettings[identifier].username = identifier
 
     for key, value in pairs(payload) do
-        userSettings[identifier][key] = value
+        if key ~= 'sessionId' then
+            userSettings[identifier][key] = value
+        end
     end
 
     saveJson(USER_SETTINGS_FILE, userSettings)
 
+    print(('[Tablet][Server] Einstellungen gespeichert für %s: %s'):format(identifier, json.encode(userSettings[identifier])))
     TriggerClientEvent('tablet:settings:sync', src, userSettings[identifier])
 end)
 
 RegisterNetEvent('tablet:settings:request')
-AddEventHandler('tablet:settings:request', function()
+AddEventHandler('tablet:settings:request', function(explicitIdentifier)
     local src = source
-    local identifier = getSessionUser(src)
-    if not identifier then return end
+    local identifier = explicitIdentifier or getSessionUser(src)
+    if not identifier then
+        print('[Tablet][Settings] Keine Identifier für src', src)
+        return
+    end
 
     if userSettings[identifier] then
+        userSettings[identifier].username = userSettings[identifier].username or identifier
         TriggerClientEvent('tablet:settings:sync', src, userSettings[identifier])
         return
     end
 
     local defaults = {
-        transparency = settings.defaultTransparency or 1.0,
-        darkMode = settings.defaultDarkMode ~= false
+        transparency = (settings.defaultTransparency or 1.0) * 100,
+        darkMode = settings.defaultDarkMode ~= false,
+        username = identifier
     }
     TriggerClientEvent('tablet:settings:sync', src, defaults)
 end)
@@ -188,6 +270,49 @@ local function sendAdminCodes(src)
     end)
 
     TriggerClientEvent('tablet:adminCodes:list', src, list)
+end
+
+local function getAppStatusList()
+    local list = {}
+    for appName, info in pairs(appStatuses) do
+        if KNOWN_APPS[appName] then
+            table.insert(list, {
+                app = appName,
+                status = info.status or 'available',
+                updatedAt = info.updatedAt,
+                updatedBy = info.updatedBy
+            })
+        end
+    end
+
+    table.sort(list, function(a, b)
+        return (a.app or '') < (b.app or '')
+    end)
+
+    return list
+end
+
+local function sendAppStatuses(src)
+    TriggerClientEvent('tablet:adminApps:statusList', src, getAppStatusList())
+end
+
+local function updateAppStatus(appName, status, identifier)
+    if not KNOWN_APPS[appName] then
+        return false, 'App nicht gefunden'
+    end
+
+    if not ALLOWED_APP_STATUSES[status] then
+        return false, 'Ungültiger Status'
+    end
+
+    appStatuses[appName] = {
+        status = status,
+        updatedAt = os.time() * 1000,
+        updatedBy = identifier or 'system'
+    }
+
+    saveJson(APP_STATUSES_FILE, appStatuses)
+    return true
 end
 
 RegisterServerEvent('tablet:registerUser')
@@ -255,11 +380,13 @@ AddEventHandler('tablet:loginUser', function(username, password, remember)
 
     sessionUsers = sessionUsers or {}
     sessionUsers[src] = user.username
+    print(('[Tablet][Login] %s eingeloggt (src=%s)'):format(user.username, tostring(src)))
 
     local settingsPayload = userSettings[user.username] or {
-        transparency = settings.defaultTransparency or 1.0,
+        transparency = (settings.defaultTransparency or 1.0) * 100,
         darkMode = settings.defaultDarkMode ~= false
     }
+    settingsPayload.username = user.username
     TriggerClientEvent('tablet:settings:sync', src, settingsPayload)
 
     TriggerClientEvent('tablet:loginSuccess', src, {
@@ -274,6 +401,54 @@ RegisterServerEvent('adminCodes:listRequest')
 AddEventHandler('adminCodes:listRequest', function()
     local src = source
     sendAdminCodes(src)
+end)
+
+RegisterServerEvent('adminApps:statusListRequest')
+AddEventHandler('adminApps:statusListRequest', function()
+    local src = source
+    sendAppStatuses(src)
+end)
+
+RegisterServerEvent('adminApps:updateStatusRequest')
+AddEventHandler('adminApps:updateStatusRequest', function(data)
+    local src = source
+    if type(data) ~= 'table' then
+        TriggerClientEvent('tablet:adminApps:statusError', src, {
+            message = 'Ungültige Daten'
+        })
+        return
+    end
+
+    local appName = data.app
+    local status = data.status
+    if type(appName) ~= 'string' or type(status) ~= 'string' then
+        TriggerClientEvent('tablet:adminApps:statusError', src, {
+            message = 'Ungültige Daten'
+        })
+        return
+    end
+
+    appName = appName:lower()
+    status = status:lower()
+
+    local identifier = getIdentifier(src)
+    local success, message = updateAppStatus(appName, status, identifier)
+    if not success then
+        TriggerClientEvent('tablet:adminApps:statusError', src, {
+            message = message or 'Status konnte nicht aktualisiert werden'
+        })
+        return
+    end
+
+    local payload = {
+        app = appName,
+        status = status,
+        updatedAt = appStatuses[appName].updatedAt,
+        updatedBy = appStatuses[appName].updatedBy
+    }
+
+    TriggerClientEvent('tablet:adminApps:statusUpdated', src, payload)
+    TriggerClientEvent('tablet:adminApps:statusBroadcast', -1, payload)
 end)
 
 RegisterServerEvent('adminCodes:generateRequest')

@@ -19,11 +19,7 @@ end
 function RegisterApp.open()
     SendNUIMessage({
         type = 'openApp',
-        app = 'register',
-        data = {
-            title = RegisterApp.config.appTitle,
-            icon = RegisterApp.config.appIcon
-        }
+        app = 'register'
     })
 end
 
@@ -87,10 +83,6 @@ end
 -- Registrierung Erfolg
 function RegisterApp.onRegisterSuccess(userData)
     -- UI aktualisieren
-    SendNUIMessage({
-        type = 'registerSuccess',
-        data = userData
-    })
     
     -- Nach 2 Sekunden zur Login-Seite wechseln
     Citizen.SetTimeout(2000, function()
@@ -106,11 +98,7 @@ end
 
 -- Fehler anzeigen
 function RegisterApp.showError(message)
-    SendNUIMessage({
-        type = 'showError',
-        app = 'register',
-        message = message
-    })
+    -- Fehleranzeige erfolgt über UI-Logik außerhalb dieses Moduls
 end
 
 -- Admin Code prüfen (Client-seitige Vorprüfung)

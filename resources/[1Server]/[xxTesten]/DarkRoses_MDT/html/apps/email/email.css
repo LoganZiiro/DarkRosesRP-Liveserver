@@ -21,6 +21,12 @@
     animation: emailFadeIn 200ms ease;
 }
 
+.email-modal[hidden],
+.email-compose[hidden],
+.email-toast[hidden] {
+    display: none !important;
+}
+
 .email-sidebar {
     display: flex;
     flex-direction: column;

@@ -352,14 +352,41 @@ html, body {
     position: absolute;
     top: 15px;
     right: 15px;
-    background: var(--badge-bg);
-    color: var(--badge-text);
     padding: 5px 12px;
     border-radius: 15px;
     font-size: 0.8rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    background: rgba(34, 197, 94, 0.15);
+    color: #34d399;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.app-status.status-available {
+    background: rgba(34, 197, 94, 0.15);
+    color: #34d399;
+}
+
+.app-status.status-maintenance {
+    background: rgba(249, 115, 22, 0.2);
+    color: #f97316;
+}
+
+.app-status.status-soon {
+    background: rgba(14, 165, 233, 0.2);
+    color: #0ea5e9;
+}
+
+.app-card.app-disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.app-card.app-disabled:hover {
+    transform: none;
+    border-color: rgba(148, 163, 184, 0.35);
+    box-shadow: none;
 }
 
 /* App Container */

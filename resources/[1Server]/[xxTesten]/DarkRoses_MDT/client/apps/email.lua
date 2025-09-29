@@ -7,7 +7,6 @@ EmailApp.config = {
 }
 
 local function sendNuiMessage(payload)
-    SendNUIMessage(payload)
 end
 
 local function triggerServer(event, ...)

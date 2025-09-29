@@ -19,11 +19,7 @@ end
 function LoginApp.open()
     SendNUIMessage({
         type = 'openApp',
-        app = 'login',
-        data = {
-            title = LoginApp.config.appTitle,
-            icon = LoginApp.config.appIcon
-        }
+        app = 'login'
     })
 end
 
@@ -70,12 +66,6 @@ function LoginApp.onLoginSuccess(userData)
         LoginApp.saveUserData(userData)
     end
     
-    -- UI aktualisieren
-    SendNUIMessage({
-        type = 'loginSuccess',
-        data = userData
-    })
-    
     -- Zur Hauptseite wechseln
     LoginApp.close()
     TriggerEvent('tablet:showMainPage')
@@ -88,11 +78,7 @@ end
 
 -- Fehler anzeigen
 function LoginApp.showError(message)
-    SendNUIMessage({
-        type = 'showError',
-        app = 'login',
-        message = message
-    })
+    -- UI Fehleranzeige erfolgt client-seitig über ausgelöste Events
 end
 
 -- Benutzerdaten speichern
@@ -106,7 +92,6 @@ function LoginApp.saveUserData(userData)
     -- In lokaler Datei speichern
     local jsonData = json.encode(data)
     -- Hier würde normalerweise eine Datei gespeichert werden
-    print('Benutzerdaten gespeichert:', jsonData)
 end
 
 -- Gespeicherte Benutzerdaten laden

@@ -24,35 +24,60 @@ const apps = {
         title: 'Anmelden',
         icon: '🔐',
         url: 'apps/login/login.html',
-        module: 'login'
+        module: 'login',
+        status: 'available'
     },
     'register': {
         title: 'Registrieren',
         icon: '📝',
         url: 'apps/register/register.html',
-        module: 'register'
+        module: 'register',
+        status: 'available'
     },
     'settings': {
         title: 'Einstellungen',
         icon: '⚙️',
-        url: 'apps/settings/settings.html'
+        url: 'apps/settings/settings.html',
+        status: 'available'
     },
     'profile': {
         title: 'Profil',
         icon: '👤',
-        url: 'apps/profile/profile.html'
+        url: 'apps/profile/profile.html',
+        status: 'available'
     },
     'email': {
         title: 'E-Mail',
         icon: '📧',
-        url: 'apps/email/email.html'
+        url: 'apps/email/email.html',
+        status: 'available'
     },
     'admin': {
         title: 'Admin',
         icon: '🛡️',
-        url: 'apps/admin/admin.html'
+        url: 'apps/admin/admin.html',
+        status: 'available'
     }
 };
+
+const APP_STATUS_CONFIG = {
+    available: {
+        label: 'Verfügbar',
+        className: 'status-available'
+    },
+    maintenance: {
+        label: 'In Wartung',
+        className: 'status-maintenance'
+    },
+    soon: {
+        label: 'Bald',
+        className: 'status-soon'
+    }
+};
+
+function requestGlobalAppStatuses() {
+    postToGame('adminApps:statusListRequest', {});
+}
 
 // Event Listeners
 document.addEventListener('DOMContentLoaded', function() {
@@ -112,6 +137,12 @@ function initializeTablet() {
     transparencySlider.value = currentTransparency;
     transparencyValue.textContent = `${Math.round(currentTransparency * 100)}%`;
     updateThemeToggleIcon();
+
+    document.querySelectorAll('.app-card').forEach(card => {
+        updateAppCardStatus(card.dataset.app, card);
+    });
+
+    requestGlobalAppStatuses();
 }
 
 function navigateTo(pageId, options = {}) {
@@ -304,14 +335,6 @@ function navigateToHome() {
     currentPage = 'home';
     currentApp = null;
     showPage('home');
-    
-    // An FiveM senden
-    if (typeof SendNUIMessage !== 'undefined') {
-        SendNUIMessage({
-            type: 'navigateToHome',
-            data: { currentPage: currentPage }
-        });
-    }
 }
 
 function showPage(pageId) {
@@ -337,6 +360,11 @@ function openApp(appName) {
     const app = apps[appName];
     if (!app) {
         console.error('App nicht gefunden:', appName);
+        return;
+    }
+
+    if (!isAppAvailable(appName)) {
+        showAppUnavailableToast(appName);
         return;
     }
     
@@ -518,18 +546,33 @@ window.addEventListener('message', function(event) {
             switch (data.key) {
                 case 'transparency':
                     if (typeof data.value === 'number') {
-                        updateTransparency(data.value);
-                        persistLocalSettings();
+                        updateTransparency(data.value, {
+                            notifyServer: false,
+                            notifyGame: false,
+                            persist: true
+                        });
                     }
                     break;
                 case 'darkmode':
                     if (typeof data.value === 'boolean') {
                         isDarkMode = data.value;
-                        updateTheme(isDarkMode);
-                        persistLocalSettings();
+                        updateTheme(isDarkMode, {
+                            notifyServer: false,
+                            notifyGame: false,
+                            persist: true
+                        });
                     }
                     break;
             }
+            break;
+
+        case 'settingsSave':
+            console.debug('[Settings] Save request from app:', data);
+            postToGame('tabletSettingsUpdate', {
+                transparency: data.transparency,
+                darkMode: data.darkMode,
+                sessionId: currentUser?.username || null
+            });
             break;
     }
 });
@@ -546,8 +589,16 @@ window.addEventListener('message', function(event) {
             if (data.data) {
                 currentTransparency = data.data.transparency ?? 1.0;
                 isDarkMode = data.data.darkMode ?? true;
-                updateTransparency(currentTransparency);
-                updateTheme(isDarkMode);
+                updateTransparency(currentTransparency, {
+                    notifyServer: false,
+                    notifyGame: false,
+                    persist: true
+                });
+                updateTheme(isDarkMode, {
+                    notifyServer: false,
+                    notifyGame: false,
+                    persist: true
+                });
                 
                 // Bestimmte Seite anzeigen wenn spezifiziert
                 if (data.data.currentPage) {
@@ -568,14 +619,22 @@ window.addEventListener('message', function(event) {
             
         case 'updateTransparency':
             if (data.data && data.data.transparency) {
-                updateTransparency(data.data.transparency);
+                updateTransparency(data.data.transparency, {
+                    notifyServer: false,
+                    notifyGame: false,
+                    persist: true
+                });
             }
             break;
             
         case 'toggleDarkMode':
             if (data.data && data.data.darkMode !== undefined) {
                 isDarkMode = data.data.darkMode;
-                updateTheme(isDarkMode);
+                updateTheme(isDarkMode, {
+                    notifyServer: false,
+                    notifyGame: false,
+                    persist: true
+                });
             }
             break;
             
@@ -637,6 +696,18 @@ window.addEventListener('message', function(event) {
         case 'adminNavigate':
             postMessageToIframe(data);
             break;
+
+        case 'adminApps:statusList':
+        case 'adminApps:statusUpdated':
+        case 'adminApps:statusBroadcast':
+        case 'adminApps:statusError':
+            handleAppStatusEvent(data);
+            break;
+
+        case 'adminApps:statusListRequest':
+        case 'adminApps:updateStatusRequest':
+            postToGame(data.type, data.data || {});
+            break;
     }
 });
 
@@ -658,6 +729,80 @@ function postMessageToIframe(payload) {
     if (iframe && iframe.contentWindow) {
         iframe.contentWindow.postMessage(payload, '*');
     }
+}
+
+function handleAppStatusEvent(payload) {
+    const type = payload.type;
+    const data = payload.data;
+
+    switch (type) {
+        case 'adminApps:statusList':
+            if (Array.isArray(data)) {
+                data.forEach(item => {
+                    if (apps[item.app]) {
+                        apps[item.app].status = item.status;
+                        updateHomeCardStatus(item.app);
+                    }
+                });
+            }
+            postMessageToIframe(payload);
+            break;
+
+        case 'adminApps:statusUpdated':
+        case 'adminApps:statusBroadcast':
+            if (data && data.app && apps[data.app]) {
+                apps[data.app].status = data.status;
+                updateHomeCardStatus(data.app);
+            }
+            postMessageToIframe(payload);
+            break;
+
+        case 'adminApps:statusError':
+            postMessageToIframe(payload);
+            break;
+    }
+}
+
+function updateHomeCardStatus(appName) {
+    const card = document.querySelector(`.app-card[data-app="${appName}"]`);
+    if (card) {
+        updateAppCardStatus(appName, card);
+    }
+}
+
+function isAppAvailable(appName) {
+    const app = apps[appName];
+    if (!app) return false;
+    const status = (app.status || 'available').toLowerCase();
+    return status === 'available';
+}
+
+function showAppUnavailableToast(appName) {
+    const app = apps[appName];
+    if (!app) return;
+    const statusConfig = APP_STATUS_CONFIG[app.status] || APP_STATUS_CONFIG.available;
+    console.warn(`App ${app.title} ist derzeit ${statusConfig.label}`);
+    const message = `Die App "${app.title}" ist aktuell ${statusConfig.label.toLowerCase()}.`; // Placeholder
+    if (typeof window.alert === 'function') {
+        window.alert(message);
+    }
+}
+
+function updateAppCardStatus(appName, cardElement) {
+    if (!cardElement) return;
+    const statusElement = cardElement.querySelector('.app-status');
+    const app = apps[appName];
+    if (!statusElement || !app) return;
+
+    const statusKey = (app.status || 'available').toLowerCase();
+    const config = APP_STATUS_CONFIG[statusKey] || APP_STATUS_CONFIG.available;
+
+    statusElement.textContent = config.label;
+    statusElement.classList.remove('status-available', 'status-maintenance', 'status-soon');
+    statusElement.classList.add(config.className);
+
+    cardElement.toggleAttribute('data-disabled', statusKey !== 'available');
+    cardElement.classList.toggle('app-disabled', statusKey !== 'available');
 }
 
 // Tablet schließen mit ESC

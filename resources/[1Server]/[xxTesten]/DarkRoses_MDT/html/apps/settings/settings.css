@@ -46,6 +46,48 @@
     gap: 18px;
 }
 
+.settings-actions {
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.save-btn {
+    background: #0d6efd;
+    border: none;
+    border-radius: 8px;
+    color: #ffffff;
+    padding: 10px 16px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease-in-out, transform 0.1s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.save-btn:hover:not(:disabled) {
+    background: #0b5ed7;
+}
+
+.save-btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.save-btn:disabled,
+.save-btn[aria-busy="true"] {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.save-status {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    min-height: 1.2em;
+}
+
 .settings-section h3 {
     margin: 0;
     font-size: 1.3rem;

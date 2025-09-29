@@ -40,8 +40,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const transparencySlider = document.getElementById('setting-transparency');
     const transparencyValue = document.getElementById('setting-transparency-value');
     const themeSelect = document.getElementById('setting-theme');
+    const saveButton = document.getElementById('setting-save');
+    const statusSpan = document.getElementById('setting-status');
 
-    if (!transparencySlider || !transparencyValue || !themeSelect) {
+    if (!transparencySlider || !transparencyValue || !themeSelect || !saveButton || !statusSpan) {
         console.error('Settings Elemente nicht gefunden');
         return;
     }
@@ -62,7 +64,6 @@ document.addEventListener('DOMContentLoaded', () => {
         settings.transparency = value;
         transparencyValue.textContent = `${value}%`;
         persistSettings(settings);
-        postSettingUpdate('transparency', value / 100);
     });
 
     themeSelect.addEventListener('change', () => {
@@ -70,12 +71,53 @@ document.addEventListener('DOMContentLoaded', () => {
         settings.theme = value;
         applyTheme(value);
         persistSettings(settings);
-        postSettingUpdate('darkmode', value === 'dark');
     });
 
-    // Beim Laden aktuelle Werte an Parent melden
-    postSettingUpdate('transparency', settings.transparency / 100);
-    postSettingUpdate('darkmode', settings.theme === 'dark');
+    function showStatus(message, tone = 'info') {
+        statusSpan.textContent = message;
+        statusSpan.dataset.tone = tone;
+        setTimeout(() => {
+            if (statusSpan.dataset.tone === tone) {
+                statusSpan.textContent = '';
+            }
+        }, 3000);
+    }
+
+    function sendSaveRequest(payload) {
+        if (!window.parent) {
+            console.warn('Parent window fehlt, kann nicht speichern');
+            showStatus('Speichern nicht möglich (Parent fehlt)', 'error');
+            return;
+        }
+
+        try {
+            window.parent.postMessage(payload, '*');
+            console.debug('settingsSave payload gesendet:', payload);
+            showStatus('Einstellungen gespeichert', 'success');
+        } catch (err) {
+            console.error('settingsSave fehlgeschlagen:', err);
+            showStatus('Speichern fehlgeschlagen', 'error');
+        }
+    }
+
+    saveButton.addEventListener('click', (event) => {
+        event.preventDefault();
+
+        const payload = {
+            type: 'settingsSave',
+            transparency: settings.transparency,
+            darkMode: settings.theme === 'dark'
+        };
+
+        saveButton.disabled = true;
+        saveButton.setAttribute('aria-busy', 'true');
+        showStatus('Speichern...', 'info');
+
+        sendSaveRequest(payload);
+
+        saveButton.disabled = false;
+        saveButton.removeAttribute('aria-busy');
+    });
 
     window.addEventListener('message', (event) => {
         if (event.data.type === 'themeChange' && typeof event.data.darkMode === 'boolean') {

@@ -1,0 +1,42 @@
+{
+    "police": {
+        "updatedAt": 1759105944000,
+        "status": "available",
+        "updatedBy": "system"
+    },
+    "settings": {
+        "updatedAt": 1759105944000,
+        "status": "available",
+        "updatedBy": "system"
+    },
+    "admin": {
+        "updatedAt": 1759105944000,
+        "status": "available",
+        "updatedBy": "system"
+    },
+    "login": {
+        "updatedAt": 1759105944000,
+        "status": "available",
+        "updatedBy": "system"
+    },
+    "twitter": {
+        "updatedAt": 1759105944000,
+        "status": "available",
+        "updatedBy": "system"
+    },
+    "email": {
+        "updatedAt": 1759105944000,
+        "status": "available",
+        "updatedBy": "system"
+    },
+    "register": {
+        "updatedAt": 1759108404000,
+        "status": "available",
+        "updatedBy": "steam:11000015afc7ec8"
+    },
+    "profile": {
+        "updatedAt": 1759107514000,
+        "status": "maintenance",
+        "updatedBy": "steam:11000015afc7ec8"
+    }
+}
