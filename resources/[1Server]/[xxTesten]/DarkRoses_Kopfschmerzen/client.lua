@@ -12,6 +12,7 @@ local trackedPlate = nil
 local lastLocationSent = 0
 
 local VEHICLE_SEARCH_RADIUS = 500.0
+local VEHICLE_LOAD_DELAY = 2000 -- in Millisekunden
 
 local function NormalizePlate(plate)
     if not plate then return nil end
@@ -34,6 +35,16 @@ local function SendVehicleLocation(vehicle, plate)
 
     TriggerServerEvent('vehicle_seat_manager:saveVehicleLocation', netId, finalPlate, coords.x, coords.y, coords.z, heading)
     lastLocationSent = GetGameTimer()
+end
+
+local function tableContains(tbl, value)
+    if not tbl then return false end
+    for _, v in ipairs(tbl) do
+        if v == value then
+            return true
+        end
+    end
+    return false
 end
 
 local function BeginVehicleTracking(vehicle, seat)
@@ -268,6 +279,76 @@ local function FindVehicleNearCoords(coords, plate, radius)
     return nil
 end
 
+local function RequestControlOfEntity(entity, timeoutMs)
+    if not DoesEntityExist(entity) then return false end
+
+    if NetworkHasControlOfEntity(entity) then
+        return true
+    end
+
+    timeoutMs = timeoutMs or 2000
+    local startTime = GetGameTimer()
+
+    NetworkRequestControlOfEntity(entity)
+
+    while not NetworkHasControlOfEntity(entity) and (GetGameTimer() - startTime) < timeoutMs do
+        Citizen.Wait(50)
+        NetworkRequestControlOfEntity(entity)
+    end
+
+    return NetworkHasControlOfEntity(entity)
+end
+
+local function TryWarpPlayerIntoVehicle(vehicle, seats)
+    if not vehicle or not DoesEntityExist(vehicle) then return nil end
+
+    local playerPed = PlayerPedId()
+
+    RequestControlOfEntity(vehicle, 2500)
+    SetEntityAsMissionEntity(vehicle, true, true)
+
+    -- Stelle sicher, dass der Spieler kollidierbar ist
+    SetEntityCollision(playerPed, true, true)
+    SetEntityInvincible(playerPed, false)
+    ClearPedTasksImmediately(playerPed)
+
+    for _, seat in ipairs(seats) do
+        if seat ~= nil then
+            if not IsVehicleSeatFree(vehicle, seat) then
+                local occupant = GetPedInVehicleSeat(vehicle, seat)
+                if occupant ~= 0 and occupant ~= playerPed then
+                    if not IsPedAPlayer(occupant) or IsEntityDead(occupant) then
+                        TaskLeaveVehicle(occupant, vehicle, 256)
+                        Citizen.Wait(500)
+                    end
+                end
+            end
+
+            TaskWarpPedIntoVehicle(playerPed, vehicle, seat)
+            Citizen.Wait(500)
+
+            if GetVehiclePedIsIn(playerPed, false) == vehicle then
+                return seat
+            end
+        end
+    end
+
+    -- Letzter Versuch über TaskEnterVehicle
+    local fallbackSeat = seats[1] or -1
+    TaskEnterVehicle(playerPed, vehicle, -1, fallbackSeat, 2.0, 1, 0)
+
+    local startTime = GetGameTimer()
+    while GetVehiclePedIsIn(playerPed, false) ~= vehicle and (GetGameTimer() - startTime) < 3000 do
+        Citizen.Wait(100)
+    end
+
+    if GetVehiclePedIsIn(playerPed, false) == vehicle then
+        return fallbackSeat
+    end
+
+    return nil
+end
+
 -- Verbesserte PlacePlayerInVehicle-Funktion mit zuverlässigem Teleport zur Fahrzeugposition
 local function PlacePlayerInVehicle(vehicleData)
     if vehicleData then
@@ -356,55 +437,53 @@ local function PlacePlayerInVehicle(vehicleData)
             -- Teleportiere Spieler in die Nähe des Fahrzeugs, falls noch nicht geschehen
             if #(GetEntityCoords(playerPed) - vehicleCoords) > 5.0 then
                 SetEntityCoords(playerPed, vehicleCoords.x, vehicleCoords.y, vehicleCoords.z)
-                Citizen.Wait(500) -- Kurz warten
+                Citizen.Wait(VEHICLE_LOAD_DELAY)
+            else
+                Citizen.Wait(500)
             end
             
-            -- Sicherstellen, dass der Sitzplatz verfügbar ist
-            if IsVehicleSeatFree(foundVehicle, seat) then
-                TaskWarpPedIntoVehicle(playerPed, foundVehicle, seat)
-                print('[ERFOLG] Spieler wurde in Fahrzeug gesetzt: ' .. plate .. ' Sitz: ' .. seat)
-                
-                -- Benachrichtige den Spieler
-                if ESX and ESX.ShowNotification then
-                    ESX.ShowNotification('Du wurdest in dein vorheriges Fahrzeug gesetzt.')
+            local targetSeats = {}
+            if seat and seat ~= -2 then
+                table.insert(targetSeats, seat)
+            end
+            if not tableContains(targetSeats, -1) then table.insert(targetSeats, -1) end
+            if not tableContains(targetSeats, 0) then table.insert(targetSeats, 0) end
+            for i=-1, 6 do
+                if not tableContains(targetSeats, i) then
+                    table.insert(targetSeats, i)
                 end
-                
-                restoreVisibility()
-                return true
-            else
-                print('[DEBUG] Sitzplatz ' .. seat .. ' ist nicht frei in Fahrzeug ' .. plate)
-                -- Versuchen, einen anderen freien Sitzplatz zu finden
-                for i=-1, 6 do
-                    if IsVehicleSeatFree(foundVehicle, i) then
-                        TaskWarpPedIntoVehicle(playerPed, foundVehicle, i)
-                        print('[ERFOLG] Spieler wurde auf alternativen Sitz ' .. i .. ' gesetzt')
-                        
-                        -- Benachrichtige den Spieler
-                        if ESX and ESX.ShowNotification then
-                            ESX.ShowNotification('Du wurdest auf einen anderen Sitz in deinem vorherigen Fahrzeug gesetzt.')
-                        end
-                        
-                        restoreVisibility()
-                        return true
+            end
+
+            local occupiedSeat = TryWarpPlayerIntoVehicle(foundVehicle, targetSeats)
+
+            if occupiedSeat then
+                print('[ERFOLG] Spieler wurde in Fahrzeug gesetzt: ' .. plate .. ' Sitz: ' .. occupiedSeat)
+                if ESX and ESX.ShowNotification then
+                    if occupiedSeat == seat then
+                        ESX.ShowNotification('Du wurdest in dein vorheriges Fahrzeug gesetzt.')
+                    else
+                        ESX.ShowNotification('Du wurdest auf einen freien Sitz in deinem Fahrzeug gesetzt.')
                     end
                 end
-                
-                -- Wenn alle Sitze besetzt sind
-                print('[DEBUG] Alle Sitze im Fahrzeug sind besetzt')
-                SetEntityCoords(playerPed, vehicleCoords.x, vehicleCoords.y, vehicleCoords.z + 1.0) -- Etwas über dem Fahrzeug platzieren
-                
-                -- Benachrichtige den Spieler
-                if ESX and ESX.ShowNotification then
-                    ESX.ShowNotification('Alle Sitze in deinem vorherigen Fahrzeug sind besetzt. Du wurdest daneben platziert.')
-                end
-                
+
                 restoreVisibility()
                 return true
             end
+
+            -- Wenn alle Versuche scheitern, Spieler in unmittelbarer Nähe platzieren
+            print('[DEBUG] Konnte Spieler nicht in Fahrzeug setzen, platziere daneben')
+            SetEntityCoords(playerPed, vehicleCoords.x, vehicleCoords.y, vehicleCoords.z + 1.0)
+            if ESX and ESX.ShowNotification then
+                ESX.ShowNotification('Kein Sitz verfügbar, du wurdest neben deinem Fahrzeug platziert.')
+            end
+
+            restoreVisibility()
+            return true
         elseif vehicleCoords then
             -- Wir haben nur Koordinaten, aber kein Fahrzeug gefunden
             print('[DEBUG] Nur Koordinaten gefunden, kein Fahrzeug. Teleportiere Spieler dorthin.')
             SetEntityCoords(playerPed, vehicleCoords.x, vehicleCoords.y, vehicleCoords.z)
+            Citizen.Wait(VEHICLE_LOAD_DELAY)
             
             -- Benachrichtige den Spieler
             if ESX and ESX.ShowNotification then
