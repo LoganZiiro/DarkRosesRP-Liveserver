@@ -98,6 +98,56 @@ AddEventHandler('vehicle_seat_manager:savePosition', function(vehicleNetId, seat
     end
 end)
 
+ESX.RegisterServerCallback('vehicle_seat_manager:getLastKnownSeat', function(source, cb)
+    local xPlayer = ESX.GetPlayerFromId(source)
+
+    if xPlayer then
+        local identifier = xPlayer.getIdentifier()
+
+        MySQL.Async.fetchAll('SELECT seat_index FROM vehicle_seats WHERE identifier = @identifier', {
+            ['@identifier'] = identifier
+        }, function(results)
+            if results and results[1] then
+                cb(results[1].seat_index)
+            else
+                cb(nil)
+            end
+        end)
+    else
+        cb(nil)
+    end
+end)
+
+ESX.RegisterServerCallback('vehicle_seat_manager:checkVehiclePresence', function(source, cb, plate)
+    if not plate or plate == '' then
+        cb(false)
+        return
+    end
+
+    local normalizedPlate = string.gsub(string.lower(plate), "%s+", "")
+    local found = false
+
+    local players = ESX.GetPlayers()
+    for _, playerId in ipairs(players) do
+        local ped = GetPlayerPed(playerId)
+        if ped and DoesEntityExist(ped) then
+            local veh = GetVehiclePedIsIn(ped, false)
+            if veh and veh ~= 0 then
+                local vehPlate = GetVehicleNumberPlateText(veh)
+                if vehPlate then
+                    local normalizedVehPlate = string.gsub(string.lower(vehPlate), "%s+", "")
+                    if normalizedVehPlate == normalizedPlate then
+                        found = true
+                        break
+                    end
+                end
+            end
+        end
+    end
+
+    cb(found)
+end)
+
 -- Fahrzeugposition speichern
 RegisterNetEvent('vehicle_seat_manager:saveVehicleLocation')
 AddEventHandler('vehicle_seat_manager:saveVehicleLocation', function(vehicleNetId, plate, posX, posY, posZ, heading)

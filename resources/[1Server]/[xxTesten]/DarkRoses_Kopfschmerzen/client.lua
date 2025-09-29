@@ -1,3 +1,6 @@
+                if isInVehicle and DoesEntityExist(lastVehicle) then
+                    SendVehicleLocation(lastVehicle, lastPlate)
+                end
 -- Vehicle Seat Manager - Client
 -- Speichert Fahrzeug und Sitzplatz beim Ein- und Aussteigen
 -- Stellt den Sitzplatz nach einem Crash wieder her
@@ -11,24 +14,39 @@ local trackedSeat = -1
 local trackedPlate = nil
 local lastLocationSent = 0
 
-local VEHICLE_SEARCH_RADIUS = 500.0
+local VEHICLE_SEARCH_RADIUS = 1000.0
 local VEHICLE_LOAD_DELAY = 2000 -- in Millisekunden
 local VEHICLE_WARP_RETRIES = 5
-local VEHICLE_ACQUIRE_TIMEOUT = 6000
+local VEHICLE_ACQUIRE_TIMEOUT = 8000
+local LOCATION_UPDATE_INTERVAL = 10000
+
+local pendingVehiclePresence = nil
+local waitingVehiclePresence = false
+local lastPresenceResponse = nil
+local lastPresenceRequestTime = 0
+local locationThreadActive = false
 
 local function NormalizePlate(plate)
     if not plate then return nil end
     return string.gsub(string.lower(plate), "%s+", "")
 end
 
-local function SetPlayerVisibility(state)
-    local playerPed = PlayerPedId()
-    SetEntityVisible(playerPed, state, false)
-    SetEntityCollision(playerPed, state, state)
-end
+-- nicht mehr genutzt, bleibt für rückwärtskompatibilität
 
 local function SendVehicleLocation(vehicle, plate)
-    if not vehicle or vehicle == 0 or not DoesEntityExist(vehicle) then return end
+    if not vehicle or vehicle == 0 or not DoesEntityExist(vehicle) then
+        if plate then
+            pendingVehiclePresence = plate
+            waitingVehiclePresence = true
+            lastPresenceResponse = nil
+            lastPresenceRequestTime = GetGameTimer()
+            ESX.TriggerServerCallback('vehicle_seat_manager:checkVehiclePresence', function(found)
+                lastPresenceResponse = found
+                waitingVehiclePresence = false
+            end, plate)
+        end
+        return
+    end
 
     local coords = GetEntityCoords(vehicle)
     local heading = GetEntityHeading(vehicle)
@@ -37,6 +55,11 @@ local function SendVehicleLocation(vehicle, plate)
 
     TriggerServerEvent('vehicle_seat_manager:saveVehicleLocation', netId, finalPlate, coords.x, coords.y, coords.z, heading)
     lastLocationSent = GetGameTimer()
+
+    if waitingVehiclePresence and finalPlate == pendingVehiclePresence then
+        waitingVehiclePresence = false
+        pendingVehiclePresence = nil
+    end
 end
 
 local function tableContains(tbl, value)
@@ -59,6 +82,25 @@ local function BeginVehicleTracking(vehicle, seat)
     lastLocationSent = 0
     TriggerServerEvent('vehicle_seat_manager:savePosition', NetworkGetNetworkIdFromEntity(trackedVehicle), trackedSeat, trackedPlate)
     SendVehicleLocation(trackedVehicle, trackedPlate)
+
+    if pendingVehiclePresence == trackedPlate then
+        pendingVehiclePresence = nil
+        waitingVehiclePresence = false
+    end
+
+    if not locationThreadActive then
+        locationThreadActive = true
+        Citizen.CreateThread(function()
+            while isPlayerInVehicle and DoesEntityExist(trackedVehicle) do
+                local now = GetGameTimer()
+                if now - lastLocationSent >= LOCATION_UPDATE_INTERVAL then
+                    SendVehicleLocation(trackedVehicle, trackedPlate)
+                end
+                Citizen.Wait(1000)
+            end
+            locationThreadActive = false
+        end)
+    end
 end
 
 local function EndVehicleTracking()
@@ -562,8 +604,8 @@ Citizen.CreateThread(function()
                 if lastPlate == nil then lastPlate = "UNKNOWN" end
                 
                 BeginVehicleTracking(vehicle, seat)
-                SendVehicleLocation(vehicle, lastPlate)
-                
+        SendVehicleLocation(vehicle, lastPlate)
+
                 -- Debug-Ausgabe
                 print('[DEBUG] Fahrzeug betreten: ' .. lastPlate .. ' (NetID: ' .. NetworkGetNetworkIdFromEntity(vehicle) .. ') Sitz: ' .. lastSeat)
             end
@@ -574,6 +616,10 @@ Citizen.CreateThread(function()
                 
                 -- Debug-Ausgabe
                 print('[DEBUG] Fahrzeug verlassen')
+
+                if lastVehicle and DoesEntityExist(lastVehicle) then
+                    SendVehicleLocation(lastVehicle, lastPlate)
+                end
 
                 EndVehicleTracking()
                 
