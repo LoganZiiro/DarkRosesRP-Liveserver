@@ -396,18 +396,6 @@ local function PlacePlayerInVehicle(vehicleData)
         local playerPed = PlayerPedId()
         local foundVehicle = nil
         local vehicleCoords = nil
-        local wasVisible = IsEntityVisible(playerPed)
-
-        if wasVisible then
-            SetPlayerVisibility(false)
-        end
-
-        local function restoreVisibility()
-            if wasVisible then
-                SetPlayerVisibility(true)
-            end
-        end
-        
         -- Versuche direkt die Position von AdvancedParking zu bekommen
         local advancedPosition = nil
         local success = pcall(function()
@@ -501,13 +489,12 @@ local function PlacePlayerInVehicle(vehicleData)
                 print('[ERFOLG] Spieler wurde in Fahrzeug gesetzt: ' .. plate .. ' Sitz: ' .. occupiedSeat)
                 if ESX and ESX.ShowNotification then
                     if occupiedSeat == seat then
-                    ESX.ShowNotification('Du wurdest in dein vorheriges Fahrzeug gesetzt.')
+                        ESX.ShowNotification('Du wurdest in dein vorheriges Fahrzeug gesetzt.')
                     else
                         ESX.ShowNotification('Du wurdest auf einen freien Sitz in deinem Fahrzeug gesetzt.')
                     end
                 end
                 
-                restoreVisibility()
                 return true
             end
 
@@ -517,8 +504,6 @@ local function PlacePlayerInVehicle(vehicleData)
             if ESX and ESX.ShowNotification then
                 ESX.ShowNotification('Kein Sitz verfügbar, du wurdest neben deinem Fahrzeug platziert.')
             end
-
-            restoreVisibility()
             return true
         elseif vehicleCoords then
             -- Wir haben nur Koordinaten, aber kein Fahrzeug gefunden
@@ -530,15 +515,12 @@ local function PlacePlayerInVehicle(vehicleData)
             if ESX and ESX.ShowNotification then
                 ESX.ShowNotification('Du wurdest zur letzten bekannten Position deines Fahrzeugs teleportiert.')
             end
-            
-            restoreVisibility()
             return true
         else
             print('[FEHLER] Weder Fahrzeug noch Koordinaten konnten gefunden werden')
             -- Eintrag aus DB löschen, da Fahrzeug nicht gefunden werden kann
             TriggerServerEvent('vehicle_seat_manager:removePosition')
             
-            restoreVisibility()
             return false
         end
     else
