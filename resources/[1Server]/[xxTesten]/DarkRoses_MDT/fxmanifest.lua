@@ -39,7 +39,10 @@ files {
     'html/apps/profile/profile.js',
     'html/apps/email/email.html',
     'html/apps/email/email.css',
-    'html/apps/email/email.js'
+    'html/apps/email/email.js',
+    'html/apps/police/police.html',
+    'html/apps/police/police.css',
+    'html/apps/police/police.js'
 }
 
 exports {

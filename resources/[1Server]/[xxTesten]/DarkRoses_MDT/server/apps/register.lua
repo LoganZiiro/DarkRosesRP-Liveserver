@@ -90,7 +90,7 @@ end
 function RegisterApp.usernameExists(username)
     local users = RegisterApp.loadUsers()
     
-    for identifier, userData in pairs(users) do
+    for _, userData in ipairs(users) do
         if userData.username == username then
             return true
         end
@@ -132,17 +132,18 @@ function RegisterApp.registerUser(identifier, userData)
     -- Benutzer erstellen
     local newUser = {
         username = username,
+        identifier = identifier,
         password = password, -- In Produktion sollte das gehashed werden
-        email = email,
         role = 'user',
-        created = os.date('%Y-%m-%dT%H:%M:%SZ'),
-        active = true,
+        createdAt = os.time(),
+        lastname = userData.lastname or '',
+        firstname = userData.firstname or '',
         lastLogin = nil
     }
     
     -- Benutzer speichern
     local users = RegisterApp.loadUsers()
-    users[identifier] = newUser
+    table.insert(users, newUser)
     RegisterApp.saveUsers(users)
     
     return true, newUser
@@ -150,17 +151,20 @@ end
 
 -- Benutzer laden
 function RegisterApp.loadUsers()
-    local users = LoadResourceFile(GetCurrentResourceName(), 'database/tablet_users.json')
+    local users = LoadResourceFile(GetCurrentResourceName(), 'database/users.json')
     if users then
-        return json.decode(users) or {}
+        local userArray = json.decode(users)
+        if userArray and type(userArray) == 'table' then
+            return userArray
+        end
     end
     return {}
 end
 
 -- Benutzer speichern
 function RegisterApp.saveUsers(users)
-    local jsonData = json.encode(users)
-    SaveResourceFile(GetCurrentResourceName(), 'database/tablet_users.json', jsonData, -1)
+    local jsonData = json.encode(users, { indent = true })
+    SaveResourceFile(GetCurrentResourceName(), 'database/users.json', jsonData, -1)
 end
 
 -- Admin Code hinzufügen

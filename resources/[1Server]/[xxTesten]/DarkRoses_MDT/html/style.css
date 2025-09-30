@@ -114,6 +114,80 @@ html, body {
     height: 100vh;
 }
 
+/* Schöne Scrollbars */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(var(--surface-color), calc(var(--surface-alpha) * 0.3));
+    border-radius: 10px;
+    margin: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, 
+        rgba(var(--accent-color), 0.8), 
+        rgba(var(--accent-color), 0.6));
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, 
+        rgba(var(--accent-color), 1), 
+        rgba(var(--accent-color), 0.8));
+    box-shadow: 0 0 10px rgba(var(--accent-color), 0.3);
+}
+
+::-webkit-scrollbar-thumb:active {
+    background: linear-gradient(180deg, 
+        rgba(var(--accent-color), 0.9), 
+        rgba(var(--accent-color), 0.7));
+}
+
+/* Scrollbar Animation */
+@keyframes scrollbarPulse {
+    0% { box-shadow: 0 0 0 0 rgba(var(--accent-color), 0.4); }
+    50% { box-shadow: 0 0 0 4px rgba(var(--accent-color), 0.1); }
+    100% { box-shadow: 0 0 0 0 rgba(var(--accent-color), 0.4); }
+}
+
+::-webkit-scrollbar-thumb:hover {
+    animation: scrollbarPulse 2s infinite;
+}
+
+::-webkit-scrollbar-corner {
+    background: rgba(var(--surface-color), calc(var(--surface-alpha) * 0.3));
+}
+
+/* Spezielle Scrollbars für verschiedene Bereiche */
+.tablet-content::-webkit-scrollbar-track,
+.app-content::-webkit-scrollbar-track {
+    background: rgba(var(--surface-color), calc(var(--surface-alpha) * 0.2));
+    border-radius: 10px;
+    margin: 8px;
+}
+
+.tablet-content::-webkit-scrollbar-thumb,
+.app-content::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, 
+        rgba(0, 123, 255, 0.7), 
+        rgba(0, 212, 255, 0.5));
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.tablet-content::-webkit-scrollbar-thumb:hover,
+.app-content::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, 
+        rgba(0, 123, 255, 0.9), 
+        rgba(0, 212, 255, 0.7));
+    box-shadow: 0 0 15px rgba(0, 123, 255, 0.4);
+}
+
 /* Light Mode */
 .tablet-container.light-mode {
     --frame-color-1: 245, 245, 245;
@@ -122,6 +196,53 @@ html, body {
     --panel-color: 255, 255, 255;
     --panel-border-color: 200, 200, 200;
     color: #333333;
+}
+
+/* Light Mode Scrollbars */
+.tablet-container.light-mode ::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 10px;
+    margin: 4px;
+}
+
+.tablet-container.light-mode ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, 
+        rgba(0, 123, 255, 0.6), 
+        rgba(0, 212, 255, 0.4));
+    border-radius: 10px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+}
+
+.tablet-container.light-mode ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, 
+        rgba(0, 123, 255, 0.8), 
+        rgba(0, 212, 255, 0.6));
+    box-shadow: 0 0 10px rgba(0, 123, 255, 0.3);
+}
+
+.tablet-container.light-mode .tablet-content::-webkit-scrollbar-track,
+.tablet-container.light-mode .app-content::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.03);
+    border-radius: 10px;
+    margin: 8px;
+}
+
+.tablet-container.light-mode .tablet-content::-webkit-scrollbar-thumb,
+.tablet-container.light-mode .app-content::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, 
+        rgba(0, 123, 255, 0.5), 
+        rgba(0, 212, 255, 0.3));
+    border-radius: 10px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.tablet-container.light-mode .tablet-content::-webkit-scrollbar-thumb:hover,
+.tablet-container.light-mode .app-content::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, 
+        rgba(0, 123, 255, 0.7), 
+        rgba(0, 212, 255, 0.5));
+    box-shadow: 0 0 15px rgba(0, 123, 255, 0.3);
 }
 
 /* Header */
@@ -763,6 +884,22 @@ a:hover {
     .action-btn {
         min-width: 150px;
         padding: 25px 30px;
+    }
+
+    /* Mobile Scrollbars - dünner und subtiler */
+    ::-webkit-scrollbar {
+        width: 4px;
+        height: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        border-radius: 6px;
+        border: none;
+    }
+
+    ::-webkit-scrollbar-track {
+        margin: 2px;
+        border-radius: 6px;
     }
 }
 

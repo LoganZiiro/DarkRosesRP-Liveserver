@@ -62,11 +62,11 @@ end
 
 -- Benutzerdaten laden
 function LoginApp.loadUserData(username)
-    local users = LoadResourceFile(GetCurrentResourceName(), 'database/tablet_users.json')
+    local users = LoadResourceFile(GetCurrentResourceName(), 'database/users.json')
     if users then
-        local userTable = json.decode(users)
-        if userTable then
-            for identifier, userData in pairs(userTable) do
+        local userArray = json.decode(users)
+        if userArray and type(userArray) == 'table' then
+            for _, userData in ipairs(userArray) do
                 if userData.username == username then
                     return userData
                 end

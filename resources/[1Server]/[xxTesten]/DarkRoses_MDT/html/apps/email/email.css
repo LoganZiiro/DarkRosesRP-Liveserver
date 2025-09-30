@@ -85,6 +85,33 @@
     padding-right: 4px;
 }
 
+/* Email App spezifische Scrollbars */
+.email-account-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.email-account-list::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 8px;
+    margin: 2px;
+}
+
+.email-account-list::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, 
+        rgba(76, 126, 252, 0.6), 
+        rgba(76, 126, 252, 0.4));
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.3s ease;
+}
+
+.email-account-list::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, 
+        rgba(76, 126, 252, 0.8), 
+        rgba(76, 126, 252, 0.6));
+    box-shadow: 0 0 8px rgba(76, 126, 252, 0.3);
+}
+
 .email-account-card {
     display: flex;
     flex-direction: column;
@@ -404,6 +431,33 @@
     overflow-y: auto;
 }
 
+/* Email Compose Form Scrollbars */
+.email-compose form::-webkit-scrollbar {
+    width: 6px;
+}
+
+.email-compose form::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 8px;
+    margin: 4px;
+}
+
+.email-compose form::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, 
+        rgba(76, 126, 252, 0.6), 
+        rgba(76, 126, 252, 0.4));
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.3s ease;
+}
+
+.email-compose form::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, 
+        rgba(76, 126, 252, 0.8), 
+        rgba(76, 126, 252, 0.6));
+    box-shadow: 0 0 8px rgba(76, 126, 252, 0.3);
+}
+
 .email-form textarea {
     resize: vertical;
     min-height: 140px;
@@ -421,6 +475,33 @@
     overflow-y: auto;
     max-height: calc(100% - 20px);
     padding-right: 4px;
+}
+
+/* Email Message List Scrollbars */
+.email-message-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.email-message-list::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 8px;
+    margin: 4px;
+}
+
+.email-message-list::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, 
+        rgba(76, 126, 252, 0.7), 
+        rgba(76, 126, 252, 0.5));
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+}
+
+.email-message-list::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, 
+        rgba(76, 126, 252, 0.9), 
+        rgba(76, 126, 252, 0.7));
+    box-shadow: 0 0 10px rgba(76, 126, 252, 0.4);
 }
 
 .email-message-card {
@@ -491,6 +572,27 @@
 
     .email-main {
         order: 1;
+    }
+
+    /* Mobile Email Scrollbars */
+    .email-account-list::-webkit-scrollbar,
+    .email-message-list::-webkit-scrollbar,
+    .email-compose form::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .email-account-list::-webkit-scrollbar-thumb,
+    .email-message-list::-webkit-scrollbar-thumb,
+    .email-compose form::-webkit-scrollbar-thumb {
+        border-radius: 6px;
+        border: none;
+    }
+
+    .email-account-list::-webkit-scrollbar-track,
+    .email-message-list::-webkit-scrollbar-track,
+    .email-compose form::-webkit-scrollbar-track {
+        margin: 2px;
+        border-radius: 6px;
     }
 }
 

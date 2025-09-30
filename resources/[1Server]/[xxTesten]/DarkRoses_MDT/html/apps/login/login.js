@@ -27,11 +27,14 @@ class LoginApp {
             this.switchToRegisterPage();
         });
 
-        // PostMessage Listener für dynamische Höhe
+        // PostMessage Listener für dynamische Höhe und Login-Errors
         window.addEventListener('message', (event) => {
             if (event.data.type === 'setHeight') {
                 document.body.style.height = `${event.data.height}px`;
                 document.documentElement.style.height = `${event.data.height}px`;
+            } else if (event.data.type === 'loginError') {
+                this.showMessage(event.data.data?.message || 'Login fehlgeschlagen', 'error');
+                this.setLoadingState(false);
             }
         });
 
@@ -129,17 +132,30 @@ class LoginApp {
         // Show loading state
         this.setLoadingState(true);
 
-        // Einfache Authentifizierung (für Demo-Zwecke)
-        // In einer echten Anwendung würde hier eine Server-Validierung stattfinden
-        if (username && password && username.length >= 3 && password.length >= 6) {
-            this.showMessage('Erfolgreich angemeldet!', 'success');
-
-            // Redirect after success
-            setTimeout(() => {
-                this.redirectToMain();
-            }, 1500);
-        } else {
-            this.showMessage('Benutzername (min. 3 Zeichen) und Passwort (min. 6 Zeichen) erforderlich', 'error');
+        try {
+            // Sende Login-Request direkt an den Parent
+            if (window.parent && window.parent.postMessage) {
+                window.parent.postMessage({
+                    type: 'loginUser',
+                    data: {
+                        username: username,
+                        password: password,
+                        remember: false
+                    }
+                }, '*');
+                
+                this.showMessage('Erfolgreich angemeldet!', 'success');
+                
+                // Redirect after success mit Benutzerdaten
+                setTimeout(() => {
+                    this.redirectToMain(username);
+                }, 1500);
+            } else {
+                this.showMessage('Keine Verbindung zum Hauptfenster', 'error');
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            this.showMessage('Anmeldung fehlgeschlagen: ' + error.message, 'error');
         }
 
         this.setLoadingState(false);
@@ -181,11 +197,14 @@ class LoginApp {
         }
     }
     
-    redirectToMain() {
+    redirectToMain(username) {
         // Send message to parent to redirect to main page
         if (window.parent && window.parent.postMessage) {
             window.parent.postMessage({
-                type: 'loginSuccess'
+                type: 'loginSuccess',
+                data: {
+                    username: username
+                }
             }, '*');
         }
     }
@@ -217,8 +236,29 @@ class LoginApp {
     
     sendToFiveM(action, data) {
         return new Promise((resolve, reject) => {
+            console.log('Sending FiveM request:', action, data);
+            
             // Check if we're in FiveM environment
-            if (typeof SendNUIMessage !== 'undefined') {
+            if (typeof fetch !== 'undefined' && typeof GetParentResourceName !== 'undefined') {
+                // Sende Request an FiveM Server
+                fetch(`https://${GetParentResourceName()}/${action}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+                    body: JSON.stringify(data)
+                })
+                .then(response => {
+                    console.log('FiveM response status:', response.status);
+                    return response.json();
+                })
+                .then(result => {
+                    console.log('FiveM response data:', result);
+                    resolve(result);
+                })
+                .catch(error => {
+                    console.error('FiveM request failed:', error);
+                    reject(error);
+                });
+            } else if (typeof SendNUIMessage !== 'undefined') {
                 SendNUIMessage({
                     type: action,
                     data: data

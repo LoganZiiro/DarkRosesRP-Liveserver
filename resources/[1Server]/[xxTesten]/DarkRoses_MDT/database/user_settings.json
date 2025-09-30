@@ -1,6 +1,12 @@
 {
-    "license:5caae640338f53e1cc01192fe1de8a3a18335e93": {
-        "darkMode": true,
-        "transparency": 1
+    "line": {
+        "username": "line",
+        "transparency": 90,
+        "darkMode": true
+    },
+    "specter": {
+        "username": "specter",
+        "transparency": 100,
+        "darkMode": true
     }
 }

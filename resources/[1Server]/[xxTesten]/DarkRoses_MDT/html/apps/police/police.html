@@ -3,41 +3,176 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Polizei System - DarkRoses Tablet</title>
+    <title>Polizeisystem - DarkRoses</title>
     <link rel="stylesheet" href="police.css">
 </head>
 <body>
     <div class="police-app">
-        <div class="police-container">
+        <!-- Polizei Homescreen -->
+        <div id="police-home" class="police-home">
             <div class="police-header">
-                <h2>👮 Polizei System</h2>
-                <p>Verwaltung und Überwachung</p>
+                <h1>🚔 Polizeisystem</h1>
+                <p>Willkommen im DarkRoses Polizeisystem</p>
             </div>
             
-            <div class="police-content">
-                <div class="police-grid">
-                    <div class="police-card">
-                        <div class="card-icon">🚔</div>
+            <div class="police-apps-grid">
+                <div class="police-app-card" data-app="notes">
+                    <div class="police-app-icon">📝</div>
+                    <h3>Notizen</h3>
+                    <p>Polizei-Notizen erstellen und verwalten</p>
+                    <div class="police-app-status">Verfügbar</div>
+                </div>
+
+                <div class="police-app-card" data-app="reports" style="opacity: 0.5;">
+                    <div class="police-app-icon">📋</div>
+                    <h3>Berichte</h3>
+                    <p>Ereignisberichte erstellen</p>
+                    <div class="police-app-status">Bald verfügbar</div>
+                </div>
+
+                <div class="police-app-card" data-app="wanted" style="opacity: 0.5;">
+                    <div class="police-app-icon">🔍</div>
+                    <h3>Fahndung</h3>
+                    <p>Fahndungslisten verwalten</p>
+                    <div class="police-app-status">Bald verfügbar</div>
+                </div>
+
+                <div class="police-app-card" data-app="vehicles" style="opacity: 0.5;">
+                    <div class="police-app-icon">🚗</div>
                         <h3>Fahrzeuge</h3>
-                        <p>Fahrzeugverwaltung</p>
+                    <p>Fahrzeugdatenbank</p>
+                    <div class="police-app-status">Bald verfügbar</div>
+                </div>
+
+                <div class="police-app-card" data-app="calls" style="opacity: 0.5;">
+                    <div class="police-app-icon">📞</div>
+                    <h3>Einsätze</h3>
+                    <p>Einsatzverwaltung</p>
+                    <div class="police-app-status">Bald verfügbar</div>
+                </div>
+
+                <div class="police-app-card" data-app="database" style="opacity: 0.5;">
+                    <div class="police-app-icon">🗄️</div>
+                    <h3>Datenbank</h3>
+                    <p>Personendatenbank</p>
+                    <div class="police-app-status">Bald verfügbar</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notizen App -->
+        <div id="police-notes" class="police-notes" style="display: none;">
+            <div class="notes-header">
+                <button id="back-to-police-home" class="back-btn">← Zurück</button>
+                <h2>📝 Polizei-Notizen</h2>
+            </div>
+            
+            <div class="notes-content">
+                <div class="notes-actions">
+                    <button id="create-note-btn" class="action-btn primary">
+                        <span class="btn-icon">➕</span>
+                        <span class="btn-text">Neue Notiz</span>
+                    </button>
+                    <button id="refresh-notes-btn" class="action-btn secondary">
+                        <span class="btn-icon">🔄</span>
+                        <span class="btn-text">Aktualisieren</span>
+                    </button>
+                </div>
+
+                <div class="notes-list" id="notes-list">
+                    <!-- Notizen werden hier dynamisch geladen -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Notiz erstellen/bearbeiten Modal -->
+        <div id="note-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modal-title">Neue Notiz erstellen</h3>
+                    <button id="close-modal" class="close-btn">✖</button>
+                </div>
+                
+                <div class="modal-body">
+                    <form id="note-form">
+                        <div class="form-group">
+                            <label for="note-title">Titel:</label>
+                            <input type="text" id="note-title" name="title" required maxlength="100" placeholder="Notiz-Titel eingeben...">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="note-category">Kategorie:</label>
+                            <select id="note-category" name="category" required>
+                                <option value="">Kategorie wählen...</option>
+                                <option value="einsatz">Einsatz</option>
+                                <option value="vernehmung">Vernehmung</option>
+                                <option value="beobachtung">Beobachtung</option>
+                                <option value="verwaltung">Verwaltung</option>
+                                <option value="sonstiges">Sonstiges</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="note-content">Inhalt:</label>
+                            <textarea id="note-content" name="content" required maxlength="2000" placeholder="Notiz-Inhalt eingeben..." rows="8"></textarea>
+                            <div class="char-counter">
+                                <span id="char-count">0</span>/2000 Zeichen
+                            </div>
+                        </div>
+                        
+                        <div class="form-actions">
+                            <button type="button" id="cancel-note" class="btn secondary">Abbrechen</button>
+                            <button type="submit" id="save-note" class="btn primary">Speichern</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notiz anzeigen Modal -->
+        <div id="view-note-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="view-note-title">Notiz anzeigen</h3>
+                    <button id="close-view-modal" class="close-btn">✖</button>
+                </div>
+                
+                <div class="modal-body">
+                    <div class="note-details">
+                        <div class="note-meta">
+                            <span class="note-category" id="view-note-category"></span>
+                            <span class="note-date" id="view-note-date"></span>
+                        </div>
+                        <div class="note-content" id="view-note-content"></div>
                     </div>
                     
-                    <div class="police-card">
-                        <div class="card-icon">👥</div>
-                        <h3>Personen</h3>
-                        <p>Personenverwaltung</p>
+                    <div class="note-actions">
+                        <button id="edit-note-btn" class="btn primary">Bearbeiten</button>
+                        <button id="delete-note-btn" class="btn danger">Löschen</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bestätigungs-Modal für Löschen -->
+        <div id="confirm-delete-modal" class="modal" style="display: none;">
+            <div class="modal-content confirm-modal">
+                <div class="modal-header">
+                    <h3>Notiz löschen</h3>
+                    <button id="close-confirm-modal" class="close-btn">✖</button>
                     </div>
                     
-                    <div class="police-card">
-                        <div class="card-icon">📋</div>
-                        <h3>Berichte</h3>
-                        <p>Berichtssystem</p>
+                <div class="modal-body">
+                    <div class="confirm-message">
+                        <div class="confirm-icon">⚠️</div>
+                        <p>Sind Sie sicher, dass Sie diese Notiz löschen möchten?</p>
+                        <p class="confirm-note-title" id="confirm-note-title"></p>
+                        <p class="confirm-warning">Diese Aktion kann nicht rückgängig gemacht werden.</p>
                     </div>
                     
-                    <div class="police-card">
-                        <div class="card-icon">🚨</div>
-                        <h3>Notfälle</h3>
-                        <p>Notfallsystem</p>
+                    <div class="confirm-actions">
+                        <button id="cancel-delete-btn" class="btn secondary">Abbrechen</button>
+                        <button id="confirm-delete-btn" class="btn danger">Ja, löschen</button>
                     </div>
                 </div>
             </div>

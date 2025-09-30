@@ -46,8 +46,25 @@ local function getIdentifier(src)
     return identifiers and identifiers[1] or ('player:' .. tostring(src))
 end
 
+local sessionUsers = {}
+
 local function getSessionUser(src)
     return sessionUsers and sessionUsers[src]
+end
+
+-- Hilfsfunktion um den eingeloggten Benutzer zu bekommen (für Polizei-Notizen)
+local function getLoggedInUser(src)
+    -- Prüfe zuerst sessionUsers
+    if sessionUsers and sessionUsers[src] then
+        print('[Polizeisystem] Found user in sessionUsers:', sessionUsers[src])
+        return sessionUsers[src]
+    end
+    
+    -- Fallback: Prüfe ob es eine aktive Tablet-Session gibt
+    print('[Polizeisystem] No user in sessionUsers for src:', src)
+    print('[Polizeisystem] sessionUsers:', json.encode(sessionUsers or {}))
+    
+    return nil
 end
 
 local function loadState()
@@ -215,12 +232,16 @@ AddEventHandler('tablet:settings:request', function(explicitIdentifier)
     local src = source
     local identifier = explicitIdentifier or getSessionUser(src)
     if not identifier then
-        print('[Tablet][Settings] Keine Identifier für src', src)
+        print('[Tablet][Settings] Keine Identifier für src', src, 'explicitIdentifier:', explicitIdentifier)
         return
     end
 
+    print('[Tablet][Settings] Lade Einstellungen für Benutzer:', identifier)
+    print('[Tablet][Settings] userSettings für', identifier, ':', json.encode(userSettings[identifier]))
+
     if userSettings[identifier] then
         userSettings[identifier].username = userSettings[identifier].username or identifier
+        print('[Tablet][Settings] Gefundene Einstellungen:', json.encode(userSettings[identifier]))
         TriggerClientEvent('tablet:settings:sync', src, userSettings[identifier])
         return
     end
@@ -230,6 +251,8 @@ AddEventHandler('tablet:settings:request', function(explicitIdentifier)
         darkMode = settings.defaultDarkMode ~= false,
         username = identifier
     }
+    print('[Tablet][Settings] Verwende Standardeinstellungen für:', identifier)
+    print('[Tablet][Settings] Standardeinstellungen:', json.encode(defaults))
     TriggerClientEvent('tablet:settings:sync', src, defaults)
 end)
 
@@ -240,6 +263,29 @@ local function findUserByUsername(username)
         end
     end
     return nil
+end
+
+local function isUserAdmin(src)
+    local sessionUser = getSessionUser(src)
+    print('[Admin][Debug] isUserAdmin called for src:', src)
+    print('[Admin][Debug] sessionUser:', sessionUser)
+    
+    if not sessionUser then
+        print('[Admin][Debug] No session user found')
+        return false
+    end
+    
+    local user = findUserByUsername(sessionUser)
+    print('[Admin][Debug] Found user:', json.encode(user))
+    
+    if not user then
+        print('[Admin][Debug] User not found in database')
+        return false
+    end
+    
+    local isAdmin = user.role == 'admin'
+    print('[Admin][Debug] User role:', user.role, 'isAdmin:', isAdmin)
+    return isAdmin
 end
 
 local function generateCode()
@@ -369,11 +415,13 @@ end)
 RegisterServerEvent('tablet:loginUser')
 AddEventHandler('tablet:loginUser', function(username, password, remember)
     local src = source
+    print('[Tablet][Server] Login request received from src', src, 'username:', username)
     username = (username or ''):lower()
     password = password or ''
 
     local user = findUserByUsername(username)
     if not user or user.password ~= password then
+        print('[Tablet][Server] Login failed for username:', username)
         TriggerClientEvent('tablet:loginError', src, 'Falsche Anmeldedaten')
         return
     end
@@ -387,6 +435,11 @@ AddEventHandler('tablet:loginUser', function(username, password, remember)
         darkMode = settings.defaultDarkMode ~= false
     }
     settingsPayload.username = user.username
+    
+    print('[Tablet][Login] Sende Einstellungen für Benutzer:', user.username)
+    print('[Tablet][Login] Einstellungen:', json.encode(settingsPayload))
+    print('[Tablet][Login] userSettings für', user.username, ':', json.encode(userSettings[user.username]))
+    
     TriggerClientEvent('tablet:settings:sync', src, settingsPayload)
 
     TriggerClientEvent('tablet:loginSuccess', src, {
@@ -395,23 +448,61 @@ AddEventHandler('tablet:loginUser', function(username, password, remember)
         email = user.email,
         remember = remember
     })
+    
+    print('[Tablet][Login] Sende loginSuccess für Benutzer:', user.username)
+    
+    -- Sende auch eine NUI-Nachricht für die HTML-Seite
+    TriggerClientEvent('tablet:sendNUIMessage', src, {
+        type = 'loginSuccess',
+        data = {
+            username = user.username,
+            role = user.role,
+            email = user.email,
+            remember = remember
+        }
+    })
 end)
 
 RegisterServerEvent('adminCodes:listRequest')
 AddEventHandler('adminCodes:listRequest', function()
     local src = source
+    
+    -- Admin-Berechtigung prüfen
+    if not isUserAdmin(src) then
+        TriggerClientEvent('tablet:adminCodes:error', src, 'Keine Berechtigung: Nur Administratoren können Admin-Codes verwalten')
+        return
+    end
+    
     sendAdminCodes(src)
 end)
 
 RegisterServerEvent('adminApps:statusListRequest')
 AddEventHandler('adminApps:statusListRequest', function()
     local src = source
+    
+    -- Admin-Berechtigung prüfen
+    if not isUserAdmin(src) then
+        TriggerClientEvent('tablet:adminApps:statusError', src, {
+            message = 'Keine Berechtigung: Nur Administratoren können App-Status verwalten'
+        })
+        return
+    end
+    
     sendAppStatuses(src)
 end)
 
 RegisterServerEvent('adminApps:updateStatusRequest')
 AddEventHandler('adminApps:updateStatusRequest', function(data)
     local src = source
+    
+    -- Admin-Berechtigung prüfen
+    if not isUserAdmin(src) then
+        TriggerClientEvent('tablet:adminApps:statusError', src, {
+            message = 'Keine Berechtigung: Nur Administratoren können App-Status verwalten'
+        })
+        return
+    end
+    
     if type(data) ~= 'table' then
         TriggerClientEvent('tablet:adminApps:statusError', src, {
             message = 'Ungültige Daten'
@@ -454,6 +545,13 @@ end)
 RegisterServerEvent('adminCodes:generateRequest')
 AddEventHandler('adminCodes:generateRequest', function()
     local src = source
+    
+    -- Admin-Berechtigung prüfen
+    if not isUserAdmin(src) then
+        TriggerClientEvent('tablet:adminCodes:error', src, 'Keine Berechtigung: Nur Administratoren können Admin-Codes erstellen')
+        return
+    end
+    
     local identifier = getIdentifier(src)
 
     local code = generateCode()
@@ -473,6 +571,13 @@ end)
 RegisterServerEvent('adminCodes:deleteRequest')
 AddEventHandler('adminCodes:deleteRequest', function(code)
     local src = source
+    
+    -- Admin-Berechtigung prüfen
+    if not isUserAdmin(src) then
+        TriggerClientEvent('tablet:adminCodes:error', src, 'Keine Berechtigung: Nur Administratoren können Admin-Codes löschen')
+        return
+    end
+    
     if not code or not codes[code] then
         TriggerClientEvent('tablet:adminCodes:error', src, 'Code nicht gefunden')
         return
@@ -482,6 +587,199 @@ AddEventHandler('adminCodes:deleteRequest', function(code)
     saveJson(CODES_FILE, codes)
 
     TriggerClientEvent('tablet:adminCodes:deleted', src, { code = code })
+end)
+
+-- Polizei-Notizen Events
+RegisterServerEvent('policeNotes:load')
+AddEventHandler('policeNotes:load', function()
+    local src = source
+    local identifier = getIdentifier(src)
+    
+    -- Hole den eingeloggten Tablet-Benutzer
+    local loggedInUser = getLoggedInUser(src)
+    if not loggedInUser then
+        print('[Polizeisystem] No logged in user found for src:', src)
+        TriggerClientEvent('policeNotes:error', src, 'Sie müssen eingeloggt sein, um Notizen zu sehen')
+        TriggerClientEvent('policeNotes:loaded', src, {})
+        return
+    end
+    
+    print('[Polizeisystem] Loading notes for user:', loggedInUser)
+    
+    -- Load police notes from the police app (nur eigene Notizen)
+    local notes = {}
+    local policeNotesData = loadJson('database/police_notes.json')
+    if policeNotesData and type(policeNotesData) == 'table' then
+        local noteIds = {}
+        for id, note in pairs(policeNotesData) do
+            if type(note) == 'table' and note.id then
+                -- Nur Notizen des eingeloggten Benutzers laden
+                if note.author == loggedInUser then
+                    -- Prüfe auf Duplikate basierend auf der ID
+                    if not noteIds[note.id] then
+                        table.insert(notes, note)
+                        noteIds[note.id] = true
+                        print('[Polizeisystem] Loaded note:', note.id, note.title, 'author:', note.author)
+                    else
+                        print('[Polizeisystem] Duplicate note found, skipping:', note.id)
+                    end
+                end
+            end
+        end
+    else
+        print('[Polizeisystem] No police notes data found or invalid format')
+    end
+    
+    print('[Polizeisystem] Loaded', #notes, 'notes for user', loggedInUser, '(after deduplication)')
+    
+    -- Send response back to client
+    TriggerClientEvent('policeNotes:loaded', src, notes)
+end)
+
+local creatingNotes = {} -- Verhindert doppeltes Erstellen
+
+RegisterServerEvent('policeNotes:create')
+AddEventHandler('policeNotes:create', function(noteData)
+    local src = source
+    local identifier = getIdentifier(src)
+    
+    -- Hole den eingeloggten Tablet-Benutzer
+    local loggedInUser = getLoggedInUser(src)
+    if not loggedInUser then
+        print('[Polizeisystem] No logged in user found for src:', src)
+        TriggerClientEvent('policeNotes:error', src, 'Sie müssen eingeloggt sein, um Notizen zu erstellen')
+        return
+    end
+    
+    print('[Polizeisystem] Create note request from user:', loggedInUser, 'data:', json.encode(noteData))
+    
+    if not noteData or not noteData.title or not noteData.category or not noteData.content then
+        print('[Polizeisystem] Invalid data for create note')
+        TriggerClientEvent('policeNotes:error', src, 'Ungültige Daten: Titel, Kategorie und Inhalt sind erforderlich')
+        return
+    end
+    
+    -- Erstelle einen eindeutigen Schlüssel für diese Notiz-Anfrage
+    local requestKey = src .. '_' .. noteData.title .. '_' .. noteData.content
+    
+    -- Prüfe ob bereits eine identische Anfrage läuft
+    if creatingNotes[requestKey] then
+        print('[Polizeisystem] Duplicate create request detected, ignoring:', requestKey)
+        return
+    end
+    
+    -- Markiere diese Anfrage als aktiv
+    creatingNotes[requestKey] = true
+    
+    local noteId = 'note_' .. os.time() .. '_' .. math.random(1000, 9999)
+    local note = {
+        id = noteId,
+        title = noteData.title,
+        category = noteData.category,
+        content = noteData.content,
+        author = loggedInUser, -- Verwende den eingeloggten Benutzer statt Steam-ID
+        createdAt = os.time() * 1000,
+        updatedAt = os.time() * 1000
+    }
+    
+    local policeNotes = loadJson('database/police_notes.json') or {}
+    policeNotes[noteId] = note
+    saveJson('database/police_notes.json', policeNotes)
+    
+    print('[Polizeisystem] Note saved to database:', noteId)
+    print('[Polizeisystem] Total notes in database:', tostring(#policeNotes))
+    
+    -- Send response back to client
+    TriggerClientEvent('policeNotes:created', src, note)
+    
+    -- Entferne die Markierung nach kurzer Zeit
+    SetTimeout(1000, function()
+        creatingNotes[requestKey] = nil
+    end)
+end)
+
+RegisterServerEvent('policeNotes:update')
+AddEventHandler('policeNotes:update', function(noteData)
+    local src = source
+    local identifier = getIdentifier(src)
+    
+    -- Hole den eingeloggten Tablet-Benutzer
+    local loggedInUser = getLoggedInUser(src)
+    if not loggedInUser then
+        print('[Polizeisystem] No logged in user found for src:', src)
+        TriggerClientEvent('policeNotes:error', src, 'Sie müssen eingeloggt sein, um Notizen zu bearbeiten')
+        return
+    end
+    
+    if not noteData or not noteData.id then
+        TriggerClientEvent('policeNotes:error', src, 'Ungültige Daten: Notiz-ID fehlt')
+        return
+    end
+    
+    local policeNotes = loadJson('database/police_notes.json') or {}
+    local note = policeNotes[noteData.id]
+    
+    if not note then
+        TriggerClientEvent('policeNotes:error', src, 'Notiz nicht gefunden')
+        return
+    end
+    
+    -- Check if user is the author
+    if note.author ~= loggedInUser then
+        TriggerClientEvent('policeNotes:error', src, 'Keine Berechtigung: Sie können nur Ihre eigenen Notizen bearbeiten')
+        return
+    end
+    
+    -- Update note fields
+    if noteData.title then note.title = noteData.title end
+    if noteData.category then note.category = noteData.category end
+    if noteData.content then note.content = noteData.content end
+    note.updatedAt = os.time() * 1000
+    
+    policeNotes[noteData.id] = note
+    saveJson('database/police_notes.json', policeNotes)
+    
+    -- Send response back to client
+    TriggerClientEvent('policeNotes:updated', src, note)
+end)
+
+RegisterServerEvent('policeNotes:delete')
+AddEventHandler('policeNotes:delete', function(noteData)
+    local src = source
+    local identifier = getIdentifier(src)
+    
+    -- Hole den eingeloggten Tablet-Benutzer
+    local loggedInUser = getLoggedInUser(src)
+    if not loggedInUser then
+        print('[Polizeisystem] No logged in user found for src:', src)
+        TriggerClientEvent('policeNotes:error', src, 'Sie müssen eingeloggt sein, um Notizen zu löschen')
+        return
+    end
+    
+    if not noteData or not noteData.id then
+        TriggerClientEvent('policeNotes:error', src, 'Ungültige Daten: Notiz-ID fehlt')
+        return
+    end
+    
+    local policeNotes = loadJson('database/police_notes.json') or {}
+    local note = policeNotes[noteData.id]
+    
+    if not note then
+        TriggerClientEvent('policeNotes:error', src, 'Notiz nicht gefunden')
+        return
+    end
+    
+    -- Check if user is the author
+    if note.author ~= loggedInUser then
+        TriggerClientEvent('policeNotes:error', src, 'Keine Berechtigung: Sie können nur Ihre eigenen Notizen löschen')
+        return
+    end
+    
+    policeNotes[noteData.id] = nil
+    saveJson('database/police_notes.json', policeNotes)
+    
+    -- Send response back to client
+    TriggerClientEvent('policeNotes:deleted', src, noteData.id)
 end)
 
 RegisterServerEvent('tablet:createAdminCode')

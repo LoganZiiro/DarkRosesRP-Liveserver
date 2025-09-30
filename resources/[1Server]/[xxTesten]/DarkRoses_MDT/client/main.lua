@@ -24,15 +24,23 @@ local function toPercent(value)
 end
 
 local function getActiveSessionIdentifier()
+    print('[Tablet][Debug] getActiveSessionIdentifier called')
+    print('[Tablet][Debug] sessionIdentifier:', sessionIdentifier)
+    print('[Tablet][Debug] currentUser:', json.encode(currentUser))
+    print('[Tablet][Debug] isUserAuthenticated:', isUserAuthenticated)
+    
     if sessionIdentifier and sessionIdentifier ~= '' then
+        print('[Tablet][Debug] Using sessionIdentifier:', sessionIdentifier)
         return sessionIdentifier
     end
 
     if currentUser and type(currentUser) == 'table' and currentUser.username and currentUser.username ~= '' then
         sessionIdentifier = currentUser.username
+        print('[Tablet][Debug] Set sessionIdentifier from currentUser:', sessionIdentifier)
         return sessionIdentifier
     end
 
+    print('[Tablet][Debug] No valid identifier found')
     return nil
 end
 
@@ -74,9 +82,16 @@ AddEventHandler('tablet:settings:sync', function(payload)
         print('[Tablet][Sync] SessionIdentifier gesetzt auf', sessionIdentifier)
     end
 
+    -- Sende Einstellungen an die HTML-Seite
     SendNUIMessage({
         type = 'loadSettings',
         data = payload
+    })
+    
+    -- Sende auch eine spezielle Nachricht für die Einstellungen-App
+    SendNUIMessage({
+        type = 'settings:init',
+        payload = payload
     })
 end)
 
@@ -180,8 +195,17 @@ RegisterNUICallback('tabletSettingsUpdate', function(data, cb)
     end
 
     local identifier = getActiveSessionIdentifier()
+    
+    -- Fallback: Verwende explizit übergebene Werte falls vorhanden
+    if not identifier and data.sessionId and data.sessionId ~= '' then
+        identifier = data.sessionId
+        print('[Tablet][Save] Using fallback identifier from data:', identifier)
+    end
+    
     if not identifier then
         print('[Tablet][Save] Kein Benutzer aktiv, verwerfe Speichern')
+        print('[Tablet][Save] data.sessionId:', data.sessionId)
+        print('[Tablet][Save] data.username:', data.username)
         cb({ success = false, message = 'Kein Benutzer aktiv' })
         return
     end
@@ -190,6 +214,12 @@ RegisterNUICallback('tabletSettingsUpdate', function(data, cb)
         sessionId = identifier,
         username = identifier
     }
+
+    -- Verwende explizit übergebene Werte falls vorhanden
+    if data.sessionId and data.sessionId ~= '' then
+        payload.sessionId = data.sessionId
+        payload.username = data.username or data.sessionId
+    end
 
     if data.transparency ~= nil then
         payload.transparency = toPercent(data.transparency)
@@ -221,6 +251,13 @@ RegisterNUICallback('navigateToHome', function(data, cb)
 end)
 
 RegisterNUICallback('loginUser', function(data, cb)
+    if not data or not data.username or not data.password then
+        cb({ success = false, message = 'Benutzername und Passwort erforderlich' })
+        return
+    end
+
+    print('[Tablet][Client] Sending login request to server:', data.username)
+    TriggerServerEvent('tablet:loginUser', data.username, data.password, data.remember or false)
     cb({ success = true })
 end)
 
@@ -269,21 +306,68 @@ RegisterNUICallback('adminApps:updateStatusRequest', function(data, cb)
     cb({ success = true })
 end)
 
+-- Polizei-Notizen NUI Callbacks
+RegisterNUICallback('policeNotes:load', function(data, cb)
+    print('[Polizeisystem] NUI Callback: policeNotes:load')
+    TriggerServerEvent('policeNotes:load')
+    cb({ success = true })
+end)
+
+RegisterNUICallback('policeNotes:create', function(data, cb)
+    print('[Polizeisystem] NUI Callback: policeNotes:create', json.encode(data))
+    TriggerServerEvent('policeNotes:create', data)
+    cb({ success = true })
+end)
+
+RegisterNUICallback('policeNotes:update', function(data, cb)
+    print('[Polizeisystem] NUI Callback: policeNotes:update', json.encode(data))
+    TriggerServerEvent('policeNotes:update', data)
+    cb({ success = true })
+end)
+
+RegisterNUICallback('policeNotes:delete', function(data, cb)
+    print('[Polizeisystem] NUI Callback: policeNotes:delete', json.encode(data))
+    TriggerServerEvent('policeNotes:delete', data)
+    cb({ success = true })
+end)
+
+RegisterNUICallback('policeNotes:stats', function(data, cb)
+    print('[Polizeisystem] NUI Callback: policeNotes:stats')
+    TriggerServerEvent('policeNotes:stats')
+    cb({ success = true })
+end)
+
 -- Admin Code Events
 RegisterNetEvent('tablet:adminCodes:list')
 AddEventHandler('tablet:adminCodes:list', function(codes)
+    SendNUIMessage({
+        type = 'adminCodes:listResponse',
+        data = { codes = codes }
+    })
 end)
 
 RegisterNetEvent('tablet:adminCodes:new')
 AddEventHandler('tablet:adminCodes:new', function(codeData)
+    SendNUIMessage({
+        type = 'adminCodes:newResponse',
+        data = { code = codeData }
+    })
 end)
 
 RegisterNetEvent('tablet:adminCodes:deleted')
 AddEventHandler('tablet:adminCodes:deleted', function(payload)
+    SendNUIMessage({
+        type = 'adminCodes:deletedResponse',
+        data = { code = payload.code }
+    })
 end)
 
 RegisterNetEvent('tablet:adminCodes:error')
 AddEventHandler('tablet:adminCodes:error', function(message)
+    SendNUIMessage({
+        type = 'adminCodes:errorResponse',
+        data = { message = message }
+    })
 end)
 
 RegisterNetEvent('tablet:adminApps:statusList')
@@ -315,6 +399,53 @@ AddEventHandler('tablet:adminApps:statusError', function(payload)
     SendNUIMessage({
         type = 'adminApps:statusError',
         data = payload
+    })
+end)
+
+-- Polizei-Notizen Events
+RegisterNetEvent('policeNotes:loaded')
+AddEventHandler('policeNotes:loaded', function(notes)
+    print('[Polizeisystem] Received notes from server:', #notes, 'notes')
+    SendNUIMessage({
+        type = 'policeNotes:loaded',
+        data = notes
+    })
+end)
+
+RegisterNetEvent('policeNotes:created')
+AddEventHandler('policeNotes:created', function(note)
+    print('[Polizeisystem] Note created event received:', note.id, note.title)
+    SendNUIMessage({
+        type = 'policeNotes:created',
+        data = note
+    })
+    print('[Polizeisystem] Sent policeNotes:created to NUI')
+end)
+
+RegisterNetEvent('policeNotes:updated')
+AddEventHandler('policeNotes:updated', function(note)
+    print('[Polizeisystem] Note updated:', note.title)
+    SendNUIMessage({
+        type = 'policeNotes:updated',
+        data = note
+    })
+end)
+
+RegisterNetEvent('policeNotes:deleted')
+AddEventHandler('policeNotes:deleted', function(noteId)
+    print('[Polizeisystem] Note deleted:', noteId)
+    SendNUIMessage({
+        type = 'policeNotes:deleted',
+        data = { id = noteId }
+    })
+end)
+
+RegisterNetEvent('policeNotes:error')
+AddEventHandler('policeNotes:error', function(message)
+    print('[Polizeisystem] Error:', message)
+    SendNUIMessage({
+        type = 'policeNotes:error',
+        data = { message = message }
     })
 end)
 
@@ -358,13 +489,39 @@ end)
 -- Login Success Handler
 RegisterNetEvent('tablet:loginSuccess')
 AddEventHandler('tablet:loginSuccess', function(userData)
+    print('[Tablet][Login] Login success received:', json.encode(userData))
     isUserAuthenticated = true
     currentUser = userData
     sessionIdentifier = userData.username
     exports['DarkRoses_MDT']:setUserAuthenticated(userData, true)
     
-    -- Tablet mit Hauptseite öffnen
-    TriggerServerEvent('tablet:settings:request')
+    print('[Tablet][Login] Set currentUser:', json.encode(currentUser))
+    print('[Tablet][Login] Set sessionIdentifier:', sessionIdentifier)
+    
+    -- Sende NUI-Nachricht an die HTML-Seite
+    SendNUIMessage({
+        type = 'loginSuccess',
+        data = userData
+    })
+    
+    -- Tablet mit Hauptseite öffnen und Einstellungen für den angemeldeten Benutzer laden
+    print('[Tablet][Login] Requesting settings for user:', userData.username)
+    TriggerServerEvent('tablet:settings:request', userData.username)
+end)
+
+-- NUI Message Handler
+RegisterNetEvent('tablet:sendNUIMessage')
+AddEventHandler('tablet:sendNUIMessage', function(message)
+    SendNUIMessage(message)
+end)
+
+-- Login Error Handler
+RegisterNetEvent('tablet:loginError')
+AddEventHandler('tablet:loginError', function(message)
+    SendNUIMessage({
+        type = 'loginError',
+        data = { message = message }
+    })
 end)
 
 -- Logout Handler

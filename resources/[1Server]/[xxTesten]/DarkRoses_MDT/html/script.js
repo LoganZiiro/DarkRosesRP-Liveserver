@@ -57,6 +57,12 @@ const apps = {
         icon: '🛡️',
         url: 'apps/admin/admin.html',
         status: 'available'
+    },
+    'police': {
+        title: 'Polizei',
+        icon: '🚔',
+        url: 'apps/police/police.html',
+        status: 'available'
     }
 };
 
@@ -250,7 +256,16 @@ function updateTransparency(value, options) {
     const notifyGame = options.notifyGame !== false;
     const persist = options.persist !== false;
 
-    const clamped = Math.max(0.1, Math.min(value, 1));
+    // Konvertiere Prozent zu Dezimal falls nötig
+    let clamped;
+    if (value > 1) {
+        // Wert ist in Prozent (z.B. 80)
+        clamped = Math.max(0.1, Math.min(value / 100, 1));
+    } else {
+        // Wert ist bereits in Dezimal (z.B. 0.8)
+        clamped = Math.max(0.1, Math.min(value, 1));
+    }
+    
     currentTransparency = clamped;
 
     if (transparencySlider && Number(transparencySlider.value) !== clamped) {
@@ -367,6 +382,24 @@ function openApp(appName) {
         showAppUnavailableToast(appName);
         return;
     }
+
+    // Admin-App Berechtigung prüfen
+    if (appName === 'admin') {
+        if (!isUserAuthenticated || !currentUser || currentUser.role !== 'admin') {
+            showAdminAccessDeniedToast();
+            return;
+        }
+    }
+
+    // Polizei-App Berechtigung prüfen
+    if (appName === 'police') {
+        if (!isUserAuthenticated || !currentUser) {
+            showPoliceAccessDeniedToast();
+            return;
+        }
+        // Hier können Sie zusätzliche Polizei-Berechtigungen prüfen
+        // z.B. currentUser.job === 'police' oder currentUser.group === 'police'
+    }
     
     currentApp = appName;
     appTitle.textContent = app.title;
@@ -428,7 +461,7 @@ function loadAppInIframe(url) {
                 doc.body.style.height = '100%';
 
                 // Root-Container finden und auf 100% Höhe setzen
-                const selectors = ['.login-app', '.register-app'];
+                const selectors = ['.login-app', '.register-app', '.settings-app'];
                 selectors.forEach(selector => {
                     const root = doc.querySelector(selector);
                     if (root) {
@@ -442,6 +475,15 @@ function loadAppInIframe(url) {
                 iframe.contentWindow.postMessage({
                     type: 'themeChange',
                     darkMode: isDarkMode
+                }, '*');
+                
+                // Benutzerdaten an die App weiterleiten
+                iframe.contentWindow.postMessage({
+                    type: 'userData',
+                    data: {
+                        currentUser: currentUser,
+                        isUserAuthenticated: isUserAuthenticated
+                    }
                 }, '*');
             }
         } catch (err) {
@@ -483,13 +525,54 @@ function checkAuthentication() {
 }
 
 function setUserAuthenticated(user, authenticated) {
-    isUserAuthenticated = authenticated;
-    currentUser = user;
+    console.log('[Auth] Setting user authenticated:', authenticated, 'user:', user);
     
-    if (authenticated) {
-        navigateToHome();
+    // Nur aktualisieren wenn die neue Rolle definiert ist oder wenn noch nicht authentifiziert
+    if (!isUserAuthenticated || (user && user.role)) {
+        isUserAuthenticated = authenticated;
+        currentUser = user;
+        
+        // Debug: Zeige den aktuellen Zustand
+        console.log('[Auth] After setting - isUserAuthenticated:', isUserAuthenticated);
+        console.log('[Auth] After setting - currentUser:', currentUser);
+        
+        // Admin-App Sichtbarkeit basierend auf Benutzerrolle setzen
+        updateAdminAppVisibility();
+        // Polizei-App Sichtbarkeit basierend auf Benutzerrolle setzen
+        updatePoliceAppVisibility();
+        
+        if (authenticated) {
+            console.log('[Auth] User authenticated, navigating to home');
+            navigateToHome();
+        } else {
+            console.log('[Auth] User not authenticated, showing login required');
+            navigateTo('login-required', { reset: true });
+        }
     } else {
-        navigateTo('login-required', { reset: true });
+        console.log('[Auth] Skipping authentication update - user already authenticated and new role is undefined');
+    }
+}
+
+function updateAdminAppVisibility() {
+    const adminCard = document.querySelector('.app-card[data-app="admin"]');
+    if (adminCard) {
+        const isAdmin = isUserAuthenticated && currentUser && currentUser.role === 'admin';
+        adminCard.style.display = isAdmin ? 'block' : 'none';
+        console.log('[Auth] Admin app visibility updated:', isAdmin);
+        console.log('[Auth] isUserAuthenticated:', isUserAuthenticated);
+        console.log('[Auth] currentUser:', currentUser);
+        console.log('[Auth] currentUser.role:', currentUser ? currentUser.role : 'undefined');
+    }
+}
+
+function updatePoliceAppVisibility() {
+    const policeCard = document.querySelector('.app-card[data-app="police"]');
+    if (policeCard) {
+        const isPolice = isUserAuthenticated && currentUser;
+        // Hier können Sie zusätzliche Polizei-Berechtigungen prüfen
+        // z.B. currentUser.job === 'police' oder currentUser.group === 'police'
+        policeCard.style.display = isPolice ? 'block' : 'none';
+        console.log('[Auth] Police app visibility updated:', isPolice);
     }
 }
 
@@ -499,6 +582,20 @@ window.addEventListener('message', function(event) {
     const data = event.data;
     
     switch(data.type) {
+        case 'loginUser':
+            console.log('[Main] Login request received:', data.data);
+            fetch(`https://${GetParentResourceName()}/loginUser`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+                body: JSON.stringify(data.data)
+            }).then(response => {
+                console.log('[Main] Login response status:', response.status);
+                return response.json();
+            }).then(result => {
+                console.log('[Main] Login response data:', result);
+            }).catch(err => console.error('Login request failed:', err));
+            break;
+
         case 'registerUser':
             fetch(`https://${GetParentResourceName()}/registerUser`, {
                 method: 'POST',
@@ -514,6 +611,7 @@ window.addEventListener('message', function(event) {
         case 'adminCodes:listRequest':
         case 'adminCodes:generateRequest':
         case 'adminCodes:deleteRequest':
+            console.log('Admin code request:', data.type, data.data);
             fetch(`https://${GetParentResourceName()}/${data.type}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json; charset=UTF-8' },
@@ -568,10 +666,19 @@ window.addEventListener('message', function(event) {
 
         case 'settingsSave':
             console.debug('[Settings] Save request from app:', data);
+            console.debug('[Settings] Current user from main:', currentUser);
+            console.debug('[Settings] Current user from app:', data.currentUser);
+            console.debug('[Settings] isUserAuthenticated:', isUserAuthenticated);
+            
+            // Verwende den Benutzernamen aus der App oder dem Hauptfenster
+            const username = data.currentUser?.username || currentUser?.username || 'default_user';
+            console.debug('[Settings] Using username for save:', username);
+            
             postToGame('tabletSettingsUpdate', {
                 transparency: data.transparency,
                 darkMode: data.darkMode,
-                sessionId: currentUser?.username || null
+                sessionId: username,
+                username: username
             });
             break;
     }
@@ -652,12 +759,40 @@ window.addEventListener('message', function(event) {
         case 'loginSuccess':
             // Nach erfolgreichem Login zur Hauptseite
             console.log('Login success received, setting user as authenticated');
-            setUserAuthenticated({ username: 'user', loginTime: Date.now() }, true);
+            console.log('Login success data:', data);
+            if (data.data && data.data.username) {
+                console.log('Setting user as authenticated with username:', data.data.username);
+                console.log('Setting user role:', data.data.role);
+                
+                // Nur authentifizieren wenn noch nicht authentifiziert oder wenn die Rolle definiert ist
+                if (!isUserAuthenticated || data.data.role) {
+                    setUserAuthenticated({ 
+                        username: data.data.username, 
+                        role: data.data.role,
+                        email: data.data.email,
+                        loginTime: Date.now() 
+                    }, true);
+                } else {
+                    console.log('Already authenticated, skipping duplicate login');
+                }
+            } else {
+                console.log('No username in data, using fallback');
+                setUserAuthenticated({ username: 'user', loginTime: Date.now() }, true);
+            }
+            break;
+
+        case 'loginError':
+            // Login-Fehler an die Login-App weiterleiten
+            console.log('Login error received:', data.data?.message);
+            postMessageToIframe(data);
             break;
 
         case 'loadSettings':
             if (data.data) {
+                console.log('[Settings] Loading settings for user:', data.data.username);
+                console.log('[Settings] Settings data:', data.data);
                 if (typeof data.data.transparency === 'number') {
+                    console.log('[Settings] Setting transparency to:', data.data.transparency);
                     updateTransparency(data.data.transparency, {
                         notifyServer: false,
                         notifyGame: false,
@@ -665,6 +800,7 @@ window.addEventListener('message', function(event) {
                     });
                 }
                 if (typeof data.data.darkMode === 'boolean') {
+                    console.log('[Settings] Setting dark mode to:', data.data.darkMode);
                     updateTheme(data.data.darkMode, {
                         notifyServer: false,
                         notifyGame: false,
@@ -707,6 +843,19 @@ window.addEventListener('message', function(event) {
         case 'adminApps:statusListRequest':
         case 'adminApps:updateStatusRequest':
             postToGame(data.type, data.data || {});
+            break;
+            
+        case 'policeRequest':
+            // Handle police app requests
+            handlePoliceRequest(data);
+            break;
+            
+        case 'policeNotes:loaded':
+        case 'policeNotes:created':
+        case 'policeNotes:updated':
+        case 'policeNotes:deleted':
+        case 'policeNotes:error':
+            postMessageToIframe(data);
             break;
     }
 });
@@ -788,6 +937,22 @@ function showAppUnavailableToast(appName) {
     }
 }
 
+function showAdminAccessDeniedToast() {
+    const message = 'Sie haben keine Berechtigung, die Admin-App zu öffnen. Nur Administratoren können auf diese App zugreifen.';
+    console.warn('Admin access denied - user is not admin');
+    if (typeof window.alert === 'function') {
+        window.alert(message);
+    }
+}
+
+function showPoliceAccessDeniedToast() {
+    const message = 'Sie haben keine Berechtigung, das Polizeisystem zu öffnen. Nur Polizeibeamte können auf diese App zugreifen.';
+    console.warn('Police access denied - user is not police');
+    if (typeof window.alert === 'function') {
+        window.alert(message);
+    }
+}
+
 function updateAppCardStatus(appName, cardElement) {
     if (!cardElement) return;
     const statusElement = cardElement.querySelector('.app-status');
@@ -803,6 +968,43 @@ function updateAppCardStatus(appName, cardElement) {
 
     cardElement.toggleAttribute('data-disabled', statusKey !== 'available');
     cardElement.classList.toggle('app-disabled', statusKey !== 'available');
+}
+
+function handlePoliceRequest(data) {
+    const { messageId, endpoint, data: requestData } = data;
+    
+    console.log('[Police] Handling request:', endpoint, requestData);
+    
+    // Forward the request to FiveM using NUI callback
+    fetch(`https://${GetParentResourceName()}/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+        body: JSON.stringify(requestData || {})
+    })
+    .then(response => {
+        console.log('[Police] Response status:', response.status);
+        return response.json();
+    })
+    .then(result => {
+        console.log('[Police] Response data:', result);
+        // Send response back to police app
+        postMessageToIframe({
+            type: 'policeResponse',
+            messageId: messageId,
+            success: true,
+            data: result
+        });
+    })
+    .catch(error => {
+        console.error('[Police] Request error:', error);
+        // Send error back to police app
+        postMessageToIframe({
+            type: 'policeResponse',
+            messageId: messageId,
+            success: false,
+            message: error.message
+        });
+    });
 }
 
 // Tablet schließen mit ESC

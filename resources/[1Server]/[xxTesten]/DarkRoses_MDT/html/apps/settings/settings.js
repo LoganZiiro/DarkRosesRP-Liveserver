@@ -1,5 +1,7 @@
 // Settings App JavaScript
 const SETTINGS_STORAGE_KEY = 'tablet_settings';
+let currentUser = null;
+let isUserAuthenticated = false;
 
 function loadStoredSettings() {
     try {
@@ -90,9 +92,15 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        // Füge Benutzerdaten zum Payload hinzu
+        payload.currentUser = currentUser;
+        payload.isUserAuthenticated = isUserAuthenticated;
+        
+        console.debug('settingsSave payload gesendet:', payload);
+        console.debug('Current user for save:', currentUser);
+
         try {
             window.parent.postMessage(payload, '*');
-            console.debug('settingsSave payload gesendet:', payload);
             showStatus('Einstellungen gespeichert', 'success');
         } catch (err) {
             console.error('settingsSave fehlgeschlagen:', err);
@@ -142,6 +150,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 applyTheme(theme);
             }
             persistSettings(settings);
+        }
+        if (event.data.type === 'userData' && event.data.data) {
+            currentUser = event.data.data.currentUser;
+            isUserAuthenticated = event.data.data.isUserAuthenticated;
+            console.log('[Settings] User data received:', currentUser);
         }
     });
 });
