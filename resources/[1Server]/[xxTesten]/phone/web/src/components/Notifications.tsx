@@ -13,7 +13,7 @@ const Notifications = () => {
   const { notifications } = useNotifications();
 
   return (
-    <div className="grid gap-1 px-3 top-20 absolute z-50 w-full">
+    <div className="grid gap-1 px-3 top-8 absolute z-30 w-full">
       <AnimatePresence>
         {notifications.map((notification: INotification, index) => (
           <Notification key={notification.id} {...notification} />
@@ -76,17 +76,13 @@ const Notification = ({
       className="overflow-hidden"
       onContextMenu={onContextMenu}
     >
-      <div className={`w-full p-3 select-none pointer-events-auto shadow-lg rounded-lg text-zinc-900 dark:text-white ${
-        app === "phone" 
-          ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white border-2 border-blue-400" 
-          : "bg-white dark:bg-zinc-700 !bg-opacity-[98%]"
-      }`}>
+      <div className="w-full p-2 select-none pointer-events-auto bg-white shadow-lg dark:bg-zinc-700 !bg-opacity-[98%] rounded-lg text-zinc-900 dark:text-white">
         <div className="flex items-center gap-2 relative justify-between mb-[1px] overflow-hidden">
           <div className="flex gap-2 items-center overflow-hidden text-ellipsis max-w-[200px]">
-            <img src={`./apps/${app}.svg`} width={"25px"} className={app === "phone" ? "brightness-0 invert" : ""} />
-            <p className={`text-ellipsis w-full overflow-hidden ${app === "phone" ? "text-white font-semibold" : ""}`}>{title}</p>
+            <img src={`./apps/${app}.svg`} width={"25px"} />
+            <p className="text-ellipsis w-full overflow-hidden">{title}</p>
           </div>
-          <p className={`text-sm absolute right-0 top-0 font-normal ${app === "phone" ? "text-blue-100" : "opacity-80"}`}>
+          <p className="text-sm absolute right-0 top-0 opacity-80 font-normal">
             just now
           </p>
         </div>

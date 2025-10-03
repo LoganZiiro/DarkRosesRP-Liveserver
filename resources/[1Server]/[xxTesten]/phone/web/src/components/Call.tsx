@@ -181,20 +181,18 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <div>
-            <p className="font-semibold text-lg">{notify.title}</p>
-            <p className="text-sm opacity-80">{status}</p>
+            <p>{status}</p>
             {participants.length > 0 && (
               <p className="text-xs opacity-60">
                 {participants.length + 1} {locales?.participants || "Teilnehmer"}
               </p>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-1">
             {!connected && !declined && incoming && (
               <button
                 onClick={() => acceptCall(true)}
-                className="w-8 h-8 text-sm transition-all focus:ring outline-none bg-green-500 rounded-full flex items-center justify-center cursor-pointer hover:bg-green-600"
-                title={locales?.answerCall || "Anruf annehmen"}
+                className="w-6 h-6 text-xs transition-all focus:ring outline-none bg-green-500 rounded-full flex items-center justify-center cursor-pointer"
               >
                 <FaCheck />
               </button>
@@ -202,8 +200,7 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
             {!declined && (
               <button
                 onClick={() => declineCall(true)}
-                className="w-8 h-8 text-sm transition-all focus:ring outline-none bg-red-500 rounded-full flex items-center justify-center cursor-pointer hover:bg-red-600"
-                title={locales?.declineCall || "Anruf ablehnen"}
+                className="w-6 h-6 text-xs transition-all focus:ring outline-none bg-red-500 rounded-full flex items-center justify-center cursor-pointer"
               >
                 <FaTimes />
               </button>
@@ -212,10 +209,10 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
         </div>
         
         {connected && !declined && (
-          <div className="flex gap-3 justify-center mt-2">
+          <div className="flex gap-2 justify-center">
             <button
               onClick={toggleMute}
-              className={`w-10 h-10 text-base transition-all focus:ring outline-none rounded-full flex items-center justify-center cursor-pointer hover:opacity-80 ${
+              className={`w-8 h-8 text-sm transition-all focus:ring outline-none rounded-full flex items-center justify-center cursor-pointer ${
                 isMuted ? "bg-red-500" : "bg-gray-500"
               }`}
               title={isMuted ? locales?.unmute || "Stummschaltung aufheben" : locales?.mute || "Stummschalten"}
@@ -225,7 +222,7 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
             
             <button
               onClick={toggleSpeaker}
-              className={`w-10 h-10 text-base transition-all focus:ring outline-none rounded-full flex items-center justify-center cursor-pointer hover:opacity-80 ${
+              className={`w-8 h-8 text-sm transition-all focus:ring outline-none rounded-full flex items-center justify-center cursor-pointer ${
                 isSpeakerOn ? "bg-blue-500" : "bg-gray-500"
               }`}
               title={locales?.speaker || "Lautsprecher"}
@@ -235,7 +232,7 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
             
             <button
               onClick={() => setShowContactsModal(true)}
-              className="w-10 h-10 text-base transition-all focus:ring outline-none bg-gray-500 rounded-full flex items-center justify-center cursor-pointer hover:opacity-80"
+              className="w-8 h-8 text-sm transition-all focus:ring outline-none bg-gray-500 rounded-full flex items-center justify-center cursor-pointer"
               title={locales?.addParticipant || "Teilnehmer hinzufügen"}
             >
               <FaPlus />

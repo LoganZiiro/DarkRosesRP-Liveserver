@@ -1,5 +1,4 @@
 import { ReactElement } from "react";
-import Ads from "./apps/Ads";
 import AppStore from "./apps/AppStore";
 import Calculator from "./apps/Calculator";
 import Camera from "./apps/Camera";
@@ -21,7 +20,6 @@ export const elements: { [key: string]: ReactElement } = {
   ["mail"]: <Mail />,
   ["camera"]: <Camera />,
   ["gallery"]: <Gallery />,
-  ["ads"]: <Ads />,
   ["twitter"]: <Twitter />,
   ["notes"]: <Notes />,
   ["dispatch"]: <Dispatch />,
