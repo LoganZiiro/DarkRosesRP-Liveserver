@@ -27,12 +27,29 @@ local function saveJson(path, data)
 end
 
 local function getIdentifier(src)
-    if exports and exports['DarkRoses_MDT'] and exports['DarkRoses_MDT'].getIdentifier then
-        return exports['DarkRoses_MDT']:getIdentifier(src)
+    -- Lade Session-Daten um den eingeloggten Benutzer zu finden
+    local sessions = loadJson('database/tablet_sessions.json')
+    if not sessions then
+        print('[EmailApp] DEBUG: No sessions found')
+        return nil
     end
-
+    
     local identifiers = GetPlayerIdentifiers(src)
-    return identifiers and identifiers[1] or ('player:' .. tostring(src))
+    if not identifiers or #identifiers == 0 then
+        print('[EmailApp] DEBUG: No player identifiers found')
+        return nil
+    end
+    
+    -- Suche nach einer gültigen Session für diesen Spieler
+    for _, identifier in ipairs(identifiers) do
+        if sessions[identifier] and sessions[identifier].username then
+            print('[EmailApp] DEBUG: Found session for identifier', identifier, 'username:', sessions[identifier].username)
+            return sessions[identifier].username
+        end
+    end
+    
+    print('[EmailApp] DEBUG: No valid session found for player', src)
+    return nil
 end
 
 local function ensureTables()
@@ -48,7 +65,7 @@ end
 local function findUserByIdentifier(identifier)
     if type(EmailApp.users) ~= 'table' then return nil end
 
-    for _, user in pairs(EmailApp.users) do
+    for _, user in ipairs(EmailApp.users) do
         if user.identifier == identifier or user.username == identifier then
             return user
         end
@@ -99,16 +116,22 @@ end
 
 local function ensurePrimaryAccount(identifier)
     local accounts = getPlayerAccounts(identifier)
+    print('[EmailApp] DEBUG: ensurePrimaryAccount - accounts count:', #accounts)
+    
     if #accounts > 0 then
         for _, account in ipairs(accounts) do
             if account.isPrimary then
+                print('[EmailApp] DEBUG: Found existing primary account:', account.email)
                 return account
             end
         end
     end
 
     local user = findUserByIdentifier(identifier)
+    print('[EmailApp] DEBUG: User found:', json.encode(user))
+    
     local emailAddress, localPart = buildPrimaryEmail(user)
+    print('[EmailApp] DEBUG: Generated email:', emailAddress)
 
     local account = {
         id = 'primary',
@@ -119,7 +142,8 @@ local function ensurePrimaryAccount(identifier)
         label = 'Standard'
     }
 
-    accounts[1] = account
+    table.insert(accounts, account)
+    print('[EmailApp] DEBUG: Account added to accounts array')
     saveJson(ACCOUNTS_FILE, EmailApp.accounts)
 
     local messages = getMessages(identifier)
@@ -213,22 +237,43 @@ end
 
 local function sendInitData(src)
     local identifier = getIdentifier(src)
-    local accounts = getPlayerAccounts(identifier)
+    print('[EmailApp] DEBUG: Identifier:', identifier)
+    
+    if not identifier then
+        print('[EmailApp] DEBUG: No valid user found, sending empty data')
+        TriggerClientEvent('tablet:email:initData', src, {
+            accounts = {},
+            inbox = {},
+            sent = {},
+            selectedAccountId = nil
+        })
+        return
+    end
+    
     ensurePrimaryAccount(identifier)
+    local accounts = getPlayerAccounts(identifier)
+    print('[EmailApp] DEBUG: Accounts loaded:', json.encode(accounts))
+    
+    local serializedAccounts = serializeAccounts(accounts)
+    print('[EmailApp] DEBUG: Serialized accounts:', json.encode(serializedAccounts))
 
     TriggerClientEvent('tablet:email:initData', src, {
-        accounts = serializeAccounts(accounts),
+        accounts = serializedAccounts,
         inbox = getMessages(identifier).inbox,
         sent = getMessages(identifier).sent,
         selectedAccountId = accounts[1] and accounts[1].id or nil
     })
+    print('[EmailApp] DEBUG: Data sent to client')
 end
 
 RegisterServerEvent('tablet:email:init')
 AddEventHandler('tablet:email:init', function()
     local src = source
     ensureTables()
-    ensurePrimaryAccount(getIdentifier(src))
+    local identifier = getIdentifier(src)
+    if identifier then
+        ensurePrimaryAccount(identifier)
+    end
     sendInitData(src)
 end)
 
@@ -238,6 +283,11 @@ AddEventHandler('tablet:email:createAccount', function(payload)
     ensureTables()
 
     local identifier = getIdentifier(src)
+    if not identifier then
+        TriggerClientEvent('tablet:email:accountError', src, 'Benutzer nicht authentifiziert')
+        return
+    end
+
     local success, result = createAccount(identifier, payload or {})
 
     if success then
@@ -261,6 +311,11 @@ AddEventHandler('tablet:email:removeAccount', function(accountId)
     ensureTables()
 
     local identifier = getIdentifier(src)
+    if not identifier then
+        TriggerClientEvent('tablet:email:accountError', src, 'Benutzer nicht authentifiziert')
+        return
+    end
+
     local success, message = removeAccount(identifier, accountId)
 
     if success then
@@ -276,6 +331,15 @@ AddEventHandler('tablet:email:fetchMessages', function(accountId, folder)
     ensureTables()
 
     local identifier = getIdentifier(src)
+    if not identifier then
+        TriggerClientEvent('tablet:email:messages', src, {
+            accountId = accountId,
+            folder = folder,
+            messages = {}
+        })
+        return
+    end
+
     local messages = getMessages(identifier)
     local result = messages[folder] and messages[folder][accountId] or {}
 
@@ -290,6 +354,10 @@ RegisterServerEvent('tablet:email:refresh')
 AddEventHandler('tablet:email:refresh', function()
     local src = source
     ensureTables()
+    local identifier = getIdentifier(src)
+    if identifier then
+        ensurePrimaryAccount(identifier)
+    end
     sendInitData(src)
 end)
 
@@ -304,6 +372,11 @@ AddEventHandler('tablet:email:send', function(payload)
     end
 
     local identifier = getIdentifier(src)
+    if not identifier then
+        TriggerClientEvent('tablet:email:sendResult', src, { success = false, message = 'Benutzer nicht authentifiziert.' })
+        return
+    end
+
     local accounts = getPlayerAccounts(identifier)
 
     local account

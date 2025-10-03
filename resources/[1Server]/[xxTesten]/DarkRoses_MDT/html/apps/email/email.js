@@ -117,13 +117,21 @@ class EmailApp {
     }
 
     handleInitialPayload(payload = {}) {
+        console.log('[EmailApp] DEBUG: Received initial payload:', payload);
+        
         if (Array.isArray(payload.accounts)) {
             this.accounts = payload.accounts;
+            console.log('[EmailApp] DEBUG: Accounts loaded:', this.accounts);
+        } else {
+            console.log('[EmailApp] DEBUG: No accounts array found in payload');
         }
+        
         this.messages.inbox = payload.inbox || {};
         this.messages.sent = payload.sent || {};
         this.selectedAccountId = payload.selectedAccountId || (this.accounts[0]?.id ?? null);
 
+        console.log('[EmailApp] DEBUG: Selected account ID:', this.selectedAccountId);
+        
         this.renderAccounts();
         if (this.selectedAccountId) {
             this.selectAccount(this.selectedAccountId);
@@ -490,6 +498,11 @@ class EmailApp {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    console.log('[EmailApp] DOM loaded, initializing EmailApp');
     window.DarkRosesEmailApp = new EmailApp();
+    
+    // Sende Initialisierungsanfrage an den Server
+    console.log('[EmailApp] Sending init request to server');
+    window.parent.postMessage({ type: 'email:init' }, '*');
 });
 

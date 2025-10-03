@@ -1,15 +1,17 @@
 /* Register App Styles */
 .register-app {
     width: 100%;
-    height: 100%;
+    height: auto;
+    min-height: 800px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 24px;
-    padding: 40px;
+    padding: 20px;
     box-sizing: border-box;
     background: #000000;
+    overflow: visible;
 }
 
 .register-form {
@@ -24,6 +26,7 @@
     flex-direction: column;
     gap: 6px;
     width: 100%;
+    margin-bottom: 16px;
 }
 
 .register-form input {
@@ -37,6 +40,10 @@
     box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
     transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     box-sizing: border-box;
+    display: block;
+    visibility: visible;
+    opacity: 1;
+    min-height: 40px;
 }
 
 .register-form input:focus {
@@ -244,6 +251,33 @@
     color: #38bdf8;
 }
 
+/* Register App Scrollbars */
+.register-app::-webkit-scrollbar {
+    width: 6px;
+}
+
+.register-app::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 8px;
+    margin: 2px;
+}
+
+.register-app::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, 
+        rgba(0, 123, 255, 0.7), 
+        rgba(0, 212, 255, 0.5));
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+}
+
+.register-app::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, 
+        rgba(0, 123, 255, 0.9), 
+        rgba(0, 212, 255, 0.7));
+    box-shadow: 0 0 10px rgba(0, 123, 255, 0.4);
+}
+
 @media (max-width: 600px) {
     .register-app {
         padding: 30px 20px;
@@ -254,6 +288,24 @@
     .register-btn {
         padding: 16px;
         border-radius: 14px;
+    }
+
+    /* Mobile Register Scrollbars */
+    .register-app::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .register-app::-webkit-scrollbar-thumb {
+        border-radius: 6px;
+        border: none;
+        background: linear-gradient(180deg, 
+            rgba(0, 123, 255, 0.6), 
+            rgba(0, 212, 255, 0.4));
+    }
+
+    .register-app::-webkit-scrollbar-track {
+        margin: 2px;
+        border-radius: 6px;
     }
 }
 

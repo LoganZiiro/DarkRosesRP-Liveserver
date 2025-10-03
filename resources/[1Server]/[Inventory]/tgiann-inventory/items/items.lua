@@ -24,6 +24,9 @@ itemsData = {
     -- Test Item 
     bread             = { name = 'bread', label = 'Brot', weight = 10, type = 'item', image = 'bread.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
     water             = { name = 'water', label = 'Wasser', weight = 10, type = 'item', image = 'water.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+    single_ramp             = { name = 'single_ramp', label = 'Einzeln Rampe', weight = 10, type = 'item', image = 'single_ramp.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+    ramp             = { name = 'ramp', label = 'Gruppen Rampe', weight = 10, type = 'item', image = 'ramp.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+
 
 
     --Items Beginn

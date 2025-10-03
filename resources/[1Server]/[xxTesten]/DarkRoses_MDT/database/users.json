@@ -1,20 +1,20 @@
 [
     {
-        "lastname": "user",
-        "password": "Yves2003",
-        "role": "user",
-        "username": "line",
-        "firstname": "line",
-        "identifier": "line",
-        "createdAt": 1759090860
+        "firstname": "Jayden",
+        "username": "specter",
+        "identifier": "specter",
+        "lastname": "Specter",
+        "role": "admin",
+        "createdAt": 1759090860,
+        "password": "123123"
     },
     {
-        "lastname": "specter",
-        "password": "123123",
-        "role": "admin",
-        "username": "specter",
-        "firstname": "specter",
-        "identifier": "specter",
-        "createdAt": 1759090860
+        "firstname": "Logan",
+        "username": "line",
+        "identifier": "line",
+        "lastname": "Line",
+        "role": "user",
+        "createdAt": 1759518359,
+        "password": "Yves2003"
     }
 ]

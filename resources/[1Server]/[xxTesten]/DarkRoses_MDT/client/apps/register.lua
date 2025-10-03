@@ -6,7 +6,7 @@ RegisterApp.config = {
     appName = 'register',
     appTitle = 'Registrieren',
     appIcon = '📝',
-    requiredFields = {'username', 'password', 'confirmPassword', 'adminCode'},
+    requiredFields = {'firstname', 'lastname', 'username', 'password', 'confirmPassword', 'adminCode'},
     optionalFields = {'email'}
 }
 
@@ -33,14 +33,38 @@ end
 
 -- Registrierungsdaten verarbeiten
 function RegisterApp.handleRegister(registerData)
+    local firstname = registerData.firstname
+    local lastname = registerData.lastname
     local username = registerData.username
     local password = registerData.password
     local confirmPassword = registerData.confirmPassword
     local adminCode = registerData.adminCode
     
     -- Validierung
-    if not username or not password or not confirmPassword or not adminCode then
+    if not firstname or not lastname or not username or not password or not confirmPassword or not adminCode then
         RegisterApp.showError('Alle Pflichtfelder müssen ausgefüllt werden')
+        return false
+    end
+    
+    -- Vorname validieren
+    if string.len(firstname) < 2 then
+        RegisterApp.showError('Vorname muss mindestens 2 Zeichen lang sein')
+        return false
+    end
+    
+    if not string.match(firstname, '^[a-zA-ZäöüÄÖÜß%s%-]+$') then
+        RegisterApp.showError('Vorname darf nur Buchstaben, Leerzeichen und Bindestriche enthalten')
+        return false
+    end
+    
+    -- Nachname validieren
+    if string.len(lastname) < 2 then
+        RegisterApp.showError('Nachname muss mindestens 2 Zeichen lang sein')
+        return false
+    end
+    
+    if not string.match(lastname, '^[a-zA-ZäöüÄÖÜß%s%-]+$') then
+        RegisterApp.showError('Nachname darf nur Buchstaben, Leerzeichen und Bindestriche enthalten')
         return false
     end
     
@@ -71,6 +95,8 @@ function RegisterApp.handleRegister(registerData)
     
     -- An Server senden
     TriggerServerEvent('tablet:registerUser', {
+        firstname = firstname,
+        lastname = lastname,
         username = username,
         password = password,
         confirmPassword = confirmPassword,
@@ -117,6 +143,24 @@ end)
 RegisterNetEvent('tablet:registerError')
 AddEventHandler('tablet:registerError', function(errorMessage)
     RegisterApp.onRegisterError(errorMessage)
+end)
+
+-- NUI Message Handler für Registrierung
+RegisterNUICallback('registerUser', function(data, cb)
+    if not data then
+        cb({ success = false, message = 'Ungültige Daten' })
+        return
+    end
+
+    -- Validierung
+    if not data.firstname or not data.lastname or not data.username or not data.password or not data.confirmPassword or not data.adminCode then
+        cb({ success = false, message = 'Alle Pflichtfelder müssen ausgefüllt werden' })
+        return
+    end
+
+    -- An Server senden
+    TriggerServerEvent('tablet:registerUser', data)
+    cb({ success = true })
 end)
 
 -- Export

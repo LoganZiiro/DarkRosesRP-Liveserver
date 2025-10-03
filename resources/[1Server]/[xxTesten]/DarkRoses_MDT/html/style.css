@@ -560,6 +560,17 @@ html, body {
     overflow-y: auto;
 }
 
+/* Scrollbalken für Register-App komplett deaktivieren */
+.app-content.no-scrollbar {
+    overflow: hidden !important;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.app-content.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
 /* App iframe */
 .app-iframe {
     width: 100%;

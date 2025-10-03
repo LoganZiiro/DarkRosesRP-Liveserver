@@ -7,6 +7,7 @@ EmailApp.config = {
 }
 
 local function sendNuiMessage(payload)
+    SendNUIMessage(payload)
 end
 
 local function triggerServer(event, ...)
@@ -45,6 +46,7 @@ end
 
 RegisterNetEvent('tablet:email:initData')
 AddEventHandler('tablet:email:initData', function(payload)
+    print('[EmailApp] DEBUG: Received initData:', json.encode(payload))
     forwardToNui('email:initData', payload)
 end)
 

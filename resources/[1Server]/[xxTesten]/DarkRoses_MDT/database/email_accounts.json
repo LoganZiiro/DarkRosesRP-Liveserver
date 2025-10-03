@@ -1,1 +1,22 @@
-{}
+{
+    "specter": [
+        {
+            "id": "primary",
+            "label": "Standard",
+            "localPart": "jayden.specter",
+            "email": "jayden.specter@los-santos.us",
+            "isPrimary": true,
+            "createdAt": 1759090860
+        }
+    ],
+    "line": [
+        {
+            "id": "primary",
+            "label": "Standard",
+            "localPart": "logan.line",
+            "email": "logan.line@los-santos.us",
+            "isPrimary": true,
+            "createdAt": 1759518470
+        }
+    ]
+}

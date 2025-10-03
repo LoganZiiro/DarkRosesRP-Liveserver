@@ -99,8 +99,31 @@ function RegisterApp.usernameExists(username)
     return false
 end
 
+-- Vor- und Nachname prüfen
+function RegisterApp.validateName(name, fieldName)
+    if not name or name == '' then
+        return false, fieldName .. ' ist erforderlich'
+    end
+    
+    if string.len(name) < 2 then
+        return false, fieldName .. ' muss mindestens 2 Zeichen lang sein'
+    end
+    
+    if string.len(name) > 50 then
+        return false, fieldName .. ' darf maximal 50 Zeichen lang sein'
+    end
+    
+    if not string.match(name, '^[a-zA-ZäöüÄÖÜß%s%-]+$') then
+        return false, fieldName .. ' darf nur Buchstaben, Leerzeichen und Bindestriche enthalten'
+    end
+    
+    return true
+end
+
 -- Benutzer registrieren
 function RegisterApp.registerUser(identifier, userData)
+    local firstname = userData.firstname
+    local lastname = userData.lastname
     local username = userData.username
     local password = userData.password
     local confirmPassword = userData.confirmPassword
@@ -109,6 +132,18 @@ function RegisterApp.registerUser(identifier, userData)
     -- Admin Code prüfen
     if not RegisterApp.validateAdminCode(adminCode) then
         return false, 'Ungültiger Admin Code'
+    end
+    
+    -- Vorname prüfen
+    local firstnameValid, firstnameError = RegisterApp.validateName(firstname, 'Vorname')
+    if not firstnameValid then
+        return false, firstnameError
+    end
+    
+    -- Nachname prüfen
+    local lastnameValid, lastnameError = RegisterApp.validateName(lastname, 'Nachname')
+    if not lastnameValid then
+        return false, lastnameError
     end
     
     -- Benutzername prüfen
@@ -123,12 +158,6 @@ function RegisterApp.registerUser(identifier, userData)
         return false, passwordError
     end
     
-    -- E-Mail prüfen
-    local emailValid, emailError = RegisterApp.validateEmail(email)
-    if not emailValid then
-        return false, emailError
-    end
-    
     -- Benutzer erstellen
     local newUser = {
         username = username,
@@ -136,8 +165,8 @@ function RegisterApp.registerUser(identifier, userData)
         password = password, -- In Produktion sollte das gehashed werden
         role = 'user',
         createdAt = os.time(),
-        lastname = userData.lastname or '',
-        firstname = userData.firstname or '',
+        firstname = firstname,
+        lastname = lastname,
         lastLogin = nil
     }
     

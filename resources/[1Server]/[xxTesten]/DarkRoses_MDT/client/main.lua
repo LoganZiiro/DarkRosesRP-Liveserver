@@ -267,6 +267,12 @@ RegisterNUICallback('registerUser', function(data, cb)
         return
     end
 
+    -- Validierung
+    if not data.firstname or not data.lastname or not data.username or not data.password or not data.confirmPassword or not data.adminCode then
+        cb({ success = false, message = 'Alle Pflichtfelder müssen ausgefüllt werden' })
+        return
+    end
+
     TriggerServerEvent('tablet:registerUser', data)
     cb({ success = true })
 end)
@@ -303,6 +309,43 @@ RegisterNUICallback('adminApps:updateStatusRequest', function(data, cb)
     end
 
     TriggerServerEvent('adminApps:updateStatusRequest', data)
+    cb({ success = true })
+end)
+
+-- E-Mail App NUI Callbacks
+RegisterNUICallback('email:init', function(data, cb)
+    print('[EmailApp] NUI Callback: email:init')
+    TriggerServerEvent('tablet:email:init')
+    cb({ success = true })
+end)
+
+RegisterNUICallback('email:createAccount', function(data, cb)
+    print('[EmailApp] NUI Callback: email:createAccount', json.encode(data))
+    TriggerServerEvent('tablet:email:createAccount', data)
+    cb({ success = true })
+end)
+
+RegisterNUICallback('email:removeAccount', function(data, cb)
+    print('[EmailApp] NUI Callback: email:removeAccount', json.encode(data))
+    TriggerServerEvent('tablet:email:removeAccount', data.accountId)
+    cb({ success = true })
+end)
+
+RegisterNUICallback('email:fetchMessages', function(data, cb)
+    print('[EmailApp] NUI Callback: email:fetchMessages', json.encode(data))
+    TriggerServerEvent('tablet:email:fetchMessages', data.accountId, data.folder)
+    cb({ success = true })
+end)
+
+RegisterNUICallback('email:refresh', function(data, cb)
+    print('[EmailApp] NUI Callback: email:refresh')
+    TriggerServerEvent('tablet:email:refresh')
+    cb({ success = true })
+end)
+
+RegisterNUICallback('email:send', function(data, cb)
+    print('[EmailApp] NUI Callback: email:send', json.encode(data))
+    TriggerServerEvent('tablet:email:send', data)
     cb({ success = true })
 end)
 
@@ -449,6 +492,61 @@ AddEventHandler('policeNotes:error', function(message)
     })
 end)
 
+-- E-Mail App Events
+RegisterNetEvent('tablet:email:initData')
+AddEventHandler('tablet:email:initData', function(payload)
+    print('[EmailApp] Received initData:', json.encode(payload))
+    SendNUIMessage({
+        type = 'email:initData',
+        data = payload
+    })
+end)
+
+RegisterNetEvent('tablet:email:accountCreated')
+AddEventHandler('tablet:email:accountCreated', function(payload)
+    print('[EmailApp] Account created:', json.encode(payload))
+    SendNUIMessage({
+        type = 'email:accountCreated',
+        data = payload
+    })
+end)
+
+RegisterNetEvent('tablet:email:accountError')
+AddEventHandler('tablet:email:accountError', function(message)
+    print('[EmailApp] Account error:', message)
+    SendNUIMessage({
+        type = 'email:accountError',
+        data = { message = message }
+    })
+end)
+
+RegisterNetEvent('tablet:email:accountRemoved')
+AddEventHandler('tablet:email:accountRemoved', function(payload)
+    print('[EmailApp] Account removed:', json.encode(payload))
+    SendNUIMessage({
+        type = 'email:accountRemoved',
+        data = payload
+    })
+end)
+
+RegisterNetEvent('tablet:email:messages')
+AddEventHandler('tablet:email:messages', function(payload)
+    print('[EmailApp] Messages received:', json.encode(payload))
+    SendNUIMessage({
+        type = 'email:messages',
+        data = payload
+    })
+end)
+
+RegisterNetEvent('tablet:email:sendResult')
+AddEventHandler('tablet:email:sendResult', function(payload)
+    print('[EmailApp] Send result:', json.encode(payload))
+    SendNUIMessage({
+        type = 'email:sendResult',
+        data = payload
+    })
+end)
+
 
 -- Authentifizierung Funktionen
 exports('isUserAuthenticated', function()
@@ -534,6 +632,29 @@ AddEventHandler('tablet:logoutSuccess', function()
     
     -- Tablet schließen
     exports['DarkRoses_MDT']:closeTablet()
+end)
+
+-- Register Success Handler
+RegisterNetEvent('tablet:registerSuccess')
+AddEventHandler('tablet:registerSuccess', function(userData)
+    print('[Tablet][Register] Registration success received:', json.encode(userData))
+    SendNUIMessage({
+        type = 'registerUserResponse',
+        success = true,
+        message = 'Registrierung erfolgreich! Sie können sich jetzt anmelden.',
+        data = userData
+    })
+end)
+
+-- Register Error Handler
+RegisterNetEvent('tablet:registerError')
+AddEventHandler('tablet:registerError', function(errorMessage)
+    print('[Tablet][Register] Registration error received:', errorMessage)
+    SendNUIMessage({
+        type = 'registerUserResponse',
+        success = false,
+        message = errorMessage
+    })
 end)
 
 -- Test Command (kann später entfernt werden)

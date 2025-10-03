@@ -1,2 +1,18 @@
-{}
-
+{
+    "specter": {
+        "inbox": {
+            "primary": []
+        },
+        "sent": {
+            "primary": []
+        }
+    },
+    "line": {
+        "inbox": {
+            "primary": []
+        },
+        "sent": {
+            "primary": []
+        }
+    }
+}

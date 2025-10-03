@@ -5,10 +5,90 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registrieren - DarkRoses Tablet</title>
     <link rel="stylesheet" href="register.css">
+    <style>
+        html, body {
+            height: auto;
+            min-height: 800px;
+            overflow: auto;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Register App Scrollbars - Direkt im iframe */
+        html::-webkit-scrollbar,
+        body::-webkit-scrollbar,
+        .register-app::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        html::-webkit-scrollbar-track,
+        body::-webkit-scrollbar-track,
+        .register-app::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            margin: 2px;
+        }
+
+        html::-webkit-scrollbar-thumb,
+        body::-webkit-scrollbar-thumb,
+        .register-app::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, 
+                rgba(0, 123, 255, 0.7), 
+                rgba(0, 212, 255, 0.5));
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        html::-webkit-scrollbar-thumb:hover,
+        body::-webkit-scrollbar-thumb:hover,
+        .register-app::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, 
+                rgba(0, 123, 255, 0.9), 
+                rgba(0, 212, 255, 0.7));
+            box-shadow: 0 0 10px rgba(0, 123, 255, 0.4);
+        }
+
+        /* Mobile Register Scrollbars */
+        @media (max-width: 600px) {
+            html::-webkit-scrollbar,
+            body::-webkit-scrollbar,
+            .register-app::-webkit-scrollbar {
+                width: 4px;
+            }
+
+            html::-webkit-scrollbar-thumb,
+            body::-webkit-scrollbar-thumb,
+            .register-app::-webkit-scrollbar-thumb {
+                border-radius: 6px;
+                border: none;
+                background: linear-gradient(180deg, 
+                    rgba(0, 123, 255, 0.6), 
+                    rgba(0, 212, 255, 0.4));
+            }
+
+            html::-webkit-scrollbar-track,
+            body::-webkit-scrollbar-track,
+            .register-app::-webkit-scrollbar-track {
+                margin: 2px;
+                border-radius: 6px;
+            }
+        }
+    </style>
 </head>
 <body>
     <div class="register-app">
         <form id="register-form" class="register-form">
+            <div class="input-wrapper">
+                <input type="text" id="firstname" name="firstname" placeholder="Vorname" autocomplete="given-name" required>
+                <div class="input-hint">Ihr Vorname</div>
+            </div>
+
+            <div class="input-wrapper">
+                <input type="text" id="lastname" name="lastname" placeholder="Nachname" autocomplete="family-name" required>
+                <div class="input-hint">Ihr Nachname</div>
+            </div>
+
             <div class="input-wrapper">
                 <input type="text" id="username" name="username" placeholder="Benutzername" autocomplete="username" required>
                 <div class="input-hint">Mindestens 3 Zeichen, nur Buchstaben/Zahlen/Unterstriche</div>

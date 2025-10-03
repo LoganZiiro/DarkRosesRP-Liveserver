@@ -372,6 +372,9 @@ function showPage(pageId) {
 function openApp(appName) {
     console.log('Opening app:', appName);
     
+    // Scrolling-Verhalten zurücksetzen
+    resetTabletScrolling();
+    
     const app = apps[appName];
     if (!app) {
         console.error('App nicht gefunden:', appName);
@@ -423,6 +426,31 @@ function openApp(appName) {
     }
 }
 
+function resetTabletScrolling() {
+    const tabletContainer = document.querySelector('.tablet-container');
+    if (tabletContainer) {
+        tabletContainer.style.overflow = 'hidden';
+    }
+    
+    const tabletDevice = document.querySelector('.tablet-device');
+    if (tabletDevice) {
+        tabletDevice.style.overflow = 'hidden';
+    }
+    
+    const tabletContent = document.querySelector('.tablet-content');
+    if (tabletContent) {
+        tabletContent.style.overflow = 'auto';
+    }
+    
+    const appContent = document.getElementById('app-content');
+    if (appContent) {
+        appContent.style.overflow = 'auto';
+        appContent.style.height = 'auto';
+        appContent.style.maxHeight = 'none';
+        appContent.classList.remove('no-scrollbar');
+    }
+}
+
 function loadAppInIframe(url) {
     // Bestehenden Inhalt löschen
     appContent.innerHTML = '';
@@ -433,6 +461,34 @@ function loadAppInIframe(url) {
     appContent.style.opacity = '1';
     appContent.style.position = 'relative';
     appContent.style.zIndex = '10';
+    
+    // Spezielle Behandlung für Register-App
+    if (url.includes('register')) {
+        appContent.style.overflow = 'hidden';
+        appContent.style.height = '600px';
+        appContent.style.maxHeight = '600px';
+        appContent.style.width = '100%';
+        appContent.classList.add('no-scrollbar');
+        
+        // Tablet-Container Scrolling deaktivieren
+        const tabletContainer = document.querySelector('.tablet-container');
+        if (tabletContainer) {
+            tabletContainer.style.overflow = 'hidden';
+        }
+        
+        const tabletDevice = document.querySelector('.tablet-device');
+        if (tabletDevice) {
+            tabletDevice.style.overflow = 'hidden';
+        }
+        
+        const tabletContent = document.querySelector('.tablet-content');
+        if (tabletContent) {
+            tabletContent.style.overflow = 'hidden';
+        }
+    } else {
+        appContent.style.overflow = 'auto';
+        appContent.classList.remove('no-scrollbar');
+    }
 
     // Iframe erstellen
     const iframe = document.createElement('iframe');
@@ -446,14 +502,31 @@ function loadAppInIframe(url) {
     iframe.style.border = 'none';
     iframe.style.overflow = 'hidden';
 
+    // Spezielle Höhe für Register-App
+    if (url.includes('register')) {
+        iframe.style.height = '600px';
+        iframe.style.minHeight = '600px';
+        iframe.style.maxHeight = '600px';
+        iframe.style.overflow = 'auto';
+        iframe.style.border = 'none';
+        iframe.style.width = '100%';
+        iframe.setAttribute('scrolling', 'yes');
+    }
+
     // Iframe hinzufügen
     appContent.appendChild(iframe);
 
+    // Debug: Log wenn iframe geladen wird
+    console.log('Loading iframe with URL:', url);
+
     // Wenn das iframe geladen wurde, Style der eingebetteten Seite setzen
     iframe.addEventListener('load', () => {
+        console.log('Iframe loaded successfully');
         try {
             const doc = iframe.contentDocument || iframe.contentWindow.document;
             if (doc) {
+                console.log('Iframe document accessible');
+                
                 // Body/Basis-Styles setzen
                 doc.documentElement.style.overflow = 'hidden';
                 doc.body.style.overflow = 'hidden';
@@ -465,11 +538,66 @@ function loadAppInIframe(url) {
                 selectors.forEach(selector => {
                     const root = doc.querySelector(selector);
                     if (root) {
+                        console.log('Found root container:', selector);
                         root.style.height = '100%';
                         root.style.minHeight = '100%';
                         root.style.margin = '0';
+                        root.style.padding = '20px';
+                        root.style.boxSizing = 'border-box';
                     }
                 });
+
+                // Spezielle Behandlung für Register-App
+                if (url.includes('register')) {
+                    console.log('Register app detected, applying special styles');
+                    const registerApp = doc.querySelector('.register-app');
+                    if (registerApp) {
+                        registerApp.style.height = 'auto';
+                        registerApp.style.minHeight = '800px';
+                        registerApp.style.display = 'flex';
+                        registerApp.style.flexDirection = 'column';
+                        registerApp.style.justifyContent = 'flex-start';
+                        registerApp.style.alignItems = 'center';
+                        registerApp.style.padding = '20px';
+                        registerApp.style.boxSizing = 'border-box';
+                        registerApp.style.overflow = 'visible';
+                    }
+                    
+                    // Body und HTML für bessere Anzeige anpassen
+                    doc.body.style.height = 'auto';
+                    doc.body.style.minHeight = '800px';
+                    doc.body.style.overflow = 'auto';
+                    doc.body.style.margin = '0';
+                    doc.body.style.padding = '0';
+                    doc.documentElement.style.height = 'auto';
+                    doc.documentElement.style.minHeight = '800px';
+                    doc.documentElement.style.overflow = 'auto';
+                    
+                    // Alle Input-Felder sichtbar machen
+                    const inputs = doc.querySelectorAll('input');
+                    inputs.forEach((input, index) => {
+                        console.log(`Input ${index}:`, input.name, input.type, input.placeholder);
+                        input.style.display = 'block';
+                        input.style.visibility = 'visible';
+                        input.style.opacity = '1';
+                        input.style.width = '100%';
+                        input.style.height = 'auto';
+                        input.style.minHeight = '40px';
+                        input.style.marginBottom = '16px';
+                    });
+                    
+                    // Form-Container anpassen
+                    const form = doc.querySelector('.register-form');
+                    if (form) {
+                        form.style.width = '100%';
+                        form.style.maxWidth = '420px';
+                        form.style.margin = '0 auto';
+                        form.style.padding = '20px 0';
+                    }
+                    
+                    // Iframe-Höhe beibehalten für korrektes Scrolling
+                    console.log('Register app iframe configured for proper scrolling');
+                }
 
                 // Theme synchronisieren
                 iframe.contentWindow.postMessage({
@@ -493,6 +621,7 @@ function loadAppInIframe(url) {
 
     // Fehlerbehandlung für iframe
     iframe.onerror = function(error) {
+        console.error('Iframe loading error:', error);
         appContent.innerHTML = `
             <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: white; font-size: 1.2rem;">
                 <div style="text-align: center;">
@@ -617,6 +746,15 @@ window.addEventListener('message', function(event) {
                 headers: { 'Content-Type': 'application/json; charset=UTF-8' },
                 body: JSON.stringify(data.data || {})
             }).catch(err => console.error('Admin code request failed:', err));
+            break;
+
+        case 'email:init':
+            console.log('[Main] Email init request received');
+            fetch(`https://${GetParentResourceName()}/email:init`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+                body: JSON.stringify({})
+            }).catch(err => console.error('Email init request failed:', err));
             break;
         case 'switchApp':
             // App wechseln
@@ -857,6 +995,16 @@ window.addEventListener('message', function(event) {
         case 'policeNotes:error':
             postMessageToIframe(data);
             break;
+
+        case 'email:initData':
+        case 'email:accountCreated':
+        case 'email:accountError':
+        case 'email:accountRemoved':
+        case 'email:messages':
+        case 'email:sendResult':
+            console.log('[Main] Email event received:', data.type);
+            postMessageToIframe(data);
+            break;
     }
 });
 
@@ -969,6 +1117,7 @@ function updateAppCardStatus(appName, cardElement) {
     cardElement.toggleAttribute('data-disabled', statusKey !== 'available');
     cardElement.classList.toggle('app-disabled', statusKey !== 'available');
 }
+
 
 function handlePoliceRequest(data) {
     const { messageId, endpoint, data: requestData } = data;

@@ -9,6 +9,8 @@ class RegisterApp {
         this.confirmPasswordInput = document.getElementById('confirm-password');
         this.adminCodeInput = document.getElementById('admin-code');
         this.usernameInput = document.getElementById('username');
+        this.firstnameInput = document.getElementById('firstname');
+        this.lastnameInput = document.getElementById('lastname');
         this.strengthFill = document.getElementById('strength-fill');
         this.strengthText = document.getElementById('strength-text');
 
@@ -104,6 +106,28 @@ class RegisterApp {
         }
 
         switch (field) {
+            case 'firstname':
+                if (value.length < 2) {
+                    this.showInputError(input, 'Vorname muss mindestens 2 Zeichen lang sein');
+                    return false;
+                }
+                if (!/^[a-zA-ZäöüÄÖÜß\s-]+$/.test(value)) {
+                    this.showInputError(input, 'Vorname darf nur Buchstaben, Leerzeichen und Bindestriche enthalten');
+                    return false;
+                }
+                break;
+
+            case 'lastname':
+                if (value.length < 2) {
+                    this.showInputError(input, 'Nachname muss mindestens 2 Zeichen lang sein');
+                    return false;
+                }
+                if (!/^[a-zA-ZäöüÄÖÜß\s-]+$/.test(value)) {
+                    this.showInputError(input, 'Nachname darf nur Buchstaben, Leerzeichen und Bindestriche enthalten');
+                    return false;
+                }
+                break;
+
             case 'username':
                 if (value.length < 3) {
                     this.showInputError(input, 'Benutzername muss mindestens 3 Zeichen lang sein');
@@ -220,6 +244,8 @@ class RegisterApp {
 
         const formData = new FormData(this.form);
         const userData = {
+            firstname: formData.get('firstname').trim(),
+            lastname: formData.get('lastname').trim(),
             username: formData.get('username').trim(),
             password: formData.get('password'),
             confirmPassword: formData.get('confirm-password'),
@@ -310,6 +336,8 @@ class RegisterApp {
 
     getFieldLabel(field) {
         const labels = {
+            'firstname': 'Vorname',
+            'lastname': 'Nachname',
             'username': 'Benutzername',
             'password': 'Passwort',
             'confirm-password': 'Passwort bestätigen',
