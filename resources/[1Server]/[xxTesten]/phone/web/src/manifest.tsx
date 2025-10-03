@@ -11,7 +11,6 @@ import Messages from "./apps/Messages";
 import Notes from "./apps/Notes";
 import Phone from "./apps/Phone";
 import Settings from "./apps/Settings";
-import Tor from "./apps/Tor";
 import Twitter from "./apps/Twitter";
 import Voicemail from "./apps/Voicemail";
 
@@ -26,7 +25,6 @@ export const elements: { [key: string]: ReactElement } = {
   ["twitter"]: <Twitter />,
   ["notes"]: <Notes />,
   ["dispatch"]: <Dispatch />,
-  ["tor"]: <Tor />,
   ["calculator"]: <Calculator />,
   ["appstore"]: <AppStore />,
   ["settings"]: <Settings />,
