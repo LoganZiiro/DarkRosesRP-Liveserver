@@ -4,6 +4,6 @@
   "ingameChannelPassword": "xg8m*xe8GLcYSxj@Anhn7nd!4^Xg7$jm8!^hdbvrCkn1jgQn4z#N*83KFyX3123",
   "defaultChannelId": 3,
   "useWhisper": true,
-  "excludeChannels": [], 
+  "excludeChannels": [12], 
   "userNamePattern": "[{serverid}] {guid}"
 }
