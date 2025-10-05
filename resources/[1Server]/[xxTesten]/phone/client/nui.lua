@@ -4,6 +4,7 @@ RegisterNUICallback("close", function(data, cb)
 end)
 
 RegisterNUICallback('setSetting', function(data, cb)
+  print("Setting", data.key, "to", data.value)
   SetResourceKvp(tostring(data.key), tostring(data.value))
   
   -- If setting uiPosition, also save to database
@@ -16,6 +17,7 @@ RegisterNUICallback('setSetting', function(data, cb)
   
   -- Save settings to database for persistence
   local currentSettings = GetSettings()
+  print("Saving current settings to database:", json.encode(currentSettings))
   Phone.API.TriggerServerEvent('settings:saveSettings', currentSettings)
   
   Phone.API.TriggerServerEvent('phone:syncSettings', currentSettings)

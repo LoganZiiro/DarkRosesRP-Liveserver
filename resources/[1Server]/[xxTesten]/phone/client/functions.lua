@@ -170,10 +170,12 @@ function ResetSettings()
   DeleteResourceKvp("notifications")
   DeleteResourceKvp("volume")
   DeleteResourceKvp("ringtone")
+  print("Settings reset - KVP cleared")
 end
 
 function BootPhone()
   local settings = GetSettings()
+  print("Booting phone with settings:", json.encode(settings))
 
   SendNUIMessage({
     type = "boot",
@@ -278,7 +280,7 @@ function GetSettings()
     background = GetResourceKvpString('background'),
     hideNumber = toboolean(GetResourceKvpString('hideNumber') or "false"),
     flightMode = toboolean(GetResourceKvpString('flightMode') or "false"),
-    darkMode = toboolean(GetResourceKvpString('darkMode') or "true"),
+    darkMode = toboolean(GetResourceKvpString('darkMode') or "false"), -- Changed default to false
     animations = toboolean(GetResourceKvpString('animations') or "true"),
     brightness = tonumber(GetResourceKvpString('brightness') or 100),
     notifications = toboolean(GetResourceKvpString('notifications') or "true"),
@@ -288,12 +290,15 @@ function GetSettings()
     uiPosition = json.decode(GetResourceKvpString('uiPosition') or '{"x":0,"y":0}')
   }
 
+  print("Current client settings:", json.encode(settings))
   return settings
 end
 
 function LoadSettingsFromDatabase()
   local dbSettings = Phone.API.TriggerServerEvent("settings:getSettings")
   if dbSettings then
+    print("Loading settings from database:", json.encode(dbSettings))
+    
     -- Update KVP with database values
     SetResourceKvp('background', dbSettings.background or './backgrounds/default.jpg')
     SetResourceKvp('darkMode', tostring(dbSettings.darkMode))
@@ -307,6 +312,7 @@ function LoadSettingsFromDatabase()
     SetResourceKvp('twitterMentions', tostring(dbSettings.twitterMentions))
     SetResourceKvp('uiPosition', json.encode(dbSettings.uiPosition or {x = 0, y = 0}))
     
+    print("Dark mode loaded from database:", dbSettings.darkMode)
     return dbSettings
   end
   return nil

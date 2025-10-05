@@ -70,7 +70,9 @@ RegisterNetEvent("phone:loaded", function(data, balance)
   Phone.Data = data
   Phone.Balance = balance
   Phone.Loaded = true
-  Wait(250)
+  
+  -- Wait a bit longer to ensure settings are loaded before booting
+  Wait(500)
   BootPhone()
 end)
 

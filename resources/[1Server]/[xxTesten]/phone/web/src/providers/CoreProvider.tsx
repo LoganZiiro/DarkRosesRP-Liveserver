@@ -74,7 +74,7 @@ const CoreProvider: FC = ({ children }) => {
   const [scale, setScale] = useState(1);
   const [volume, setVolume] = useState(15);
   const [animations, setAnimations] = useState(true);
-  const [darkMode, setDarkMode] = useState(true);
+  const [darkMode, setDarkMode] = useState(false); // Changed default to false
   const [notifications, setNotifications] = useState(true);
   const [playerId, setPlayerId] = useState<string | null>(null);
 
@@ -126,16 +126,26 @@ const CoreProvider: FC = ({ children }) => {
     const loadSettings = async () => {
       try {
         const dbSettings = await post("settings:getSettings");
-        if (dbSettings && dbSettings.background) {
-          setBackground("./backgrounds/default.jpg");
-          changeBackground(dbSettings.background);
-          setDarkMode(dbSettings.darkMode);
-          setAnimations(dbSettings.animations);
-          setBrightness(dbSettings.brightness);
-          setFlightmode(dbSettings.flightMode);
-          setHideNumber(dbSettings.hideNumber);
-          setNotifications(dbSettings.notifications);
-          setVolume(dbSettings.volume);
+        if (dbSettings) {
+          console.log("Loading settings from database:", dbSettings);
+          
+          // Always set dark mode first, even if it's the default value
+          if (typeof dbSettings.darkMode === 'boolean') {
+            setDarkMode(dbSettings.darkMode);
+            console.log("Setting darkMode to:", dbSettings.darkMode);
+          }
+          
+          if (dbSettings.background) {
+            setBackground("./backgrounds/default.jpg");
+            changeBackground(dbSettings.background);
+          }
+          
+          setAnimations(dbSettings.animations !== undefined ? dbSettings.animations : true);
+          setBrightness(dbSettings.brightness !== undefined ? dbSettings.brightness : 100);
+          setFlightmode(dbSettings.flightMode !== undefined ? dbSettings.flightMode : false);
+          setHideNumber(dbSettings.hideNumber !== undefined ? dbSettings.hideNumber : false);
+          setNotifications(dbSettings.notifications !== undefined ? dbSettings.notifications : true);
+          setVolume(dbSettings.volume !== undefined ? dbSettings.volume : 15);
           setUIPosition(dbSettings.uiPosition || { x: 0, y: 0 });
         }
       } catch (error) {
@@ -143,11 +153,9 @@ const CoreProvider: FC = ({ children }) => {
       }
     };
 
-    // Only load settings if phone is loaded (not in character selection)
-    if (open) {
-      loadSettings();
-    }
-  }, [open]);
+    // Load settings immediately when component mounts, not just when open
+    loadSettings();
+  }, []);
 
   const startDownload = (dl: any) => {
     const id = v4();

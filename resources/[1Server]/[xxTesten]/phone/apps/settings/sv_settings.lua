@@ -81,6 +81,8 @@ Phone.API.RegisterServerEvent("settings:getSettings", function(source)
   
   if result and result[1] then
     local settings = result[1]
+    print("Loading settings from database for identifier:", identifier)
+    print("Dark mode value from DB:", settings.dark_mode)
     return {
       background = settings.background or './backgrounds/default.jpg',
       darkMode = settings.dark_mode == 1,
@@ -96,9 +98,10 @@ Phone.API.RegisterServerEvent("settings:getSettings", function(source)
     }
   else
     -- Return default settings if no settings found
+    print("No settings found in database, using defaults")
     return {
       background = './backgrounds/default.jpg',
-      darkMode = true,
+      darkMode = false, -- Changed default to false (light mode)
       animations = true,
       brightness = 100,
       notifications = true,
@@ -135,6 +138,9 @@ Phone.API.RegisterServerEvent("settings:saveSettings", function(source, settings
     flight_mode = settings.flightMode and 1 or 0,
     twitter_mentions = settings.twitterMentions and 1 or 0
   }
+  
+  print("Saving settings to database for identifier:", identifier)
+  print("Dark mode value being saved:", dbSettings.dark_mode)
   
   -- Check if settings already exist
   local existing = MySQL.Sync.fetchAll("SELECT id FROM homelands_phone_settings WHERE identifier=@identifier", {
