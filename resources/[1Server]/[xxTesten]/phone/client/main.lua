@@ -13,6 +13,7 @@ Phone.Balance = nil -- Store phone balance
 if Config.MultiCharacterSupport then
   if Config.UsingESX then
     RegisterNetEvent(Events.onLoaded, function()
+      Wait(0)
       Phone.API.TriggerServerEvent("loadPhone")
     end)
 
@@ -22,6 +23,7 @@ if Config.MultiCharacterSupport then
     end)
   elseif Config.UsingQB then
     RegisterNetEvent(Events.onLoaded, function()
+      Wait(0)
       Phone.API.TriggerServerEvent("loadPhone")
     end)
 
@@ -33,15 +35,14 @@ if Config.MultiCharacterSupport then
   end
 else
   CreateThread(function()
-    while true do
-      Wait(1)
-      if NetworkIsPlayerActive(PlayerId()) then
-        Phone.API.TriggerServerEvent("loadPhone")
-        if Config.DebugMode then
-          OpenPhone()
-        end
-        break
-      end
+    while not NetworkIsPlayerActive(PlayerId()) do
+      Wait(200)
+    end
+
+    Phone.API.TriggerServerEvent("loadPhone")
+
+    if Config.DebugMode then
+      OpenPhone()
     end
   end)
 end
@@ -70,9 +71,7 @@ RegisterNetEvent("phone:loaded", function(data, balance)
   Phone.Data = data
   Phone.Balance = balance
   Phone.Loaded = true
-  
-  -- Wait a bit longer to ensure settings are loaded before booting
-  Wait(500)
+  Wait(250)
   BootPhone()
 end)
 

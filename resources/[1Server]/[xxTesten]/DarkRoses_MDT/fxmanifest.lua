@@ -8,6 +8,7 @@ version '1.0.0'
 client_scripts {
     'client/main.lua',
     'client/tablet.lua',
+    'client/vehicle_tracking.lua',
     'client/apps/*.lua'
 }
 
@@ -42,7 +43,13 @@ files {
     'html/apps/email/email.js',
     'html/apps/police/police.html',
     'html/apps/police/police.css',
-    'html/apps/police/police.js'
+    'html/apps/police/police.js',
+    'html/apps/dispatch/dispatch.html',
+    'html/apps/dispatch/dispatch.css',
+    'html/apps/dispatch/dispatch.js',
+    'html/apps/patrol/patrol.html',
+    'html/apps/patrol/patrol.css',
+    'html/apps/patrol/patrol.js'
 }
 
 exports {

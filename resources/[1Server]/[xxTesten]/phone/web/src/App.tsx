@@ -39,6 +39,7 @@ const App = () => {
     setSettings,
     bigView,
     setBigView,
+    ringtones,
     setRingtones,
     setBackgrounds,
     setPlayerId,
@@ -175,6 +176,10 @@ const App = () => {
           content: locales?.allDataSaved,
         });
       }
+    } else if (data.type === "settingsUpdated") {
+      if (data.settings) {
+        setSettings(data.settings, ringtones);
+      }
     } else if (data.type === "open") {
       setWeather(data.weather);
 
@@ -197,29 +202,16 @@ const App = () => {
     } else if (data.type === "setApps") {
       setApps(data.apps);
     } else if (data.type === "notify") {
-      if (flightMode) return;
+      const notification = data.notification;
+      if (!notification || !notification.app) return;
 
-      if (data.notification.app === "phone") {
-        notify({
-          ...data.notification,
-          canClose: false,
-          duration: -1,
-          content: (n: any) => (
-            <Call
-              notify={n}
-              incoming={data.notification.incoming}
-              callid={data.notification.CallID}
-            />
-          ),
-        });
-      } else {
-        if (data.notification.sameApp) {
-          notify(data.notification);
-        } else {
-          if (!location.pathname.includes(data.notification.app)) {
-            notify(data.notification);
-          }
-        }
+      const isCurrentApp = location.pathname.includes(notification.app);
+
+      if (
+        notification.app === "phone" ||
+        (!flightMode && notifyEnabled && (notification.sameApp || !isCurrentApp))
+      ) {
+        notify(notification);
       }
       } else if (data.type === "startVoicemail") {
         setVoicemailActive(true);

@@ -63,6 +63,18 @@ const apps = {
         icon: '🚔',
         url: 'apps/police/police.html',
         status: 'available'
+    },
+    'dispatch': {
+        title: 'Leitstelle',
+        icon: '🚨',
+        url: 'apps/dispatch/dispatch.html',
+        status: 'available'
+    },
+    'patrol': {
+        title: 'Streifeneinteilung',
+        icon: '🚔',
+        url: 'apps/patrol/patrol.html',
+        status: 'available'
     }
 };
 

@@ -1,0 +1,894 @@
+// Leitstelle/Dispatch JavaScript
+console.log('[Leitstelle] Script loaded');
+
+// Global variables
+let currentView = 'dispatch';
+let dispatchCalls = [];
+let vehiclePositions = [];
+let patrolUnits = [];
+let currentCall = null;
+let mapCenter = { x: 50, y: 50 }; // Center of the map
+let showVehicles = true;
+
+// Map locations (percentage coordinates)
+const mapLocations = {
+    'downtown': { x: 45, y: 60, name: 'Downtown' },
+    'vinewood': { x: 55, y: 40, name: 'Vinewood' },
+    'sandy-shores': { x: 25, y: 70, name: 'Sandy Shores' },
+    'paleto-bay': { x: 15, y: 25, name: 'Paleto Bay' },
+    'airport': { x: 80, y: 75, name: 'Flughafen' },
+    'port': { x: 85, y: 65, name: 'Hafen' },
+    'groove-street': { x: 30, y: 80, name: 'Grove Street' },
+    'ballas': { x: 35, y: 85, name: 'Ballas Territory' }
+};
+
+// Initialize when DOM is ready
+function initDispatchSystem() {
+    console.log('[Leitstelle] Initializing...');
+    
+    // Setup event listeners
+    setupEventListeners();
+    
+    // Initialize map
+    initializeMap();
+    
+    // Load initial data
+    loadDispatchData();
+    
+    // Start position updates
+    startPositionUpdates();
+    
+    console.log('[Leitstelle] Initialization complete');
+}
+
+function setupEventListeners() {
+    console.log('[Leitstelle] Setting up event listeners...');
+    
+    // Navigation
+    const backBtn = document.getElementById('back-to-police-home');
+    if (backBtn) {
+        backBtn.addEventListener('click', () => {
+            window.parent.postMessage({ type: 'switchApp', app: 'police' }, '*');
+        });
+    }
+
+    // Map controls
+    const centerMapBtn = document.getElementById('center-map');
+    if (centerMapBtn) {
+        centerMapBtn.addEventListener('click', centerMap);
+    }
+
+    const toggleVehiclesBtn = document.getElementById('toggle-vehicles');
+    if (toggleVehiclesBtn) {
+        toggleVehiclesBtn.addEventListener('click', toggleVehicleDisplay);
+    }
+
+    // Call actions
+    const createCallBtn = document.getElementById('create-call');
+    if (createCallBtn) {
+        createCallBtn.addEventListener('click', showCreateCallModal);
+    }
+
+    const refreshCallsBtn = document.getElementById('refresh-calls');
+    if (refreshCallsBtn) {
+        refreshCallsBtn.addEventListener('click', loadDispatchCalls);
+    }
+
+    // Modal controls
+    const closeCreateCallModal = document.getElementById('close-create-call-modal');
+    if (closeCreateCallModal) {
+        closeCreateCallModal.addEventListener('click', () => hideModal('create-call-modal'));
+    }
+
+    const closeCallDetailsModal = document.getElementById('close-call-details-modal');
+    if (closeCallDetailsModal) {
+        closeCallDetailsModal.addEventListener('click', () => hideModal('call-details-modal'));
+    }
+
+    const closeExportModal = document.getElementById('close-export-modal');
+    if (closeExportModal) {
+        closeExportModal.addEventListener('click', () => hideModal('export-modal'));
+    }
+
+    // Forms
+    const createCallForm = document.getElementById('create-call-form');
+    if (createCallForm) {
+        createCallForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            createDispatchCall();
+        });
+    }
+
+    const cancelCreateCall = document.getElementById('cancel-create-call');
+    if (cancelCreateCall) {
+        cancelCreateCall.addEventListener('click', () => hideModal('create-call-modal'));
+    }
+
+    // Export buttons
+    const exportActiveCalls = document.getElementById('export-active-calls');
+    if (exportActiveCalls) {
+        exportActiveCalls.addEventListener('click', () => exportData('active-calls'));
+    }
+
+    const exportVehicleStatus = document.getElementById('export-vehicle-status');
+    if (exportVehicleStatus) {
+        exportVehicleStatus.addEventListener('click', () => exportData('vehicle-status'));
+    }
+
+    const exportFullReport = document.getElementById('export-full-report');
+    if (exportFullReport) {
+        exportFullReport.addEventListener('click', () => exportData('full-report'));
+    }
+
+    // Export actions
+    const copyExport = document.getElementById('copy-export');
+    if (copyExport) {
+        copyExport.addEventListener('click', copyExportData);
+    }
+
+    const downloadExport = document.getElementById('download-export');
+    if (downloadExport) {
+        downloadExport.addEventListener('click', downloadExportData);
+    }
+
+    // Call actions
+    const assignUnitBtn = document.getElementById('assign-unit-btn');
+    if (assignUnitBtn) {
+        assignUnitBtn.addEventListener('click', assignUnitToCall);
+    }
+
+    const closeCallBtn = document.getElementById('close-call-btn');
+    if (closeCallBtn) {
+        closeCallBtn.addEventListener('click', closeDispatchCall);
+    }
+
+    const updateCallBtn = document.getElementById('update-call-btn');
+    if (updateCallBtn) {
+        updateCallBtn.addEventListener('click', updateDispatchCall);
+    }
+
+    // Modal click outside
+    document.querySelectorAll('.modal').forEach(modal => {
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                hideModal(modal.id);
+            }
+        });
+    });
+}
+
+function initializeMap() {
+    console.log('[Leitstelle] Initializing map...');
+    
+    const map = document.getElementById('los-santos-map');
+    if (!map) return;
+
+    // Create grid overlay
+    const grid = map.querySelector('.map-grid');
+    if (grid) {
+        // Grid is handled by CSS background-image
+    }
+
+    console.log('[Leitstelle] Map initialized');
+}
+
+function loadDispatchData() {
+    console.log('[Leitstelle] Loading dispatch data...');
+    
+    // Load calls
+    loadDispatchCalls();
+    
+    // Load vehicle positions
+    loadVehiclePositions();
+    
+    // Load patrol units
+    loadPatrolUnits();
+    
+    // Update statistics
+    updateStatistics();
+}
+
+async function loadDispatchCalls() {
+    try {
+        console.log('[Leitstelle] Loading dispatch calls...');
+        
+        const response = await postToGame('dispatchCalls:load', {});
+        
+        if (response && response.success) {
+            dispatchCalls = response.data || [];
+            console.log('[Leitstelle] Loaded', dispatchCalls.length, 'dispatch calls');
+            renderDispatchCalls();
+            renderCallMarkers();
+            updateStatistics();
+        } else {
+            throw new Error(response?.message || 'Fehler beim Laden der Einsätze');
+        }
+    } catch (error) {
+        console.error('[Leitstelle] Error loading dispatch calls:', error);
+        showError('Fehler beim Laden der Einsätze: ' + error.message);
+        renderDispatchCalls(); // Show empty state
+    }
+}
+
+async function loadVehiclePositions() {
+    try {
+        console.log('[Leitstelle] Loading vehicle positions...');
+        
+        const response = await postToGame('vehiclePositions:load', {});
+        
+        if (response && response.success) {
+            vehiclePositions = response.data || [];
+            console.log('[Leitstelle] Loaded', vehiclePositions.length, 'vehicle positions');
+            renderVehicleMarkers();
+        } else {
+            throw new Error(response?.message || 'Fehler beim Laden der Fahrzeugpositionen');
+        }
+    } catch (error) {
+        console.error('[Leitstelle] Error loading vehicle positions:', error);
+        // Don't show error for vehicle positions as they might not be available
+    }
+}
+
+async function loadPatrolUnits() {
+    try {
+        console.log('[Leitstelle] Loading patrol units...');
+        
+        const response = await postToGame('patrolUnits:load', {});
+        
+        if (response && response.success) {
+            patrolUnits = response.data || [];
+            console.log('[Leitstelle] Loaded', patrolUnits.length, 'patrol units');
+            renderPatrolUnits();
+            updateStatistics();
+        } else {
+            throw new Error(response?.message || 'Fehler beim Laden der Streifeneinheiten');
+        }
+    } catch (error) {
+        console.error('[Leitstelle] Error loading patrol units:', error);
+        showError('Fehler beim Laden der Streifeneinheiten: ' + error.message);
+        renderPatrolUnits(); // Show empty state
+    }
+}
+
+function renderDispatchCalls() {
+    const callsList = document.getElementById('calls-list');
+    if (!callsList) return;
+    
+    if (!dispatchCalls || dispatchCalls.length === 0) {
+        callsList.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-state-icon">📞</div>
+                <h3>Keine aktiven Einsätze</h3>
+                <p>Alle Einsätze wurden bearbeitet</p>
+            </div>
+        `;
+        return;
+    }
+
+    // Sort calls by priority and time
+    const sortedCalls = [...dispatchCalls].sort((a, b) => {
+        const priorityOrder = { 'emergency': 4, 'high': 3, 'normal': 2, 'low': 1 };
+        const priorityDiff = (priorityOrder[b.priority] || 0) - (priorityOrder[a.priority] || 0);
+        if (priorityDiff !== 0) return priorityDiff;
+        return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+
+    callsList.innerHTML = sortedCalls.map(call => `
+        <div class="call-item" data-call-id="${call.id}">
+            <div class="call-item-header">
+                <h4 class="call-item-title">${escapeHtml(call.title)}</h4>
+                <span class="call-priority-badge ${call.priority}">${getPriorityLabel(call.priority)}</span>
+            </div>
+            <div class="call-item-content">${escapeHtml(call.description)}</div>
+            <div class="call-item-meta">
+                <span class="call-location">${getLocationName(call.location)}</span>
+                <span class="call-time">${formatTime(call.createdAt)}</span>
+            </div>
+        </div>
+    `).join('');
+
+    // Add click listeners to call items
+    document.querySelectorAll('.call-item').forEach(item => {
+        item.addEventListener('click', function() {
+            const callId = this.dataset.callId;
+            viewCallDetails(callId);
+        });
+    });
+}
+
+function renderCallMarkers() {
+    const callMarkers = document.getElementById('call-markers');
+    if (!callMarkers) return;
+    
+    // Clear existing markers
+    callMarkers.innerHTML = '';
+    
+    if (!dispatchCalls || dispatchCalls.length === 0) return;
+    
+    dispatchCalls.forEach(call => {
+        if (call.status !== 'closed') {
+            const location = mapLocations[call.location];
+            if (location) {
+                const marker = document.createElement('div');
+                marker.className = `call-marker ${call.priority}`;
+                marker.style.left = location.x + '%';
+                marker.style.top = location.y + '%';
+                marker.title = `${call.title} - ${getPriorityLabel(call.priority)}`;
+                
+                marker.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    viewCallDetails(call.id);
+                });
+                
+                callMarkers.appendChild(marker);
+            }
+        }
+    });
+}
+
+function renderVehicleMarkers() {
+    const vehicleMarkers = document.getElementById('vehicle-markers');
+    if (!vehicleMarkers) return;
+    
+    // Clear existing markers
+    vehicleMarkers.innerHTML = '';
+    
+    if (!showVehicles || !vehiclePositions || vehiclePositions.length === 0) return;
+    
+    vehiclePositions.forEach(vehicle => {
+        if (vehicle.status !== 'offline') {
+            const marker = document.createElement('div');
+            marker.className = `vehicle-marker ${vehicle.status}`;
+            marker.style.left = vehicle.position.x + '%';
+            marker.style.top = vehicle.position.y + '%';
+            marker.title = `${vehicle.name} - ${vehicle.officer || 'Unbesetzt'}`;
+            
+            vehicleMarkers.appendChild(marker);
+        }
+    });
+}
+
+function renderPatrolUnits() {
+    const vehicleList = document.getElementById('vehicle-list');
+    if (!vehicleList) return;
+    
+    if (!patrolUnits || patrolUnits.length === 0) {
+        vehicleList.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-state-icon">🚗</div>
+                <h3>Keine Streifeneinheiten</h3>
+                <p>Keine Fahrzeuge verfügbar</p>
+            </div>
+        `;
+        return;
+    }
+
+    vehicleList.innerHTML = patrolUnits.map(unit => `
+        <div class="vehicle-item">
+            <div class="vehicle-status-indicator ${unit.status}"></div>
+            <div class="vehicle-info">
+                <h4 class="vehicle-name">${escapeHtml(unit.name)}</h4>
+                <p class="vehicle-officer">${unit.officer ? escapeHtml(unit.officer) : 'Unbesetzt'}</p>
+            </div>
+        </div>
+    `).join('');
+}
+
+function updateStatistics() {
+    const totalCalls = dispatchCalls.length;
+    const activeCalls = dispatchCalls.filter(call => call.status !== 'closed').length;
+    const availableUnits = patrolUnits.filter(unit => unit.status === 'available').length;
+    
+    // Calculate average response time (placeholder)
+    const avgResponseTime = '3.2m';
+    
+    const totalCallsEl = document.getElementById('total-calls');
+    const activeCallsEl = document.getElementById('active-calls');
+    const availableUnitsEl = document.getElementById('available-units');
+    const responseTimeEl = document.getElementById('response-time');
+    
+    if (totalCallsEl) totalCallsEl.textContent = totalCalls;
+    if (activeCallsEl) activeCallsEl.textContent = activeCalls;
+    if (availableUnitsEl) availableUnitsEl.textContent = availableUnits;
+    if (responseTimeEl) responseTimeEl.textContent = avgResponseTime;
+}
+
+function showCreateCallModal() {
+    // Load patrol units for assignment dropdown
+    loadPatrolUnitsForAssignment();
+    
+    document.getElementById('create-call-form').reset();
+    document.getElementById('call-priority').value = 'normal';
+    showModal('create-call-modal');
+}
+
+function loadPatrolUnitsForAssignment() {
+    const assignedUnitSelect = document.getElementById('call-assigned-unit');
+    if (!assignedUnitSelect) return;
+    
+    // Clear existing options except first one
+    while (assignedUnitSelect.children.length > 1) {
+        assignedUnitSelect.removeChild(assignedUnitSelect.lastChild);
+    }
+    
+    // Add available units
+    patrolUnits.forEach(unit => {
+        if (unit.status === 'available') {
+            const option = document.createElement('option');
+            option.value = unit.id;
+            option.textContent = `${unit.name} - ${unit.officer || 'Unbesetzt'}`;
+            assignedUnitSelect.appendChild(option);
+        }
+    });
+}
+
+async function createDispatchCall() {
+    try {
+        const formData = {
+            title: document.getElementById('call-title').value.trim(),
+            description: document.getElementById('call-description').value.trim(),
+            location: document.getElementById('call-location').value,
+            priority: document.getElementById('call-priority').value,
+            assignedUnit: document.getElementById('call-assigned-unit').value || null
+        };
+
+        if (!formData.title || !formData.description || !formData.location || !formData.priority) {
+            showError('Bitte füllen Sie alle Pflichtfelder aus.');
+            return;
+        }
+
+        const response = await postToGame('dispatchCalls:create', formData);
+        
+        if (response && response.success) {
+            hideModal('create-call-modal');
+            showSuccess('Einsatz erfolgreich erstellt!');
+            // Calls will be updated via server event
+        } else {
+            throw new Error(response?.message || 'Fehler beim Erstellen des Einsatzes');
+        }
+    } catch (error) {
+        console.error('[Leitstelle] Error creating dispatch call:', error);
+        showError('Fehler beim Erstellen des Einsatzes: ' + error.message);
+    }
+}
+
+function viewCallDetails(callId) {
+    const call = dispatchCalls.find(c => c.id === callId);
+    if (!call) return;
+
+    currentCall = call;
+    
+    document.getElementById('call-details-title').textContent = call.title;
+    
+    const callDetails = document.getElementById('call-details');
+    callDetails.innerHTML = `
+        <div class="call-detail-item">
+            <span class="call-detail-label">Status:</span>
+            <span class="call-detail-value">${getStatusLabel(call.status)}</span>
+        </div>
+        <div class="call-detail-item">
+            <span class="call-detail-label">Priorität:</span>
+            <span class="call-detail-value">${getPriorityLabel(call.priority)}</span>
+        </div>
+        <div class="call-detail-item">
+            <span class="call-detail-label">Standort:</span>
+            <span class="call-detail-value">${getLocationName(call.location)}</span>
+        </div>
+        <div class="call-detail-item">
+            <span class="call-detail-label">Zugewiesene Einheit:</span>
+            <span class="call-detail-value">${call.assignedUnit || 'Nicht zugewiesen'}</span>
+        </div>
+        <div class="call-detail-item">
+            <span class="call-detail-label">Erstellt:</span>
+            <span class="call-detail-value">${formatDateTime(call.createdAt)}</span>
+        </div>
+        <div class="call-detail-item">
+            <span class="call-detail-label">Beschreibung:</span>
+            <span class="call-detail-value">${escapeHtml(call.description)}</span>
+        </div>
+    `;
+
+    showModal('call-details-modal');
+}
+
+async function assignUnitToCall() {
+    if (!currentCall) return;
+    
+    // Simple implementation - in a real system you'd show a selection dialog
+    showSuccess('Einheit wird zugewiesen...');
+    hideModal('call-details-modal');
+}
+
+async function closeDispatchCall() {
+    if (!currentCall) return;
+    
+    try {
+        const response = await postToGame('dispatchCalls:close', { id: currentCall.id });
+        
+        if (response && response.success) {
+            showSuccess('Einsatz erfolgreich beendet!');
+            hideModal('call-details-modal');
+            // Call will be updated via server event
+        } else {
+            throw new Error(response?.message || 'Fehler beim Beenden des Einsatzes');
+        }
+    } catch (error) {
+        console.error('[Leitstelle] Error closing dispatch call:', error);
+        showError('Fehler beim Beenden des Einsatzes: ' + error.message);
+    }
+}
+
+async function updateDispatchCall() {
+    if (!currentCall) return;
+    
+    // Refresh call data
+    await loadDispatchCalls();
+    showSuccess('Einsatz aktualisiert!');
+}
+
+function centerMap() {
+    console.log('[Leitstelle] Centering map...');
+    // In a real implementation, you'd animate the map view
+    showSuccess('Karte zentriert');
+}
+
+function toggleVehicleDisplay() {
+    showVehicles = !showVehicles;
+    renderVehicleMarkers();
+    
+    const toggleBtn = document.getElementById('toggle-vehicles');
+    if (toggleBtn) {
+        toggleBtn.style.opacity = showVehicles ? '1' : '0.5';
+    }
+    
+    showSuccess(showVehicles ? 'Fahrzeuge angezeigt' : 'Fahrzeuge versteckt');
+}
+
+function startPositionUpdates() {
+    // Update vehicle positions every 5 seconds
+    setInterval(() => {
+        loadVehiclePositions();
+    }, 5000);
+    
+    // Also listen for real-time position updates
+    window.addEventListener('message', function(event) {
+        if (event.data && event.data.type === 'vehiclePositions:updated') {
+            vehiclePositions = event.data.data || [];
+            renderVehicleMarkers();
+        }
+    });
+}
+
+async function exportData(type) {
+    try {
+        let exportContent = '';
+        let exportTitle = '';
+        
+        switch (type) {
+            case 'active-calls':
+                exportTitle = 'Aktive Einsätze Export';
+                exportContent = generateActiveCallsExport();
+                break;
+            case 'vehicle-status':
+                exportTitle = 'Fahrzeug-Status Export';
+                exportContent = generateVehicleStatusExport();
+                break;
+            case 'full-report':
+                exportTitle = 'Vollständiger Leitstellen-Bericht';
+                exportContent = generateFullReportExport();
+                break;
+        }
+        
+        document.getElementById('export-modal-title').textContent = exportTitle;
+        document.getElementById('export-content').textContent = exportContent;
+        showModal('export-modal');
+        
+    } catch (error) {
+        console.error('[Leitstelle] Error exporting data:', error);
+        showError('Fehler beim Exportieren der Daten: ' + error.message);
+    }
+}
+
+function generateActiveCallsExport() {
+    const activeCalls = dispatchCalls.filter(call => call.status !== 'closed');
+    
+    let export = `LEITSTELLE EXPORT - AKTIVE EINSÄTZE\n`;
+    export += `Erstellt: ${formatDateTime(new Date())}\n`;
+    export += `Anzahl aktiver Einsätze: ${activeCalls.length}\n\n`;
+    
+    activeCalls.forEach((call, index) => {
+        export += `${index + 1}. ${call.title}\n`;
+        export += `   Status: ${getStatusLabel(call.status)}\n`;
+        export += `   Priorität: ${getPriorityLabel(call.priority)}\n`;
+        export += `   Standort: ${getLocationName(call.location)}\n`;
+        export += `   Zugewiesen: ${call.assignedUnit || 'Nicht zugewiesen'}\n`;
+        export += `   Erstellt: ${formatDateTime(call.createdAt)}\n`;
+        export += `   Beschreibung: ${call.description}\n\n`;
+    });
+    
+    return export;
+}
+
+function generateVehicleStatusExport() {
+    let export = `LEITSTELLE EXPORT - FAHRZEUG-STATUS\n`;
+    export += `Erstellt: ${formatDateTime(new Date())}\n`;
+    export += `Anzahl Streifeneinheiten: ${patrolUnits.length}\n\n`;
+    
+    patrolUnits.forEach((unit, index) => {
+        export += `${index + 1}. ${unit.name}\n`;
+        export += `   Status: ${getUnitStatusLabel(unit.status)}\n`;
+        export += `   Beamter: ${unit.officer || 'Unbesetzt'}\n`;
+        export += `   Position: ${unit.position ? `${unit.position.x}%, ${unit.position.y}%` : 'Unbekannt'}\n\n`;
+    });
+    
+    return export;
+}
+
+function generateFullReportExport() {
+    const activeCalls = dispatchCalls.filter(call => call.status !== 'closed');
+    const availableUnits = patrolUnits.filter(unit => unit.status === 'available');
+    
+    let export = `LEITSTELLE VOLLSTÄNDIGER BERICHT\n`;
+    export += `Erstellt: ${formatDateTime(new Date())}\n\n`;
+    
+    export += `STATISTIKEN:\n`;
+    export += `- Gesamt Einsätze: ${dispatchCalls.length}\n`;
+    export += `- Aktive Einsätze: ${activeCalls.length}\n`;
+    export += `- Verfügbare Einheiten: ${availableUnits.length}\n`;
+    export += `- Gesamt Einheiten: ${patrolUnits.length}\n\n`;
+    
+    export += `AKTIVE EINSÄTZE:\n`;
+    if (activeCalls.length === 0) {
+        export += `Keine aktiven Einsätze.\n\n`;
+    } else {
+        activeCalls.forEach((call, index) => {
+            export += `${index + 1}. ${call.title} (${getPriorityLabel(call.priority)})\n`;
+        });
+        export += `\n`;
+    }
+    
+    export += `FAHRZEUG-STATUS:\n`;
+    patrolUnits.forEach((unit, index) => {
+        export += `${index + 1}. ${unit.name} - ${getUnitStatusLabel(unit.status)}\n`;
+    });
+    
+    return export;
+}
+
+function copyExportData() {
+    const exportContent = document.getElementById('export-content');
+    if (exportContent) {
+        navigator.clipboard.writeText(exportContent.textContent).then(() => {
+            showSuccess('Export in Zwischenablage kopiert!');
+        }).catch(err => {
+            console.error('[Leitstelle] Error copying to clipboard:', err);
+            showError('Fehler beim Kopieren in die Zwischenablage');
+        });
+    }
+}
+
+function downloadExportData() {
+    const exportContent = document.getElementById('export-content');
+    const exportTitle = document.getElementById('export-modal-title').textContent;
+    
+    if (exportContent) {
+        const blob = new Blob([exportContent.textContent], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${exportTitle.replace(/\s+/g, '_')}_${formatDateForFile(new Date())}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        showSuccess('Export heruntergeladen!');
+    }
+}
+
+// Utility functions
+function getPriorityLabel(priority) {
+    const labels = {
+        'low': 'Niedrig',
+        'normal': 'Normal',
+        'high': 'Hoch',
+        'emergency': 'Notfall'
+    };
+    return labels[priority] || priority;
+}
+
+function getStatusLabel(status) {
+    const labels = {
+        'open': 'Offen',
+        'assigned': 'Zugewiesen',
+        'in-progress': 'In Bearbeitung',
+        'closed': 'Geschlossen'
+    };
+    return labels[status] || status;
+}
+
+function getUnitStatusLabel(status) {
+    const labels = {
+        'available': 'Verfügbar',
+        'busy': 'Beschäftigt',
+        'offline': 'Offline'
+    };
+    return labels[status] || status;
+}
+
+function getLocationName(location) {
+    return mapLocations[location]?.name || location;
+}
+
+function formatDateTime(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleString('de-DE', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function formatTime(dateString) {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diff = now - date;
+    const minutes = Math.floor(diff / 60000);
+    
+    if (minutes < 1) return 'Gerade eben';
+    if (minutes < 60) return `${minutes}m`;
+    
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h`;
+    
+    return date.toLocaleDateString('de-DE');
+}
+
+function formatDateForFile(date) {
+    return date.toISOString().slice(0, 19).replace(/:/g, '-');
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function showModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function hideModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+}
+
+async function postToGame(endpoint, data) {
+    return new Promise((resolve, reject) => {
+        const messageId = 'dispatch_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        
+        const responseHandler = (event) => {
+            if (event.data && event.data.type === 'dispatchResponse' && event.data.messageId === messageId) {
+                window.removeEventListener('message', responseHandler);
+                if (event.data.success) {
+                    resolve(event.data.data);
+                } else {
+                    reject(new Error(event.data.message || 'Unknown error'));
+                }
+            }
+        };
+        
+        window.addEventListener('message', responseHandler);
+        
+        window.parent.postMessage({
+            type: 'dispatchRequest',
+            messageId: messageId,
+            endpoint: endpoint,
+            data: data
+        }, '*');
+        
+        setTimeout(() => {
+            window.removeEventListener('message', responseHandler);
+            reject(new Error('Request timeout - Server nicht erreichbar'));
+        }, 5000);
+    });
+}
+
+function showSuccess(message) {
+    console.log('[Leitstelle] Success:', message);
+    // You could implement a toast notification here
+}
+
+function showError(message) {
+    console.error('[Leitstelle] Error:', message);
+    if (message.includes('Server nicht erreichbar') || message.includes('Berechtigung')) {
+        alert('❌ ' + message);
+    }
+}
+
+// Handle server events
+function handleServerEvent(eventType, data) {
+    console.log('[Leitstelle] handleServerEvent called:', eventType, data);
+    switch (eventType) {
+        case 'dispatchCalls:loaded':
+            dispatchCalls = data || [];
+            renderDispatchCalls();
+            renderCallMarkers();
+            updateStatistics();
+            break;
+        case 'dispatchCalls:created':
+            const existingCall = dispatchCalls.find(c => c.id === data.id);
+            if (!existingCall) {
+                dispatchCalls.unshift(data);
+                renderDispatchCalls();
+                renderCallMarkers();
+                updateStatistics();
+            }
+            break;
+        case 'dispatchCalls:updated':
+            const updateIndex = dispatchCalls.findIndex(c => c.id === data.id);
+            if (updateIndex !== -1) {
+                dispatchCalls[updateIndex] = data;
+                renderDispatchCalls();
+                renderCallMarkers();
+            }
+            break;
+        case 'dispatchCalls:closed':
+            dispatchCalls = dispatchCalls.filter(c => c.id !== data.id);
+            renderDispatchCalls();
+            renderCallMarkers();
+            updateStatistics();
+            break;
+        case 'vehiclePositions:updated':
+            vehiclePositions = data || [];
+            renderVehicleMarkers();
+            break;
+        case 'dispatchCalls:error':
+            console.error('[Leitstelle] Error:', data.message);
+            showError(data.message);
+            break;
+        case 'patrolUnits:updated':
+            patrolUnits = data || [];
+            renderPatrolUnits();
+            updateStatistics();
+            break;
+    }
+}
+
+// Initialize when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initDispatchSystem);
+} else {
+    initDispatchSystem();
+}
+
+// Handle messages from parent window
+window.addEventListener('message', function(event) {
+    const data = event.data;
+    
+    switch(data.type) {
+        case 'dispatchCalls:loaded':
+        case 'dispatchCalls:created':
+        case 'dispatchCalls:updated':
+        case 'dispatchCalls:closed':
+        case 'vehiclePositions:updated':
+        case 'patrolUnits:updated':
+            handleServerEvent(data.type, data.data);
+            break;
+            
+        case 'dispatchResponse':
+            // Handle responses from parent
+            break;
+    }
+});
+
+console.log('[Leitstelle] Script loaded successfully');

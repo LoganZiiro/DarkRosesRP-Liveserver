@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Streifeneinteilung - DarkRoses</title>
+    <link rel="stylesheet" href="patrol.css">
+</head>
+<body>
+    <div class="patrol-app">
+        <!-- Streifeneinteilung Header -->
+        <div class="patrol-header">
+            <button id="back-to-police-home" class="back-btn">← Zurück</button>
+            <h2>🚔 Streifeneinteilung</h2>
+            <div class="patrol-status">
+                <span class="status-indicator active"></span>
+                <span id="current-user-status">Verfügbar</span>
+            </div>
+        </div>
+
+        <!-- Hauptbereich -->
+        <div class="patrol-content">
+            <!-- Aktive Streifen -->
+            <div class="patrol-main">
+                <div class="patrol-section">
+                    <div class="section-header">
+                        <h3>🚗 Aktive Streifen</h3>
+                        <div class="section-actions">
+                            <button id="create-patrol" class="action-btn primary" style="display: none;">
+                                <span>➕</span>
+                                <span>Neue Streife</span>
+                            </button>
+                            <button id="refresh-patrols" class="action-btn secondary">
+                                <span>🔄</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="patrols-grid" id="patrols-grid">
+                        <!-- Streifen werden hier dynamisch geladen -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seitenleiste -->
+            <div class="patrol-sidebar">
+                <!-- Meine Streife -->
+                <div class="my-patrol">
+                    <h3>👮 Meine Streife</h3>
+                    <div class="my-patrol-content" id="my-patrol-content">
+                        <!-- Aktuelle Streife wird hier angezeigt -->
+                    </div>
+                </div>
+
+                <!-- Verfügbare Beamte -->
+                <div class="available-officers">
+                    <h3>👥 Verfügbare Beamte</h3>
+                    <div class="officers-list" id="officers-list">
+                        <!-- Verfügbare Beamte werden hier angezeigt -->
+                    </div>
+                </div>
+
+                <!-- Statistiken -->
+                <div class="patrol-stats">
+                    <h3>📊 Statistiken</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-value" id="total-patrols">0</span>
+                            <span class="stat-label">Aktive Streifen</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="available-officers">0</span>
+                            <span class="stat-label">Verfügbare Beamte</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="busy-officers">0</span>
+                            <span class="stat-label">Im Dienst</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="patrol-efficiency">0%</span>
+                            <span class="stat-label">Einsatzbereitschaft</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Streife erstellen Modal -->
+    <div id="create-patrol-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Neue Streife erstellen</h3>
+                <button id="close-create-patrol-modal" class="close-btn">✖</button>
+            </div>
+            <div class="modal-body">
+                <form id="create-patrol-form">
+                    <div class="form-group">
+                        <label for="patrol-name">Streifen-Name:</label>
+                        <input type="text" id="patrol-name" name="name" required maxlength="50" placeholder="z.B. Streife Alpha-1">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="patrol-vehicle">Fahrzeug:</label>
+                        <select id="patrol-vehicle" name="vehicle" required>
+                            <option value="">Fahrzeug wählen...</option>
+                            <option value="police">Polizeiwagen</option>
+                            <option value="police2">Polizeiwagen 2</option>
+                            <option value="police3">Polizeiwagen 3</option>
+                            <option value="police4">Polizeiwagen 4</option>
+                            <option value="polmav">Polizei-Hubschrauber</option>
+                            <option value="policeb">Polizei-Motorrad</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="patrol-area">Streifen-Bereich:</label>
+                        <select id="patrol-area" name="area" required>
+                            <option value="">Bereich wählen...</option>
+                            <option value="downtown">Downtown</option>
+                            <option value="vinewood">Vinewood</option>
+                            <option value="sandy-shores">Sandy Shores</option>
+                            <option value="paleto-bay">Paleto Bay</option>
+                            <option value="airport">Flughafen</option>
+                            <option value="citywide">Stadtweit</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="patrol-shift">Schicht:</label>
+                        <select id="patrol-shift" name="shift" required>
+                            <option value="">Schicht wählen...</option>
+                            <option value="morning">Frühschicht (06:00 - 14:00)</option>
+                            <option value="afternoon">Spätschicht (14:00 - 22:00)</option>
+                            <option value="night">Nachtschicht (22:00 - 06:00)</option>
+                            <option value="flexible">Flexibel</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="patrol-description">Beschreibung:</label>
+                        <textarea id="patrol-description" name="description" maxlength="200" placeholder="Optionale Beschreibung der Streife..." rows="3"></textarea>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" id="cancel-create-patrol" class="btn secondary">Abbrechen</button>
+                        <button type="submit" id="save-create-patrol" class="btn primary">Streife erstellen</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Streife beitreten Modal -->
+    <div id="join-patrol-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="join-patrol-title">Streife beitreten</h3>
+                <button id="close-join-patrol-modal" class="close-btn">✖</button>
+            </div>
+            <div class="modal-body">
+                <div class="patrol-info" id="join-patrol-info">
+                    <!-- Streifen-Informationen werden hier angezeigt -->
+                </div>
+                
+                <form id="join-patrol-form">
+                    <div class="form-group">
+                        <label for="join-role">Rolle in der Streife:</label>
+                        <select id="join-role" name="role" required>
+                            <option value="">Rolle wählen...</option>
+                            <option value="driver">Fahrer</option>
+                            <option value="passenger">Beifahrer</option>
+                            <option value="leader">Streifenführer</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="join-status">Status setzen:</label>
+                        <select id="join-status" name="status" required>
+                            <option value="available" selected>Verfügbar</option>
+                            <option value="busy">Beschäftigt</option>
+                            <option value="break">Pause</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" id="cancel-join-patrol" class="btn secondary">Abbrechen</button>
+                        <button type="submit" id="save-join-patrol" class="btn primary">Beitreten</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Streife Details Modal -->
+    <div id="patrol-details-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="patrol-details-title">Streife Details</h3>
+                <button id="close-patrol-details-modal" class="close-btn">✖</button>
+            </div>
+            <div class="modal-body">
+                <div class="patrol-details" id="patrol-details">
+                    <!-- Streifen Details werden hier angezeigt -->
+                </div>
+                
+                <div class="patrol-actions" id="patrol-actions">
+                    <!-- Aktions-Buttons werden hier angezeigt -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bestätigungs-Modal -->
+    <div id="confirm-modal" class="modal" style="display: none;">
+        <div class="modal-content confirm-modal">
+            <div class="modal-header">
+                <h3 id="confirm-title">Bestätigung</h3>
+                <button id="close-confirm-modal" class="close-btn">✖</button>
+            </div>
+            <div class="modal-body">
+                <div class="confirm-message">
+                    <div class="confirm-icon">⚠️</div>
+                    <p id="confirm-text">Sind Sie sicher?</p>
+                </div>
+                <div class="confirm-actions">
+                    <button id="cancel-confirm" class="btn secondary">Abbrechen</button>
+                    <button id="confirm-action" class="btn danger">Bestätigen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="patrol.js"></script>
+</body>
+</html>

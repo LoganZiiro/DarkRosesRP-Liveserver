@@ -1,4 +1,4 @@
-import { createContext, FC, useContext, useEffect, useState } from "react";
+import { createContext, FC, useContext, useEffect, useRef, useState } from "react";
 import { v4 } from "uuid";
 import { post } from "../lib/post";
 
@@ -59,13 +59,10 @@ const CoreContext = createContext<ICoreContext | null>(null);
 export const useCore = () => useContext(CoreContext) as ICoreContext;
 
 const CoreProvider: FC = ({ children }) => {
-  const [open, setOpen] = useState(
-    process.env.NODE_ENV === "development" ? true : false
-  );
+  const setupAckRef = useRef(false);
+  const [open, setOpen] = useState(false);
   const [half, setHalf] = useState(false);
-  const [locked, setLocked] = useState(
-    process.env.NODE_ENV === "development" ? false : true
-  );
+  const [locked, setLocked] = useState(true);
   const [bigView, setBigView] = useState<any>(false);
   const [syncing, setSyncing] = useState(false);
   const [hideNumber, setHideNumber] = useState(false);
@@ -74,7 +71,7 @@ const CoreProvider: FC = ({ children }) => {
   const [scale, setScale] = useState(1);
   const [volume, setVolume] = useState(15);
   const [animations, setAnimations] = useState(true);
-  const [darkMode, setDarkMode] = useState(false); // Changed default to false
+  const [darkMode, setDarkMode] = useState(true);
   const [notifications, setNotifications] = useState(true);
   const [playerId, setPlayerId] = useState<string | null>(null);
 
@@ -90,7 +87,6 @@ const CoreProvider: FC = ({ children }) => {
   function changeBackground(background: string) {
     if (!background) return;
     setBackground(background);
-    post("setSetting", { key: "background", value: background });
   }
 
   function setSettings(settings: any, ringtones: any) {
@@ -118,7 +114,10 @@ const CoreProvider: FC = ({ children }) => {
       }
     }
 
-    post("setupFinished");
+    if (!setupAckRef.current) {
+      post("setupFinished");
+      setupAckRef.current = true;
+    }
   }
 
   // Load settings from database when component mounts
@@ -126,26 +125,16 @@ const CoreProvider: FC = ({ children }) => {
     const loadSettings = async () => {
       try {
         const dbSettings = await post("settings:getSettings");
-        if (dbSettings) {
-          console.log("Loading settings from database:", dbSettings);
-          
-          // Always set dark mode first, even if it's the default value
-          if (typeof dbSettings.darkMode === 'boolean') {
-            setDarkMode(dbSettings.darkMode);
-            console.log("Setting darkMode to:", dbSettings.darkMode);
-          }
-          
-          if (dbSettings.background) {
-            setBackground("./backgrounds/default.jpg");
-            changeBackground(dbSettings.background);
-          }
-          
-          setAnimations(dbSettings.animations !== undefined ? dbSettings.animations : true);
-          setBrightness(dbSettings.brightness !== undefined ? dbSettings.brightness : 100);
-          setFlightmode(dbSettings.flightMode !== undefined ? dbSettings.flightMode : false);
-          setHideNumber(dbSettings.hideNumber !== undefined ? dbSettings.hideNumber : false);
-          setNotifications(dbSettings.notifications !== undefined ? dbSettings.notifications : true);
-          setVolume(dbSettings.volume !== undefined ? dbSettings.volume : 15);
+        if (dbSettings && dbSettings.background) {
+          setBackground("./backgrounds/default.jpg");
+          changeBackground(dbSettings.background);
+          setDarkMode(dbSettings.darkMode);
+          setAnimations(dbSettings.animations);
+          setBrightness(dbSettings.brightness);
+          setFlightmode(dbSettings.flightMode);
+          setHideNumber(dbSettings.hideNumber);
+          setNotifications(dbSettings.notifications);
+          setVolume(dbSettings.volume);
           setUIPosition(dbSettings.uiPosition || { x: 0, y: 0 });
         }
       } catch (error) {
@@ -153,9 +142,17 @@ const CoreProvider: FC = ({ children }) => {
       }
     };
 
-    // Load settings immediately when component mounts, not just when open
-    loadSettings();
-  }, []);
+    // Only load settings if phone is loaded (not in character selection)
+    if (open) {
+      loadSettings();
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) {
+      setupAckRef.current = false;
+    }
+  }, [open]);
 
   const startDownload = (dl: any) => {
     const id = v4();

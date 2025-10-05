@@ -4,23 +4,33 @@ RegisterNUICallback("close", function(data, cb)
 end)
 
 RegisterNUICallback('setSetting', function(data, cb)
-  print("Setting", data.key, "to", data.value)
-  SetResourceKvp(tostring(data.key), tostring(data.value))
+  local key = tostring(data.key)
+  local value = data.value
+
+  if type(value) == "table" then
+    SetResourceKvp(key, json.encode(value))
+  else
+    SetResourceKvp(key, tostring(value))
+  end
   
   -- If setting uiPosition, also save to database
-  if data.key == "uiPosition" and data.value then
+  if key == "uiPosition" and value then
     -- data.value is already a table for uiPosition, no need to decode
-    Phone.API.TriggerServerEvent('phone:updatePosition', data.value)
+    Phone.API.TriggerServerEvent('phone:updatePosition', value)
   end
   
   Wait(150)
   
   -- Save settings to database for persistence
   local currentSettings = GetSettings()
-  print("Saving current settings to database:", json.encode(currentSettings))
   Phone.API.TriggerServerEvent('settings:saveSettings', currentSettings)
   
   Phone.API.TriggerServerEvent('phone:syncSettings', currentSettings)
+
+  SendNUIMessage({
+    type = 'settingsUpdated',
+    settings = currentSettings
+  })
   cb("OK")
 end)
 

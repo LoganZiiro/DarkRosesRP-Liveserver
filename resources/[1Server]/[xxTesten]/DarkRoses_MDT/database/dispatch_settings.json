@@ -1,0 +1,7 @@
+{
+    "autoAssign": true,
+    "maxPatrolUnits": 20,
+    "defaultPriority": "normal",
+    "emergencyThreshold": 300,
+    "updateInterval": 5000
+}

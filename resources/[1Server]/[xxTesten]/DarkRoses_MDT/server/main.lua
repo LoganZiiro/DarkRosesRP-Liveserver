@@ -798,6 +798,383 @@ AddEventHandler('tablet:createAdminCode', function(code, role)
     TriggerClientEvent('tablet:adminCodeCreated', src, code)
 end)
 
+-- Dispatch/Leitstelle Events
+RegisterServerEvent('dispatchCalls:load')
+AddEventHandler('dispatchCalls:load', function()
+    local src = source
+    local loggedInUser = getLoggedInUser(src)
+    if not loggedInUser then
+        TriggerClientEvent('dispatchCalls:loaded', src, {})
+        return
+    end
+    
+    local calls = {}
+    local dispatchCallsData = loadJson('database/dispatch_calls.json')
+    if dispatchCallsData and type(dispatchCallsData) == 'table' then
+        for id, call in pairs(dispatchCallsData) do
+            if type(call) == 'table' and call.id then
+                table.insert(calls, call)
+            end
+        end
+    end
+    
+    TriggerClientEvent('dispatchCalls:loaded', src, calls)
+end)
+
+RegisterServerEvent('dispatchCalls:create')
+AddEventHandler('dispatchCalls:create', function(callData)
+    local src = source
+    local loggedInUser = getLoggedInUser(src)
+    if not loggedInUser then
+        TriggerClientEvent('dispatchCalls:error', src, 'Sie müssen eingeloggt sein, um Einsätze zu erstellen')
+        return
+    end
+    
+    -- Validate input data
+    if not callData then
+        TriggerClientEvent('dispatchCalls:error', src, 'Ungültige Daten')
+        return
+    end
+    
+    if not callData.title or string.len(callData.title) < 3 then
+        TriggerClientEvent('dispatchCalls:error', src, 'Titel muss mindestens 3 Zeichen lang sein')
+        return
+    end
+    
+    if not callData.description or string.len(callData.description) < 10 then
+        TriggerClientEvent('dispatchCalls:error', src, 'Beschreibung muss mindestens 10 Zeichen lang sein')
+        return
+    end
+    
+    if not callData.location then
+        TriggerClientEvent('dispatchCalls:error', src, 'Standort ist erforderlich')
+        return
+    end
+    
+    -- Validate priority
+    local validPriorities = { 'low', 'normal', 'high', 'emergency' }
+    local priority = callData.priority or 'normal'
+    if not validPriorities[priority] then
+        priority = 'normal'
+    end
+    
+    local callId = 'call_' .. os.time() .. '_' .. math.random(1000, 9999)
+    local call = {
+        id = callId,
+        title = callData.title,
+        description = callData.description,
+        location = callData.location,
+        priority = priority,
+        assignedUnit = callData.assignedUnit,
+        status = 'open',
+        author = loggedInUser,
+        createdAt = os.time() * 1000,
+        updatedAt = os.time() * 1000
+    }
+    
+    local dispatchCalls = loadJson('database/dispatch_calls.json') or {}
+    dispatchCalls[callId] = call
+    saveJson('database/dispatch_calls.json', dispatchCalls)
+    
+    print('[Leitstelle] Einsatz erstellt:', callId, 'von', loggedInUser)
+    TriggerClientEvent('dispatchCalls:created', src, call)
+    
+    -- Broadcast to all clients
+    TriggerClientEvent('dispatchCalls:created', -1, call)
+end)
+
+RegisterServerEvent('dispatchCalls:close')
+AddEventHandler('dispatchCalls:close', function(callData)
+    local src = source
+    local loggedInUser = getLoggedInUser(src)
+    if not loggedInUser then
+        return
+    end
+    
+    if not callData or not callData.id then
+        return
+    end
+    
+    local dispatchCalls = loadJson('database/dispatch_calls.json') or {}
+    local call = dispatchCalls[callData.id]
+    
+    if call then
+        dispatchCalls[callData.id] = nil
+        saveJson('database/dispatch_calls.json', dispatchCalls)
+        TriggerClientEvent('dispatchCalls:closed', src, callData.id)
+    end
+end)
+
+RegisterServerEvent('vehiclePositions:load')
+AddEventHandler('vehiclePositions:load', function()
+    local src = source
+    local positions = {}
+    local vehiclePositionsData = loadJson('database/vehicle_positions.json')
+    if vehiclePositionsData and type(vehiclePositionsData) == 'table' then
+        for id, position in pairs(vehiclePositionsData) do
+            if type(position) == 'table' and position.id then
+                table.insert(positions, position)
+            end
+        end
+    end
+    
+    TriggerClientEvent('vehiclePositions:updated', src, positions)
+end)
+
+RegisterServerEvent('vehiclePositions:update')
+AddEventHandler('vehiclePositions:update', function(playerId, position, status, officer)
+    local src = source
+    
+    -- Validate data
+    if not playerId then
+        return
+    end
+    
+    local vehiclePositions = loadJson('database/vehicle_positions.json') or {}
+    
+    if position and status then
+        -- Update position
+        vehiclePositions[tostring(playerId)] = {
+            id = tostring(playerId),
+            name = 'Streifenwagen ' .. playerId,
+            position = position,
+            status = status,
+            officer = officer or 'Unbekannt',
+            lastUpdate = os.time() * 1000
+        }
+    else
+        -- Remove position (player offline or not in vehicle)
+        vehiclePositions[tostring(playerId)] = nil
+    end
+    
+    -- Save to database
+    saveJson('database/vehicle_positions.json', vehiclePositions)
+    
+    -- Broadcast to all clients
+    local positions = {}
+    for id, pos in pairs(vehiclePositions) do
+        if type(pos) == 'table' and pos.id then
+            table.insert(positions, pos)
+        end
+    end
+    
+    TriggerClientEvent('vehiclePositions:updated', -1, positions)
+end)
+
+-- Patrol/Streifeneinteilung Events
+RegisterServerEvent('patrolUnits:load')
+AddEventHandler('patrolUnits:load', function()
+    local src = source
+    local units = {}
+    local patrolUnitsData = loadJson('database/patrol_units.json')
+    if patrolUnitsData and type(patrolUnitsData) == 'table' then
+        for id, unit in pairs(patrolUnitsData) do
+            if type(unit) == 'table' and unit.id then
+                table.insert(units, unit)
+            end
+        end
+    end
+    
+    TriggerClientEvent('patrolUnits:loaded', src, units)
+end)
+
+RegisterServerEvent('patrolUnits:create')
+AddEventHandler('patrolUnits:create', function(unitData)
+    local src = source
+    local loggedInUser = getLoggedInUser(src)
+    if not loggedInUser then
+        TriggerClientEvent('patrolUnits:error', src, 'Sie müssen eingeloggt sein, um Streifen zu erstellen')
+        return
+    end
+    
+    -- Check if user is admin
+    local user = findUserByUsername(loggedInUser)
+    if not user or user.role ~= 'admin' then
+        TriggerClientEvent('patrolUnits:error', src, 'Nur Administratoren können Streifen erstellen')
+        return
+    end
+    
+    -- Validate input data
+    if not unitData then
+        TriggerClientEvent('patrolUnits:error', src, 'Ungültige Daten')
+        return
+    end
+    
+    if not unitData.name or string.len(unitData.name) < 3 then
+        TriggerClientEvent('patrolUnits:error', src, 'Streifen-Name muss mindestens 3 Zeichen lang sein')
+        return
+    end
+    
+    if not unitData.vehicle then
+        TriggerClientEvent('patrolUnits:error', src, 'Fahrzeug ist erforderlich')
+        return
+    end
+    
+    if not unitData.area then
+        TriggerClientEvent('patrolUnits:error', src, 'Bereich ist erforderlich')
+        return
+    end
+    
+    if not unitData.shift then
+        TriggerClientEvent('patrolUnits:error', src, 'Schicht ist erforderlich')
+        return
+    end
+    
+    -- Check if patrol name already exists
+    local patrolUnits = loadJson('database/patrol_units.json') or {}
+    for _, existingUnit in pairs(patrolUnits) do
+        if existingUnit.name == unitData.name then
+            TriggerClientEvent('patrolUnits:error', src, 'Eine Streife mit diesem Namen existiert bereits')
+            return
+        end
+    end
+    
+    local unitId = 'unit_' .. os.time() .. '_' .. math.random(1000, 9999)
+    local unit = {
+        id = unitId,
+        name = unitData.name,
+        vehicle = unitData.vehicle,
+        area = unitData.area,
+        shift = unitData.shift,
+        description = unitData.description or '',
+        status = 'active',
+        members = {},
+        maxMembers = 2,
+        author = loggedInUser,
+        createdAt = os.time() * 1000,
+        updatedAt = os.time() * 1000
+    }
+    
+    patrolUnits[unitId] = unit
+    saveJson('database/patrol_units.json', patrolUnits)
+    
+    print('[Streifeneinteilung] Streife erstellt:', unitId, 'von', loggedInUser)
+    TriggerClientEvent('patrolUnits:created', src, unit)
+    
+    -- Broadcast to all clients
+    TriggerClientEvent('patrolUnits:created', -1, unit)
+end)
+
+RegisterServerEvent('patrolUnits:join')
+AddEventHandler('patrolUnits:join', function(joinData)
+    local src = source
+    local loggedInUser = getLoggedInUser(src)
+    if not loggedInUser then
+        return
+    end
+    
+    if not joinData or not joinData.patrolId or not joinData.role or not joinData.status then
+        return
+    end
+    
+    local patrolUnits = loadJson('database/patrol_units.json') or {}
+    local unit = patrolUnits[joinData.patrolId]
+    
+    if not unit or unit.status ~= 'active' then
+        return
+    end
+    
+    -- Check if unit has space
+    if #unit.members >= unit.maxMembers then
+        return
+    end
+    
+    -- Check if user is already in a patrol
+    for _, member in ipairs(unit.members) do
+        if member.id == loggedInUser then
+            return -- Already in this patrol
+        end
+    end
+    
+    -- Add user to patrol
+    table.insert(unit.members, {
+        id = loggedInUser,
+        name = loggedInUser,
+        role = joinData.role,
+        status = joinData.status
+    })
+    
+    unit.updatedAt = os.time() * 1000
+    patrolUnits[joinData.patrolId] = unit
+    saveJson('database/patrol_units.json', patrolUnits)
+    
+    TriggerClientEvent('patrolUnits:joined', src, unit)
+end)
+
+RegisterServerEvent('patrolUnits:leave')
+AddEventHandler('patrolUnits:leave', function(leaveData)
+    local src = source
+    local loggedInUser = getLoggedInUser(src)
+    if not loggedInUser then
+        return
+    end
+    
+    if not leaveData or not leaveData.patrolId then
+        return
+    end
+    
+    local patrolUnits = loadJson('database/patrol_units.json') or {}
+    local unit = patrolUnits[leaveData.patrolId]
+    
+    if not unit then
+        return
+    end
+    
+    -- Remove user from patrol
+    for i = #unit.members, 1, -1 do
+        if unit.members[i].id == loggedInUser then
+            table.remove(unit.members, i)
+            break
+        end
+    end
+    
+    unit.updatedAt = os.time() * 1000
+    patrolUnits[leaveData.patrolId] = unit
+    saveJson('database/patrol_units.json', patrolUnits)
+    
+    TriggerClientEvent('patrolUnits:left', src, unit)
+end)
+
+RegisterServerEvent('patrolOfficers:load')
+AddEventHandler('patrolOfficers:load', function()
+    local src = source
+    local officers = {}
+    
+    -- Generate mock available officers
+    local mockOfficers = {
+        { id = 'officer1', name = 'John Doe', rank = 'Beamter', status = 'available' },
+        { id = 'officer2', name = 'Jane Smith', rank = 'Beamter', status = 'available' },
+        { id = 'officer3', name = 'Mike Johnson', rank = 'Hauptwachtmeister', status = 'busy' },
+        { id = 'officer4', name = 'Sarah Wilson', rank = 'Beamter', status = 'available' }
+    }
+    
+    for _, officer in ipairs(mockOfficers) do
+        table.insert(officers, officer)
+    end
+    
+    TriggerClientEvent('patrolOfficers:updated', src, officers)
+end)
+
+RegisterServerEvent('patrolUser:load')
+AddEventHandler('patrolUser:load', function()
+    local src = source
+    local loggedInUser = getLoggedInUser(src)
+    if not loggedInUser then
+        return
+    end
+    
+    local user = findUserByUsername(loggedInUser)
+    if user then
+        TriggerClientEvent('patrolUser:loaded', src, {
+            id = user.username,
+            username = user.username,
+            name = user.firstname .. ' ' .. user.lastname,
+            role = user.role,
+            rank = 'Beamter'
+        })
+    end
+end)
+
 AddEventHandler('onResourceStart', function(res)
     if res ~= GetCurrentResourceName() then return end
     loadState()

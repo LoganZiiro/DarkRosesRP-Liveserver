@@ -170,12 +170,10 @@ function ResetSettings()
   DeleteResourceKvp("notifications")
   DeleteResourceKvp("volume")
   DeleteResourceKvp("ringtone")
-  print("Settings reset - KVP cleared")
 end
 
 function BootPhone()
   local settings = GetSettings()
-  print("Booting phone with settings:", json.encode(settings))
 
   SendNUIMessage({
     type = "boot",
@@ -275,44 +273,61 @@ function LoadAnimDict(dict, cb)
   cb()
 end
 
+local function asBoolean(value, default)
+  if value == nil then return default end
+
+  local valueType = type(value)
+
+  if valueType == "boolean" then
+    return value
+  elseif valueType == "number" then
+    return value ~= 0
+  elseif valueType == "string" then
+    local lowered = value:lower()
+    if lowered == "true" or lowered == "1" then
+      return true
+    elseif lowered == "false" or lowered == "0" then
+      return false
+    end
+  end
+
+  return default
+end
+
 function GetSettings()
   local settings = {
     background = GetResourceKvpString('background'),
-    hideNumber = toboolean(GetResourceKvpString('hideNumber') or "false"),
-    flightMode = toboolean(GetResourceKvpString('flightMode') or "false"),
-    darkMode = toboolean(GetResourceKvpString('darkMode') or "false"), -- Changed default to false
-    animations = toboolean(GetResourceKvpString('animations') or "true"),
-    brightness = tonumber(GetResourceKvpString('brightness') or 100),
-    notifications = toboolean(GetResourceKvpString('notifications') or "true"),
-    volume = tonumber(GetResourceKvpString('volume') or 15),
+    hideNumber = asBoolean(GetResourceKvpString('hideNumber'), false),
+    flightMode = asBoolean(GetResourceKvpString('flightMode'), false),
+    darkMode = asBoolean(GetResourceKvpString('darkMode'), true),
+    animations = asBoolean(GetResourceKvpString('animations'), true),
+    brightness = tonumber(GetResourceKvpString('brightness')) or 100,
+    notifications = asBoolean(GetResourceKvpString('notifications'), true),
+    volume = tonumber(GetResourceKvpString('volume')) or 15,
     ringtone = GetResourceKvpString('ringtone') or "default",
-    twitterMentions = toboolean(GetResourceKvpString('twitterMentions') or "true"),
+    twitterMentions = asBoolean(GetResourceKvpString('twitterMentions'), true),
     uiPosition = json.decode(GetResourceKvpString('uiPosition') or '{"x":0,"y":0}')
   }
 
-  print("Current client settings:", json.encode(settings))
   return settings
 end
 
 function LoadSettingsFromDatabase()
   local dbSettings = Phone.API.TriggerServerEvent("settings:getSettings")
   if dbSettings then
-    print("Loading settings from database:", json.encode(dbSettings))
-    
     -- Update KVP with database values
     SetResourceKvp('background', dbSettings.background or './backgrounds/default.jpg')
-    SetResourceKvp('darkMode', tostring(dbSettings.darkMode))
-    SetResourceKvp('animations', tostring(dbSettings.animations))
-    SetResourceKvp('brightness', tostring(dbSettings.brightness))
-    SetResourceKvp('notifications', tostring(dbSettings.notifications))
-    SetResourceKvp('volume', tostring(dbSettings.volume))
+    SetResourceKvp('darkMode', tostring(asBoolean(dbSettings.darkMode, true)))
+    SetResourceKvp('animations', tostring(asBoolean(dbSettings.animations, true)))
+    SetResourceKvp('brightness', tostring(dbSettings.brightness or 100))
+    SetResourceKvp('notifications', tostring(asBoolean(dbSettings.notifications, true)))
+    SetResourceKvp('volume', tostring(dbSettings.volume or 15))
     SetResourceKvp('ringtone', dbSettings.ringtone or 'default')
-    SetResourceKvp('hideNumber', tostring(dbSettings.hideNumber))
-    SetResourceKvp('flightMode', tostring(dbSettings.flightMode))
-    SetResourceKvp('twitterMentions', tostring(dbSettings.twitterMentions))
+    SetResourceKvp('hideNumber', tostring(asBoolean(dbSettings.hideNumber, false)))
+    SetResourceKvp('flightMode', tostring(asBoolean(dbSettings.flightMode, false)))
+    SetResourceKvp('twitterMentions', tostring(asBoolean(dbSettings.twitterMentions, true)))
     SetResourceKvp('uiPosition', json.encode(dbSettings.uiPosition or {x = 0, y = 0}))
     
-    print("Dark mode loaded from database:", dbSettings.darkMode)
     return dbSettings
   end
   return nil

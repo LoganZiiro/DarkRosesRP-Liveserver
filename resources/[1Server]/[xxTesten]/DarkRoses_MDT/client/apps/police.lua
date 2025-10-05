@@ -29,6 +29,68 @@ local function initPoliceSystem()
         cb('ok')
     end)
 
+    -- Dispatch/Leitstelle callbacks
+    RegisterNUICallback('dispatchCalls:load', function(data, cb)
+        TriggerServerEvent('dispatchCalls:load')
+        cb('ok')
+    end)
+
+    RegisterNUICallback('dispatchCalls:create', function(data, cb)
+        TriggerServerEvent('dispatchCalls:create', data)
+        cb('ok')
+    end)
+
+    RegisterNUICallback('dispatchCalls:close', function(data, cb)
+        TriggerServerEvent('dispatchCalls:close', data)
+        cb('ok')
+    end)
+
+    RegisterNUICallback('vehiclePositions:load', function(data, cb)
+        TriggerServerEvent('vehiclePositions:load')
+        cb('ok')
+    end)
+
+    RegisterNUICallback('vehicleTracking:start', function(data, cb)
+        exports['DarkRoses_MDT']:startVehicleTracking()
+        cb('ok')
+    end)
+
+    RegisterNUICallback('vehicleTracking:stop', function(data, cb)
+        exports['DarkRoses_MDT']:stopVehicleTracking()
+        cb('ok')
+    end)
+
+    -- Patrol/Streifeneinteilung callbacks
+    RegisterNUICallback('patrolUnits:load', function(data, cb)
+        TriggerServerEvent('patrolUnits:load')
+        cb('ok')
+    end)
+
+    RegisterNUICallback('patrolUnits:create', function(data, cb)
+        TriggerServerEvent('patrolUnits:create', data)
+        cb('ok')
+    end)
+
+    RegisterNUICallback('patrolUnits:join', function(data, cb)
+        TriggerServerEvent('patrolUnits:join', data)
+        cb('ok')
+    end)
+
+    RegisterNUICallback('patrolUnits:leave', function(data, cb)
+        TriggerServerEvent('patrolUnits:leave', data)
+        cb('ok')
+    end)
+
+    RegisterNUICallback('patrolOfficers:load', function(data, cb)
+        TriggerServerEvent('patrolOfficers:load')
+        cb('ok')
+    end)
+
+    RegisterNUICallback('patrolUser:load', function(data, cb)
+        TriggerServerEvent('patrolUser:load')
+        cb('ok')
+    end)
+
     -- Server event handlers
     RegisterNetEvent('policeNotes:loaded')
     AddEventHandler('policeNotes:loaded', function(notes)
@@ -71,6 +133,121 @@ local function initPoliceSystem()
         -- Send error to NUI
         SendNUIMessage({
             type = 'policeNotes:error',
+            data = { message = message }
+        })
+    end)
+
+    -- Dispatch/Leitstelle event handlers
+    RegisterNetEvent('dispatchCalls:loaded')
+    AddEventHandler('dispatchCalls:loaded', function(calls)
+        SendNUIMessage({
+            type = 'dispatchCalls:loaded',
+            data = calls
+        })
+    end)
+
+    RegisterNetEvent('dispatchCalls:created')
+    AddEventHandler('dispatchCalls:created', function(call)
+        SendNUIMessage({
+            type = 'dispatchCalls:created',
+            data = call
+        })
+    end)
+
+    RegisterNetEvent('dispatchCalls:updated')
+    AddEventHandler('dispatchCalls:updated', function(call)
+        SendNUIMessage({
+            type = 'dispatchCalls:updated',
+            data = call
+        })
+    end)
+
+    RegisterNetEvent('dispatchCalls:closed')
+    AddEventHandler('dispatchCalls:closed', function(callId)
+        SendNUIMessage({
+            type = 'dispatchCalls:closed',
+            data = { id = callId }
+        })
+    end)
+
+    RegisterNetEvent('vehiclePositions:updated')
+    AddEventHandler('vehiclePositions:updated', function(positions)
+        SendNUIMessage({
+            type = 'vehiclePositions:updated',
+            data = positions
+        })
+    end)
+
+    -- Patrol/Streifeneinteilung event handlers
+    RegisterNetEvent('patrolUnits:loaded')
+    AddEventHandler('patrolUnits:loaded', function(units)
+        SendNUIMessage({
+            type = 'patrolUnits:loaded',
+            data = units
+        })
+    end)
+
+    RegisterNetEvent('patrolUnits:created')
+    AddEventHandler('patrolUnits:created', function(unit)
+        SendNUIMessage({
+            type = 'patrolUnits:created',
+            data = unit
+        })
+    end)
+
+    RegisterNetEvent('patrolUnits:updated')
+    AddEventHandler('patrolUnits:updated', function(unit)
+        SendNUIMessage({
+            type = 'patrolUnits:updated',
+            data = unit
+        })
+    end)
+
+    RegisterNetEvent('patrolUnits:deleted')
+    AddEventHandler('patrolUnits:deleted', function(unitId)
+        SendNUIMessage({
+            type = 'patrolUnits:deleted',
+            data = { id = unitId }
+        })
+    end)
+
+    RegisterNetEvent('patrolUnits:joined')
+    AddEventHandler('patrolUnits:joined', function(unit)
+        SendNUIMessage({
+            type = 'patrolUnits:joined',
+            data = unit
+        })
+    end)
+
+    RegisterNetEvent('patrolUnits:left')
+    AddEventHandler('patrolUnits:left', function(unit)
+        SendNUIMessage({
+            type = 'patrolUnits:left',
+            data = unit
+        })
+    end)
+
+    RegisterNetEvent('patrolOfficers:updated')
+    AddEventHandler('patrolOfficers:updated', function(officers)
+        SendNUIMessage({
+            type = 'patrolOfficers:updated',
+            data = officers
+        })
+    end)
+
+    -- Error event handlers
+    RegisterNetEvent('dispatchCalls:error')
+    AddEventHandler('dispatchCalls:error', function(message)
+        SendNUIMessage({
+            type = 'dispatchCalls:error',
+            data = { message = message }
+        })
+    end)
+
+    RegisterNetEvent('patrolUnits:error')
+    AddEventHandler('patrolUnits:error', function(message)
+        SendNUIMessage({
+            type = 'patrolUnits:error',
             data = { message = message }
         })
     end)

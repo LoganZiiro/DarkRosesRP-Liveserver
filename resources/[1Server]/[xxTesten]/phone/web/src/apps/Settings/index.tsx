@@ -79,10 +79,8 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
   };
 
   const handleColorChange = (e: any) => {
-    const newValue = e.target.checked;
-    console.log("Dark mode toggle changed to:", newValue);
-    setDarkMode(newValue);
-    post("setSetting", { key: "darkMode", value: newValue });
+    post("setSetting", { key: "darkMode", value: e.target.checked });
+    setDarkMode(e.target.checked);
   };
 
   const handleBrightnessChange = (e: any, value: number) => {

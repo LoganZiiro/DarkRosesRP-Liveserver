@@ -153,10 +153,17 @@ function openApp(appName) {
             console.log('[Polizeisystem] Opening notes app...');
             showNotesApp();
             break;
+        case 'dispatch':
+            console.log('[Polizeisystem] Opening dispatch app...');
+            window.parent.postMessage({ type: 'switchApp', app: 'dispatch' }, '*');
+            break;
+        case 'patrol':
+            console.log('[Polizeisystem] Opening patrol app...');
+            window.parent.postMessage({ type: 'switchApp', app: 'patrol' }, '*');
+            break;
         case 'reports':
         case 'wanted':
         case 'vehicles':
-        case 'calls':
         case 'database':
             console.log('[Polizeisystem] App coming soon:', appName);
             showComingSoon(appName);
