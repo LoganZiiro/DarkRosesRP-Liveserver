@@ -211,17 +211,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Setting background element based on config.background type (assuming config.background.type is "video" or "image")
     if (config.background.type === "video") {
-        const iframe = document.createElement('iframe');
-        iframe.src = `https://www.youtube.com/embed/${config.background.url}?autoplay=1&mute=1&loop=1&playlist=${config.background.url}`;
-        iframe.frameBorder = "0";
-        iframe.allow = "autoplay; encrypted-media";
-        iframe.allowFullscreen = true;
-        iframe.style.width = "100%";
-        iframe.style.height = "100%";
-        iframe.style.position = "absolute";
-        iframe.style.top = "0";
-        iframe.style.left = "0";
-        backgroundElement.appendChild(iframe);
+        const video = document.createElement('video');
+        video.src = config.background.url;
+        video.autoplay = true;
+        video.muted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.style.width = "100%";
+        video.style.height = "100%";
+        video.style.position = "absolute";
+        video.style.top = "0";
+        video.style.left = "0";
+        video.style.objectFit = "cover";
+        backgroundElement.appendChild(video);
     } else {
         backgroundElement.style.backgroundImage = `url(${config.background.url})`;
         backgroundElement.style.backgroundSize = "cover";

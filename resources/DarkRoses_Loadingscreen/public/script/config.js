@@ -7,8 +7,7 @@ const config = {
 
     background: {
         type: "video", // "image" or "video"
-        url: "0zLiPEJTA0A", // YouTube video ID or image file path
-        videoProvider: "youtube" // Only for YouTube videos
+        url: "/public/video/background.mp4", // MP4 video file path or image file path
     },
 
     socialMedia: [
