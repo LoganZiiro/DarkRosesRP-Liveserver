@@ -210,7 +210,11 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Setting background element based on config.background type (assuming config.background.type is "video" or "image")
+    console.log('[DEBUG] Background Type:', config.background.type);
+    console.log('[DEBUG] Background URL:', config.background.url);
+    
     if (config.background.type === "video") {
+        console.log('[DEBUG] Creating MP4 video element...');
         const video = document.createElement('video');
         video.src = config.background.url;
         video.autoplay = true;
@@ -224,7 +228,9 @@ document.addEventListener('DOMContentLoaded', function () {
         video.style.left = "0";
         video.style.objectFit = "cover";
         backgroundElement.appendChild(video);
+        console.log('[DEBUG] MP4 video element created successfully!');
     } else {
+        console.log('[DEBUG] Creating image background...');
         backgroundElement.style.backgroundImage = `url(${config.background.url})`;
         backgroundElement.style.backgroundSize = "cover";
         backgroundElement.style.backgroundPosition = "center";
