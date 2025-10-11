@@ -274,7 +274,7 @@ config.topHeaderIcons = {
 
 config.dropWhenDie = {
 	weapons = true,    -- when you die, the gun in your hand falls to the ground
-	money = true,      -- when you die, your money falls to the ground
+	money = false,      -- when you die, your money falls to the ground
 
 	dropMinMoney = 100, -- if the player's money is above this value, it drop to the ground
 	dropMaxMoney = 25000, -- if the player's money is above this value, the max drops by this value
