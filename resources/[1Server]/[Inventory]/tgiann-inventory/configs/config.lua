@@ -48,7 +48,7 @@ config.createDropWhenPlayerFull = true       -- if true, when the player is full
 
 -- false -  "serverid" -  "citizenid"
 -- citizenid: QB: citizenid, ESX: identifier
-config.contextGiveItemId = "serverid"
+config.contextGiveItemId = false
 
 config.openOwner = {
 	trunk = {

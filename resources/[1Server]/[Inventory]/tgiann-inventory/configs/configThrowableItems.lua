@@ -1,6 +1,6 @@
 -- Update Video: https://youtu.be/NfPocBranmQ
 config.throwableAnyItem = {
-    active = true,                  -- allows you to throw items from your inventory
+    active = false,                  -- allows you to throw items from your inventory
     defaultObject = {               -- For items not added in itemToObject
         hash = `prop_paper_bag_01`, -- prop Hash
         groundRotation = { 90.0, 0.0, 0.0 },
