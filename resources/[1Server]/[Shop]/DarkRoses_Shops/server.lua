@@ -51,6 +51,9 @@ end)
 
 RegisterServerEvent('my247:buyItemSystemShop')
 AddEventHandler('my247:buyItemSystemShop', function(itemlist, moneyType, price_res)
+    print('[SHOP DEBUG] ============================================')
+    print('[SHOP DEBUG] EVENT: my247:buyItemSystemShop wurde aufgerufen!')
+    print('[SHOP DEBUG] ============================================')
     if moneyType == 'cash' then -- only for ESX
         moneyType = 'money'
     end
@@ -101,6 +104,10 @@ end)
 -- buy item
 RegisterServerEvent('my247:buyItem')
 AddEventHandler('my247:buyItem', function(shopID, itemlist, moneyType, price_res)
+    print('[SHOP DEBUG] ============================================')
+    print('[SHOP DEBUG] EVENT: my247:buyItem wurde aufgerufen!')
+    print('[SHOP DEBUG] ShopID: ' .. tostring(shopID))
+    print('[SHOP DEBUG] ============================================')
     local src = source
     local shouldAbort = false
     if moneyType == 'cash' then -- only for ESX

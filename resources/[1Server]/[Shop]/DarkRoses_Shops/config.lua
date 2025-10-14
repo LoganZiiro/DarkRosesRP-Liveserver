@@ -47,9 +47,8 @@ Config.RankList = {
 -- When this is false you can only buy items at shops, which are owned.
 Config.enableDefaultShops = true 
 Config.defaultItems = {
-    --{id = 1, Item = 'bread', label = 'Bread', description = 'Hmmh...Tasty!', amount = 99, price = 3, category = 'Food'},
-    --{id = 2, Item = 'sandwich', label = 'Sandwich', description = 'Fresh, Fresher, Sandwich!', amount = 99, price = 5, category = 'Food'},
-    --{id = 3, Item = 'water', label = 'Water', description = 'FIJI Water with Electrolytes!', amount = 99, price = 4, category = 'Drinks'},
+    {id = 1, Item = 'bread', label = 'Bread', description = 'Hmmh...Tasty!', amount = 99, price = 3, category = 'Food'},
+    {id = 2, Item = 'water', label = 'Water', description = 'FIJI Water with Electrolytes!', amount = 99, price = 4, category = 'Drinks'},
 }
 -- you can set up those special types in the database my247_stores.default_shop_type
 -- Insert 'bar' there f.e. to set up those special default items
