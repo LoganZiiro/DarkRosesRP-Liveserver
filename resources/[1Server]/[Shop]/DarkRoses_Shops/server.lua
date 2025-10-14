@@ -66,35 +66,45 @@ AddEventHandler('my247:buyItemSystemShop', function(itemlist, moneyType, price_r
     local xPlayer = ESX.GetPlayerFromId(src)
     if xPlayer.getAccount(moneyType).money >= price then
         -- Prüfe zuerst, ob es sich um einen Shop mit DB-Items handelt
-        -- Wenn shopID > 0, schaue in der DB nach Items
+        -- Wenn shopID > 0, schaue in der DB nach Items und hole den shop_type
         if shopID and shopID > 0 then
-            print('[SHOP DEBUG] ShopID > 0, prüfe ob Items in der DB vorhanden sind...')
-            -- Prüfe ob der Shop Items in der Datenbank hat
-            MySQL.Async.fetchAll('SELECT COUNT(*) as count FROM my247_shopitems WHERE shopID = @shopID', {
+            print('[SHOP DEBUG] ShopID > 0, hole Shop-Daten aus DB...')
+            -- Hole Shop-Daten aus der Datenbank
+            MySQL.Async.fetchAll('SELECT default_shop_type, (SELECT COUNT(*) FROM my247_shopitems WHERE shopID = @shopID) as itemCount FROM my247_stores WHERE id = @shopID', {
                 ['@shopID'] = shopID
             }, function(result)
-                if result and result[1] and result[1].count > 0 then
-                    print('[SHOP DEBUG] Shop hat ' .. result[1].count .. ' Items in der DB - verwende DB-Logik!')
-                    -- Shop hat Items in der DB - verwende DB-Logik
-                    handlePlayerShopPurchase(src, shopID, itemlist, moneyType, price, xPlayer)
+                if result and result[1] then
+                    local itemCount = result[1].itemCount
+                    local shopType = result[1].default_shop_type
+                    
+                    print('[SHOP DEBUG] Shop-Type: ' .. tostring(shopType) .. ' | Items in DB: ' .. itemCount)
+                    
+                    if itemCount > 0 then
+                        print('[SHOP DEBUG] Shop hat ' .. itemCount .. ' Items in der DB - verwende DB-Logik!')
+                        -- Shop hat Items in der DB - verwende DB-Logik (Spieler-Shop)
+                        handlePlayerShopPurchase(src, shopID, itemlist, moneyType, price, xPlayer)
+                    else
+                        print('[SHOP DEBUG] Shop hat keine Items in der DB - verwende Config-Logik!')
+                        -- Shop hat keine Items in der DB - verwende Config-Logik (SpecialShopType oder Standard-Shop)
+                        handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer, shopType)
+                    end
                 else
-                    print('[SHOP DEBUG] Shop hat keine Items in der DB - verwende Config-Logik!')
-                    -- Shop hat keine Items in der DB - verwende Config-Logik
-                    handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer)
+                    print('[SHOP DEBUG] Shop nicht in DB gefunden - verwende Standard Config-Logik!')
+                    handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer, nil)
                 end
             end)
         else
             print('[SHOP DEBUG] ShopID = 0 oder nil - verwende Config-Logik!')
             -- Corporate Market oder Standard-Shop ohne Owner
-            handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer)
+            handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer, nil)
         end
     else
         TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['not_enough_money'])
     end
 end)
 
-function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer)
-    print('[SHOP DEBUG] handleConfigShopPurchase gestartet')
+function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer, shopType)
+    print('[SHOP DEBUG] handleConfigShopPurchase gestartet mit shopType: ' .. tostring(shopType))
     
     local canCarryAll = true
     local itemsToAdd = {}
@@ -103,29 +113,33 @@ function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer)
         local foundItem = false
         print('[SHOP DEBUG] Suche Item mit ID: ' .. v.id)
         
-        -- Suche in defaultItems
-        for k2, v2 in pairs(Config.defaultItems) do
-            if v.id == v2.id then
-                local canCarry = exports["tgiann-inventory"]:CanCarryItem(src, v2.Item, v.quantity)
-                print('[SHOP DEBUG] Gefunden in defaultItems - Item: ' .. v2.Item .. ' | Kann tragen: ' .. tostring(canCarry))
-                if not canCarry then
-                    canCarryAll = false
+        -- PRIORITÄT 1: Wenn ein spezifischer shopType angegeben ist, suche ZUERST dort
+        if shopType and shopType ~= '' and shopType ~= 'default' and Config.specialShopTypes[shopType] then
+            print('[SHOP DEBUG] Suche in specialShopTypes[' .. shopType .. ']...')
+            for k2, v2 in pairs(Config.specialShopTypes[shopType]) do
+                if v.id == v2.id then
+                    local canCarry = exports["tgiann-inventory"]:CanCarryItem(src, v2.Item, v.quantity)
+                    print('[SHOP DEBUG] Gefunden in specialShopTypes[' .. shopType .. '] - Item: ' .. v2.Item .. ' | Kann tragen: ' .. tostring(canCarry))
+                    if not canCarry then
+                        canCarryAll = false
+                        break
+                    end
+                    table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label})
+                    v.name = v2.label
+                    foundItem = true
                     break
                 end
-                table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label})
-                v.name = v2.label
-                foundItem = true
-                break
             end
         end
         
-        -- Suche in specialShopTypes falls nicht in defaultItems gefunden
+        -- PRIORITÄT 2: Suche in ALLEN specialShopTypes (wichtig wenn shopID nicht mitgesendet wurde!)
         if not foundItem then
-            for shopType, items in pairs(Config.specialShopTypes) do
+            print('[SHOP DEBUG] Suche in allen specialShopTypes...')
+            for specialType, items in pairs(Config.specialShopTypes) do
                 for k2, v2 in pairs(items) do
                     if v.id == v2.id then
                         local canCarry = exports["tgiann-inventory"]:CanCarryItem(src, v2.Item, v.quantity)
-                        print('[SHOP DEBUG] Gefunden in specialShopTypes[' .. shopType .. '] - Item: ' .. v2.Item .. ' | Kann tragen: ' .. tostring(canCarry))
+                        print('[SHOP DEBUG] Gefunden in specialShopTypes[' .. specialType .. '] - Item: ' .. v2.Item .. ' | Kann tragen: ' .. tostring(canCarry))
                         if not canCarry then
                             canCarryAll = false
                             break
@@ -142,8 +156,9 @@ function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer)
             end
         end
         
-        -- Suche in corporateMarketItems
+        -- PRIORITÄT 3: Suche in corporateMarketItems
         if not foundItem then
+            print('[SHOP DEBUG] Suche in corporateMarketItems...')
             for marketType, items in pairs(Config.corporateMarketItems) do
                 for k2, v2 in pairs(items) do
                     if v.id == v2.id then
@@ -160,6 +175,25 @@ function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer)
                     end
                 end
                 if foundItem or not canCarryAll then
+                    break
+                end
+            end
+        end
+        
+        -- PRIORITÄT 4: Suche in defaultItems (als letztes!)
+        if not foundItem then
+            print('[SHOP DEBUG] Suche in defaultItems...')
+            for k2, v2 in pairs(Config.defaultItems) do
+                if v.id == v2.id then
+                    local canCarry = exports["tgiann-inventory"]:CanCarryItem(src, v2.Item, v.quantity)
+                    print('[SHOP DEBUG] Gefunden in defaultItems - Item: ' .. v2.Item .. ' | Kann tragen: ' .. tostring(canCarry))
+                    if not canCarry then
+                        canCarryAll = false
+                        break
+                    end
+                    table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label})
+                    v.name = v2.label
+                    foundItem = true
                     break
                 end
             end

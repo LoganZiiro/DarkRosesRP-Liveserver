@@ -31,13 +31,13 @@ itemsData = {
 
     --Items Beginn
 
-    --Raube
+    --Raube 
 
     -- Freizeit
     beerpong_cups     = { name = 'beerpong_cups', label = 'Bierpong Becher', weight = 10, type = 'item', image = 'beerpong_cups.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Bierpong zu spielen' }, -- Bild einfuegen
     basketball        = { name = 'basketball', label = 'Basketball', weight = 10, type = 'item', image = 'basketball.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Basketball zu spielen' }, -- Bild einfuegen
     basketball_hoop   = { name = 'basketball_hoop', label = 'Mobiler Basketball Korb', weight = 10, type = 'item', image = 'basketball_hoop.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Basketball Korb zum aufzustellen' }, -- Bild einfuegen
-    spray             = { name = 'spray', label = 'Sprühdose', weight = 10, type = 'item', image = 'spray.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Graffiti zu sprühen' }, -- Bild einfuegen
+    spray             = { name = 'spray', label = 'Sprühdose', weight = 1000, type = 'item', image = 'spray.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Graffiti zu sprühen' }, -- Bild einfuegen
     spray_remover     = { name = 'spray_remover', label = 'Putzmittel für Farbe', weight = 10, type = 'item', image = 'spray_remover.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Graffiti zu entfernen' }, -- Bild einfuegen
 
     -- Handy, Tablets, Funkgerät und Schlüsselbund
