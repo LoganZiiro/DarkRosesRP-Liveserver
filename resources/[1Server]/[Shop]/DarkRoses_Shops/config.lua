@@ -54,15 +54,15 @@ Config.defaultItems = {
 -- Insert 'bar' there f.e. to set up those special default items
 Config.specialShopTypes = {
     ['bar'] = {
-        --{id = 1, Item = 'water', label = 'Water', description = 'FIJI Water with Electrolytes!', amount = 99, price = 4, category = 'Drinks'},
-        --{id = 2, Item = 'sprunk', label = 'Sprunk', description = 'SPRUUUNK!', amount = 99, price = 6, category = 'Drinks'},
+        --{id = 201, Item = 'water', label = 'Water', description = 'FIJI Water with Electrolytes!', amount = 99, price = 4, category = 'Drinks'},
+        --{id = 202, Item = 'sprunk', label = 'Sprunk', description = 'SPRUUUNK!', amount = 99, price = 6, category = 'Drinks'},
     },
     ['freizeit'] = {
-        {id = 1, Item = 'spray', label = 'Sprühdose', description = 'Um Graffitis zu sprühen', amount = 99, price = 4, category = 'Graffiti'},
-        {id = 2, Item = 'spray_remover', label = 'Putzmittel für Farbe', description = 'Um Farbe ab zu kriegen', amount = 99, price = 6, category = 'Graffiti'},
-        {id = 3, Item = 'beerpong_cups', label = 'Set für Bierpong', description = 'Um Bierpong zu spielen', amount = 99, price = 6, category = 'Partyspiele'},
-        {id = 4, Item = 'basketball', label = 'Basketball', description = 'Ball zum basketball spielen', amount = 99, price = 6, category = 'Sport'},
-        {id = 5, Item = 'basketball_hoop', label = 'Basketball Korb', description = 'Einen Basketball Korb für Zuhause', amount = 99, price = 6, category = 'Sport'},
+        {id = 101, Item = 'spray', label = 'Sprühdose', description = 'Um Graffitis zu sprühen', amount = 99, price = 4, category = 'Graffiti'},
+        {id = 102, Item = 'spray_remover', label = 'Putzmittel für Farbe', description = 'Um Farbe ab zu kriegen', amount = 99, price = 6, category = 'Graffiti'},
+        {id = 103, Item = 'beerpong_cups', label = 'Set für Bierpong', description = 'Um Bierpong zu spielen', amount = 99, price = 6, category = 'Partyspiele'},
+        {id = 104, Item = 'basketball', label = 'Basketball', description = 'Ball zum basketball spielen', amount = 99, price = 6, category = 'Sport'},
+        {id = 105, Item = 'basketball_hoop', label = 'Basketball Korb', description = 'Einen Basketball Korb für Zuhause', amount = 99, price = 6, category = 'Sport'},
     },
     -- ['custom'] = {
     --     {id = 1, Item = 'bread', label = 'Bread', description = 'Hmmh...Tasty!', amount = 99, price = 3, category = 'Food'},
@@ -79,11 +79,11 @@ Config.corporateMarket = {
 
 Config.corporateMarketItems = {
     ['food'] = {
-        {id = 1, Item = 'bread', label = 'Bread', description = 'Hmmh...Tasty!', amount = 99, price = 1, category = 'Food'},
-        {id = 2, Item = 'sandwich', label = 'Sandwich', description = 'Fresh, Fresher, Sandwich!', amount = 99, price = 2, category = 'Food'},
+        {id = 301, Item = 'bread', label = 'Bread', description = 'Hmmh...Tasty!', amount = 99, price = 1, category = 'Food'},
+        {id = 302, Item = 'sandwich', label = 'Sandwich', description = 'Fresh, Fresher, Sandwich!', amount = 99, price = 2, category = 'Food'},
     },
     ['drinks'] = {
-        {id = 3, Item = 'water', label = 'Water', description = 'FIJI Water with Electrolytes!', amount = 99, price = 2, category = 'Drinks'},
+        {id = 303, Item = 'water', label = 'Water', description = 'FIJI Water with Electrolytes!', amount = 99, price = 2, category = 'Drinks'},
     },
 }
 
