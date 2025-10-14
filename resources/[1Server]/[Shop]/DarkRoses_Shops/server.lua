@@ -16,11 +16,12 @@ ESX.RegisterServerCallback('my247:getPlayerInventory', function(source, cb)
         if type(playerItems) == "table" then
             for slot, item in pairs(playerItems) do
                 print('[INVENTORY DEBUG] Slot:', slot, 'Item:', json.encode(item))
-                if item and item.count and item.count > 0 then
+                -- Tgiann-Inventory verwendet 'amount' statt 'count'
+                if item and item.amount and item.amount > 0 then
                     table.insert(inventoryRes, {
                         name = item.name,
                         label = item.label or item.name,
-                        count = item.count,
+                        count = item.amount,
                     })
                 end
             end
@@ -704,11 +705,12 @@ ESX.RegisterServerCallback('my247:fetchStoreData', function(source, cb, shopID)
             if type(playerItems) == "table" then
                 for slot, item in pairs(playerItems) do
                     print('[INVENTORY DEBUG] Shop management - Slot:', slot, 'Item:', json.encode(item))
-                    if item and item.count and item.count > 0 then
+                    -- Tgiann-Inventory verwendet 'amount' statt 'count'
+                    if item and item.amount and item.amount > 0 then
                         table.insert(inventoryRes, {
                             name = item.name,
                             label = item.label or item.name,
-                            count = item.count,
+                            count = item.amount,
                         })
                     end
                 end
