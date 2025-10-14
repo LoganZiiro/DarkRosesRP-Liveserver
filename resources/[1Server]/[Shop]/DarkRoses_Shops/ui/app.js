@@ -144,9 +144,9 @@ $(function() {
     
     for (const product of products) {
       if (category === 'All' || (product.category && product.category.toLowerCase() === category.toLowerCase())) {
-        const imagePath = `./imgs/${product.Item}.png`;
+        const imagePath = `nui://inventory_images/images/${product.Item}.webp`;
         const imageExists = await checkImageExists(imagePath);
-        const imageSrc = imageExists ? imagePath : './imgs/default.png';
+        const imageSrc = imageExists ? imagePath : 'nui://inventory_images/images/none.webp';
   
         const productHtml = `
           <div class="normal__shops--product" data-id="${product.id}" data-available="${product.amount}">
@@ -448,9 +448,9 @@ $(function() {
   async function updateProductsList(products) {
     $('.dashboard__shops--productList').empty();
     products.forEach(async product => {
-      const imagePath = `./imgs/${product.Item}.png`;
+      const imagePath = `nui://inventory_images/images/${product.Item}.webp`;
       const productImg = await checkImageExists(imagePath);
-      const imageSrc = productImg ? imagePath : './imgs/default.png';
+      const imageSrc = productImg ? imagePath : 'nui://inventory_images/images/none.webp';
 
       const productHtml = `
         <div class="dashboard__shops--productItem" data-item-id="${product.id}" data-item="${product.Item}" data-item-category="${product.category}">
