@@ -116,6 +116,7 @@ Translations = {
         ['item_notenough'] = '~r~Du hast nicht so viele Items!',
         ['info_buy_not_possible'] = '~r~Dieser Laden wird nicht verkauft!',
         ['infobar_manage'] = 'Drücke ~g~E ~s~um den Laden zu verwalten',
+        ['cannot_carry'] = '~r~Du kannst nicht mehr tragen!',
     },
     ['en'] = {
         ['infobar_buyitems'] = 'Press ~g~E~s~ to buy items',
@@ -143,6 +144,7 @@ Translations = {
         ['item_notenough'] = '~r~You do not have that much items!',
         ['info_buy_not_possible'] = '~r~You can not buy this store!',
         ['infobar_manage'] = 'Press ~g~E ~s~to manage the store',
+        ['cannot_carry'] = '~r~You cannot carry more!',
         
     },
 }

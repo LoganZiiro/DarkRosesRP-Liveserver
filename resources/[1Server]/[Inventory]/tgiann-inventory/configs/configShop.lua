@@ -56,7 +56,7 @@ config.ShopLocations = {
         locations = {
             {
                 ped = `ig_terry`,
-                coords = vector4(-1319.1262, -1521.3108, 4.4247, 184.8229),
+                coords = vector4(-1319.1262, -1521.3108, 8.4247, 184.8229),
                 blipDisable = false
 
             },
