@@ -5,16 +5,17 @@ ESX = exports["es_extended"]:getSharedObject()
 ESX.RegisterServerCallback('my247:getPlayerInventory', function(source, cb)
     local xPlayer = ESX.GetPlayerFromId(source)
     
-    -- Tgiann-Inventory Export verwenden
+    -- Tgiann-Inventory: Verwende GetPlayerItems Export
     local inventoryRes = {}
-    local tgiannInv = exports["tgiann-inventory"]:GetInventory(source)
-    if tgiannInv and tgiannInv.items then
-        for k, v in pairs(tgiannInv.items) do
-            if v.count and v.count > 0 then
+    local playerItems = exports["tgiann-inventory"]:GetPlayerItems(source)
+    
+    if playerItems then
+        for slot, item in pairs(playerItems) do
+            if item and item.count and item.count > 0 then
                 table.insert(inventoryRes, {
-                    name = v.name,
-                    label = v.label,
-                    count = v.count,
+                    name = item.name,
+                    label = item.label or item.name,
+                    count = item.count,
                 })
             end
         end
@@ -686,15 +687,16 @@ ESX.RegisterServerCallback('my247:fetchStoreData', function(source, cb, shopID)
 
         end
     else
-        -- Tgiann-Inventory Export verwenden
-        local tgiannInv = exports["tgiann-inventory"]:GetInventory(source)
-        if tgiannInv and tgiannInv.items then
-            for k, v in pairs(tgiannInv.items) do
-                if v.count and v.count > 0 then
+        -- Tgiann-Inventory: Verwende GetPlayerItems Export
+        local playerItems = exports["tgiann-inventory"]:GetPlayerItems(source)
+        
+        if playerItems then
+            for slot, item in pairs(playerItems) do
+                if item and item.count and item.count > 0 then
                     table.insert(inventoryRes, {
-                        name = v.name,
-                        label = v.label,
-                        count = v.count,
+                        name = item.name,
+                        label = item.label or item.name,
+                        count = item.count,
                     })
                 end
             end
