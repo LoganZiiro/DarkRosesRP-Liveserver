@@ -55,6 +55,7 @@ AddEventHandler('my247:buyItemSystemShop', function(itemlist, moneyType, price_r
     print('[SHOP DEBUG] ============================================')
     print('[SHOP DEBUG] EVENT: my247:buyItemSystemShop wurde aufgerufen!')
     print('[SHOP DEBUG] ShopID: ' .. tostring(shopID))
+    print('[SHOP DEBUG] Items: ' .. json.encode(itemlist))
     print('[SHOP DEBUG] ============================================')
     
     if moneyType == 'cash' then -- only for ESX
@@ -64,20 +65,67 @@ AddEventHandler('my247:buyItemSystemShop', function(itemlist, moneyType, price_r
 
     local xPlayer = ESX.GetPlayerFromId(src)
     if xPlayer.getAccount(moneyType).money >= price then
-        -- Prüfe ob ShopID 0 ist (Standard-Shop) oder ein Spieler-Shop
-        if shopID == nil or shopID == 0 then
-            print('[SHOP DEBUG] Standard-Shop oder Corporate Market erkannt')
-            -- Standard-Shop oder Corporate Market - verwende Config Items
-            local canCarryAll = true
-            local itemsToAdd = {}
-            
-            for k, v in pairs(itemlist) do
-                local foundItem = false
-                -- Suche in defaultItems
-                for k2, v2 in pairs(Config.defaultItems) do
+        -- Prüfe zuerst, ob es sich um einen Shop mit DB-Items handelt
+        -- Wenn shopID > 0, schaue in der DB nach Items
+        if shopID and shopID > 0 then
+            print('[SHOP DEBUG] ShopID > 0, prüfe ob Items in der DB vorhanden sind...')
+            -- Prüfe ob der Shop Items in der Datenbank hat
+            MySQL.Async.fetchAll('SELECT COUNT(*) as count FROM my247_shopitems WHERE shopID = @shopID', {
+                ['@shopID'] = shopID
+            }, function(result)
+                if result and result[1] and result[1].count > 0 then
+                    print('[SHOP DEBUG] Shop hat ' .. result[1].count .. ' Items in der DB - verwende DB-Logik!')
+                    -- Shop hat Items in der DB - verwende DB-Logik
+                    handlePlayerShopPurchase(src, shopID, itemlist, moneyType, price, xPlayer)
+                else
+                    print('[SHOP DEBUG] Shop hat keine Items in der DB - verwende Config-Logik!')
+                    -- Shop hat keine Items in der DB - verwende Config-Logik
+                    handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer)
+                end
+            end)
+        else
+            print('[SHOP DEBUG] ShopID = 0 oder nil - verwende Config-Logik!')
+            -- Corporate Market oder Standard-Shop ohne Owner
+            handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer)
+        end
+    else
+        TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['not_enough_money'])
+    end
+end)
+
+function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer)
+    print('[SHOP DEBUG] handleConfigShopPurchase gestartet')
+    
+    local canCarryAll = true
+    local itemsToAdd = {}
+    
+    for k, v in pairs(itemlist) do
+        local foundItem = false
+        print('[SHOP DEBUG] Suche Item mit ID: ' .. v.id)
+        
+        -- Suche in defaultItems
+        for k2, v2 in pairs(Config.defaultItems) do
+            if v.id == v2.id then
+                local canCarry = exports["tgiann-inventory"]:CanCarryItem(src, v2.Item, v.quantity)
+                print('[SHOP DEBUG] Gefunden in defaultItems - Item: ' .. v2.Item .. ' | Kann tragen: ' .. tostring(canCarry))
+                if not canCarry then
+                    canCarryAll = false
+                    break
+                end
+                table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label})
+                v.name = v2.label
+                foundItem = true
+                break
+            end
+        end
+        
+        -- Suche in specialShopTypes falls nicht in defaultItems gefunden
+        if not foundItem then
+            for shopType, items in pairs(Config.specialShopTypes) do
+                for k2, v2 in pairs(items) do
                     if v.id == v2.id then
                         local canCarry = exports["tgiann-inventory"]:CanCarryItem(src, v2.Item, v.quantity)
-                        print('[SHOP DEBUG] Check defaultItems - Item: ' .. v2.Item .. ' | Kann tragen: ' .. tostring(canCarry))
+                        print('[SHOP DEBUG] Gefunden in specialShopTypes[' .. shopType .. '] - Item: ' .. v2.Item .. ' | Kann tragen: ' .. tostring(canCarry))
                         if not canCarry then
                             canCarryAll = false
                             break
@@ -88,161 +136,145 @@ AddEventHandler('my247:buyItemSystemShop', function(itemlist, moneyType, price_r
                         break
                     end
                 end
-                
-                -- Suche in specialShopTypes falls nicht in defaultItems gefunden
-                if not foundItem then
-                    for shopType, items in pairs(Config.specialShopTypes) do
-                        for k2, v2 in pairs(items) do
-                            if v.id == v2.id then
-                                local canCarry = exports["tgiann-inventory"]:CanCarryItem(src, v2.Item, v.quantity)
-                                print('[SHOP DEBUG] Check specialShopTypes - Item: ' .. v2.Item .. ' | Kann tragen: ' .. tostring(canCarry))
-                                if not canCarry then
-                                    canCarryAll = false
-                                    break
-                                end
-                                table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label})
-                                v.name = v2.label
-                                foundItem = true
-                                break
-                            end
-                        end
-                        if foundItem or not canCarryAll then
-                            break
-                        end
-                    end
-                end
-                
-                -- Suche in corporateMarketItems
-                if not foundItem then
-                    for marketType, items in pairs(Config.corporateMarketItems) do
-                        for k2, v2 in pairs(items) do
-                            if v.id == v2.id then
-                                local canCarry = exports["tgiann-inventory"]:CanCarryItem(src, v2.Item, v.quantity)
-                                print('[SHOP DEBUG] Check corporateMarketItems - Item: ' .. v2.Item .. ' | Kann tragen: ' .. tostring(canCarry))
-                                if not canCarry then
-                                    canCarryAll = false
-                                    break
-                                end
-                                table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label})
-                                v.name = v2.label
-                                foundItem = true
-                                break
-                            end
-                        end
-                        if foundItem or not canCarryAll then
-                            break
-                        end
-                    end
-                end
-                
-                if not canCarryAll then
+                if foundItem or not canCarryAll then
                     break
                 end
             end
-
-            if canCarryAll then
-                print('[SHOP DEBUG] Alle Items können getragen werden - füge Items hinzu')
-                payMoney(src, moneyType, price)
-                
-                for k, v in pairs(itemsToAdd) do
-                    exports["tgiann-inventory"]:AddItem(src, v.item, v.quantity)
-                    print('[SHOP DEBUG] Item hinzugefügt: ' .. v.item .. ' x' .. v.quantity)
-                end
-                
-                Citizen.Wait(50)
-                TriggerClientEvent('my247:msg', src, Translations[Config.Locale]['buy_item'] .. price .. Translations[Config.Locale]['buy_item2'])
-            else
-                print('[SHOP DEBUG] Kann Items nicht tragen!')
-                TriggerClientEvent('my247:msg', src, Translations[Config.Locale]['cannot_carry'])
-            end
-        else
-            print('[SHOP DEBUG] Spieler-Shop erkannt - verwende DB Items')
-            -- Spieler-Shop - verwende Items aus der Datenbank
-            local itemsData = {}
-            local itemsChecked = 0
-            local totalItems = 0
-            local canCarryAll = true
-            local shouldAbort = false
-            
-            for k, v in pairs(itemlist) do
-                totalItems = totalItems + 1
-            end
-            
-            for k, v in pairs(itemlist) do
-                MySQL.Async.fetchAll('SELECT amount, Item, label FROM my247_shopitems WHERE (id = @id) LIMIT 1', {
-                    ['@id'] = v.id
-                }, function(result)
-                    if result and result[1] then
-                        local oldamount = result[1].amount
-                        local newamount = oldamount - v.quantity
-
-                        if oldamount >= v.quantity then
-                            local canCarry = exports["tgiann-inventory"]:CanCarryItem(src, result[1].Item, v.quantity)
-                            print('[SHOP DEBUG] DB Item Check - Item: ' .. result[1].Item .. ' | Menge: ' .. v.quantity .. ' | Kann tragen: ' .. tostring(canCarry))
-                            if not canCarry then
-                                canCarryAll = false
-                                shouldAbort = true
-                            else
-                                table.insert(itemsData, {
-                                    id = v.id,
-                                    itemName = result[1].Item,
-                                    label = result[1].label,
-                                    quantity = v.quantity,
-                                    newamount = newamount
-                                })
-                            end
-                        else
-                            shouldAbort = true
-                            print('[SHOP DEBUG] Nicht genug Items im Shop!')
-                        end
-                    else
-                        shouldAbort = true
-                        print('[SHOP DEBUG] Item nicht in DB gefunden!')
-                    end
-                    
-                    itemsChecked = itemsChecked + 1
-                end)
-            end
-
-            while itemsChecked < totalItems do
-                Citizen.Wait(10)
-            end
-            
-            print('[SHOP DEBUG] DB Check abgeschlossen. shouldAbort: ' .. tostring(shouldAbort) .. ' | canCarryAll: ' .. tostring(canCarryAll))
-
-            if not shouldAbort and canCarryAll then
-                print('[SHOP DEBUG] Füge DB Items hinzu...')
-                for k, v in pairs(itemsData) do
-                    exports["tgiann-inventory"]:AddItem(src, v.itemName, v.quantity)
-                    print('[SHOP DEBUG] DB Item hinzugefügt: ' .. v.itemName .. ' x' .. v.quantity)
-                    
-                    MySQL.Async.execute('UPDATE my247_shopitems SET amount = @newamount WHERE id = @id', {
-                        ['@newamount'] = v.newamount,
-                        ['@id'] = v.id
-                    })
-                    
-                    for k2, v2 in pairs(itemlist) do
-                        if v2.id == v.id then
-                            v2.name = v.label
+        end
+        
+        -- Suche in corporateMarketItems
+        if not foundItem then
+            for marketType, items in pairs(Config.corporateMarketItems) do
+                for k2, v2 in pairs(items) do
+                    if v.id == v2.id then
+                        local canCarry = exports["tgiann-inventory"]:CanCarryItem(src, v2.Item, v.quantity)
+                        print('[SHOP DEBUG] Gefunden in corporateMarketItems[' .. marketType .. '] - Item: ' .. v2.Item .. ' | Kann tragen: ' .. tostring(canCarry))
+                        if not canCarry then
+                            canCarryAll = false
                             break
                         end
+                        table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label})
+                        v.name = v2.label
+                        foundItem = true
+                        break
                     end
                 end
-                
-                payMoney(src, moneyType, price)
-                addRevenue(shopID, price)
-                addLogEntry(shopID, itemlist, price, xPlayer.identifier)
-                TriggerClientEvent('my247:msg', src, Translations[Config.Locale]['buy_item'] .. price .. Translations[Config.Locale]['buy_item2'])
-                print('[SHOP DEBUG] Spieler-Shop Kauf erfolgreich!')
-            elseif not canCarryAll then
-                print('[SHOP DEBUG] Spieler kann Items nicht tragen!')
-                TriggerClientEvent('my247:msg', src, Translations[Config.Locale]['cannot_carry'])
+                if foundItem or not canCarryAll then
+                    break
+                end
             end
         end
-    else
-        TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['not_enough_money'])
+        
+        if not foundItem then
+            print('[SHOP DEBUG] WARNUNG: Item mit ID ' .. v.id .. ' wurde NIRGENDS gefunden!')
+        end
+        
+        if not canCarryAll then
+            break
+        end
     end
-end)
+
+    if canCarryAll then
+        print('[SHOP DEBUG] Alle Items können getragen werden - füge ' .. #itemsToAdd .. ' Items hinzu')
+        payMoney(src, moneyType, price)
+        
+        for k, v in pairs(itemsToAdd) do
+            exports["tgiann-inventory"]:AddItem(src, v.item, v.quantity)
+            print('[SHOP DEBUG] Item hinzugefügt: ' .. v.item .. ' x' .. v.quantity)
+        end
+        
+        Citizen.Wait(50)
+        TriggerClientEvent('my247:msg', src, Translations[Config.Locale]['buy_item'] .. price .. Translations[Config.Locale]['buy_item2'])
+    else
+        print('[SHOP DEBUG] Kann Items nicht tragen!')
+        TriggerClientEvent('my247:msg', src, Translations[Config.Locale]['cannot_carry'])
+    end
+end
+
+function handlePlayerShopPurchase(src, shopID, itemlist, moneyType, price, xPlayer)
+    print('[SHOP DEBUG] handlePlayerShopPurchase gestartet')
+    
+    local itemsData = {}
+    local itemsChecked = 0
+    local totalItems = 0
+    local canCarryAll = true
+    local shouldAbort = false
+    
+    for k, v in pairs(itemlist) do
+        totalItems = totalItems + 1
+    end
+    
+    for k, v in pairs(itemlist) do
+        MySQL.Async.fetchAll('SELECT amount, Item, label FROM my247_shopitems WHERE (id = @id) LIMIT 1', {
+            ['@id'] = v.id
+        }, function(result)
+            if result and result[1] then
+                local oldamount = result[1].amount
+                local newamount = oldamount - v.quantity
+
+                if oldamount >= v.quantity then
+                    local canCarry = exports["tgiann-inventory"]:CanCarryItem(src, result[1].Item, v.quantity)
+                    print('[SHOP DEBUG] DB Item Check - Item: ' .. result[1].Item .. ' | Menge: ' .. v.quantity .. ' | Kann tragen: ' .. tostring(canCarry))
+                    if not canCarry then
+                        canCarryAll = false
+                        shouldAbort = true
+                    else
+                        table.insert(itemsData, {
+                            id = v.id,
+                            itemName = result[1].Item,
+                            label = result[1].label,
+                            quantity = v.quantity,
+                            newamount = newamount
+                        })
+                    end
+                else
+                    shouldAbort = true
+                    print('[SHOP DEBUG] Nicht genug Items im Shop!')
+                end
+            else
+                shouldAbort = true
+                print('[SHOP DEBUG] Item nicht in DB gefunden!')
+            end
+            
+            itemsChecked = itemsChecked + 1
+        end)
+    end
+
+    while itemsChecked < totalItems do
+        Citizen.Wait(10)
+    end
+    
+    print('[SHOP DEBUG] DB Check abgeschlossen. shouldAbort: ' .. tostring(shouldAbort) .. ' | canCarryAll: ' .. tostring(canCarryAll))
+
+    if not shouldAbort and canCarryAll then
+        print('[SHOP DEBUG] Füge DB Items hinzu...')
+        for k, v in pairs(itemsData) do
+            exports["tgiann-inventory"]:AddItem(src, v.itemName, v.quantity)
+            print('[SHOP DEBUG] DB Item hinzugefügt: ' .. v.itemName .. ' x' .. v.quantity)
+            
+            MySQL.Async.execute('UPDATE my247_shopitems SET amount = @newamount WHERE id = @id', {
+                ['@newamount'] = v.newamount,
+                ['@id'] = v.id
+            })
+            
+            for k2, v2 in pairs(itemlist) do
+                if v2.id == v.id then
+                    v2.name = v.label
+                    break
+                end
+            end
+        end
+        
+        payMoney(src, moneyType, price)
+        addRevenue(shopID, price)
+        addLogEntry(shopID, itemlist, price, xPlayer.identifier)
+        TriggerClientEvent('my247:msg', src, Translations[Config.Locale]['buy_item'] .. price .. Translations[Config.Locale]['buy_item2'])
+        print('[SHOP DEBUG] Spieler-Shop Kauf erfolgreich!')
+    elseif not canCarryAll then
+        print('[SHOP DEBUG] Spieler kann Items nicht tragen!')
+        TriggerClientEvent('my247:msg', src, Translations[Config.Locale]['cannot_carry'])
+    end
+end
 
 -- buy item
 RegisterServerEvent('my247:buyItem')
