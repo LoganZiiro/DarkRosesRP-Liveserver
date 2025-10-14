@@ -9,26 +9,34 @@ ESX.RegisterServerCallback('my247:getPlayerInventory', function(source, cb)
     local inventoryRes = {}
     local playerItems = exports["tgiann-inventory"]:GetPlayerItems(source)
     
-    print('[INVENTORY DEBUG] GetPlayerItems result:', json.encode(playerItems))
-    
     if playerItems then
         -- Prüfe verschiedene mögliche Datenstrukturen
         if type(playerItems) == "table" then
             for slot, item in pairs(playerItems) do
-                print('[INVENTORY DEBUG] Slot:', slot, 'Item:', json.encode(item))
                 -- Tgiann-Inventory verwendet 'amount' statt 'count'
                 if item and item.amount and item.amount > 0 then
-                    table.insert(inventoryRes, {
-                        name = item.name,
-                        label = item.label or item.name,
-                        count = item.amount,
-                    })
+                    -- Prüfe ob das Item auf der Blacklist steht
+                    local isBlacklisted = false
+                    for _, blacklistedItem in ipairs(Config.shopItemBlacklist) do
+                        if item.name == blacklistedItem then
+                            isBlacklisted = true
+                            break
+                        end
+                    end
+                    
+                    -- Nur hinzufügen wenn nicht auf der Blacklist
+                    if not isBlacklisted then
+                        table.insert(inventoryRes, {
+                            name = item.name,
+                            label = item.label or item.name,
+                            count = item.amount,
+                        })
+                    end
                 end
             end
         end
     end
     
-    print('[INVENTORY DEBUG] Final inventory result:', json.encode(inventoryRes))
     cb(inventoryRes)
 end)
 
@@ -698,26 +706,34 @@ ESX.RegisterServerCallback('my247:fetchStoreData', function(source, cb, shopID)
         -- Tgiann-Inventory: Verwende GetPlayerItems Export
         local playerItems = exports["tgiann-inventory"]:GetPlayerItems(source)
         
-        print('[INVENTORY DEBUG] Shop management - GetPlayerItems result:', json.encode(playerItems))
-        
         if playerItems then
             -- Prüfe verschiedene mögliche Datenstrukturen
             if type(playerItems) == "table" then
                 for slot, item in pairs(playerItems) do
-                    print('[INVENTORY DEBUG] Shop management - Slot:', slot, 'Item:', json.encode(item))
                     -- Tgiann-Inventory verwendet 'amount' statt 'count'
                     if item and item.amount and item.amount > 0 then
-                        table.insert(inventoryRes, {
-                            name = item.name,
-                            label = item.label or item.name,
-                            count = item.amount,
-                        })
+                        -- Prüfe ob das Item auf der Blacklist steht
+                        local isBlacklisted = false
+                        for _, blacklistedItem in ipairs(Config.shopItemBlacklist) do
+                            if item.name == blacklistedItem then
+                                isBlacklisted = true
+                                break
+                            end
+                        end
+                        
+                        -- Nur hinzufügen wenn nicht auf der Blacklist
+                        if not isBlacklisted then
+                            table.insert(inventoryRes, {
+                                name = item.name,
+                                label = item.label or item.name,
+                                count = item.amount,
+                            })
+                        end
                     end
                 end
             end
         end
         
-        print('[INVENTORY DEBUG] Shop management - Final inventory result:', json.encode(inventoryRes))
     end
 
     cb(shopItems, employees, logEntries, _currentRevenue, _totalRevenue, inventoryRes, availablePlayers, popularItemsTop3, xPlayer.name)

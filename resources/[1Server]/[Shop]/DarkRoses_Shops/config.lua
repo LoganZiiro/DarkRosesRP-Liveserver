@@ -10,6 +10,12 @@ Config.dateFormat = 'de'
 
 Config.useOxInventory = false
 
+-- Blacklist für Items, die nicht zum Verkauf angeboten werden können
+Config.shopItemBlacklist = {
+    'money',           -- Geld soll nicht verkauft werden können
+    'black_money',     -- Schwarzgeld
+}
+
 Config.Marker = {
     color = {r = 53, g = 104, b = 45, a = 0.5}
 }
