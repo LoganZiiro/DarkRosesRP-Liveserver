@@ -96,7 +96,7 @@ config.Products = {
         { name = 'beerpong_cups',          price = 1,  amount = 250, type = 'item'},
         { name = 'basketball',          price = 1,  amount = 250, type = 'item'},
         { name = 'basketball_hoop',          price = 1,  amount = 250, type = 'item'},
-    }
+    },
     ['freizeit'] = {
         { name = 'beerpong_cups',          price = 99999,  amount = 250, type = 'item'},
         { name = 'basketball',          price = 99999,  amount = 250, type = 'item'},
