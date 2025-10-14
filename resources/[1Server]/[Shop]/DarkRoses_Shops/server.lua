@@ -3,9 +3,24 @@ ESX = exports["es_extended"]:getSharedObject()
 
 
 ESX.RegisterServerCallback('my247:getPlayerInventory', function(source, cb)
-    local xPlayer = ESX.GetPlayerFromId(source) 
-    cb(xPlayer.getInventory(false))
-
+    local xPlayer = ESX.GetPlayerFromId(source)
+    
+    -- Tgiann-Inventory Export verwenden
+    local inventoryRes = {}
+    local tgiannInv = exports["tgiann-inventory"]:GetInventory(source)
+    if tgiannInv and tgiannInv.items then
+        for k, v in pairs(tgiannInv.items) do
+            if v.count and v.count > 0 then
+                table.insert(inventoryRes, {
+                    name = v.name,
+                    label = v.label,
+                    count = v.count,
+                })
+            end
+        end
+    end
+    
+    cb(inventoryRes)
 end)
 
 ESX.RegisterServerCallback('my247:isSomewhereEmployee', function(source, cb)
@@ -671,7 +686,19 @@ ESX.RegisterServerCallback('my247:fetchStoreData', function(source, cb, shopID)
 
         end
     else
-        inventoryRes = xPlayer.getInventory(false)
+        -- Tgiann-Inventory Export verwenden
+        local tgiannInv = exports["tgiann-inventory"]:GetInventory(source)
+        if tgiannInv and tgiannInv.items then
+            for k, v in pairs(tgiannInv.items) do
+                if v.count and v.count > 0 then
+                    table.insert(inventoryRes, {
+                        name = v.name,
+                        label = v.label,
+                        count = v.count,
+                    })
+                end
+            end
+        end
     end
 
     cb(shopItems, employees, logEntries, _currentRevenue, _totalRevenue, inventoryRes, availablePlayers, popularItemsTop3, xPlayer.name)
@@ -873,7 +900,10 @@ AddEventHandler('my247:addStoreItem', function(shopID, itemName, itemLabel, item
     -- print(itemsInStock)
     -- print(itemPrice)
 
-    if xPlayer.getInventoryItem(itemName) ~= nil and xPlayer.getInventoryItem(itemName).count >= itemsInStock then
+    -- Tgiann-Inventory: Prüfe Itemanzahl
+    local playerItemCount = exports["tgiann-inventory"]:GetItemCount(source, itemName)
+    
+    if playerItemCount and playerItemCount >= itemsInStock then
 
         MySQL.Async.fetchAll('SELECT * FROM my247_shopitems WHERE shopID = @shopID', {
             ['@shopID'] = shopID
@@ -918,7 +948,8 @@ AddEventHandler('my247:addStoreItem', function(shopID, itemName, itemLabel, item
                 })
             end
         end)
-        xPlayer.removeInventoryItem(itemName, itemsInStock)
+        -- Tgiann-Inventory: Entferne Items
+        exports["tgiann-inventory"]:RemoveItem(source, itemName, itemsInStock)
         TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['item_stored'])
     else
         TriggerClientEvent('my247:msg', xPlayer.source, Translations[Config.Locale]['item_notenough'])
@@ -956,8 +987,11 @@ AddEventHandler('my247:updateItem', function(shopID, itemName, itemLabel, itemDe
                 })
             elseif itemsInStock > result[1].amount then
                 local missingItemCount = itemsInStock - result[1].amount
-                if xPlayer.getInventoryItem(itemName) ~= nil and xPlayer.getInventoryItem(itemName).count >= missingItemCount then
-                    xPlayer.removeInventoryItem(itemName, missingItemCount)
+                -- Tgiann-Inventory: Prüfe Itemanzahl
+                local playerItemCount = exports["tgiann-inventory"]:GetItemCount(source, itemName)
+                if playerItemCount and playerItemCount >= missingItemCount then
+                    -- Tgiann-Inventory: Entferne Items
+                    exports["tgiann-inventory"]:RemoveItem(source, itemName, missingItemCount)
                     MySQL.Async.execute('UPDATE my247_shopitems SET label = @newlabel, description = @newdescription, price = @newprice, amount = @newiteminstock WHERE (shopID = @shopID AND item = @itemname)', {
                         ['@shopID'] = shopID,
                         ['@itemname'] = itemName,
