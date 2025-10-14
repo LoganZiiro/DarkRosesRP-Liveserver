@@ -227,7 +227,34 @@ document.addEventListener('DOMContentLoaded', function () {
         video.style.top = "0";
         video.style.left = "0";
         video.style.objectFit = "cover";
+        video.style.zIndex = "-1";
+        
+        // Event-Listener für Fehlerbehandlung
+        video.addEventListener('loadeddata', () => {
+            console.log('[DEBUG] Video erfolgreich geladen');
+        });
+        
+        video.addEventListener('error', (e) => {
+            console.error('[ERROR] Video konnte nicht geladen werden:', e);
+            console.error('[ERROR] Video URL:', config.background.url);
+            console.error('[ERROR] Fehlercode:', video.error ? video.error.code : 'Unbekannt');
+            console.error('[ERROR] Fehlermeldung:', video.error ? video.error.message : 'Unbekannt');
+        });
+        
+        video.addEventListener('canplay', () => {
+            console.log('[DEBUG] Video kann abgespielt werden');
+        });
+        
         backgroundElement.appendChild(video);
+        
+        // Video explizit abspielen
+        video.play().then(() => {
+            console.log('[DEBUG] Video wird abgespielt');
+        }).catch((error) => {
+            console.error('[ERROR] Video-Autoplay fehlgeschlagen:', error);
+            console.error('[ERROR] Mögliche Gründe: Browser-Richtlinien oder Netzwerkprobleme');
+        });
+        
         console.log('[DEBUG] MP4 video element created successfully!');
     } else {
         console.log('[DEBUG] Creating image background...');

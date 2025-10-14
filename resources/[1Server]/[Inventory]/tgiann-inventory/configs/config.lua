@@ -292,8 +292,8 @@ config.slotsMaxWeights = {
 		maxWeight = 100000
 	},
 	drop = {
-		slots = 20,
-		maxWeight = 1000000
+		slots = 0,
+		maxWeight = 0
 	},
 	default = { -- These values will be active if maxweight and slots data is not sent in the stash event
 		slots = 100,

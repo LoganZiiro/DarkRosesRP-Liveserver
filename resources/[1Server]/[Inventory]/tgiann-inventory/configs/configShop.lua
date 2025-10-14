@@ -23,21 +23,40 @@ config.ShopLocations = {
         }
     },
     {
-        --job = "police",           -- job name or null (delete this line if you want everyone to be able to open it)
-        productsName = "developer", -- config.Products object key name
-        text = "Test Laden",
+        productsName = "dev_freizeit",
+        text = "Dev Freizeit",
         maxDistance = 3,
         pressDistance = 2,
         blip = {
             sprite = 16,
             scale = 0.7,
             color = 2,
-            label = "Test Laden"
+            label = "Dev Freizeit"
         },
         locations = {
             {
                 ped = `ig_terry`,
-                coords = vector4(159.6925, -995.6469, 29.3546, 157.9),
+                coords = vector4(-3480.8044, -4116.9683, 801.0091, 93.5163),
+                blipDisable = true
+
+            },
+        }
+    },
+    {
+        productsName = "freizeit",
+        text = "Freizeitladen",
+        maxDistance = 3,
+        pressDistance = 2,
+        blip = {
+            sprite = 729,
+            scale = 0.7,
+            color = 2,
+            label = "Freizeitladen"
+        },
+        locations = {
+            {
+                ped = `ig_terry`,
+                coords = vector4(-1319.1262, -1521.3108, 4.4247, 184.8229),
                 blipDisable = false
 
             },
@@ -73,9 +92,14 @@ config.Products = {
         { name = 'weapon_snspistol',     price = 1500, amount = 5,   type = 'weapon', requiredLicense = 'weapon' },
         { name = 'weapon_vintagepistol', price = 4000, amount = 5,   type = 'weapon', requiredLicense = 'weapon' },
     },
-    ['developer'] = {
+    ['dev_freizeit'] = {
         { name = 'beerpong_cups',          price = 1,  amount = 250, type = 'item'},
         { name = 'basketball',          price = 1,  amount = 250, type = 'item'},
         { name = 'basketball_hoop',          price = 1,  amount = 250, type = 'item'},
+    }
+    ['freizeit'] = {
+        { name = 'beerpong_cups',          price = 99999,  amount = 250, type = 'item'},
+        { name = 'basketball',          price = 99999,  amount = 250, type = 'item'},
+        { name = 'basketball_hoop',          price = 99999,  amount = 250, type = 'item'},
     }
 }
