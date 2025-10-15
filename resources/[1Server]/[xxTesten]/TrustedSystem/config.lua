@@ -47,7 +47,7 @@ Config.CheckIdentifiers = {
 
 -- ==================== CACHE ====================
 -- Cache-Einstellungen (Performance-Optimierung)
-Config.CacheEnabled = false         -- Cache aktivieren?
+Config.CacheEnabled = true         -- Cache aktivieren?
 Config.CacheRefreshInterval = 300   -- Sekunden (5 Minuten)
 
 -- ==================== ERWEITERTE EINSTELLUNGEN ====================
