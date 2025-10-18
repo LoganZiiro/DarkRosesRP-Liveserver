@@ -120,10 +120,10 @@
     position: relative;
     flex: 1;
     background: #2c3e50;
-    /* Lokale Kartendatei - Wenn du eine eigene Karte hast, lege sie hier ab */
-    background-image: url('gta5-map.png');
-    /* Fallback: Online-URL falls lokale Datei nicht existiert */
-    background-image: url('gta5-map.png'), url('https://i.imgur.com/dPq5Yoe.jpeg');
+    /* Versuche zuerst lokale Datei, dann Online-Fallback */
+    background-image: 
+        url('gta5-map.png'),                                              /* Lokale Datei (wenn vorhanden) */
+        url('https://files.darkroses-rp.de/raw/A4mx3CNcFxH8Dio2.png');  /* DarkRoses Server (Fallback) */
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
