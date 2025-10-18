@@ -60,7 +60,7 @@ cfg = {
     stretcherItem = 'stretcher',
     removeStretcherItemOnUse = true,
     addStretcherItemOnDelete = true,
-    requiredJobsToUseItem = { 'ambulance', 'police' }, -- set false for everyone to use
-    hideMinimapWhenGetOutAmbulance = true,
+    requiredJobsToUseItem = false, -- set false for everyone to use
+    hideMinimapWhenGetOutAmbulance = false,
     debug = false,
 }
