@@ -358,8 +358,8 @@ local function CreateBus(routeId, startStopIndex)
                 
                 if distance < 10.0 then
                     arrived = true
-                elseif currentSpeed < 0.1 and waitTime > 10000 then
-                    -- Bus might be stuck, increment failure count
+                elseif currentSpeed < 0.1 and waitTime > 90000 then
+                    -- Bus might be stuck, increment failure count (Wartezeit erhöht auf 90 Sekunden)
                     failureCount = failureCount + 1
                     if Config.Debug then
                         print('[DarkRoses_Transport] Bus appears to be stuck, failure count: ' .. failureCount)
