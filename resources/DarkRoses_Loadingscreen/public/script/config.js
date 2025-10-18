@@ -7,7 +7,7 @@ const config = {
 
     background: {
         type: "video", // "image" or "video"
-        url: "https://files.darkroses-rp.de/view/vYGRXGmEJnjOqlrw.mp4", // MP4 video file path or image file path
+        url: "https://files.darkroses-rp.de/raw/vYGRXGmEJnjOqlrw.mp4", // MP4 video file path or image file path
     },
 
     socialMedia: [
