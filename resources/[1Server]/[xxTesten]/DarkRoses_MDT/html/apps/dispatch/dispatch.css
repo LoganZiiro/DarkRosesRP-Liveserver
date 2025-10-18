@@ -120,7 +120,10 @@
     position: relative;
     flex: 1;
     background: #2c3e50;
-    background-image: url('https://i.imgur.com/dPq5Yoe.jpeg');
+    /* Lokale Kartendatei - Wenn du eine eigene Karte hast, lege sie hier ab */
+    background-image: url('gta5-map.png');
+    /* Fallback: Online-URL falls lokale Datei nicht existiert */
+    background-image: url('gta5-map.png'), url('https://i.imgur.com/dPq5Yoe.jpeg');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
