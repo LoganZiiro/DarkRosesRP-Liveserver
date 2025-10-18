@@ -45,6 +45,9 @@ itemsData = {
     funkgerat         = { name = 'funkgerat', label = 'Funkgerät', weight = 10, type = 'item', image = 'funkgerat.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', client = { export = 'DarkRoses_ExportItemUse.DarkRosesOpenRadio', }, }, -- Bild einfuegen
     schlusselbund     = { name = 'schlusselbund', label = 'Schlüsselbund Fahrzeuge', weight = 10, type = 'item', image = 'schlusselbund.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', client = { export = 'DarkRoses_ExportItemUse.DarkRosesOpenFahrzeugSchlussel', }, }, -- Bild einfuegen
     
+    -- Medicitems
+    stretcher             = { name = 'stretcher', label = 'Trage', weight = 10, type = 'item', image = 'stretcher.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'RTW Trage um Patienten zu Transportieren' }, -- Bild einfuegen
+
     -- Crafting Items
     werkbank_waffen        = { name = 'werkbank_waffen', label = 'Werkbank', weight = 10, type = 'item', image = 'werkbank_waffen.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Eine Werkbank' }, -- Bild einfuegen
     werkbank_schloss       = { name = 'werkbank_schloss', label = 'Werkbank Schloss', weight = 10, type = 'item', image = 'werkbank_schloss.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Ein Schloss für eine Werkbank' }, -- Bild einfuegen
