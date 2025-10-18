@@ -862,35 +862,37 @@ function hideModal(modalId) {
     }
 }
 
+// NUI Callback Funktion
 async function postToGame(endpoint, data) {
-    return new Promise((resolve, reject) => {
-        const messageId = 'dispatch_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    try {
+        const response = await fetch(`https://${GetParentResourceName()}/${endpoint}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
         
-        const responseHandler = (event) => {
-            if (event.data && event.data.type === 'dispatchResponse' && event.data.messageId === messageId) {
-                window.removeEventListener('message', responseHandler);
-                if (event.data.success) {
-                    resolve(event.data.data);
-                } else {
-                    reject(new Error(event.data.message || 'Unknown error'));
-                }
-            }
-        };
+        if (!response.ok) {
+            throw new Error('Server request failed');
+        }
         
-        window.addEventListener('message', responseHandler);
-        
-        window.parent.postMessage({
-            type: 'dispatchRequest',
-            messageId: messageId,
-            endpoint: endpoint,
-            data: data
-        }, '*');
-        
-        setTimeout(() => {
-            window.removeEventListener('message', responseHandler);
-            reject(new Error('Request timeout - Server nicht erreichbar'));
-        }, 5000);
-    });
+        const result = await response.json();
+        return { success: result.success !== false, data: result };
+    } catch (error) {
+        console.error('[Leitstelle] postToGame error:', error);
+        return { success: false, message: error.message };
+    }
+}
+
+// Get the parent resource name
+function GetParentResourceName() {
+    if (window.GetParentResourceName) {
+        return window.GetParentResourceName();
+    }
+    
+    // Fallback für Entwicklung/Testing
+    return 'DarkRoses_MDT';
 }
 
 function showSuccess(message) {
@@ -905,54 +907,8 @@ function showError(message) {
     }
 }
 
-// Handle server events
-function handleServerEvent(eventType, data) {
-    console.log('[Leitstelle] handleServerEvent called:', eventType, data);
-    switch (eventType) {
-        case 'dispatchCalls:loaded':
-            dispatchCalls = data || [];
-            renderDispatchCalls();
-            renderCallMarkers();
-            updateStatistics();
-            break;
-        case 'dispatchCalls:created':
-            const existingCall = dispatchCalls.find(c => c.id === data.id);
-            if (!existingCall) {
-                dispatchCalls.unshift(data);
-                renderDispatchCalls();
-                renderCallMarkers();
-                updateStatistics();
-            }
-            break;
-        case 'dispatchCalls:updated':
-            const updateIndex = dispatchCalls.findIndex(c => c.id === data.id);
-            if (updateIndex !== -1) {
-                dispatchCalls[updateIndex] = data;
-                renderDispatchCalls();
-                renderCallMarkers();
-            }
-            break;
-        case 'dispatchCalls:closed':
-            dispatchCalls = dispatchCalls.filter(c => c.id !== data.id);
-            renderDispatchCalls();
-            renderCallMarkers();
-            updateStatistics();
-            break;
-        case 'vehiclePositions:updated':
-            vehiclePositions = data || [];
-            renderVehicleMarkers();
-            break;
-        case 'dispatchCalls:error':
-            console.error('[Leitstelle] Error:', data.message);
-            showError(data.message);
-            break;
-        case 'patrolUnits:updated':
-            patrolUnits = data || [];
-            renderPatrolUnits();
-            updateStatistics();
-            break;
-    }
-}
+// Legacy function - kept for compatibility (now handled by window.addEventListener)
+// Handle server events via message listener above
 
 // Initialize when DOM is ready
 if (document.readyState === 'loading') {
@@ -965,18 +921,128 @@ if (document.readyState === 'loading') {
 window.addEventListener('message', function(event) {
     const data = event.data;
     
+    if (!data || !data.type) return;
+    
+    console.log('[Leitstelle] Received event:', data.type);
+    
     switch(data.type) {
         case 'dispatchCalls:loaded':
-        case 'dispatchCalls:created':
-        case 'dispatchCalls:updated':
-        case 'dispatchCalls:closed':
-        case 'vehiclePositions:updated':
-        case 'patrolUnits:updated':
-            handleServerEvent(data.type, data.data);
+            console.log('[Leitstelle] Processing dispatchCalls:loaded');
+            dispatchCalls = data.data || [];
+            renderDispatchCalls();
+            renderCallMarkers();
+            updateStatistics();
             break;
             
-        case 'dispatchResponse':
-            // Handle responses from parent
+        case 'dispatchCalls:created':
+            console.log('[Leitstelle] Processing dispatchCalls:created');
+            if (data.data) {
+                const existingIndex = dispatchCalls.findIndex(c => c.id === data.data.id);
+                if (existingIndex === -1) {
+                    dispatchCalls.unshift(data.data);
+                    renderDispatchCalls();
+                    renderCallMarkers();
+                    updateStatistics();
+                    showSuccess('Neuer Einsatz erstellt!');
+                }
+            }
+            break;
+            
+        case 'dispatchCalls:updated':
+            console.log('[Leitstelle] Processing dispatchCalls:updated');
+            if (data.data) {
+                const updateIndex = dispatchCalls.findIndex(c => c.id === data.data.id);
+                if (updateIndex !== -1) {
+                    dispatchCalls[updateIndex] = data.data;
+                    renderDispatchCalls();
+                    renderCallMarkers();
+                    updateStatistics();
+                }
+            }
+            break;
+            
+        case 'dispatchCalls:closed':
+            console.log('[Leitstelle] Processing dispatchCalls:closed');
+            if (data.data && data.data.id) {
+                dispatchCalls = dispatchCalls.filter(c => c.id !== data.data.id);
+                renderDispatchCalls();
+                renderCallMarkers();
+                updateStatistics();
+                showSuccess('Einsatz beendet');
+            }
+            break;
+        
+        case 'patrolUnits:loaded':
+            console.log('[Leitstelle] Processing patrolUnits:loaded');
+            patrolUnits = data.data || [];
+            renderPatrolUnits();
+            updateStatistics();
+            break;
+            
+        case 'patrolUnits:created':
+            console.log('[Leitstelle] Processing patrolUnits:created');
+            if (data.data) {
+                patrolUnits.push(data.data);
+                renderPatrolUnits();
+                updateStatistics();
+                showSuccess('Streife erstellt!');
+            }
+            break;
+            
+        case 'patrolUnits:updated':
+            console.log('[Leitstelle] Processing patrolUnits:updated');
+            if (data.data) {
+                // data.data ist ein Objekt mit allen Units
+                const unitsArray = [];
+                for (const id in data.data) {
+                    if (data.data[id]) {
+                        unitsArray.push(data.data[id]);
+                    }
+                }
+                patrolUnits = unitsArray;
+                renderPatrolUnits();
+                updateStatistics();
+            }
+            break;
+            
+        case 'patrolUnits:deleted':
+            console.log('[Leitstelle] Processing patrolUnits:deleted');
+            if (data.data && data.data.id) {
+                patrolUnits = patrolUnits.filter(u => u.id !== data.data.id);
+                renderPatrolUnits();
+                updateStatistics();
+                showSuccess('Streife gelöscht');
+            }
+            break;
+            
+        case 'patrolUnits:joined':
+            console.log('[Leitstelle] Processing patrolUnits:joined');
+            if (data.data) {
+                if (data.data.success) {
+                    showSuccess('Streife beigetreten!');
+                } else {
+                    showError(data.data.message || 'Fehler beim Beitreten');
+                }
+            }
+            break;
+            
+        case 'patrolUnits:left':
+            console.log('[Leitstelle] Processing patrolUnits:left');
+            if (data.data && data.data.success) {
+                showSuccess('Streife verlassen');
+            }
+            break;
+        
+        case 'vehiclePositions:loaded':
+            console.log('[Leitstelle] Processing vehiclePositions:loaded');
+            vehiclePositions = data.data || [];
+            renderVehicleMarkers();
+            break;
+            
+        case 'vehiclePositions:updated':
+            console.log('[Leitstelle] Processing vehiclePositions:updated');
+            vehiclePositions = data.data || [];
+            renderVehicleMarkers();
             break;
     }
 });

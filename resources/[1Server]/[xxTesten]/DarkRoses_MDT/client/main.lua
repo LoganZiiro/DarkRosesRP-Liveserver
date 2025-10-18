@@ -380,6 +380,188 @@ RegisterNUICallback('policeNotes:stats', function(data, cb)
     cb({ success = true })
 end)
 
+-- ============================================================================
+-- DISPATCH/LEITSTELLE NUI CALLBACKS
+-- ============================================================================
+
+-- Dispatch Calls (Einsätze)
+RegisterNUICallback('dispatchCalls:load', function(data, cb)
+    print('[Leitstelle] NUI Callback: dispatchCalls:load')
+    TriggerServerEvent('dispatchCalls:load')
+    cb({ success = true })
+end)
+
+RegisterNUICallback('dispatchCalls:create', function(data, cb)
+    print('[Leitstelle] NUI Callback: dispatchCalls:create', json.encode(data))
+    TriggerServerEvent('dispatchCalls:create', data)
+    cb({ success = true })
+end)
+
+RegisterNUICallback('dispatchCalls:close', function(data, cb)
+    print('[Leitstelle] NUI Callback: dispatchCalls:close', json.encode(data))
+    TriggerServerEvent('dispatchCalls:close', data)
+    cb({ success = true })
+end)
+
+RegisterNUICallback('dispatchCalls:update', function(data, cb)
+    print('[Leitstelle] NUI Callback: dispatchCalls:update', json.encode(data))
+    TriggerServerEvent('dispatchCalls:update', data)
+    cb({ success = true })
+end)
+
+-- Patrol Units (Streifeneinheiten)
+RegisterNUICallback('patrolUnits:load', function(data, cb)
+    print('[Leitstelle] NUI Callback: patrolUnits:load')
+    TriggerServerEvent('patrolUnits:load')
+    cb({ success = true })
+end)
+
+RegisterNUICallback('patrolUnits:create', function(data, cb)
+    print('[Leitstelle] NUI Callback: patrolUnits:create', json.encode(data))
+    TriggerServerEvent('patrolUnits:create', data)
+    cb({ success = true })
+end)
+
+RegisterNUICallback('patrolUnits:join', function(data, cb)
+    print('[Leitstelle] NUI Callback: patrolUnits:join', json.encode(data))
+    TriggerServerEvent('patrolUnits:join', data)
+    cb({ success = true })
+end)
+
+RegisterNUICallback('patrolUnits:leave', function(data, cb)
+    print('[Leitstelle] NUI Callback: patrolUnits:leave', json.encode(data))
+    TriggerServerEvent('patrolUnits:leave', data)
+    cb({ success = true })
+end)
+
+RegisterNUICallback('patrolUnits:delete', function(data, cb)
+    print('[Leitstelle] NUI Callback: patrolUnits:delete', json.encode(data))
+    TriggerServerEvent('patrolUnits:delete', data)
+    cb({ success = true })
+end)
+
+-- Vehicle Positions (Fahrzeug-Tracking)
+RegisterNUICallback('vehiclePositions:load', function(data, cb)
+    print('[Leitstelle] NUI Callback: vehiclePositions:load')
+    TriggerServerEvent('vehiclePositions:load')
+    cb({ success = true })
+end)
+
+-- ============================================================================
+-- DISPATCH/LEITSTELLE SERVER EVENTS (für Updates vom Server)
+-- ============================================================================
+
+-- Dispatch Calls Events
+RegisterNetEvent('dispatchCalls:loaded')
+AddEventHandler('dispatchCalls:loaded', function(calls)
+    print('[Leitstelle] Dispatch calls loaded:', #calls)
+    SendNUIMessage({
+        type = 'dispatchCalls:loaded',
+        data = calls
+    })
+end)
+
+RegisterNetEvent('dispatchCalls:created')
+AddEventHandler('dispatchCalls:created', function(call)
+    print('[Leitstelle] Dispatch call created:', call.id)
+    SendNUIMessage({
+        type = 'dispatchCalls:created',
+        data = call
+    })
+end)
+
+RegisterNetEvent('dispatchCalls:updated')
+AddEventHandler('dispatchCalls:updated', function(call)
+    print('[Leitstelle] Dispatch call updated:', call.id)
+    SendNUIMessage({
+        type = 'dispatchCalls:updated',
+        data = call
+    })
+end)
+
+RegisterNetEvent('dispatchCalls:closed')
+AddEventHandler('dispatchCalls:closed', function(data)
+    print('[Leitstelle] Dispatch call closed:', data.id)
+    SendNUIMessage({
+        type = 'dispatchCalls:closed',
+        data = data
+    })
+end)
+
+-- Patrol Units Events
+RegisterNetEvent('patrolUnits:loaded')
+AddEventHandler('patrolUnits:loaded', function(units)
+    print('[Leitstelle] Patrol units loaded:', #units)
+    SendNUIMessage({
+        type = 'patrolUnits:loaded',
+        data = units
+    })
+end)
+
+RegisterNetEvent('patrolUnits:created')
+AddEventHandler('patrolUnits:created', function(unit)
+    print('[Leitstelle] Patrol unit created:', unit.id)
+    SendNUIMessage({
+        type = 'patrolUnits:created',
+        data = unit
+    })
+end)
+
+RegisterNetEvent('patrolUnits:updated')
+AddEventHandler('patrolUnits:updated', function(units)
+    print('[Leitstelle] Patrol units updated')
+    SendNUIMessage({
+        type = 'patrolUnits:updated',
+        data = units
+    })
+end)
+
+RegisterNetEvent('patrolUnits:deleted')
+AddEventHandler('patrolUnits:deleted', function(data)
+    print('[Leitstelle] Patrol unit deleted:', data.id)
+    SendNUIMessage({
+        type = 'patrolUnits:deleted',
+        data = data
+    })
+end)
+
+RegisterNetEvent('patrolUnits:joined')
+AddEventHandler('patrolUnits:joined', function(result)
+    print('[Leitstelle] Patrol unit join result:', json.encode(result))
+    SendNUIMessage({
+        type = 'patrolUnits:joined',
+        data = result
+    })
+end)
+
+RegisterNetEvent('patrolUnits:left')
+AddEventHandler('patrolUnits:left', function(result)
+    print('[Leitstelle] Patrol unit left:', json.encode(result))
+    SendNUIMessage({
+        type = 'patrolUnits:left',
+        data = result
+    })
+end)
+
+-- Vehicle Positions Events
+RegisterNetEvent('vehiclePositions:loaded')
+AddEventHandler('vehiclePositions:loaded', function(positions)
+    print('[Leitstelle] Vehicle positions loaded:', #positions)
+    SendNUIMessage({
+        type = 'vehiclePositions:loaded',
+        data = positions
+    })
+end)
+
+RegisterNetEvent('vehiclePositions:updated')
+AddEventHandler('vehiclePositions:updated', function(positions)
+    print('[Leitstelle] Vehicle positions updated:', #positions)
+    SendNUIMessage({
+        type = 'vehiclePositions:updated',
+        data = positions
+    })
+end)
+
 -- Admin Code Events
 RegisterNetEvent('tablet:adminCodes:list')
 AddEventHandler('tablet:adminCodes:list', function(codes)
