@@ -82,8 +82,15 @@ function updateVehiclePositions()
     local coords = GetEntityCoords(playerVehicle)
     local heading = GetEntityHeading(playerVehicle)
     
-    -- Convert to percentage coordinates for map display
-    local mapCoords = convertToMapCoords(coords)
+    -- Create position data with both GTA and percentage coordinates
+    local positionData = {
+        gta = {
+            x = coords.x,
+            y = coords.y,
+            z = coords.z
+        },
+        heading = heading
+    }
     
     -- Get player name
     local playerName = GetPlayerName(PlayerId())
@@ -92,12 +99,12 @@ function updateVehiclePositions()
     trackedVehicles[GetPlayerServerId(PlayerId())] = {
         coords = coords,
         heading = heading,
-        mapCoords = mapCoords,
+        positionData = positionData,
         playerName = playerName
     }
     
-    -- Send to server
-    TriggerServerEvent('vehiclePositions:update', GetPlayerServerId(PlayerId()), mapCoords, 'available', playerName)
+    -- Send to server with GTA coordinates
+    TriggerServerEvent('vehiclePositions:update', GetPlayerServerId(PlayerId()), positionData, 'available', playerName)
 end
 
 -- Convert world coordinates to map percentage coordinates
@@ -163,8 +170,15 @@ local function updateVehiclePositionsEnhanced()
     local coords = GetEntityCoords(playerVehicle)
     local heading = GetEntityHeading(playerVehicle)
     
-    -- Convert to percentage coordinates for map display
-    local mapCoords = convertToMapCoords(coords)
+    -- Create position data with both GTA and percentage coordinates
+    local positionData = {
+        gta = {
+            x = coords.x,
+            y = coords.y,
+            z = coords.z
+        },
+        heading = heading
+    }
     
     -- Get player name
     local playerName = GetPlayerName(PlayerId())
@@ -179,13 +193,13 @@ local function updateVehiclePositionsEnhanced()
     trackedVehicles[GetPlayerServerId(PlayerId())] = {
         coords = coords,
         heading = heading,
-        mapCoords = mapCoords,
+        positionData = positionData,
         playerName = playerName,
         status = status
     }
     
-    -- Send to server
-    TriggerServerEvent('vehiclePositions:update', GetPlayerServerId(PlayerId()), mapCoords, status, playerName)
+    -- Send to server with GTA coordinates
+    TriggerServerEvent('vehiclePositions:update', GetPlayerServerId(PlayerId()), positionData, status, playerName)
 end
 
 -- Export functions for other resources

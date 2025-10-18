@@ -10,17 +10,52 @@ let currentCall = null;
 let mapCenter = { x: 50, y: 50 }; // Center of the map
 let showVehicles = true;
 
-// Map locations (percentage coordinates)
-const mapLocations = {
-    'downtown': { x: 45, y: 60, name: 'Downtown' },
-    'vinewood': { x: 55, y: 40, name: 'Vinewood' },
-    'sandy-shores': { x: 25, y: 70, name: 'Sandy Shores' },
-    'paleto-bay': { x: 15, y: 25, name: 'Paleto Bay' },
-    'airport': { x: 80, y: 75, name: 'Flughafen' },
-    'port': { x: 85, y: 65, name: 'Hafen' },
-    'groove-street': { x: 30, y: 80, name: 'Grove Street' },
-    'ballas': { x: 35, y: 85, name: 'Ballas Territory' }
+// GTA 5 Koordinaten-Grenzen für Los Santos
+const MAP_BOUNDS = {
+    minX: -4000,
+    maxX: 4000,
+    minY: -4000,
+    maxY: 8000
 };
+
+// Funktion zum Konvertieren von GTA 5 Koordinaten zu Kartenprozenten
+function gtaCoordsToMapPercent(gtaX, gtaY) {
+    // GTA 5 Y-Achse ist invertiert für die Kartenansicht
+    const percentX = ((gtaX - MAP_BOUNDS.minX) / (MAP_BOUNDS.maxX - MAP_BOUNDS.minX)) * 100;
+    const percentY = ((MAP_BOUNDS.maxY - gtaY) / (MAP_BOUNDS.maxY - MAP_BOUNDS.minY)) * 100;
+    
+    return {
+        x: Math.max(0, Math.min(100, percentX)),
+        y: Math.max(0, Math.min(100, percentY))
+    };
+}
+
+// Map locations mit echten GTA 5 Koordinaten
+const mapLocations = {
+    'downtown': { gta: { x: 0, y: 0 }, name: 'Downtown', display: null },
+    'vinewood': { gta: { x: 500, y: 500 }, name: 'Vinewood', display: null },
+    'sandy-shores': { gta: { x: 1900, y: 3700 }, name: 'Sandy Shores', display: null },
+    'paleto-bay': { gta: { x: -100, y: 6500 }, name: 'Paleto Bay', display: null },
+    'airport': { gta: { x: -1100, y: -2800 }, name: 'Flughafen', display: null },
+    'port': { gta: { x: 1200, y: -3000 }, name: 'Hafen', display: null },
+    'groove-street': { gta: { x: 100, y: -1850 }, name: 'Grove Street', display: null },
+    'ballas': { gta: { x: 350, y: -2000 }, name: 'Ballas Territory', display: null },
+    'mrpd': { gta: { x: 425, y: -980 }, name: 'Mission Row PD', display: null },
+    'vespucci': { gta: { x: -1100, y: -1500 }, name: 'Vespucci', display: null },
+    'pillbox': { gta: { x: 300, y: -600 }, name: 'Pillbox Hill', display: null },
+    'del-perro': { gta: { x: -1500, y: -900 }, name: 'Del Perro', display: null }
+};
+
+// Berechne Display-Koordinaten beim Laden
+function initializeMapLocations() {
+    for (const key in mapLocations) {
+        const location = mapLocations[key];
+        location.display = gtaCoordsToMapPercent(location.gta.x, location.gta.y);
+    }
+}
+
+// Initialize beim Start
+initializeMapLocations();
 
 // Initialize when DOM is ready
 function initDispatchSystem() {
@@ -307,12 +342,23 @@ function renderCallMarkers() {
     
     dispatchCalls.forEach(call => {
         if (call.status !== 'closed') {
-            const location = mapLocations[call.location];
-            if (location) {
+            let position = null;
+            
+            // Wenn Call GTA Koordinaten hat, verwende diese
+            if (call.coords && call.coords.x !== undefined && call.coords.y !== undefined) {
+                position = gtaCoordsToMapPercent(call.coords.x, call.coords.y);
+            } 
+            // Ansonsten verwende vordefinierte Location
+            else if (call.location && mapLocations[call.location]) {
+                position = mapLocations[call.location].display;
+            }
+            
+            if (position) {
                 const marker = document.createElement('div');
                 marker.className = `call-marker ${call.priority}`;
-                marker.style.left = location.x + '%';
-                marker.style.top = location.y + '%';
+                marker.style.left = position.x + '%';
+                marker.style.top = position.y + '%';
+                marker.style.transform = 'translate(-50%, -50%)';
                 marker.title = `${call.title} - ${getPriorityLabel(call.priority)}`;
                 
                 marker.addEventListener('click', (e) => {
@@ -336,14 +382,58 @@ function renderVehicleMarkers() {
     if (!showVehicles || !vehiclePositions || vehiclePositions.length === 0) return;
     
     vehiclePositions.forEach(vehicle => {
-        if (vehicle.status !== 'offline') {
-            const marker = document.createElement('div');
-            marker.className = `vehicle-marker ${vehicle.status}`;
-            marker.style.left = vehicle.position.x + '%';
-            marker.style.top = vehicle.position.y + '%';
-            marker.title = `${vehicle.name} - ${vehicle.officer || 'Unbesetzt'}`;
+        if (vehicle.status !== 'offline' && vehicle.position) {
+            let position = null;
+            let heading = 0;
             
-            vehicleMarkers.appendChild(marker);
+            // Wenn Fahrzeug echte GTA Koordinaten hat
+            if (vehicle.position.gta && vehicle.position.gta.x !== undefined && vehicle.position.gta.y !== undefined) {
+                position = gtaCoordsToMapPercent(vehicle.position.gta.x, vehicle.position.gta.y);
+                heading = vehicle.position.heading || 0;
+            }
+            // Fallback: Wenn alte Prozent-Koordinaten verwendet werden
+            else if (vehicle.position.x !== undefined && vehicle.position.y !== undefined) {
+                position = { x: vehicle.position.x, y: vehicle.position.y };
+            }
+            
+            if (position) {
+                const marker = document.createElement('div');
+                marker.className = `vehicle-marker ${vehicle.status}`;
+                marker.style.left = position.x + '%';
+                marker.style.top = position.y + '%';
+                
+                // Rotation basierend auf Heading (GTA heading ist 0-360, wobei 0 = Nord)
+                // Für die Karte müssen wir das anpassen: Karten-Norden ist nach oben (0°)
+                marker.style.transform = `translate(-50%, -50%) rotate(${heading}deg)`;
+                marker.dataset.heading = heading; // Speichere Heading für Hover-Effekt
+                
+                // Hover-Effekt mit erhaltener Rotation
+                marker.addEventListener('mouseenter', function() {
+                    this.style.transform = `translate(-50%, -50%) rotate(${this.dataset.heading}deg) scale(1.3)`;
+                    
+                    // Passe Box-Shadow basierend auf Status an
+                    if (vehicle.status === 'busy') {
+                        this.style.boxShadow = '0 0 20px rgba(231, 76, 60, 0.8)';
+                    } else {
+                        this.style.boxShadow = '0 0 20px rgba(46, 204, 113, 0.8)';
+                    }
+                });
+                
+                marker.addEventListener('mouseleave', function() {
+                    this.style.transform = `translate(-50%, -50%) rotate(${this.dataset.heading}deg)`;
+                    
+                    // Setze Box-Shadow zurück
+                    if (vehicle.status === 'busy') {
+                        this.style.boxShadow = '0 0 10px rgba(231, 76, 60, 0.6)';
+                    } else {
+                        this.style.boxShadow = '0 0 10px rgba(46, 204, 113, 0.6)';
+                    }
+                });
+                
+                marker.title = `${vehicle.name} - ${vehicle.officer || 'Unbesetzt'}`;
+                
+                vehicleMarkers.appendChild(marker);
+            }
         }
     });
 }
