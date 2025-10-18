@@ -24,7 +24,6 @@ escrow_ignore {
 
 dependencies {
     '/onesync',
-    'sh-ambulanceEssentialsAssets'
 }
 
 dependency '/assetpacks'
