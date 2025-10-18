@@ -8,5 +8,5 @@ Config.Attach = {
 }
 
 Config.ControlCenterCoords = {
-	vector3(1208.4199, -1475.3544, 34.6923),
+	vector3(1197.4435, -1450.5789, 35.0669),
 }
