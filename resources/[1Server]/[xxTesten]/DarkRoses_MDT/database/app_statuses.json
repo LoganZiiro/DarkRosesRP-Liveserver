@@ -1,20 +1,5 @@
 {
-    "twitter": {
-        "updatedAt": 1759105944000,
-        "status": "available",
-        "updatedBy": "system"
-    },
     "police": {
-        "updatedAt": 1759105944000,
-        "status": "available",
-        "updatedBy": "system"
-    },
-    "register": {
-        "updatedAt": 1759108404000,
-        "status": "available",
-        "updatedBy": "steam:11000015afc7ec8"
-    },
-    "admin": {
         "updatedAt": 1759105944000,
         "status": "available",
         "updatedBy": "system"
@@ -24,19 +9,34 @@
         "status": "available",
         "updatedBy": "system"
     },
-    "settings": {
-        "updatedAt": 1759105944000,
+    "profile": {
+        "updatedAt": 1759518196000,
         "status": "available",
-        "updatedBy": "system"
+        "updatedBy": "steam:11000015afc7ec8"
     },
     "email": {
         "updatedAt": 1759105944000,
         "status": "available",
         "updatedBy": "system"
     },
-    "profile": {
-        "updatedAt": 1759518196000,
+    "register": {
+        "updatedAt": 1759108404000,
         "status": "available",
         "updatedBy": "steam:11000015afc7ec8"
+    },
+    "twitter": {
+        "updatedAt": 1759105944000,
+        "status": "available",
+        "updatedBy": "system"
+    },
+    "settings": {
+        "updatedAt": 1759105944000,
+        "status": "available",
+        "updatedBy": "system"
+    },
+    "admin": {
+        "updatedAt": 1759105944000,
+        "status": "available",
+        "updatedBy": "system"
     }
 }

@@ -737,6 +737,18 @@ window.addEventListener('message', function(event) {
             }).catch(err => console.error('Login request failed:', err));
             break;
 
+        case 'policeRequest':
+            handlePoliceRequest(data);
+            break;
+
+        case 'dispatchRequest':
+            handleDispatchRequest(data);
+            break;
+
+        case 'patrolRequest':
+            handlePatrolRequest(data);
+            break;
+
         case 'registerUser':
             fetch(`https://${GetParentResourceName()}/registerUser`, {
                 method: 'POST',
@@ -1008,6 +1020,27 @@ window.addEventListener('message', function(event) {
             postMessageToIframe(data);
             break;
 
+        case 'dispatchCalls:loaded':
+        case 'dispatchCalls:created':
+        case 'dispatchCalls:updated':
+        case 'dispatchCalls:closed':
+        case 'dispatchCalls:error':
+        case 'vehiclePositions:updated':
+            postMessageToIframe(data);
+            break;
+
+        case 'patrolUnits:loaded':
+        case 'patrolUnits:created':
+        case 'patrolUnits:updated':
+        case 'patrolUnits:deleted':
+        case 'patrolUnits:joined':
+        case 'patrolUnits:left':
+        case 'patrolUnits:error':
+        case 'patrolOfficers:updated':
+        case 'patrolUser:loaded':
+            postMessageToIframe(data);
+            break;
+
         case 'email:initData':
         case 'email:accountCreated':
         case 'email:accountError':
@@ -1161,6 +1194,80 @@ function handlePoliceRequest(data) {
         // Send error back to police app
         postMessageToIframe({
             type: 'policeResponse',
+            messageId: messageId,
+            success: false,
+            message: error.message
+        });
+    });
+}
+
+function handleDispatchRequest(data) {
+    const { messageId, endpoint, data: requestData } = data;
+    
+    console.log('[Dispatch] Handling request:', endpoint, requestData);
+    
+    // Forward the request to FiveM using NUI callback
+    fetch(`https://${GetParentResourceName()}/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+        body: JSON.stringify(requestData || {})
+    })
+    .then(response => {
+        console.log('[Dispatch] Response status:', response.status);
+        return response.json();
+    })
+    .then(result => {
+        console.log('[Dispatch] Response data:', result);
+        // Send response back to dispatch app
+        postMessageToIframe({
+            type: 'dispatchResponse',
+            messageId: messageId,
+            success: true,
+            data: result
+        });
+    })
+    .catch(error => {
+        console.error('[Dispatch] Request error:', error);
+        // Send error back to dispatch app
+        postMessageToIframe({
+            type: 'dispatchResponse',
+            messageId: messageId,
+            success: false,
+            message: error.message
+        });
+    });
+}
+
+function handlePatrolRequest(data) {
+    const { messageId, endpoint, data: requestData } = data;
+    
+    console.log('[Patrol] Handling request:', endpoint, requestData);
+    
+    // Forward the request to FiveM using NUI callback
+    fetch(`https://${GetParentResourceName()}/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+        body: JSON.stringify(requestData || {})
+    })
+    .then(response => {
+        console.log('[Patrol] Response status:', response.status);
+        return response.json();
+    })
+    .then(result => {
+        console.log('[Patrol] Response data:', result);
+        // Send response back to patrol app
+        postMessageToIframe({
+            type: 'patrolResponse',
+            messageId: messageId,
+            success: true,
+            data: result
+        });
+    })
+    .catch(error => {
+        console.error('[Patrol] Request error:', error);
+        // Send error back to patrol app
+        postMessageToIframe({
+            type: 'patrolResponse',
             messageId: messageId,
             success: false,
             message: error.message
