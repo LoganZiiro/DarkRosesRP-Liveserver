@@ -4,8 +4,8 @@ Config.AutoAddToAlbum = true
 
 --HTML Settings (NUI)
 Config.HTML = {}
-Config.HTML.FileExtension = ".png" --Set this to the image type you want to use. Default: ".png"
-Config.HTML.UseRepo = true --If set to false it will use local images instead
+Config.HTML.FileExtension = ".webp" --Set this to the image type you want to use. Default: ".png"
+Config.HTML.UseRepo = false --If set to false it will use local images instead
 Config.HTML.Tokens = { --Only add tokens here if YOU have uploaded a private section in the repo
     --['gta'] = 'abcdefghijklmnop12345',
 }
@@ -21,9 +21,24 @@ Config.Selling = { --Config for selling. (Prices are defined per pack below)
 }
 
 Config.Packs = {
+	['p01'] = {
+        ['sellable'] = {enabled = false, amount = 69000, item = 'money', label = 'Set P01'},
+        ['cardsPerPack'] = {main = 2, fill = 0}, --The amount of cards in this pack per section
+        ['main'] = {
+            {name = 'p01_07_alien', chance = 900, shiny = false, slot = 1},
+			{name = 'p01_07_alien_shiny', chance = 900, shiny = true, slot = 2},
+			{name = 'p01_08_kuh', chance = 900, shiny = false, slot = 3},
+			{name = 'p01_08_kuh_shiny', chance = 900, shiny = true, slot = 4},
+			{name = 'p01_09_keksmonster', chance = 900, shiny = false, slot = 5},
+			{name = 'p01_09_keksmonster_shiny', chance = 900, shiny = true, slot = 6}, --Divide chance by 10, so 650 = 65% chance
+        },
+        ['fill'] = {
+	
+        }
+    },
     ['gta'] = {
-        ['sellable'] = {enabled = true, amount = 69000, item = 'money', label = 'GTA: Most Wanted'},
-        ['cardsPerPack'] = {main = 5, fill = 0}, --The amount of cards in this pack per section
+        ['sellable'] = {enabled = false, amount = 69000, item = 'money', label = 'GTA: Most Wanted'},
+        ['cardsPerPack'] = {main = 4, fill = 0}, --The amount of cards in this pack per section
         ['main'] = {
             {name = 'gta001michael', chance = 10, shiny = true, slot = 1}, --Divide chance by 10, so 650 = 65% chance
             {name = 'gta002franklin', chance = 10, shiny = true, slot = 2},

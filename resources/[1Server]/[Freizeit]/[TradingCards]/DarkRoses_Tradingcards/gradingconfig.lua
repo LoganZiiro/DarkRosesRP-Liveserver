@@ -1,13 +1,13 @@
-Lang['StoreGraded'] = "You cannot store graded cards."
-Lang['Grade'] = "[E] to grade cards"
-Lang['ColGraded'] = "[E] to collect your cards"
-Lang['NoCards'] = "You have no cards to grade."
-Lang['CardSent'] = " has been sent for grading."
-Lang['Graded'] = " has been graded and is ready for collection."
-Lang['NotGraded'] = " could not be graded. Please come and collect it."
-Lang['GradeTitle'] = "Gradable Cards"
-Lang['GradeDesc'] = "Choose a card to send for grading"
-Lang['NoFunds'] = "Not enough cash!"
+Lang['StoreGraded'] = "Du kannst bewertete Karten nicht lagern."
+Lang['Grade'] = "[E] um Karten bewerten zu lassen"
+Lang['ColGraded'] = "[E] um deine Karten abzuholen"
+Lang['NoCards'] = "Du hast keine Karten zum Bewerten."
+Lang['CardSent'] = " wurde zur Bewertung gesendet."
+Lang['Graded'] = " wurde bewertet und ist abholbereit."
+Lang['NotGraded'] = " konnte nicht bewertet werden. Bitte komm und hol sie ab."
+Lang['GradeTitle'] = "Bewertbare Karten"
+Lang['GradeDesc'] = "Wähle eine Karte zur Bewertung aus"
+Lang['NoFunds'] = "Nicht genug Bargeld!"
 
 Config.Blacklist = {
     {pack = "pokemon", card = "mew"},
@@ -19,7 +19,7 @@ Config.Grading = {
     cost = 100, --per card
     time = 300, --seconds to grade a card
     type = 'npc', --Supported types 'npc','marker'
-    npc = {ped = 'ig_lifeinvad_01', loc = vector3(-124.67, -71.50, 54.97), heading = 154.5},
+    npc = {ped = 'ig_lifeinvad_01', loc = vector3(-1319.3938, -1514.8661, 3.4367), heading = 182.7084},
     marker = {loc = vector3(-124.67, -71.50, 54.97), drawDist = 8.0, type = 20, scale = vector3(0.25,0.25,0.25), color = {r=255,g=255,b=255,a=255}},
     textSettings = {color = {r=255,g=255,b=255,a=255}, font = 4},
 }

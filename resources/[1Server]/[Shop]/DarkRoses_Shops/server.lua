@@ -1,6 +1,112 @@
 ESX = exports["es_extended"]:getSharedObject()
 
+-- DEBUG COMMAND: Zeigt Meta-Daten eines Items im Inventar an
+RegisterCommand('checkitemdata', function(source, args, rawCommand)
+    local src = source
+    local itemName = args[1]
+    
+    if not itemName then
+        TriggerClientEvent('chat:addMessage', src, {
+            args = {"^1[SHOP]", "Benutzung: /checkitemdata <itemname>"}
+        })
+        return
+    end
+    
+    local playerItems = exports["tgiann-inventory"]:GetPlayerItems(src)
+    
+    print("=== CHECKITEMDATA DEBUG ===")
+    print("Suche nach Item: " .. itemName)
+    
+    if playerItems then
+        for slot, item in pairs(playerItems) do
+            if item and item.name == itemName and item.amount > 0 then
+                print("Item gefunden in Slot: " .. slot)
+                print("Item Struktur: " .. json.encode(item))
+                
+                local infoText = "^2[SHOP DEBUG] Item gefunden: ^7" .. item.name .. " ^2(Slot: " .. slot .. ")"
+                TriggerClientEvent('chat:addMessage', src, {args = {"", infoText}})
+                
+                -- Prüfe verschiedene mögliche Metadata-Keys
+                local metadataKey = item.info or item.metadata or item.meta or item.data
+                
+                if metadataKey and type(metadataKey) == "table" then
+                    TriggerClientEvent('chat:addMessage', src, {args = {"", "^3Meta-Daten gefunden:"}})
+                    for key, value in pairs(metadataKey) do
+                        TriggerClientEvent('chat:addMessage', src, {
+                            args = {"", "^7  - " .. key .. ": ^5" .. tostring(value)}
+                        })
+                        print("  Meta: " .. key .. " = " .. tostring(value))
+                    end
+                else
+                    TriggerClientEvent('chat:addMessage', src, {
+                        args = {"", "^1Keine Meta-Daten vorhanden oder falsche Struktur!"}
+                    })
+                    print("Keine Metadata gefunden. Item Keys:")
+                    for k, v in pairs(item) do
+                        print("  - " .. k .. " = " .. tostring(v))
+                    end
+                end
+                return
+            end
+        end
+        TriggerClientEvent('chat:addMessage', src, {
+            args = {"^1[SHOP]", "Item '" .. itemName .. "' nicht im Inventar gefunden!"}
+        })
+    else
+        print("playerItems ist nil!")
+    end
+end, false)
 
+-- DEBUG COMMAND: Gibt einem Spieler ein Test-Item mit Meta-Daten
+RegisterCommand('giveitemtest', function(source, args, rawCommand)
+    local src = source
+    local itemName = args[1] or 'boosterpack_p01'
+    
+    print("=== GIVEITEMTEST DEBUG ===")
+    print("Versuche Item hinzuzufügen: " .. itemName)
+    
+    local metadata = getItemMetadata(itemName)
+    
+    if metadata then
+        print("Metadata gefunden: " .. json.encode(metadata))
+        TriggerClientEvent('chat:addMessage', src, {
+            args = {"^2[SHOP]", "Füge " .. itemName .. " mit Meta-Daten hinzu..."}
+        })
+        
+        -- Versuche verschiedene Syntax-Varianten für tgiann-inventory
+        local success = exports["tgiann-inventory"]:AddItem(src, itemName, 1, false, metadata)
+        print("AddItem Ergebnis: " .. tostring(success))
+        
+        TriggerClientEvent('chat:addMessage', src, {
+            args = {"^2[SHOP]", "Item hinzugefügt! Prüfe mit /checkitemdata " .. itemName}
+        })
+    else
+        print("Keine Metadata in Config gefunden!")
+        TriggerClientEvent('chat:addMessage', src, {
+            args = {"^1[SHOP]", "Keine Meta-Daten für " .. itemName .. " in Config gefunden!"}
+        })
+    end
+end, false)
+
+-- Hilfsfunktion um Meta-Daten für ein Item zu holen
+function getItemMetadata(itemName)
+    if Config.itemMetadata and Config.itemMetadata[itemName] then
+        local metaConfig = Config.itemMetadata[itemName].metadata
+        
+        -- Prüfe ob es eine Funktion ist (für dynamische/zufällige Werte)
+        if type(metaConfig) == "function" then
+            return metaConfig()
+        else
+            -- Statische Meta-Daten (kopiere die Tabelle um Referenzprobleme zu vermeiden)
+            local metaCopy = {}
+            for k, v in pairs(metaConfig) do
+                metaCopy[k] = v
+            end
+            return metaCopy
+        end
+    end
+    return nil
+end
 
 ESX.RegisterServerCallback('my247:getPlayerInventory', function(source, cb)
     local xPlayer = ESX.GetPlayerFromId(source)
@@ -245,8 +351,17 @@ function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer, shop
         payMoney(src, moneyType, price)
         
         for k, v in pairs(itemsToAdd) do
-            exports["tgiann-inventory"]:AddItem(src, v.item, v.quantity)
-            print('[SHOP DEBUG] Item hinzugefügt: ' .. v.item .. ' x' .. v.quantity)
+            -- Prüfe ob das Item Meta-Daten haben soll
+            local metadata = getItemMetadata(v.item)
+            
+            if metadata then
+                -- Syntax: AddItem(source, itemName, amount, slot, info)
+                exports["tgiann-inventory"]:AddItem(src, v.item, v.quantity, false, metadata)
+                print('[SHOP DEBUG] Item mit Metadata hinzugefügt: ' .. v.item .. ' x' .. v.quantity .. ' | Meta: ' .. json.encode(metadata))
+            else
+                exports["tgiann-inventory"]:AddItem(src, v.item, v.quantity)
+                print('[SHOP DEBUG] Item hinzugefügt: ' .. v.item .. ' x' .. v.quantity)
+            end
         end
         
         Citizen.Wait(50)
@@ -315,8 +430,17 @@ function handlePlayerShopPurchase(src, shopID, itemlist, moneyType, price, xPlay
     if not shouldAbort and canCarryAll then
         print('[SHOP DEBUG] Füge DB Items hinzu...')
         for k, v in pairs(itemsData) do
-            exports["tgiann-inventory"]:AddItem(src, v.itemName, v.quantity)
-            print('[SHOP DEBUG] DB Item hinzugefügt: ' .. v.itemName .. ' x' .. v.quantity)
+            -- Prüfe ob das Item Meta-Daten haben soll
+            local metadata = getItemMetadata(v.itemName)
+            
+            if metadata then
+                -- Syntax: AddItem(source, itemName, amount, slot, info)
+                exports["tgiann-inventory"]:AddItem(src, v.itemName, v.quantity, false, metadata)
+                print('[SHOP DEBUG] DB Item mit Metadata hinzugefügt: ' .. v.itemName .. ' x' .. v.quantity .. ' | Meta: ' .. json.encode(metadata))
+            else
+                exports["tgiann-inventory"]:AddItem(src, v.itemName, v.quantity)
+                print('[SHOP DEBUG] DB Item hinzugefügt: ' .. v.itemName .. ' x' .. v.quantity)
+            end
             
             MySQL.Async.execute('UPDATE my247_shopitems SET amount = @newamount WHERE id = @id', {
                 ['@newamount'] = v.newamount,
@@ -419,8 +543,17 @@ AddEventHandler('my247:buyItem', function(shopID, itemlist, moneyType, price_res
             print('[SHOP DEBUG] Starte Item-Vergabe...')
             -- Jetzt alle Items hinzufügen und DB updaten
             for k, v in pairs(itemsData) do
-                exports["tgiann-inventory"]:AddItem(src, v.itemName, v.quantity)
-                print('[SHOP DEBUG] Item hinzugefügt: ' .. v.itemName .. ' x' .. v.quantity)
+                -- Prüfe ob das Item Meta-Daten haben soll
+                local metadata = getItemMetadata(v.itemName)
+                
+                if metadata then
+                    -- Syntax: AddItem(source, itemName, amount, slot, info)
+                    exports["tgiann-inventory"]:AddItem(src, v.itemName, v.quantity, false, metadata)
+                    print('[SHOP DEBUG] Item mit Metadata hinzugefügt: ' .. v.itemName .. ' x' .. v.quantity .. ' | Meta: ' .. json.encode(metadata))
+                else
+                    exports["tgiann-inventory"]:AddItem(src, v.itemName, v.quantity)
+                    print('[SHOP DEBUG] Item hinzugefügt: ' .. v.itemName .. ' x' .. v.quantity)
+                end
                 
                 MySQL.Async.execute('UPDATE my247_shopitems SET amount = @newamount WHERE id = @id', {
                     ['@newamount'] = v.newamount,

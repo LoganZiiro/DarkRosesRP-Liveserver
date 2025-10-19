@@ -206,7 +206,7 @@ function spinBack(pack, name, shiny, grade) {
 			$(".card-overlay").attr("id", "shiny");
 			holo();
 		}
-		$.post("https://t3_tradingcards/closeTarget", JSON.stringify({ pack: pack, name: name, shiny: shiny }));
+		$.post("https://DarkRoses_Tradingcards/closeTarget", JSON.stringify({ pack: pack, name: name, shiny: shiny }));
 	}, 250);
 }
 
@@ -626,7 +626,7 @@ function foldertakeout(pack, name) {
 				$(".card-open").remove();
 				$(".menu").remove();
 				holoOff();
-				$.post("https://t3_tradingcards/giveCardFromAlbum", JSON.stringify({ pack: pack, name: name }));
+				$.post("https://DarkRoses_Tradingcards/giveCardFromAlbum", JSON.stringify({ pack: pack, name: name }));
 				busy = false;
 				cardOpen = false;
 				async = false;
@@ -657,7 +657,7 @@ function hideFolder() {
 			$(".folder-container").remove();
 			busy = false;
 			albumOpen = false;
-			$.post("https://t3_tradingcards/closeNUI");
+			$.post("https://DarkRoses_Tradingcards/closeNUI");
 		}, 300)
 	}, 300)
 }
@@ -682,10 +682,10 @@ $(document).keyup(function (e) {
 				$(".folder-container").remove();
 				busy = false;
 				albumOpen = false;
-				$.post("https://t3_tradingcards/closeNUI");
+				$.post("https://DarkRoses_Tradingcards/closeNUI");
 			}, 600)
 		}
-		/*$.post("https://t3_tradingcards/closeNUI");
+		/*$.post("https://DarkRoses_Tradingcards/closeNUI");
 		$(".card-single").remove();
 		$(".cards").remove();*/
 	}
@@ -755,11 +755,11 @@ function slideout(id) {
 			$("#flipped-container").remove();
 			holoOff();
 			if (!$(".cards").length) {
-				$.post("https://t3_tradingcards/closeNUI");
+				$.post("https://DarkRoses_Tradingcards/closeNUI");
 			}
 			async = false;
 		}, 400);
-		$.post("https://t3_tradingcards/giveCard", JSON.stringify({ id: id }));
+		$.post("https://DarkRoses_Tradingcards/giveCard", JSON.stringify({ id: id }));
 	}
 }
 
@@ -776,12 +776,12 @@ function putaway(friend, store, pack, name, shiny, grade) {
 				holoOff();
 			}, 400);
 			if (store === true) {
-				$.post("https://t3_tradingcards/storeCard", JSON.stringify({ pack: pack, name: name, grade: grade }));
+				$.post("https://DarkRoses_Tradingcards/storeCard", JSON.stringify({ pack: pack, name: name, grade: grade }));
 			}
 			if (friend === true) {
-				$.post("https://t3_tradingcards/closeSource", JSON.stringify({ pack: pack, name: name, shiny: shiny }));
+				$.post("https://DarkRoses_Tradingcards/closeSource", JSON.stringify({ pack: pack, name: name, shiny: shiny }));
 			}
-			$.post("https://t3_tradingcards/closeNUI");
+			$.post("https://DarkRoses_Tradingcards/closeNUI");
 			async = false;
 		}, 400);
 	}
@@ -799,7 +799,7 @@ function removeGrade(pack, name, shiny, grade) {
 				$(".card-open").addClass("slide-down");
 				new Audio('sounds/drop.mp3').play();
 				setTimeout(() => {
-					$.post("https://t3_tradingcards/removeGrade", JSON.stringify({ pack: pack, name: name, shiny: shiny, grade: grade }));
+					$.post("https://DarkRoses_Tradingcards/removeGrade", JSON.stringify({ pack: pack, name: name, shiny: shiny, grade: grade }));
 					$(".card-cont").children("img").remove();
 					$(".card-cont").children("h2").remove();
 					$(".card-cont").children("#graded-box").remove();
@@ -827,7 +827,7 @@ function showFriend(pack, name, shiny, grade) {
 		async = true;
 		$(".menu").addClass("close-menu");
 		setTimeout(() => {
-			$.post("https://t3_tradingcards/showFriend", JSON.stringify({ pack: pack, name: name, shiny: shiny, grade: grade }));
+			$.post("https://DarkRoses_Tradingcards/showFriend", JSON.stringify({ pack: pack, name: name, shiny: shiny, grade: grade }));
 			$(".menu").remove();
 			async = false;
 		}, 400);

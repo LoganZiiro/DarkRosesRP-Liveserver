@@ -1,24 +1,24 @@
 Lang = {
-    ['AlreadyStored'] = "You already have this card stored!",
-    ['Stored'] = "You stored ", --Card name will be at the end of this
-    ['NoAlbum'] = "You do not have an album to hand.",
-    ['Marker'] = "[E] to sell album",
-    ['NoAlbums'] = "You have no completed albums to sell.",
-    ['Sold'] = "You have sold your completed album.",
-    ['SellTitle'] = "Sellable Albums",
-    ['SellDesc'] = "Choose a completed album to sell",
-    ['Currency'] = "£",
-    ['InvalidPack']= "No pack of that name",
-    ['InvalidCard']= "No card of that name",
+    ['AlreadyStored'] = "Du hast diese Karte bereits gespeichert!",
+    ['Stored'] = "Du hast ", --Card name will be at the end of this
+    ['NoAlbum'] = "Du hast kein Album zur Hand.",
+    ['Marker'] = "[E] um Album zu verkaufen",
+    ['NoAlbums'] = "Du hast keine vollständigen Alben zu verkaufen.",
+    ['Sold'] = "Du hast dein vollständiges Album verkauft.",
+    ['SellTitle'] = "Verkaufbare Alben",
+    ['SellDesc'] = "Wähle ein vollständiges Album zum Verkauf aus",
+    ['Currency'] = "$",
+    ['InvalidPack']= "Kein Pack mit diesem Namen",
+    ['InvalidCard']= "Keine Karte mit diesem Namen",
 }
 --Lang for NUI
 Lang.HTML = {
-    ["store"] = "Store in album";
-    ["pocket"] = "Put in pocket";
-    ["friend"] = "Show friend";
-    ["putBack"] = "Put back";
-    ["takeOut"] = "Take out";
-    ["nobody"] = "Nobody nearby to show";
-    ["storeGraded"] = "You cannot store graded cards";
-    ["removeGrade"] = "Remove grade";
+    ["store"] = "Im Album speichern";
+    ["pocket"] = "In Tasche stecken";
+    ["friend"] = "Freund zeigen";
+    ["putBack"] = "Zurücklegen";
+    ["takeOut"] = "Herausnehmen";
+    ["nobody"] = "Niemand in der Nähe zum Zeigen";
+    ["storeGraded"] = "Du kannst bewertete Karten nicht speichern";
+    ["removeGrade"] = "Bewertung entfernen";
 }

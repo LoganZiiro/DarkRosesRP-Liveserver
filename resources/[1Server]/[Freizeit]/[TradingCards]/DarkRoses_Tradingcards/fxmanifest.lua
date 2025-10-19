@@ -40,6 +40,11 @@ escrow_ignore {
 	'stream/*.ydr',
 }
 
+exports {
+	'boosterpack',
+    'album',
+}
+
 data_file 'DLC_ITYP_REQUEST' 'stream/t3mpus_poke.ytyp'
 data_file 'DLC_ITYP_REQUEST' 'stream/t3_tradingcard.ytyp'
 dependency '/assetpacks'
