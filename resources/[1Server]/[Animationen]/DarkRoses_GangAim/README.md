@@ -94,6 +94,14 @@ Das Dual-Wield System ermöglicht es Spielern, zwei identische Waffen gleichzeit
 
 **Basierend auf:** [rainmad0/dual_wield](https://github.com/rainmad0/dual_wield)
 
+### ✅ NPC-freies System - Anti-NPC Script kompatibel!
+Das System wurde komplett überarbeitet und nutzt **KEINE NPCs**:
+- ✅ Waffen werden direkt als Objects/Props erstellt
+- ✅ Funktioniert mit jedem Anti-NPC Script
+- ✅ Echte Kugeln mit `ShootSingleBulletBetweenCoords`
+- ✅ Realistische Muzzle-Flash Effekte
+- ✅ Keine Performance-Probleme durch NPCs
+
 ### ⚠️ WICHTIG: Animation-Priorität
 Wenn Dual-Wield aktiv ist (2+ gleiche Waffen), wird **automatisch die Dual-Wield Animation** abgespielt!
 Die vom Spieler eingestellten Aim-Animationen (Normal/Gangster/Hillbilly) werden dann **NICHT** benutzt.

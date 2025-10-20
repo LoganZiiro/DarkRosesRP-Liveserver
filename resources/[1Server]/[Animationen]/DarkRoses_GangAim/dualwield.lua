@@ -1,11 +1,10 @@
 -- ========================================
--- DUAL WIELD SYSTEM
--- Original von: https://github.com/rainmad0/dual_wield
--- Angepasst für automatische Tgiann Inventory Integration
+-- DUAL WIELD SYSTEM - OHNE NPCs
+-- Basiert auf: https://github.com/rainmad0/dual_wield
+-- Komplett überarbeitet für Anti-NPC Script Kompatibilität
 -- ========================================
 
 local dual = false
-local peds = {}
 local leftWeapon = nil
 local rightWeapon = nil
 local currentWeaponHash = nil
@@ -14,7 +13,7 @@ local playerPed = nil
 -- ESX initialisieren
 ESX = exports["es_extended"]:getSharedObject()
 
--- Export für andere Scripts um zu prüfen ob Dual-Wield aktiv ist
+-- Export für andere Scripts
 function IsDualWieldActive()
     return dual
 end
@@ -54,112 +53,79 @@ function loadModel(model)
     end
 end
 
--- Screen to World für Zielen
-function ScreenToWorld()
-    local camRot = GetGameplayCamRot(0)
-    local camPos = GetGameplayCamCoord()
-    local cursor = vector2(0.5, 0.5)
-    local cam3DPos, forwardDir = ScreenRelToWorld(camPos, camRot, cursor)
-    local direction = camPos + forwardDir * 50.0
-    local rayHandle = StartShapeTestRay(cam3DPos.x, cam3DPos.y, cam3DPos.z, direction.x, direction.y, direction.z, -1, PlayerPedId(), 0)
-    local _, hit, endCoords, surfaceNormal, entityHit = GetShapeTestResult(rayHandle)
-    return endCoords
-end
-
-function ScreenRelToWorld(camPos, camRot, cursor)
-    local camForward = RotationToDirection(camRot)
-    local rotUp = vector3(camRot.x + 1.0, camRot.y, camRot.z)
-    local rotDown = vector3(camRot.x - 1.0, camRot.y, camRot.z)
-    local rotLeft = vector3(camRot.x, camRot.y, camRot.z - 1.0)
-    local rotRight = vector3(camRot.x, camRot.y, camRot.z + 1.0)
-    local camRight = RotationToDirection(rotRight) - RotationToDirection(rotLeft)
-    local camUp = RotationToDirection(rotUp) - RotationToDirection(rotDown)
-    local rollRad = -(camRot.y * math.pi / 180.0)
-    local camRightRoll = camRight * math.cos(rollRad) - camUp * math.sin(rollRad)
-    local camUpRoll = camRight * math.sin(rollRad) + camUp * math.cos(rollRad)
-    local point3DZero = camPos + camForward * 1.0
-    local point3D = point3DZero + camRightRoll + camUpRoll
-    local point2D = World3DToScreen2D(point3D)
-    local point2DZero = World3DToScreen2D(point3DZero)
-    local scaleX = (cursor.x - point2DZero.x) / (point2D.x - point2DZero.x)
-    local scaleY = (cursor.y - point2DZero.y) / (point2D.y - point2DZero.y)
-    local point3Dret = point3DZero + camRightRoll * scaleX + camUpRoll * scaleY
-    local forwardDir = camForward + camRightRoll * scaleX + camUpRoll * scaleY
-    return point3Dret, forwardDir
-end
-
-function RotationToDirection(rotation)
-    local x = rotation.x * math.pi / 180.0
-    local z = rotation.z * math.pi / 180.0
-    local num = math.abs(math.cos(x))
-    return vector3((-math.sin(z) * num), (math.cos(z) * num), math.sin(x))
-end
-
-function World3DToScreen2D(pos)
-    local _, sX, sY = GetScreenCoordFromWorldCoord(pos.x, pos.y, pos.z)
-    return vector2(sX, sY)
-end
-
--- Aktiviert Dual-Wield (Original rainmad0 mit NPCs)
+-- Aktiviert Dual-Wield (OHNE NPCs!)
 function ActivateDualWield(weaponHash)
     if dual then
         DeactivateDualWield()
     end
     
-    print("^2[DarkRoses_GangAim]^0 Aktiviere Dual-Wield...")
+    print("^2[DarkRoses_GangAim]^0 Aktiviere Dual-Wield (NPC-freies System)...")
     
     playerPed = PlayerPedId()
     local pedCo = GetEntityCoords(playerPed)
     
     -- Animationen laden
-    loadAnimDict('anim@veh@armordillo@turret@base')
-    loadAnimDict('anim@cover@weapon@reloads@rifle@spcarbine')
-    loadModel('mp_m_freemode_01')
+    loadAnimDict('anim@deathmatch_intros@unarmed')
+    loadAnimDict('missminuteman_1ig_2')
+    loadAnimDict('rcmjosh4')
+    loadAnimDict('mp_corona_selfie')
     
-    -- 2 unsichtbare NPCs erstellen
-    for i = 1, 2 do
-        peds[i] = CreatePed(5, GetHashKey('mp_m_freemode_01'), pedCo.x + 2.0, pedCo.y + 2.0, pedCo.z, 1.0, true, true)
-        SetEntityAlpha(peds[i], 0, true)
-        FreezeEntityPosition(peds[i], true)
-        SetBlockingOfNonTemporaryEvents(peds[i], true)
-        GiveWeaponToPed(peds[i], weaponHash, 9999, false, true)
-        SetPedInfiniteAmmo(peds[i], true, weaponHash)
-        SetPedInfiniteAmmoClip(peds[i], true)
-        SetPedCanSwitchWeapon(peds[i], false)
-        SetPedDropsWeaponsWhenDead(peds[i], false)
+    -- Waffen-Model laden
+    local weaponModel = GetWeapontypeModel(weaponHash)
+    
+    if weaponModel == 0 then
+        print("^1[DarkRoses_GangAim]^0 FEHLER: Waffen-Model nicht gefunden!")
+        ESX.ShowNotification("~r~Dual-Wield Fehler: Waffe nicht unterstützt")
+        return
     end
     
-    Wait(250)
+    loadModel(weaponModel)
     
-    -- Waffen von NPCs holen und detachen
-    leftWeapon = GetCurrentPedWeaponEntityIndex(peds[1])
-    rightWeapon = GetCurrentPedWeaponEntityIndex(peds[2])
+    Wait(100)
     
-    DetachEntity(leftWeapon, true, true)
-    DetachEntity(rightWeapon, true, true)
+    -- Linke Waffe erstellen
+    leftWeapon = CreateObject(weaponModel, pedCo.x, pedCo.y, pedCo.z, true, true, false)
+    if not DoesEntityExist(leftWeapon) then
+        print("^1[DarkRoses_GangAim]^0 FEHLER: Linke Waffe konnte nicht erstellt werden!")
+        return
+    end
     
-    Wait(250)
+    -- Rechte Waffe erstellen
+    rightWeapon = CreateObject(weaponModel, pedCo.x, pedCo.y, pedCo.z, true, true, false)
+    if not DoesEntityExist(rightWeapon) then
+        print("^1[DarkRoses_GangAim]^0 FEHLER: Rechte Waffe konnte nicht erstellt werden!")
+        DeleteEntity(leftWeapon)
+        return
+    end
     
-    -- Waffen an Spieler-Hände binden
-    -- Linke Hand
+    Wait(100)
+    
+    -- Waffen an Hände binden
+    -- Linke Hand (18905 = SKEL_L_Hand)
     AttachEntityToEntity(
         leftWeapon, 
         playerPed, 
         GetPedBoneIndex(playerPed, 18905), 
-        0.16, 0.031, -0.004, 
-        -90.0, 15.7399, -5.0, 
-        false, true, true, true, 0, true
+        0.02, 0.05, -0.08,  -- X, Y, Z Offset
+        -100.0, 0.0, -10.0,  -- Rotation
+        true, true, false, true, 1, true
     )
     
-    -- Rechte Hand
+    -- Rechte Hand (57005 = SKEL_R_Hand) 
     AttachEntityToEntity(
         rightWeapon, 
         playerPed, 
         GetPedBoneIndex(playerPed, 57005), 
-        0.15, 0.021, -0.004, 
-        -70.0, -5.0, -21.0, 
-        false, true, true, true, 0, true
+        0.02, 0.05, -0.08,  -- X, Y, Z Offset
+        -100.0, 0.0, 10.0,   -- Rotation
+        true, true, false, true, 1, true
     )
+    
+    -- Sicherstellen dass Waffen sichtbar sind
+    SetEntityVisible(leftWeapon, true, false)
+    SetEntityVisible(rightWeapon, true, false)
+    SetEntityCollision(leftWeapon, false, false)
+    SetEntityCollision(rightWeapon, false, false)
     
     dual = true
     currentWeaponHash = weaponHash
@@ -167,39 +133,140 @@ function ActivateDualWield(weaponHash)
     print("^2[DarkRoses_GangAim]^0 ✅ Dual-Wield aktiviert!")
     ESX.ShowNotification("~g~Dual-Wield aktiviert!")
     
-    -- Schuss-Loop starten
+    -- Schuss-Loop (mit echten Kugeln!)
     CreateThread(function()
-        local ammoCount = 30
+        local ammoCount = 60
+        local lastShot = GetGameTimer()
+        local fireRate = 150 -- ms zwischen Schüssen
+        
+        -- Partikel laden
+        RequestNamedPtfxAsset("core")
+        while not HasNamedPtfxAssetLoaded("core") do
+            Citizen.Wait(10)
+        end
+        
+        print("^2[DarkRoses_GangAim]^0 Schuss-System gestartet")
+        
         while dual do
             local ped = PlayerPedId()
-            local endCoords = ScreenToWorld()
             
-            -- Aim-Animation
-            if not IsEntityPlayingAnim(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 1) then
-                TaskPlayAnim(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 8.0, 8.0, -1, 48, 1, false, false, false)
-            else
-                SetEntityAnimCurrentTime(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 0.5)
+            -- Prüfen ob Waffen noch existieren
+            if not DoesEntityExist(leftWeapon) or not DoesEntityExist(rightWeapon) then
+                print("^1[DarkRoses_GangAim]^0 Waffen gelöscht! Deaktiviere Dual-Wield...")
+                DeactivateDualWield()
+                break
             end
             
-            -- Schießen
-            if IsDisabledControlJustPressed(0, 24) then
+            -- Dual-Wield Animation
+            if not IsEntityPlayingAnim(ped, "missminuteman_1ig_2", "handsup_base", 3) then
+                TaskPlayAnim(ped, "missminuteman_1ig_2", "handsup_base", 8.0, -8.0, -1, 50, 0, false, false, false)
+            end
+            
+            -- Schießen mit linker Maustaste
+            if IsControlPressed(0, 24) and (GetGameTimer() - lastShot) >= fireRate then
                 if ammoCount > 0 then
-                    SetPedShootsAtCoord(peds[1], endCoords.x, endCoords.y, endCoords.z, 0)
-                    SetPedShootsAtCoord(peds[2], endCoords.x, endCoords.y, endCoords.z, 0)
-                    ammoCount = ammoCount - 1
+                    -- Ziel berechnen
+                    local camRot = GetGameplayCamRot(0)
+                    local camPos = GetGameplayCamCoord()
+                    local direction = RotationToDirection(camRot)
+                    local destination = vector3(
+                        camPos.x + direction.x * 200.0,
+                        camPos.y + direction.y * 200.0,
+                        camPos.z + direction.z * 200.0
+                    )
+                    
+                    -- Positionen der Waffen
+                    local leftPos = GetEntityCoords(leftWeapon)
+                    local rightPos = GetEntityCoords(rightWeapon)
+                    
+                    -- Echte Kugeln abfeuern
+                    local damageType = GetWeaponDamageType(currentWeaponHash)
+                    local damage = 25 -- Schaden pro Kugel
+                    
+                    -- Linke Waffe schießen
+                    ShootSingleBulletBetweenCoords(
+                        leftPos.x, leftPos.y, leftPos.z,
+                        destination.x, destination.y, destination.z,
+                        damage,
+                        true,
+                        currentWeaponHash,
+                        ped,
+                        true,
+                        false,
+                        1000.0
+                    )
+                    
+                    -- Rechte Waffe schießen
+                    ShootSingleBulletBetweenCoords(
+                        rightPos.x, rightPos.y, rightPos.z,
+                        destination.x, destination.y, destination.z,
+                        damage,
+                        true,
+                        currentWeaponHash,
+                        ped,
+                        true,
+                        false,
+                        1000.0
+                    )
+                    
+                    -- Muzzle Flash
+                    UseParticleFxAssetNextCall("core")
+                    StartParticleFxNonLoopedAtCoord(
+                        "muz_pistol",
+                        leftPos.x, leftPos.y, leftPos.z,
+                        0.0, 0.0, 0.0,
+                        1.0,
+                        false, false, false
+                    )
+                    
+                    UseParticleFxAssetNextCall("core")
+                    StartParticleFxNonLoopedAtCoord(
+                        "muz_pistol",
+                        rightPos.x, rightPos.y, rightPos.z,
+                        0.0, 0.0, 0.0,
+                        1.0,
+                        false, false, false
+                    )
+                    
+                    -- Schuss-Sound
+                    PlaySoundFromEntity(-1, "PISTOL_COCK", ped, 0, 0, 0)
+                    
+                    ammoCount = ammoCount - 2 -- 2 Kugeln pro Schuss
+                    lastShot = GetGameTimer()
                 end
             end
             
             -- Reload
             if ammoCount <= 0 then
-                TaskPlayAnim(ped, "anim@cover@weapon@reloads@rifle@spcarbine", "reload_low_left", 4.0, 4.0, -1, 48, 1, false, false, false)
+                print("^3[DarkRoses_GangAim]^0 Nachladen...")
+                TaskPlayAnim(ped, "rcmjosh4", "josh_leadout_cop2", 8.0, -8.0, 2000, 48, 0, false, false, false)
+                ESX.ShowNotification("~o~Nachladen...")
                 Wait(2000)
-                ammoCount = 30
+                ammoCount = 60
+                print("^2[DarkRoses_GangAim]^0 Nachgeladen!")
+                ESX.ShowNotification("~g~Nachgeladen!")
             end
             
-            Citizen.Wait(1)
+            Citizen.Wait(0)
         end
+        
+        RemoveNamedPtfxAsset("core")
+        print("^3[DarkRoses_GangAim]^0 Schuss-System beendet")
     end)
+end
+
+function RotationToDirection(rotation)
+    local adjustedRotation = vector3(
+        (math.pi / 180) * rotation.x,
+        (math.pi / 180) * rotation.y,
+        (math.pi / 180) * rotation.z
+    )
+    local direction = vector3(
+        -math.sin(adjustedRotation.z) * math.abs(math.cos(adjustedRotation.x)),
+        math.cos(adjustedRotation.z) * math.abs(math.cos(adjustedRotation.x)),
+        math.sin(adjustedRotation.x)
+    )
+    return direction
 end
 
 -- Deaktiviert Dual-Wield
@@ -210,23 +277,23 @@ function DeactivateDualWield()
     
     dual = false
     
-    -- NPCs löschen
-    if peds[1] then DeletePed(peds[1]) end
-    if peds[2] then DeletePed(peds[2]) end
-    
     -- Waffen löschen
-    if leftWeapon then DeleteEntity(leftWeapon) end
-    if rightWeapon then DeleteEntity(rightWeapon) end
+    if leftWeapon and DoesEntityExist(leftWeapon) then 
+        DeleteEntity(leftWeapon)
+    end
+    if rightWeapon and DoesEntityExist(rightWeapon) then 
+        DeleteEntity(rightWeapon)
+    end
     
     -- Player Tasks clearen
-    if playerPed then
+    if playerPed and DoesEntityExist(playerPed) then
         ClearPedTasks(playerPed)
     end
     
-    peds = {}
     leftWeapon = nil
     rightWeapon = nil
     currentWeaponHash = nil
+    playerPed = nil
     
     print("^3[DarkRoses_GangAim]^0 Dual-Wield deaktiviert")
     ESX.ShowNotification("~o~Dual-Wield deaktiviert")
@@ -234,7 +301,6 @@ end
 
 -- Prüft Inventar und aktiviert/deaktiviert Dual-Wield
 function CheckDualWieldAvailability(weaponHash)
-    -- Waffen-Name ermitteln
     local weaponName = nil
     for _, w in ipairs(Config.DualWieldWeapons) do
         if GetHashKey(w) == weaponHash then
@@ -264,14 +330,11 @@ CreateThread(function()
             local ped = PlayerPedId()
             local weapon = GetSelectedPedWeapon(ped)
             
-            -- Waffenwechsel erkannt
             if weapon ~= currentWeaponHash then
-                -- Altes Dual-Wield deaktivieren
                 if dual then
                     DeactivateDualWield()
                 end
                 
-                -- Prüfen ob neue Waffe Dual-Wield fähig ist
                 if weapon ~= GetHashKey("WEAPON_UNARMED") and IsDualWieldWeapon(weapon) then
                     CheckDualWieldAvailability(weapon)
                 end
@@ -281,7 +344,6 @@ CreateThread(function()
                 end
             end
             
-            -- Bei Tod deaktivieren
             if dual and IsEntityDead(ped) then
                 DeactivateDualWield()
             end
@@ -289,15 +351,18 @@ CreateThread(function()
     end
 end)
 
--- Kontroll-Deaktivierung wenn Dual-Wield aktiv
+-- Kontroll-Handling
 CreateThread(function()
     while true do
         if dual then
+            -- Normales Schießen deaktivieren
             DisablePlayerFiring(PlayerId(), true)
+            -- Fadenkreuz anzeigen
             ShowHudComponentThisFrame(14)
+            -- Rechte Maustaste deaktivieren (Zoom)
             DisableControlAction(0, 25, true)
         end
-        Citizen.Wait(1)
+        Citizen.Wait(0)
     end
 end)
 
@@ -308,7 +373,6 @@ AddEventHandler('onResourceStop', function(resourceName)
             DeactivateDualWield()
         end
         ClearPedTasks(PlayerPedId())
-        DetachEntity(PlayerPedId(), true, true)
     end
 end)
 
@@ -326,13 +390,12 @@ AddEventHandler('DarkRoses_GangAim:ForceDualWield', function(enable)
     end
 end)
 
--- Periodische Inventar-Prüfung (alle 5 Sekunden)
+-- Periodische Inventar-Prüfung
 CreateThread(function()
     while true do
         Citizen.Wait(5000)
         
         if dual and currentWeaponHash then
-            -- Waffen-Name ermitteln
             local weaponName = nil
             for _, w in ipairs(Config.DualWieldWeapons) do
                 if GetHashKey(w) == currentWeaponHash then
@@ -353,4 +416,4 @@ CreateThread(function()
     end
 end)
 
-print("^2[DarkRoses_GangAim]^0 Dual-Wield System geladen (Original von rainmad0)")
+print("^2[DarkRoses_GangAim]^0 Dual-Wield System geladen (NPC-frei, Anti-NPC kompatibel)")
