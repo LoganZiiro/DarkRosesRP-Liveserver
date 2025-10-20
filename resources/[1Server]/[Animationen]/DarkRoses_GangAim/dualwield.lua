@@ -9,6 +9,21 @@ local secondWeapon = nil
 local currentWeaponHash = nil
 local canUseDualWield = false
 
+-- Attachment-Parameter (können live angepasst werden)
+local attachmentX = 0.12
+local attachmentY = 0.03
+local attachmentZ = 0.02
+local rotationX = 0.0
+local rotationY = -90.0
+local rotationZ = 0.0
+
+-- Verschiedene Bone-IDs für linke Hand (verschiedene Methoden)
+local leftHandBones = {
+    18905,  -- SKEL_L_Hand (Standard)
+    60309,  -- IK_L_Hand 
+    36029,  -- SKEL_L_Finger00 (Daumen)
+}
+
 -- Prüft ob eine Waffe Dual-Wield fähig ist
 function IsDualWieldWeapon(weaponHash)
     if not Config.EnableDualWield then return false end
@@ -85,24 +100,43 @@ function SpawnSecondWeapon(weaponHash)
         return
     end
     
-    -- An die linke Hand binden (Bone 18905 = Left Hand)
+    -- Versuche verschiedene Bone-IDs bis eine funktioniert
+    local boneIndex = nil
+    for _, boneId in ipairs(leftHandBones) do
+        local testIndex = GetPedBoneIndex(ped, boneId)
+        if testIndex ~= -1 then
+            boneIndex = testIndex
+            print("^2[DarkRoses_GangAim]^0 Verwende Bone ID: " .. boneId .. " (Index: " .. boneIndex .. ")")
+            break
+        end
+    end
+    
+    if not boneIndex or boneIndex == -1 then
+        print("^1[DarkRoses_GangAim]^0 FEHLER: Konnte keinen gültigen Bone-Index finden!")
+        DeleteEntity(secondWeapon)
+        return
+    end
+    
+    -- Waffe an die linke Hand binden
     AttachEntityToEntity(
         secondWeapon,
         ped,
-        GetPedBoneIndex(ped, 18905),
-        0.08,   -- X Offset
-        0.00,   -- Y Offset
-        -0.04,  -- Z Offset
-        -90.0,  -- X Rotation
-        0.0,    -- Y Rotation
-        0.0,    -- Z Rotation
-        true,   -- softPinning
-        true,   -- collision
-        false,  -- isPed
-        true,   -- vertexIndex
-        1,      -- fixedRot
-        true    -- p12
+        boneIndex,
+        attachmentX,   -- X Offset
+        attachmentY,   -- Y Offset
+        attachmentZ,   -- Z Offset
+        rotationX,     -- X Rotation
+        rotationY,     -- Y Rotation
+        rotationZ,     -- Z Rotation
+        true,          -- softPinning
+        false,         -- collision (deaktiviert)
+        false,         -- isPed
+        true,          -- vertexIndex
+        1,             -- fixedRot
+        true           -- p12
     )
+    
+    print("^2[DarkRoses_GangAim]^0 Waffe an Hand befestigt mit Offset: X=" .. attachmentX .. " Y=" .. attachmentY .. " Z=" .. attachmentZ)
     
     SetEntityCollision(secondWeapon, false, false)
     SetEntityCompletelyDisableCollision(secondWeapon, false, false)
@@ -218,6 +252,29 @@ AddEventHandler('DarkRoses_GangAim:ForceDualWield', function(enable)
         end
     else
         RemoveSecondWeapon()
+    end
+end)
+
+-- Event um Attachment-Parameter live anzupassen
+RegisterNetEvent('DarkRoses_GangAim:UpdateAttachment')
+AddEventHandler('DarkRoses_GangAim:UpdateAttachment', function(x, y, z, rx, ry, rz)
+    attachmentX = x
+    attachmentY = y
+    attachmentZ = z
+    rotationX = rx
+    rotationY = ry
+    rotationZ = rz
+    
+    print("^3[DarkRoses_GangAim]^0 Neue Attachment-Parameter gesetzt!")
+    print("^3[DarkRoses_GangAim]^0 Position: X=" .. x .. " Y=" .. y .. " Z=" .. z)
+    print("^3[DarkRoses_GangAim]^0 Rotation: X=" .. rx .. " Y=" .. ry .. " Z=" .. rz)
+    
+    -- Wenn dual wielding aktiv ist, neu spawnen
+    if isDualWielding and currentWeaponHash then
+        RemoveSecondWeapon()
+        Citizen.Wait(100)
+        SpawnSecondWeapon(currentWeaponHash)
+        print("^2[DarkRoses_GangAim]^0 Waffe neu gespawnt mit neuen Parametern!")
     end
 end)
 

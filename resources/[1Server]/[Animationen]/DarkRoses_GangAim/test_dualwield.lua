@@ -159,6 +159,10 @@ RegisterCommand('dualweaponhelp', function(source, args, rawCommand)
     print("")
     print("/forcedualwield - Erzwingt Dual-Wield für aktuelle Waffe")
     print("")
+    print("/adjustdualwield [x] [y] [z] [rx] [ry] [rz] - Position anpassen")
+    print("  Beispiel: /adjustdualwield 0.12 0.03 0.02 0 -90 0")
+    print("  Tipp: Finde die perfekte Position durch Experimentieren!")
+    print("")
     print("/dualweapondebug - Zeigt alle Debug-Informationen")
     print("")
     print("/toggledualwield [true/false] - Aktiviert/Deaktiviert Dual-Wield (Admin)")
@@ -166,6 +170,11 @@ RegisterCommand('dualweaponhelp', function(source, args, rawCommand)
     print("ITEM-NAMEN für Tgiann Inventory:")
     print("  - weapon_pistol, weapon_combatpistol, weapon_appistol, etc.")
     print("  (kleingeschrieben, mit underscore)")
+    print("")
+    print("POSITION FINDEN:")
+    print("  1. Aktiviere Dual-Wield: /forcedualwield")
+    print("  2. Teste verschiedene Werte: /adjustdualwield 0.1 0.0 0.0 0 -90 0")
+    print("  3. Erhöhe X um nach vorne zu gehen, Y für Seite, Z für Höhe")
     print("===================================================================")
     
     TriggerEvent('chat:addMessage', {
@@ -175,12 +184,38 @@ RegisterCommand('dualweaponhelp', function(source, args, rawCommand)
     })
 end, false)
 
+-- Test Command: Position der zweiten Waffe anpassen
+RegisterCommand('adjustdualwield', function(source, args, rawCommand)
+    local xOffset = tonumber(args[1]) or 0.12
+    local yOffset = tonumber(args[2]) or 0.03
+    local zOffset = tonumber(args[3]) or 0.02
+    local xRot = tonumber(args[4]) or 0.0
+    local yRot = tonumber(args[5]) or -90.0
+    local zRot = tonumber(args[6]) or 0.0
+    
+    print("^3[TEST]^0 Neue Position: X=" .. xOffset .. " Y=" .. yOffset .. " Z=" .. zOffset)
+    print("^3[TEST]^0 Rotation: X=" .. xRot .. " Y=" .. yRot .. " Z=" .. zRot)
+    
+    -- Trigger zum Neuspawnen mit neuen Parametern
+    TriggerEvent('DarkRoses_GangAim:UpdateAttachment', xOffset, yOffset, zOffset, xRot, yRot, zRot)
+    
+    TriggerEvent('chat:addMessage', {
+        color = {0, 255, 255},
+        multiline = true,
+        args = {"TEST", "Position angepasst! Check Console (F8)"}
+    })
+end, false)
+
 -- Automatisch beim Laden anzeigen
 Citizen.CreateThread(function()
     Citizen.Wait(5000)
     print("==================== DUAL WIELD TEST MODE ====================")
     print("⚠️ WARNUNG: Test-Script ist aktiv!")
     print("Tippe /dualweaponhelp für alle Test-Commands")
+    print("")
+    print("NEUE COMMANDS:")
+    print("/adjustdualwield [x] [y] [z] [rx] [ry] [rz]")
+    print("  Beispiel: /adjustdualwield 0.12 0.03 0.02 0 -90 0")
     print("==============================================================")
 end)
 
