@@ -8,7 +8,6 @@ shared_script '@es_extended/imports.lua'
 
 client_scripts {
     '@es_extended/locale.lua',
-    '@ox_lib/init.lua',
     'client.lua'
 }
 

@@ -37,10 +37,17 @@ local function DetachFromBike()
     end
     status = false
     bicycle = nil
-    
-    -- KeyBind entfernen
-    lib.removeKeybind('fahrrad_absteigen')
 end
+
+-- RegisterCommand für Absteigen (funktioniert nur wenn status = true)
+RegisterCommand('fahrrad_absteigen', function()
+    if status then
+        DetachFromBike()
+    end
+end, false)
+
+-- KeyMapping für G-Taste
+RegisterKeyMapping('fahrrad_absteigen', 'Vom Fahrrad absteigen', 'keyboard', 'g')
 
 -- Funktion zum Aufsteigen auf das Fahrrad
 local function AttachToBike(vehicle)
@@ -90,17 +97,7 @@ local function AttachToBike(vehicle)
         TriggerServerEvent("DarkRoses_2PersonnenFahrrad:server:SetBikeData", NetworkGetNetworkIdFromEntity(vehicle), true)
         
         -- Info-Notify anzeigen
-        exports['DarkRoses_Notify']:Notify('Fahrrad', 'Drücke G um vom Fahrrad zu steigen', 'primary', 4000, 'fa-solid fa-bicycle', 'chime.ogg')
-        
-        -- KeyBind registrieren für G-Taste
-        lib.registerKeybind({
-            name = 'fahrrad_absteigen',
-            description = 'Vom Fahrrad steigen',
-            defaultKey = 'G',
-            onPressed = function()
-                DetachFromBike()
-            end
-        })
+        exports['DarkRoses_Notify']:Notify('Fahrrad', 'Drücke G um vom Fahrrad abzusteigen', 'primary', 4000, 'fa-solid fa-bicycle')
     end
 end
 
