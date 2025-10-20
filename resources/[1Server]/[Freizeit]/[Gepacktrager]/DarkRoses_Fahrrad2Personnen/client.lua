@@ -76,17 +76,21 @@ Citizen.CreateThread(function()
             name = 'fahrrad_aufsteigen',
             icon = 'fa-solid fa-bicycle',
             label = 'Hinten aufsteigen',
-            bones = {'seat_dside_r', 'seat_pside_r', 'chassis'},
-            distance = 2.0,
-            canInteract = function(entity)
+            distance = 2.5,
+            canInteract = function(entity, distance, coords, name)
                 local vehClass = GetVehicleClass(entity)
                 if vehClass ~= 13 then
                     return false
                 end
+                
+                if status then
+                    return false
+                end
+                
                 local model = GetEntityModel(entity)
                 if model == GetHashKey("cruiser") or model == GetHashKey("bmx") or 
                    model == GetHashKey("lowriderb") or model == GetHashKey("scorcher") then
-                    return not status
+                    return true
                 end
                 return false
             end,
