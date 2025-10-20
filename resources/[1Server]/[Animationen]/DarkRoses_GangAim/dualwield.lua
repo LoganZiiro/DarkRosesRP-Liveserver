@@ -100,7 +100,7 @@ function World3DToScreen2D(pos)
     return vector2(sX, sY)
 end
 
--- Aktiviert Dual-Wield
+-- Aktiviert Dual-Wield (Original rainmad0 mit NPCs)
 function ActivateDualWield(weaponHash)
     if dual then
         DeactivateDualWield()
@@ -245,11 +245,7 @@ function CheckDualWieldAvailability(weaponHash)
     
     if not weaponName then return end
     
-    print("^3[DarkRoses_GangAim]^0 Prüfe Inventar für: " .. weaponName)
-    
     ESX.TriggerServerCallback('DarkRoses_GangAim:CheckDualWieldCount', function(count, hasEnough)
-        print("^3[DarkRoses_GangAim]^0 Inventar-Ergebnis: " .. count .. " Waffen | Dual-Wield möglich: " .. tostring(hasEnough))
-        
         if hasEnough and not dual then
             ActivateDualWield(weaponHash)
         elseif not hasEnough and dual then
