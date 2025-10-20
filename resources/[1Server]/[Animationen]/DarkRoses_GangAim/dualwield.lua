@@ -128,7 +128,15 @@ function ActivateDualWield(weaponHash)
     
     Wait(100)
     
-    -- Waffen an Hände binden (Verbesserte Methode)
+    -- Eigenschaften ZUERST setzen (VOR dem Attachment!)
+    print("^3[DarkRoses_GangAim]^0 Setze Waffen-Eigenschaften...")
+    SetEntityCollision(leftWeapon, false, false)
+    SetEntityCollision(rightWeapon, false, false)
+    SetEntityVisible(leftWeapon, true, false)
+    SetEntityVisible(rightWeapon, true, false)
+    print("^3[DarkRoses_GangAim]^0 Waffen-Eigenschaften gesetzt")
+    
+    -- Waffen an Hände binden
     print("^3[DarkRoses_GangAim]^0 Attache Waffen an Hände...")
     
     -- Linke Hand (18905 = SKEL_L_Hand)
@@ -142,10 +150,10 @@ function ActivateDualWield(weaponHash)
         return
     end
     
-    -- Attachment mit korrekten Parametern (wie im Original)
+    -- Attachment (OHNE Collision Parameter - der macht Probleme!)
     AttachEntityToEntity(
-        leftWeapon,     -- entity1 (die Waffe)
-        playerPed,      -- entity2 (der Spieler)
+        leftWeapon,     -- entity1
+        playerPed,      -- entity2
         leftBone,       -- boneIndex
         0.16,           -- xPos
         0.031,          -- yPos
@@ -153,16 +161,17 @@ function ActivateDualWield(weaponHash)
         -90.0,          -- xRot
         15.7399,        -- yRot
         -5.0,           -- zRot
-        false,          -- p9
+        true,           -- p9 (softPinning)
         true,           -- useSoftPinning
-        true,           -- collision
+        false,          -- collision (AUS!)
         true,           -- isPed
-        0,              -- vertexIndex
+        1,              -- vertexIndex
         true            -- fixedRot
     )
     
-    Wait(100)
-    print("^3[DarkRoses_GangAim]^0 Linke Waffe attached: " .. tostring(IsEntityAttached(leftWeapon)))
+    Wait(200)
+    local leftAttached = IsEntityAttached(leftWeapon)
+    print("^3[DarkRoses_GangAim]^0 Linke Waffe attached: " .. tostring(leftAttached))
     
     -- Rechte Hand (57005 = SKEL_R_Hand) 
     local rightBone = GetPedBoneIndex(playerPed, 57005)
@@ -176,8 +185,8 @@ function ActivateDualWield(weaponHash)
     end
     
     AttachEntityToEntity(
-        rightWeapon,    -- entity1 (die Waffe)
-        playerPed,      -- entity2 (der Spieler)
+        rightWeapon,    -- entity1
+        playerPed,      -- entity2
         rightBone,      -- boneIndex
         0.15,           -- xPos
         0.021,          -- yPos
@@ -185,32 +194,30 @@ function ActivateDualWield(weaponHash)
         -70.0,          -- xRot
         -5.0,           -- yRot
         -21.0,          -- zRot
-        false,          -- p9
+        true,           -- p9 (softPinning)
         true,           -- useSoftPinning
-        true,           -- collision
+        false,          -- collision (AUS!)
         true,           -- isPed
-        0,              -- vertexIndex
+        1,              -- vertexIndex
         true            -- fixedRot
     )
     
-    Wait(100)
-    print("^3[DarkRoses_GangAim]^0 Rechte Waffe attached: " .. tostring(IsEntityAttached(rightWeapon)))
-    
-    -- Sicherstellen dass Waffen sichtbar und nicht physikalisch sind
-    print("^3[DarkRoses_GangAim]^0 Setze Waffen-Eigenschaften...")
-    SetEntityVisible(leftWeapon, true, false)
-    SetEntityVisible(rightWeapon, true, false)
-    SetEntityCollision(leftWeapon, false, false)
-    SetEntityCollision(rightWeapon, false, false)
-    FreezeEntityPosition(leftWeapon, true)
-    FreezeEntityPosition(rightWeapon, true)
-    print("^3[DarkRoses_GangAim]^0 Waffen konfiguriert")
+    Wait(200)
+    local rightAttached = IsEntityAttached(rightWeapon)
+    print("^3[DarkRoses_GangAim]^0 Rechte Waffe attached: " .. tostring(rightAttached))
     
     -- Final Check
-    if not IsEntityAttached(leftWeapon) or not IsEntityAttached(rightWeapon) then
-        print("^1[DarkRoses_GangAim]^0 WARNUNG: Waffen sind nicht attached!")
-        ESX.ShowNotification("~r~Dual-Wield Fehler: Waffen konnten nicht attached werden")
+    if not leftAttached or not rightAttached then
+        print("^1[DarkRoses_GangAim]^0 FEHLER: Attachment fehlgeschlagen!")
+        print("^1[DarkRoses_GangAim]^0 Linke Waffe: " .. tostring(leftAttached))
+        print("^1[DarkRoses_GangAim]^0 Rechte Waffe: " .. tostring(rightAttached))
+        ESX.ShowNotification("~r~Dual-Wield Fehler: Attachment fehlgeschlagen")
+        DeleteEntity(leftWeapon)
+        DeleteEntity(rightWeapon)
+        return
     end
+    
+    print("^2[DarkRoses_GangAim]^0 Beide Waffen erfolgreich attached!")
     
     dual = true
     currentWeaponHash = weaponHash
