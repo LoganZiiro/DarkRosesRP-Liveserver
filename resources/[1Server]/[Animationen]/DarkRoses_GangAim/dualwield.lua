@@ -128,44 +128,89 @@ function ActivateDualWield(weaponHash)
     
     Wait(100)
     
-    -- Waffen an Hände binden
+    -- Waffen an Hände binden (Verbesserte Methode)
     print("^3[DarkRoses_GangAim]^0 Attache Waffen an Hände...")
     
     -- Linke Hand (18905 = SKEL_L_Hand)
     local leftBone = GetPedBoneIndex(playerPed, 18905)
     print("^3[DarkRoses_GangAim]^0 Linke Hand Bone Index: " .. leftBone)
     
+    if leftBone == -1 then
+        print("^1[DarkRoses_GangAim]^0 FEHLER: Linke Hand Bone nicht gefunden!")
+        DeleteEntity(leftWeapon)
+        DeleteEntity(rightWeapon)
+        return
+    end
+    
+    -- Attachment mit korrekten Parametern (wie im Original)
     AttachEntityToEntity(
-        leftWeapon, 
-        playerPed, 
-        leftBone, 
-        0.02, 0.05, -0.08,  -- X, Y, Z Offset
-        -100.0, 0.0, -10.0,  -- Rotation
-        true, true, false, true, 1, true
+        leftWeapon,     -- entity1 (die Waffe)
+        playerPed,      -- entity2 (der Spieler)
+        leftBone,       -- boneIndex
+        0.16,           -- xPos
+        0.031,          -- yPos
+        -0.004,         -- zPos
+        -90.0,          -- xRot
+        15.7399,        -- yRot
+        -5.0,           -- zRot
+        false,          -- p9
+        true,           -- useSoftPinning
+        true,           -- collision
+        true,           -- isPed
+        0,              -- vertexIndex
+        true            -- fixedRot
     )
-    print("^3[DarkRoses_GangAim]^0 Linke Waffe attached")
+    
+    Wait(100)
+    print("^3[DarkRoses_GangAim]^0 Linke Waffe attached: " .. tostring(IsEntityAttached(leftWeapon)))
     
     -- Rechte Hand (57005 = SKEL_R_Hand) 
     local rightBone = GetPedBoneIndex(playerPed, 57005)
     print("^3[DarkRoses_GangAim]^0 Rechte Hand Bone Index: " .. rightBone)
     
-    AttachEntityToEntity(
-        rightWeapon, 
-        playerPed, 
-        rightBone, 
-        0.02, 0.05, -0.08,  -- X, Y, Z Offset
-        -100.0, 0.0, 10.0,   -- Rotation
-        true, true, false, true, 1, true
-    )
-    print("^3[DarkRoses_GangAim]^0 Rechte Waffe attached")
+    if rightBone == -1 then
+        print("^1[DarkRoses_GangAim]^0 FEHLER: Rechte Hand Bone nicht gefunden!")
+        DeleteEntity(leftWeapon)
+        DeleteEntity(rightWeapon)
+        return
+    end
     
-    -- Sicherstellen dass Waffen sichtbar sind
-    print("^3[DarkRoses_GangAim]^0 Setze Waffen sichtbar...")
+    AttachEntityToEntity(
+        rightWeapon,    -- entity1 (die Waffe)
+        playerPed,      -- entity2 (der Spieler)
+        rightBone,      -- boneIndex
+        0.15,           -- xPos
+        0.021,          -- yPos
+        -0.004,         -- zPos
+        -70.0,          -- xRot
+        -5.0,           -- yRot
+        -21.0,          -- zRot
+        false,          -- p9
+        true,           -- useSoftPinning
+        true,           -- collision
+        true,           -- isPed
+        0,              -- vertexIndex
+        true            -- fixedRot
+    )
+    
+    Wait(100)
+    print("^3[DarkRoses_GangAim]^0 Rechte Waffe attached: " .. tostring(IsEntityAttached(rightWeapon)))
+    
+    -- Sicherstellen dass Waffen sichtbar und nicht physikalisch sind
+    print("^3[DarkRoses_GangAim]^0 Setze Waffen-Eigenschaften...")
     SetEntityVisible(leftWeapon, true, false)
     SetEntityVisible(rightWeapon, true, false)
     SetEntityCollision(leftWeapon, false, false)
     SetEntityCollision(rightWeapon, false, false)
+    FreezeEntityPosition(leftWeapon, true)
+    FreezeEntityPosition(rightWeapon, true)
     print("^3[DarkRoses_GangAim]^0 Waffen konfiguriert")
+    
+    -- Final Check
+    if not IsEntityAttached(leftWeapon) or not IsEntityAttached(rightWeapon) then
+        print("^1[DarkRoses_GangAim]^0 WARNUNG: Waffen sind nicht attached!")
+        ESX.ShowNotification("~r~Dual-Wield Fehler: Waffen konnten nicht attached werden")
+    end
     
     dual = true
     currentWeaponHash = weaponHash
