@@ -60,18 +60,28 @@ function ActivateDualWield(weaponHash)
     end
     
     print("^2[DarkRoses_GangAim]^0 Aktiviere Dual-Wield (NPC-freies System)...")
+    print("^3[DarkRoses_GangAim]^0 Waffen-Hash: " .. weaponHash)
     
     playerPed = PlayerPedId()
     local pedCo = GetEntityCoords(playerPed)
+    print("^3[DarkRoses_GangAim]^0 Spieler Ped: " .. playerPed)
+    print("^3[DarkRoses_GangAim]^0 Position: " .. pedCo.x .. ", " .. pedCo.y .. ", " .. pedCo.z)
     
     -- Animationen laden
+    print("^3[DarkRoses_GangAim]^0 Lade Animationen...")
     loadAnimDict('anim@deathmatch_intros@unarmed')
+    print("^3[DarkRoses_GangAim]^0 Animation 1 geladen")
     loadAnimDict('missminuteman_1ig_2')
+    print("^3[DarkRoses_GangAim]^0 Animation 2 geladen")
     loadAnimDict('rcmjosh4')
+    print("^3[DarkRoses_GangAim]^0 Animation 3 geladen")
     loadAnimDict('mp_corona_selfie')
+    print("^3[DarkRoses_GangAim]^0 Alle Animationen geladen")
     
     -- Waffen-Model laden
+    print("^3[DarkRoses_GangAim]^0 Hole Waffen-Model...")
     local weaponModel = GetWeapontypeModel(weaponHash)
+    print("^3[DarkRoses_GangAim]^0 Waffen-Model: " .. weaponModel)
     
     if weaponModel == 0 then
         print("^1[DarkRoses_GangAim]^0 FEHLER: Waffen-Model nicht gefunden!")
@@ -79,53 +89,77 @@ function ActivateDualWield(weaponHash)
         return
     end
     
+    print("^3[DarkRoses_GangAim]^0 Lade Waffen-Model...")
     loadModel(weaponModel)
+    print("^2[DarkRoses_GangAim]^0 Waffen-Model geladen!")
     
     Wait(100)
     
     -- Linke Waffe erstellen
+    print("^3[DarkRoses_GangAim]^0 Erstelle linke Waffe...")
     leftWeapon = CreateObject(weaponModel, pedCo.x, pedCo.y, pedCo.z, true, true, false)
+    print("^3[DarkRoses_GangAim]^0 Linke Waffe Entity: " .. tostring(leftWeapon))
+    
     if not DoesEntityExist(leftWeapon) then
         print("^1[DarkRoses_GangAim]^0 FEHLER: Linke Waffe konnte nicht erstellt werden!")
+        ESX.ShowNotification("~r~Fehler: Linke Waffe konnte nicht erstellt werden")
         return
     end
+    print("^2[DarkRoses_GangAim]^0 Linke Waffe erstellt!")
     
     -- Rechte Waffe erstellen
+    print("^3[DarkRoses_GangAim]^0 Erstelle rechte Waffe...")
     rightWeapon = CreateObject(weaponModel, pedCo.x, pedCo.y, pedCo.z, true, true, false)
+    print("^3[DarkRoses_GangAim]^0 Rechte Waffe Entity: " .. tostring(rightWeapon))
+    
     if not DoesEntityExist(rightWeapon) then
         print("^1[DarkRoses_GangAim]^0 FEHLER: Rechte Waffe konnte nicht erstellt werden!")
         DeleteEntity(leftWeapon)
+        ESX.ShowNotification("~r~Fehler: Rechte Waffe konnte nicht erstellt werden")
         return
     end
+    print("^2[DarkRoses_GangAim]^0 Rechte Waffe erstellt!")
     
     Wait(100)
     
     -- Waffen an Hände binden
+    print("^3[DarkRoses_GangAim]^0 Attache Waffen an Hände...")
+    
     -- Linke Hand (18905 = SKEL_L_Hand)
+    local leftBone = GetPedBoneIndex(playerPed, 18905)
+    print("^3[DarkRoses_GangAim]^0 Linke Hand Bone Index: " .. leftBone)
+    
     AttachEntityToEntity(
         leftWeapon, 
         playerPed, 
-        GetPedBoneIndex(playerPed, 18905), 
+        leftBone, 
         0.02, 0.05, -0.08,  -- X, Y, Z Offset
         -100.0, 0.0, -10.0,  -- Rotation
         true, true, false, true, 1, true
     )
+    print("^3[DarkRoses_GangAim]^0 Linke Waffe attached")
     
     -- Rechte Hand (57005 = SKEL_R_Hand) 
+    local rightBone = GetPedBoneIndex(playerPed, 57005)
+    print("^3[DarkRoses_GangAim]^0 Rechte Hand Bone Index: " .. rightBone)
+    
     AttachEntityToEntity(
         rightWeapon, 
         playerPed, 
-        GetPedBoneIndex(playerPed, 57005), 
+        rightBone, 
         0.02, 0.05, -0.08,  -- X, Y, Z Offset
         -100.0, 0.0, 10.0,   -- Rotation
         true, true, false, true, 1, true
     )
+    print("^3[DarkRoses_GangAim]^0 Rechte Waffe attached")
     
     -- Sicherstellen dass Waffen sichtbar sind
+    print("^3[DarkRoses_GangAim]^0 Setze Waffen sichtbar...")
     SetEntityVisible(leftWeapon, true, false)
     SetEntityVisible(rightWeapon, true, false)
     SetEntityCollision(leftWeapon, false, false)
     SetEntityCollision(rightWeapon, false, false)
+    print("^3[DarkRoses_GangAim]^0 Waffen konfiguriert")
     
     dual = true
     currentWeaponHash = weaponHash
