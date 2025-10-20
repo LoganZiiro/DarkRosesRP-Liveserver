@@ -94,6 +94,13 @@ Das Dual-Wield System ermöglicht es Spielern, zwei identische Waffen gleichzeit
 
 **Basierend auf:** [rainmad0/dual_wield](https://github.com/rainmad0/dual_wield)
 
+### ⚠️ WICHTIG: Animation-Priorität
+Wenn Dual-Wield aktiv ist (2+ gleiche Waffen), wird **automatisch die Dual-Wield Animation** abgespielt!
+Die vom Spieler eingestellten Aim-Animationen (Normal/Gangster/Hillbilly) werden dann **NICHT** benutzt.
+
+- ✅ **Mit Dual-Wield aktiv**: Dual-Wield Animation (beide Waffen hoch)
+- ✅ **Ohne Dual-Wield**: Spieler-Animation (Normal/Gangster/Hillbilly)
+
 ### Automatische Aktivierung
 1. Spieler zieht eine Pistole
 2. System prüft automatisch das Tgiann Inventory

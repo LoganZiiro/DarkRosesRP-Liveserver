@@ -125,6 +125,14 @@ CreateThread(function()
     while true do
         Citizen.Wait(80)
 
+        -- Prüfen ob Dual-Wield aktiv ist - wenn ja, Custom-Animationen überspringen
+        local isDualWieldActive = exports['DarkRoses_GangAim']:IsDualWieldActive()
+        
+        if isDualWieldActive then
+            -- Dual-Wield hat Vorrang - keine Custom Aim-Animationen
+            goto continue
+        end
+
         inVeh = IsPedInVehicle(PlayerPedId(-1), GetVehiclePedIsIn(PlayerPedId(-1), false), false)
         
         if GangsterAS == true then
@@ -158,6 +166,8 @@ CreateThread(function()
                 end
             end
         end
+        
+        ::continue::
     end
 end)
 

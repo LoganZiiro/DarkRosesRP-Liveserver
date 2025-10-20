@@ -30,6 +30,11 @@ Config.StartingAimAnimation = 1
 -- Aktiviere Dual-Wield System
 Config.EnableDualWield = true
 
+-- WICHTIG: Dual-Wield überschreibt die Spieler-Aim-Animationen!
+-- Wenn ein Spieler 2+ gleiche Waffen hat, wird automatisch die
+-- Dual-Wield Animation abgespielt (Original von rainmad0)
+-- Die Normal/Gangster/Hillbilly Animationen werden dann NICHT benutzt
+
 -- Waffen die für Dual-Wield erlaubt sind (nur Pistolen empfohlen)
 Config.DualWieldWeapons = {
     -- Pistolen
