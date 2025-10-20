@@ -5,8 +5,7 @@
 -- ========================================
 
 local dual = false
-local leftWeapon = nil
-local rightWeapon = nil
+local leftWeapon = nil  -- Nur linke Hand - rechts ist die normale GTA Waffe
 local currentWeaponHash = nil
 local playerPed = nil
 
@@ -101,7 +100,7 @@ function ActivateDualWield(weaponHash)
     
     Wait(100)
     
-    -- Linke Waffe erstellen
+    -- Nur EINE Waffe für die linke Hand erstellen (rechts ist die normale GTA Waffe!)
     print("^3[DarkRoses_GangAim]^0 Erstelle linke Waffe...")
     leftWeapon = CreateObject(weaponModel, pedCo.x, pedCo.y, pedCo.z, true, true, false)
     print("^3[DarkRoses_GangAim]^0 Linke Waffe Entity: " .. tostring(leftWeapon))
@@ -112,32 +111,18 @@ function ActivateDualWield(weaponHash)
         return
     end
     print("^2[DarkRoses_GangAim]^0 Linke Waffe erstellt!")
-    
-    -- Rechte Waffe erstellen
-    print("^3[DarkRoses_GangAim]^0 Erstelle rechte Waffe...")
-    rightWeapon = CreateObject(weaponModel, pedCo.x, pedCo.y, pedCo.z, true, true, false)
-    print("^3[DarkRoses_GangAim]^0 Rechte Waffe Entity: " .. tostring(rightWeapon))
-    
-    if not DoesEntityExist(rightWeapon) then
-        print("^1[DarkRoses_GangAim]^0 FEHLER: Rechte Waffe konnte nicht erstellt werden!")
-        DeleteEntity(leftWeapon)
-        ESX.ShowNotification("~r~Fehler: Rechte Waffe konnte nicht erstellt werden")
-        return
-    end
-    print("^2[DarkRoses_GangAim]^0 Rechte Waffe erstellt!")
+    print("^3[DarkRoses_GangAim]^0 Rechte Hand nutzt normale GTA Waffe")
     
     Wait(100)
     
-    -- Eigenschaften ZUERST setzen (VOR dem Attachment!)
+    -- Eigenschaften setzen (VOR dem Attachment!)
     print("^3[DarkRoses_GangAim]^0 Setze Waffen-Eigenschaften...")
     SetEntityCollision(leftWeapon, false, false)
-    SetEntityCollision(rightWeapon, false, false)
     SetEntityVisible(leftWeapon, true, false)
-    SetEntityVisible(rightWeapon, true, false)
     print("^3[DarkRoses_GangAim]^0 Waffen-Eigenschaften gesetzt")
     
-    -- Waffen an Hände binden
-    print("^3[DarkRoses_GangAim]^0 Attache Waffen an Hände...")
+    -- Nur linke Hand attachen
+    print("^3[DarkRoses_GangAim]^0 Attache linke Waffe...")
     
     -- Linke Hand (18905 = SKEL_L_Hand)
     local leftBone = GetPedBoneIndex(playerPed, 18905)
@@ -146,11 +131,10 @@ function ActivateDualWield(weaponHash)
     if leftBone == -1 then
         print("^1[DarkRoses_GangAim]^0 FEHLER: Linke Hand Bone nicht gefunden!")
         DeleteEntity(leftWeapon)
-        DeleteEntity(rightWeapon)
         return
     end
     
-    -- Attachment (OHNE Collision Parameter - der macht Probleme!)
+    -- Attachment an linke Hand
     AttachEntityToEntity(
         leftWeapon,     -- entity1
         playerPed,      -- entity2
@@ -173,51 +157,16 @@ function ActivateDualWield(weaponHash)
     local leftAttached = IsEntityAttached(leftWeapon)
     print("^3[DarkRoses_GangAim]^0 Linke Waffe attached: " .. tostring(leftAttached))
     
-    -- Rechte Hand (57005 = SKEL_R_Hand) 
-    local rightBone = GetPedBoneIndex(playerPed, 57005)
-    print("^3[DarkRoses_GangAim]^0 Rechte Hand Bone Index: " .. rightBone)
-    
-    if rightBone == -1 then
-        print("^1[DarkRoses_GangAim]^0 FEHLER: Rechte Hand Bone nicht gefunden!")
-        DeleteEntity(leftWeapon)
-        DeleteEntity(rightWeapon)
-        return
-    end
-    
-    AttachEntityToEntity(
-        rightWeapon,    -- entity1
-        playerPed,      -- entity2
-        rightBone,      -- boneIndex
-        0.15,           -- xPos
-        0.021,          -- yPos
-        -0.004,         -- zPos
-        -70.0,          -- xRot
-        -5.0,           -- yRot
-        -21.0,          -- zRot
-        true,           -- p9 (softPinning)
-        true,           -- useSoftPinning
-        false,          -- collision (AUS!)
-        true,           -- isPed
-        1,              -- vertexIndex
-        true            -- fixedRot
-    )
-    
-    Wait(200)
-    local rightAttached = IsEntityAttached(rightWeapon)
-    print("^3[DarkRoses_GangAim]^0 Rechte Waffe attached: " .. tostring(rightAttached))
-    
     -- Final Check
-    if not leftAttached or not rightAttached then
+    if not leftAttached then
         print("^1[DarkRoses_GangAim]^0 FEHLER: Attachment fehlgeschlagen!")
-        print("^1[DarkRoses_GangAim]^0 Linke Waffe: " .. tostring(leftAttached))
-        print("^1[DarkRoses_GangAim]^0 Rechte Waffe: " .. tostring(rightAttached))
         ESX.ShowNotification("~r~Dual-Wield Fehler: Attachment fehlgeschlagen")
         DeleteEntity(leftWeapon)
-        DeleteEntity(rightWeapon)
         return
     end
     
-    print("^2[DarkRoses_GangAim]^0 Beide Waffen erfolgreich attached!")
+    print("^2[DarkRoses_GangAim]^0 Linke Waffe erfolgreich attached!")
+    print("^2[DarkRoses_GangAim]^0 Rechte Hand nutzt normale GTA Waffe")
     
     dual = true
     currentWeaponHash = weaponHash
@@ -225,127 +174,48 @@ function ActivateDualWield(weaponHash)
     print("^2[DarkRoses_GangAim]^0 ✅ Dual-Wield aktiviert!")
     ESX.ShowNotification("~g~Dual-Wield aktiviert!")
     
-    -- Schuss-Loop (mit echten Kugeln!)
+    -- Muzzle-Flash Loop für linke Waffe (rechts schießt normal!)
     CreateThread(function()
-        local ammoCount = 60
-        local lastShot = GetGameTimer()
-        local fireRate = 150 -- ms zwischen Schüssen
-        
         -- Partikel laden
         RequestNamedPtfxAsset("core")
         while not HasNamedPtfxAssetLoaded("core") do
             Citizen.Wait(10)
         end
         
-        print("^2[DarkRoses_GangAim]^0 Schuss-System gestartet")
+        print("^2[DarkRoses_GangAim]^0 Muzzle-Flash System gestartet")
         
         while dual do
             local ped = PlayerPedId()
             
-            -- Prüfen ob Waffen noch existieren
-            if not DoesEntityExist(leftWeapon) or not DoesEntityExist(rightWeapon) then
-                print("^1[DarkRoses_GangAim]^0 Waffen gelöscht! Deaktiviere Dual-Wield...")
+            -- Prüfen ob linke Waffe noch existiert
+            if not DoesEntityExist(leftWeapon) then
+                print("^1[DarkRoses_GangAim]^0 Linke Waffe gelöscht! Deaktiviere Dual-Wield...")
                 DeactivateDualWield()
                 break
             end
             
-            -- Dual-Wield Animation (Original rainmad0)
-            if not IsEntityPlayingAnim(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 1) then
-                TaskPlayAnim(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 8.0, 8.0, -1, 48, 1, false, false, false)
-            else
-                SetEntityAnimCurrentTime(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 0.5)
-            end
-            
-            -- Schießen mit linker Maustaste
-            if IsControlPressed(0, 24) and (GetGameTimer() - lastShot) >= fireRate then
-                if ammoCount > 0 then
-                    -- Ziel berechnen
-                    local camRot = GetGameplayCamRot(0)
-                    local camPos = GetGameplayCamCoord()
-                    local direction = RotationToDirection(camRot)
-                    local destination = vector3(
-                        camPos.x + direction.x * 200.0,
-                        camPos.y + direction.y * 200.0,
-                        camPos.z + direction.z * 200.0
-                    )
-                    
-                    -- Positionen der Waffen
-                    local leftPos = GetEntityCoords(leftWeapon)
-                    local rightPos = GetEntityCoords(rightWeapon)
-                    
-                    -- Echte Kugeln abfeuern
-                    local damageType = GetWeaponDamageType(currentWeaponHash)
-                    local damage = 25 -- Schaden pro Kugel
-                    
-                    -- Linke Waffe schießen
-                    ShootSingleBulletBetweenCoords(
-                        leftPos.x, leftPos.y, leftPos.z,
-                        destination.x, destination.y, destination.z,
-                        damage,
-                        true,
-                        currentWeaponHash,
-                        ped,
-                        true,
-                        false,
-                        1000.0
-                    )
-                    
-                    -- Rechte Waffe schießen
-                    ShootSingleBulletBetweenCoords(
-                        rightPos.x, rightPos.y, rightPos.z,
-                        destination.x, destination.y, destination.z,
-                        damage,
-                        true,
-                        currentWeaponHash,
-                        ped,
-                        true,
-                        false,
-                        1000.0
-                    )
-                    
-                    -- Muzzle Flash
-                    UseParticleFxAssetNextCall("core")
-                    StartParticleFxNonLoopedAtCoord(
-                        "muz_pistol",
-                        leftPos.x, leftPos.y, leftPos.z,
-                        0.0, 0.0, 0.0,
-                        1.0,
-                        false, false, false
-                    )
-                    
-                    UseParticleFxAssetNextCall("core")
-                    StartParticleFxNonLoopedAtCoord(
-                        "muz_pistol",
-                        rightPos.x, rightPos.y, rightPos.z,
-                        0.0, 0.0, 0.0,
-                        1.0,
-                        false, false, false
-                    )
-                    
-                    -- Schuss-Sound
-                    PlaySoundFromEntity(-1, "PISTOL_COCK", ped, 0, 0, 0)
-                    
-                    ammoCount = ammoCount - 2 -- 2 Kugeln pro Schuss
-                    lastShot = GetGameTimer()
-                end
-            end
-            
-            -- Reload
-            if ammoCount <= 0 then
-                print("^3[DarkRoses_GangAim]^0 Nachladen...")
-                TaskPlayAnim(ped, "anim@cover@weapon@reloads@rifle@spcarbine", "reload_low_left", 4.0, 4.0, -1, 48, 1, false, false, false)
-                ESX.ShowNotification("~o~Nachladen...")
-                Wait(2000)
-                ammoCount = 60
-                print("^2[DarkRoses_GangAim]^0 Nachgeladen!")
-                ESX.ShowNotification("~g~Nachgeladen!")
+            -- Wenn Spieler schießt, auch Muzzle Flash an linker Waffe
+            if IsPedShooting(ped) then
+                local leftPos = GetEntityCoords(leftWeapon)
+                
+                -- Muzzle Flash für linke Waffe
+                UseParticleFxAssetNextCall("core")
+                StartParticleFxNonLoopedAtCoord(
+                    "muz_pistol",
+                    leftPos.x, leftPos.y, leftPos.z,
+                    0.0, 0.0, 0.0,
+                    1.0,
+                    false, false, false
+                )
+                
+                Citizen.Wait(50) -- Kleine Pause zwischen Schüssen
             end
             
             Citizen.Wait(0)
         end
         
         RemoveNamedPtfxAsset("core")
-        print("^3[DarkRoses_GangAim]^0 Schuss-System beendet")
+        print("^3[DarkRoses_GangAim]^0 Muzzle-Flash System beendet")
     end)
 end
 
@@ -371,12 +241,10 @@ function DeactivateDualWield()
     
     dual = false
     
-    -- Waffen löschen
+    -- Nur linke Waffe löschen (rechts ist normale GTA Waffe)
     if leftWeapon and DoesEntityExist(leftWeapon) then 
         DeleteEntity(leftWeapon)
-    end
-    if rightWeapon and DoesEntityExist(rightWeapon) then 
-        DeleteEntity(rightWeapon)
+        print("^3[DarkRoses_GangAim]^0 Linke Waffe gelöscht")
     end
     
     -- Player Tasks clearen
@@ -385,7 +253,6 @@ function DeactivateDualWield()
     end
     
     leftWeapon = nil
-    rightWeapon = nil
     currentWeaponHash = nil
     playerPed = nil
     
@@ -449,12 +316,9 @@ end)
 CreateThread(function()
     while true do
         if dual then
-            -- Normales Schießen deaktivieren
-            DisablePlayerFiring(PlayerId(), true)
-            -- Fadenkreuz anzeigen
+            -- NICHT DisablePlayerFiring - damit die rechte Hand (GTA Waffe) normal schießen kann!
+            -- Nur Fadenkreuz anzeigen
             ShowHudComponentThisFrame(14)
-            -- Rechte Maustaste deaktivieren (Zoom)
-            DisableControlAction(0, 25, true)
         end
         Citizen.Wait(0)
     end
