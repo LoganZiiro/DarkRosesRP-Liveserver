@@ -24,6 +24,24 @@ AddEventHandler('playerSpawned', function()
     end
 end)
 
+-- Funktion zum Absteigen vom Fahrrad
+local function DetachFromBike()
+    if not status then return end
+    
+    DetachEntity(PlayerPedId(), false, true)
+    local coords = GetEntityCoords(PlayerPedId())
+    SetEntityCoords(PlayerPedId(), coords.x+1.0, coords.y+1.0, coords.z-1.0)
+    ClearPedTasks(PlayerPedId())
+    if bicycle then
+        TriggerServerEvent("DarkRoses_2PersonnenFahrrad:server:SetBikeData", NetworkGetNetworkIdFromEntity(bicycle), false)
+    end
+    status = false
+    bicycle = nil
+    
+    -- KeyBind entfernen
+    lib.removeKeybind('fahrrad_absteigen')
+end
+
 -- Funktion zum Aufsteigen auf das Fahrrad
 local function AttachToBike(vehicle)
     if GetVehiclePedIsIn(PlayerPedId(), false) ~= 0 then
@@ -70,6 +88,19 @@ local function AttachToBike(vehicle)
         TaskPlayAnim(PlayerPedId(), anim.animDict, anim.animName, 3.0, 3.0, -1, 1, 0, false, false, false)
         status = true
         TriggerServerEvent("DarkRoses_2PersonnenFahrrad:server:SetBikeData", NetworkGetNetworkIdFromEntity(vehicle), true)
+        
+        -- Info-Notify anzeigen
+        exports['DarkRoses_Notify']:Notify('Fahrrad', 'Drücke G um vom Fahrrad zu steigen', 'primary', 4000, 'fa-solid fa-bicycle', 'chime.ogg')
+        
+        -- KeyBind registrieren für G-Taste
+        lib.registerKeybind({
+            name = 'fahrrad_absteigen',
+            description = 'Vom Fahrrad steigen',
+            defaultKey = 'G',
+            onPressed = function()
+                DetachFromBike()
+            end
+        })
     end
 end
 
@@ -105,50 +136,19 @@ Citizen.CreateThread(function()
     })
 end)
 
--- Thread für G-Taste zum Absteigen und ShowHelpNotification
-Citizen.CreateThread(function()
-    while true do
-        Citizen.Wait(0)
-        
-        if status then
-            ESX.ShowHelpNotification("Drücke ~INPUT_DETONATE~ um vom Fahrrad zu steigen")
-            
-            if IsControlJustPressed(0, 47) then -- G-Taste
-                DetachEntity(PlayerPedId(), false, true)
-                local coords = GetEntityCoords(PlayerPedId())
-                SetEntityCoords(PlayerPedId(), coords.x+1.0, coords.y+1.0, coords.z-1.0)
-                ClearPedTasks(PlayerPedId())
-                if bicycle then
-                    TriggerServerEvent("DarkRoses_2PersonnenFahrrad:server:SetBikeData", NetworkGetNetworkIdFromEntity(bicycle), false)
-                end
-                status = false
-                bicycle = nil
-            end
-        else
-            Citizen.Wait(500)
-        end
-    end
-end)
 
 RegisterNetEvent("DarkRoses_2PersonnenFahrrad:client:SyncData")
 AddEventHandler("DarkRoses_2PersonnenFahrrad:client:SyncData", function(data)
     attachedBikes = data
 end)
 
+-- Cleanup Thread (läuft selten, nur für Sicherheit)
 Citizen.CreateThread(function()
     while true do
-        Citizen.Wait(1000)
-        if bicycle == nil then
-            if status then
-                DetachEntity(PlayerPedId(), true, false)
-                status = false
-            end
-        else 
+        Citizen.Wait(2000)
+        if status and bicycle ~= nil then
             if not DoesEntityExist(bicycle) then
-                if status then
-                    DetachEntity(PlayerPedId(), true, false)
-                    status = false
-                end
+                DetachFromBike()
             end
         end
     end
