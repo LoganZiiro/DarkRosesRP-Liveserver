@@ -642,11 +642,20 @@ function openSafe(lockerID)
 end
 
 RegisterCommand('createLocker', function(source, args, raw)
-	--if PlayerData.job ~= nil and PlayerData.job.name == 'government' then
     if Config.DebugMode then
+        -- Debug Mode: Jeder kann es nutzen
         generateCreateMenu()
+    elseif Config.UseAdminCheck then
+        -- Admin Check
+        ESX.TriggerServerCallback('myLockers:checkAdmin', function(isAdmin)
+            if isAdmin then
+                generateCreateMenu()
+            else
+                ShowNotification('~r~Du hast keine Berechtigung für diesen Befehl!')
+            end
+        end)
     else
-        ShowNotification('~g~myLockers: ~w~Activate the ~g~Config.DebugMode ~w~to use this command!')
+        ShowNotification('~g~myLockers: ~w~Aktiviere den ~g~Config.DebugMode ~w~oder ~g~Config.UseAdminCheck~w~, um diesen Befehl zu nutzen!')
     end
 end, false)
 

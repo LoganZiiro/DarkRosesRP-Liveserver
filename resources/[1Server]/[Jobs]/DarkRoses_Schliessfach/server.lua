@@ -590,3 +590,34 @@ ESX.RegisterServerCallback('myLockers:getMoney', function(source, cb)
     cb(xPlayer.getMoney())
   
 end)
+
+ESX.RegisterServerCallback('myLockers:checkAdmin', function(source, cb)
+    if not Config.UseAdminCheck then
+        cb(false)
+        return
+    end
+
+    if Config.AdminCheckType == 'ace' then
+        -- ACE Permission Check
+        if IsPlayerAceAllowed(source, Config.AdminAcePermission) then
+            cb(true)
+        else
+            cb(false)
+        end
+    elseif Config.AdminCheckType == 'group' then
+        -- ESX Group Check
+        local xPlayer = ESX.GetPlayerFromId(source)
+        if xPlayer then
+            local playerGroup = xPlayer.getGroup()
+            for _, group in pairs(Config.AdminGroups) do
+                if playerGroup == group then
+                    cb(true)
+                    return
+                end
+            end
+        end
+        cb(false)
+    else
+        cb(false)
+    end
+end)

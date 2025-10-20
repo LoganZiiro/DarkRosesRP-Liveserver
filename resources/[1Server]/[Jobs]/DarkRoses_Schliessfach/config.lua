@@ -3,6 +3,12 @@ Config.Locale = 'de'
 
 Config.DebugMode = false -- Enable this mode to use the command /createLocker! You can restart the script without any problems
 
+-- Admin Settings
+Config.UseAdminCheck = true -- Wenn true, können Admins den /createLocker Command nutzen (unabhängig vom DebugMode)
+Config.AdminCheckType = 'group' -- 'ace' für ACE Permissions oder 'group' für ESX Gruppen
+Config.AdminAcePermission = 'mylockers.admin' -- ACE Permission für Admins (wenn AdminCheckType = 'ace')
+Config.AdminGroups = {'superadmin', 'admin'} -- ESX Gruppen mit Admin-Rechten (wenn AdminCheckType = 'group')
+
 Config.useESXClothesData = false -- Clothing is saved in esx_addonaccount. 
 Config.useMyClothesAPI = false -- Optimized API to work with a Multichar script. If you don't use myProperties, you need to edit your property script!
 Config.useESXWeightSystem = true
