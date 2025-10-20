@@ -17,11 +17,6 @@ RegisterNUICallback('failed', function()
     Promise:resolve(false)
 end)
 
-RegisterCommand('lockpicktry', function()
-    local result = exports['lockpick']:startLockpick()
-    print(result, 'lockpicking result')
-end)
-
 exports('startLockpick', function(tries)
     SendNUIMessage({
         start = true,
