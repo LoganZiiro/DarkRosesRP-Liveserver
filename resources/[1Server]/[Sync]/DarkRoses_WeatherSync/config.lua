@@ -288,7 +288,7 @@ Config.Zones = {
             vector2(-506.7281, -4586.1694)
         },
         minZ = 0.0,
-        maxZ = 600.0
+        maxZ = 900.0  -- Erhöht für Mount Chiliad (Spitze bei ~850)
     },
     
     -- Paleto Bay Zone
@@ -320,7 +320,7 @@ Config.Zones = {
             vector2(4866.2954, 2354.5413)
         },
         minZ = 0.0,
-        maxZ = 600.0
+        maxZ = 900.0  -- Erhöht für Mount Chiliad (Spitze bei ~850)
     },
     
     -- Cayo Perico Zone
@@ -332,7 +332,7 @@ Config.Zones = {
             vector2(4407.5903, -7692.0186)
         },
         minZ = 0.0,
-        maxZ = 600.0
+        maxZ = 900.0  -- Erhöht für Konsistenz mit anderen Zonen
     }
 }
 
@@ -348,5 +348,6 @@ Config.CommandPermissions = {
     zones = "command.zones",           -- Permission for zones command
     setcity = "command.setcity",       -- Permission for setcity command
     showzone = "command.showzone",      -- Permission for showzone command
-    weatherinfo = "command.weatherinfo" -- Permission for new weatherinfo command
+    weatherinfo = "command.weatherinfo", -- Permission for new weatherinfo command
+    weatherdebug = "command.weatherdebug" -- Permission for debug commands
 }
