@@ -103,46 +103,61 @@ end
 -- Aktiviert Dual-Wield (100% Original rainmad0)
 function ActivateDualWield(weaponHash)
     if dual then
-        DeactivateDualWield()
+        return -- Schon aktiv
     end
     
-    print("^2[DarkRoses_GangAim]^0 Aktiviere Dual-Wield (Original System mit NPCs)...")
+    print("^2[DarkRoses_GangAim]^0 Aktiviere Dual-Wield...")
     
     local ped = PlayerPedId()
     local pedCo = GetEntityCoords(ped)
     
-    -- Animationen laden
+    -- Animationen laden (Original)
     loadAnimDict('anim@veh@armordillo@turret@base')
     loadAnimDict('anim@cover@weapon@reloads@rifle@spcarbine')
     loadModel('mp_m_freemode_01')
     
-    -- 2 unsichtbare NPCs erstellen (wie im Original!)
+    -- 2 NPCs erstellen (100% Original Code!)
     for i = 1, 2 do
         peds[i] = CreatePed(5, GetHashKey('mp_m_freemode_01'), pedCo.x + 2.0, pedCo.y + 2.0, pedCo.z, 1.0, true, true)
         SetEntityAlpha(peds[i], 0, true)
         FreezeEntityPosition(peds[i], true)
         SetBlockingOfNonTemporaryEvents(peds[i], true)
-        GiveWeaponToPed(peds[i], weaponHash, 100, false, true)
+        GiveWeaponToPed(peds[i], weaponHash, 100, true, true)
         SetPedInfiniteAmmo(peds[i], true, weaponHash)
         SetPedInfiniteAmmoClip(peds[i], true)
         SetPedCanSwitchWeapon(peds[i], false)
         SetPedDropsWeaponsWhenDead(peds[i], false)
+        
+        print("^3[DarkRoses_GangAim]^0 NPC " .. i .. " erstellt: " .. peds[i])
     end
     
     Wait(250)
     
-    -- Waffen von NPCs holen (wie im Original!)
+    -- Waffen von NPCs holen (Original)
     leftWeapon = GetCurrentPedWeaponEntityIndex(peds[1])
     rightWeapon = GetCurrentPedWeaponEntityIndex(peds[2])
+    
+    print("^3[DarkRoses_GangAim]^0 Linke Waffe Entity: " .. tostring(leftWeapon))
+    print("^3[DarkRoses_GangAim]^0 Rechte Waffe Entity: " .. tostring(rightWeapon))
+    
+    if leftWeapon == 0 or rightWeapon == 0 then
+        print("^1[DarkRoses_GangAim]^0 FEHLER: NPCs haben keine Waffen!")
+        DeactivateDualWield()
+        return
+    end
     
     DetachEntity(leftWeapon, true, true)
     DetachEntity(rightWeapon, true, true)
     
+    print("^3[DarkRoses_GangAim]^0 Waffen detached von NPCs")
+    
     Wait(250)
     
-    -- Waffen an Spieler attachen (Original Parameter!)
+    -- Waffen an Spieler attachen (100% Original Parameter!)
     AttachEntityToEntity(leftWeapon, ped, GetPedBoneIndex(ped, 18905), 0.16, 0.031, -0.004, -90.0, 15.7399, -5.0, false, true, true, true, 0, true)
     AttachEntityToEntity(rightWeapon, ped, GetPedBoneIndex(ped, 57005), 0.15, 0.021, -0.004, -70.0, -5.0, -21.0, false, true, true, true, 0, true)
+    
+    print("^2[DarkRoses_GangAim]^0 Waffen attached an Spieler")
     
     dual = true
     currentWeaponHash = weaponHash
@@ -190,13 +205,21 @@ end
 function DeactivateDualWield()
     if not dual then return end
     
+    print("^3[DarkRoses_GangAim]^0 Deaktiviere Dual-Wield...")
+    
     dual = false
     
-    DeletePed(peds[1])
-    DeletePed(peds[2])
-    DeleteEntity(leftWeapon)
-    DeleteEntity(rightWeapon)
-    ClearPedTasks(PlayerPedId())
+    -- NPCs löschen
+    if peds[1] then DeletePed(peds[1]) end
+    if peds[2] then DeletePed(peds[2]) end
+    
+    -- Waffen löschen
+    if leftWeapon then DeleteEntity(leftWeapon) end
+    if rightWeapon then DeleteEntity(rightWeapon) end
+    
+    -- Player clearen
+    local ped = PlayerPedId()
+    ClearPedTasks(ped)
     
     peds = {}
     leftWeapon = nil
