@@ -54,66 +54,78 @@ function SpawnSecondWeapon(weaponHash)
         RemoveSecondWeapon()
     end
     
-    -- Waffe zur linken Hand hinzufügen
-    GiveWeaponToPed(ped, weaponHash, 0, false, false)
-    
-    -- Waffenkomponenten synchronisieren (falls vorhanden)
-    local components = {}
-    for i = 0, GetNumPedWeaponUpgradeComponents(ped, weaponHash) - 1 do
-        local component = GetPedWeaponUpgradeComponent(ped, weaponHash, i)
-        if HasPedGotWeaponComponent(ped, weaponHash, component) then
-            table.insert(components, component)
-        end
-    end
+    print("^2[DarkRoses_GangAim]^0 Spawne Waffe mit Hash: " .. weaponHash)
     
     -- Zweite Waffe als Objekt spawnen und an die linke Hand binden
     local weaponModel = GetWeapontypeModel(weaponHash)
+    
+    if weaponModel == 0 then
+        print("^1[DarkRoses_GangAim]^0 FEHLER: Konnte Model für Waffe nicht finden!")
+        return
+    end
+    
     RequestModel(weaponModel)
     
-    while not HasModelLoaded(weaponModel) do
+    local timeout = 0
+    while not HasModelLoaded(weaponModel) and timeout < 100 do
         Citizen.Wait(10)
+        timeout = timeout + 1
+    end
+    
+    if not HasModelLoaded(weaponModel) then
+        print("^1[DarkRoses_GangAim]^0 FEHLER: Model konnte nicht geladen werden!")
+        return
     end
     
     local coords = GetEntityCoords(ped)
     secondWeapon = CreateObject(weaponModel, coords.x, coords.y, coords.z, true, true, false)
     
-    -- An die linke Hand binden
+    if not DoesEntityExist(secondWeapon) then
+        print("^1[DarkRoses_GangAim]^0 FEHLER: Waffe konnte nicht erstellt werden!")
+        return
+    end
+    
+    -- An die linke Hand binden (Bone 18905 = Left Hand)
     AttachEntityToEntity(
         secondWeapon,
         ped,
-        GetPedBoneIndex(ped, 18905), -- Linke Hand Bone
-        0.08, -- X Offset
-        0.00, -- Y Offset
-        -0.04, -- Z Offset
-        -90.0, -- X Rotation
-        0.0, -- Y Rotation
-        0.0, -- Z Rotation
-        true,
-        true,
-        false,
-        true,
-        1,
-        true
+        GetPedBoneIndex(ped, 18905),
+        0.08,   -- X Offset
+        0.00,   -- Y Offset
+        -0.04,  -- Z Offset
+        -90.0,  -- X Rotation
+        0.0,    -- Y Rotation
+        0.0,    -- Z Rotation
+        true,   -- softPinning
+        true,   -- collision
+        false,  -- isPed
+        true,   -- vertexIndex
+        1,      -- fixedRot
+        true    -- p12
     )
     
     SetEntityCollision(secondWeapon, false, false)
     SetEntityCompletelyDisableCollision(secondWeapon, false, false)
     
     isDualWielding = true
+    print("^2[DarkRoses_GangAim]^0 ✅ Dual-Wield aktiviert!")
     
-    -- Mündungsfeuer-Effekt für zweite Waffe aktivieren
+    -- Mündungsfeuer-Effekt für zweite Waffe
     CreateThread(function()
-        while isDualWielding do
+        -- Partikel-Asset laden
+        RequestNamedPtfxAsset("core")
+        while not HasNamedPtfxAssetLoaded("core") do
+            Citizen.Wait(10)
+        end
+        
+        while isDualWielding and DoesEntityExist(secondWeapon) do
             Citizen.Wait(0)
+            local currentPed = PlayerPedId()
             
-            if IsPedShooting(ped) then
-                -- Muzzle Flash Effect
-                local coords = GetEntityCoords(secondWeapon)
-                local boneCoords = GetWorldPositionOfEntityBone(secondWeapon, 0)
-                
-                -- Partikel-Effekt für Mündungsfeuer
+            if IsPedShooting(currentPed) then
+                -- Muzzle Flash Effect an der zweiten Waffe
                 UseParticleFxAssetNextCall("core")
-                local particle = StartParticleFxLoopedOnEntity(
+                StartParticleFxNonLoopedOnEntity(
                     "muz_pistol",
                     secondWeapon,
                     0.0, 0.0, 0.0,
@@ -123,9 +135,10 @@ function SpawnSecondWeapon(weaponHash)
                 )
                 
                 Citizen.Wait(50)
-                StopParticleFxLooped(particle, 0)
             end
         end
+        
+        RemoveNamedPtfxAsset("core")
     end)
 end
 
