@@ -41,11 +41,15 @@ local function AttachToBike(vehicle)
     end
 
     if attachedBikes[NetworkGetNetworkIdFromEntity(vehicle)] then
-        ESX.ShowNotification("~r~Auf diesem Fahrrad sitzt bereits jemand!")
+        exports['DarkRoses_Notify']:Notify('Fahrrad', 'Auf diesem Fahrrad sitzt bereits jemand!', 'error', 3000, 'fa-solid fa-bicycle', 'error.ogg')
         return
     end 
     
     if GetEntityModel(vehicle) == GetHashKey("cruiser") then
+        bicycle = vehicle
+       AttachEntityToEntity(PlayerPedId(), bicycle,   0, 0, -0.7, 0.2, -10, 0, 0, true, false, false, false, 0, true)
+    end 
+    if GetEntityModel(vehicle) == GetHashKey("cruiser2") then
         bicycle = vehicle
        AttachEntityToEntity(PlayerPedId(), bicycle,   0, 0, -0.7, 0.2, -10, 0, 0, true, false, false, false, 0, true)
     end 
@@ -88,7 +92,7 @@ Citizen.CreateThread(function()
                 end
                 
                 local model = GetEntityModel(entity)
-                if model == GetHashKey("cruiser") or model == GetHashKey("bmx") or 
+                if model == GetHashKey("cruiser") or model == GetHashKey("cruiser2") or model == GetHashKey("bmx") or 
                    model == GetHashKey("lowriderb") or model == GetHashKey("scorcher") then
                     return true
                 end
@@ -107,7 +111,7 @@ Citizen.CreateThread(function()
         Citizen.Wait(0)
         
         if status then
-            ESX.ShowHelpNotification("Drücke ~INPUT_CONTEXT~ um vom Fahrrad zu steigen")
+            ESX.ShowHelpNotification("Drücke ~INPUT_DETONATE~ um vom Fahrrad zu steigen")
             
             if IsControlJustPressed(0, 47) then -- G-Taste
                 DetachEntity(PlayerPedId(), false, true)
