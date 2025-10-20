@@ -174,7 +174,7 @@ function ActivateDualWield(weaponHash)
     print("^2[DarkRoses_GangAim]^0 ✅ Dual-Wield aktiviert!")
     ESX.ShowNotification("~g~Dual-Wield aktiviert!")
     
-    -- Muzzle-Flash Loop für linke Waffe (rechts schießt normal!)
+    -- Animation & Muzzle-Flash Loop
     CreateThread(function()
         -- Partikel laden
         RequestNamedPtfxAsset("core")
@@ -182,7 +182,7 @@ function ActivateDualWield(weaponHash)
             Citizen.Wait(10)
         end
         
-        print("^2[DarkRoses_GangAim]^0 Muzzle-Flash System gestartet")
+        print("^2[DarkRoses_GangAim]^0 Animation & Muzzle-Flash System gestartet")
         
         while dual do
             local ped = PlayerPedId()
@@ -194,7 +194,14 @@ function ActivateDualWield(weaponHash)
                 break
             end
             
-            -- Wenn Spieler schießt, auch Muzzle Flash an linker Waffe
+            -- DUAL-WIELD ANIMATION (wichtig!)
+            if not IsEntityPlayingAnim(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 1) then
+                TaskPlayAnim(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 8.0, 8.0, -1, 48, 1, false, false, false)
+            else
+                SetEntityAnimCurrentTime(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 0.5)
+            end
+            
+            -- Wenn Spieler schießt (rechte Hand mit GTA System), auch Muzzle Flash an linker Waffe
             if IsPedShooting(ped) then
                 local leftPos = GetEntityCoords(leftWeapon)
                 
@@ -208,14 +215,14 @@ function ActivateDualWield(weaponHash)
                     false, false, false
                 )
                 
-                Citizen.Wait(50) -- Kleine Pause zwischen Schüssen
+                Citizen.Wait(50)
             end
             
             Citizen.Wait(0)
         end
         
         RemoveNamedPtfxAsset("core")
-        print("^3[DarkRoses_GangAim]^0 Muzzle-Flash System beendet")
+        print("^3[DarkRoses_GangAim]^0 Animation & Muzzle-Flash System beendet")
     end)
 end
 
