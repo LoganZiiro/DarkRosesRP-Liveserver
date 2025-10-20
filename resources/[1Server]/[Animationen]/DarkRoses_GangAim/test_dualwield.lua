@@ -184,6 +184,15 @@ RegisterCommand('dualweaponhelp', function(source, args, rawCommand)
     })
 end, false)
 
+-- Test Command: Animation ändern
+RegisterCommand('adjustdualanimation', function(source, args, rawCommand)
+    local animDict = args[1] or "missminuteman_1ig_2"
+    local animName = args[2] or "handsup_base"
+    
+    print("^3[TEST]^0 Teste Animation: " .. animDict .. " -> " .. animName)
+    TriggerEvent('DarkRoses_GangAim:ChangeAnimation', animDict, animName)
+end, false)
+
 -- Test Command: Position der zweiten Waffe anpassen
 RegisterCommand('adjustdualwield', function(source, args, rawCommand)
     local xOffset = tonumber(args[1]) or 0.12
@@ -216,6 +225,10 @@ Citizen.CreateThread(function()
     print("NEUE COMMANDS:")
     print("/adjustdualwield [x] [y] [z] [rx] [ry] [rz]")
     print("  Beispiel: /adjustdualwield 0.12 0.03 0.02 0 -90 0")
+    print("")
+    print("/adjustdualanimation [dict] [anim]")
+    print("  Beispiel: /adjustdualanimation missminuteman_1ig_2 handsup_base")
+    print("  Teste verschiedene Animationen!")
     print("==============================================================")
 end)
 
