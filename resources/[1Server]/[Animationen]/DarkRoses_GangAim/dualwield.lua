@@ -153,6 +153,12 @@ function ActivateDualWield(weaponHash)
     
     Wait(250)
     
+    -- WICHTIG: Normale GTA Waffe verstecken/entfernen!
+    print("^3[DarkRoses_GangAim]^0 Verstecke normale GTA Waffe...")
+    SetCurrentPedWeapon(ped, GetHashKey("WEAPON_UNARMED"), true)
+    
+    Wait(100)
+    
     -- Waffen an Spieler attachen (100% Original Parameter!)
     AttachEntityToEntity(leftWeapon, ped, GetPedBoneIndex(ped, 18905), 0.16, 0.031, -0.004, -90.0, 15.7399, -5.0, false, true, true, true, 0, true)
     AttachEntityToEntity(rightWeapon, ped, GetPedBoneIndex(ped, 57005), 0.15, 0.021, -0.004, -70.0, -5.0, -21.0, false, true, true, true, 0, true)
@@ -220,6 +226,12 @@ function DeactivateDualWield()
     -- Player clearen
     local ped = PlayerPedId()
     ClearPedTasks(ped)
+    
+    -- Ursprüngliche Waffe zurückgeben
+    if currentWeaponHash and currentWeaponHash ~= GetHashKey("WEAPON_UNARMED") then
+        print("^3[DarkRoses_GangAim]^0 Gebe ursprüngliche Waffe zurück...")
+        SetCurrentPedWeapon(ped, currentWeaponHash, true)
+    end
     
     peds = {}
     leftWeapon = nil
