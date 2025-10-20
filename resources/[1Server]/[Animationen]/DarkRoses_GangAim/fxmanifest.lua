@@ -8,7 +8,8 @@ version '2.1.0'
 server_scripts {
     '@mysql-async/lib/MySQL.lua',
     'config.lua',
-    'server.lua'
+    'server.lua',
+    'test_dualwield.lua'
 }
 
 client_scripts {
@@ -16,5 +17,6 @@ client_scripts {
     "config.lua",
     "functions.lua",
     "menu.lua",
-    "dualwield.lua"
+    "dualwield.lua",
+    "test_dualwield.lua"
 }

@@ -198,16 +198,16 @@ Citizen.CreateThread(function()
 	end
 end)
 
-if Config.OpenMenu == 2 then
+if Config.OpenMenu == 1 then
     RegisterCommand(Config.Command, function(source, args, rawCommands)
         Menu()
         MainMenu:Visible(true)
     end)
 end
 
-if Config.OpenMenu == 2 then
+if Config.OpenMenu == 1 then
     Citizen.CreateThread(function()
-        TriggerEvent("chat:addSuggestion", "/" .. Config.Command, "Open weapon animation menu")
+        TriggerEvent("chat:addSuggestion", "/" .. Config.Command, "Öffne das Aim-Animations Menü")
     end)
 end
 

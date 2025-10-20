@@ -3,10 +3,10 @@
 -- Nur für Entwicklung/Testing verwenden!
 -- ========================================
 
--- WICHTIG: Diese Datei NICHT in fxmanifest.lua einbinden!
--- Nur manuell starten wenn benötigt
+-- WICHTIG: Diese Datei ist standardmäßig NICHT aktiv!
+-- Um sie zu aktivieren, füge in fxmanifest.lua unter client_scripts hinzu: "test_dualwield.lua"
 
--- Test Command: Gibt Spieler 2 Pistolen
+-- Test Command: Gibt Spieler 2 Pistolen (Client-Side)
 RegisterCommand('givedualweapon', function(source, args, rawCommand)
     local weaponName = args[1] or "WEAPON_PISTOL"
     local amount = tonumber(args[2]) or 2
