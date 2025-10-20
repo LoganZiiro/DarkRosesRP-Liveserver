@@ -76,11 +76,11 @@ function ActivateDualWield(weaponHash)
     print("^3[DarkRoses_GangAim]^0 Spieler Ped: " .. playerPed)
     print("^3[DarkRoses_GangAim]^0 Position: " .. pedCo.x .. ", " .. pedCo.y .. ", " .. pedCo.z)
     
-    -- Animationen laden (nur bewährte Animationen)
+    -- Animationen laden (Original rainmad0 Animationen)
     print("^3[DarkRoses_GangAim]^0 Lade Animationen...")
-    loadAnimDict('missminuteman_1ig_2')
-    print("^3[DarkRoses_GangAim]^0 Animation geladen")
-    loadAnimDict('rcmjosh4')
+    loadAnimDict('anim@veh@armordillo@turret@base')
+    print("^3[DarkRoses_GangAim]^0 Aim-Animation geladen")
+    loadAnimDict('anim@cover@weapon@reloads@rifle@spcarbine')
     print("^3[DarkRoses_GangAim]^0 Reload-Animation geladen")
     print("^2[DarkRoses_GangAim]^0 Alle Animationen geladen")
     
@@ -197,9 +197,11 @@ function ActivateDualWield(weaponHash)
                 break
             end
             
-            -- Dual-Wield Animation
-            if not IsEntityPlayingAnim(ped, "missminuteman_1ig_2", "handsup_base", 3) then
-                TaskPlayAnim(ped, "missminuteman_1ig_2", "handsup_base", 8.0, -8.0, -1, 50, 0, false, false, false)
+            -- Dual-Wield Animation (Original rainmad0)
+            if not IsEntityPlayingAnim(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 1) then
+                TaskPlayAnim(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 8.0, 8.0, -1, 48, 1, false, false, false)
+            else
+                SetEntityAnimCurrentTime(ped, "anim@veh@armordillo@turret@base", "sit_aim_down", 0.5)
             end
             
             -- Schießen mit linker Maustaste
@@ -279,7 +281,7 @@ function ActivateDualWield(weaponHash)
             -- Reload
             if ammoCount <= 0 then
                 print("^3[DarkRoses_GangAim]^0 Nachladen...")
-                TaskPlayAnim(ped, "rcmjosh4", "josh_leadout_cop2", 8.0, -8.0, 2000, 48, 0, false, false, false)
+                TaskPlayAnim(ped, "anim@cover@weapon@reloads@rifle@spcarbine", "reload_low_left", 4.0, 4.0, -1, 48, 1, false, false, false)
                 ESX.ShowNotification("~o~Nachladen...")
                 Wait(2000)
                 ammoCount = 60
