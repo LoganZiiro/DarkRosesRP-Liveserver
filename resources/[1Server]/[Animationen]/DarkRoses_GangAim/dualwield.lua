@@ -32,12 +32,21 @@ function IsDualWieldWeapon(weaponHash)
     return false
 end
 
--- Lädt Animation Dictionary
+-- Lädt Animation Dictionary (mit Timeout)
 function loadAnimDict(dict)
-    while not HasAnimDictLoaded(dict) do
+    local timeout = 0
+    RequestAnimDict(dict)
+    while not HasAnimDictLoaded(dict) and timeout < 100 do
         RequestAnimDict(dict)
         Citizen.Wait(50)
+        timeout = timeout + 1
     end
+    
+    if timeout >= 100 then
+        print("^1[DarkRoses_GangAim]^0 WARNUNG: Animation " .. dict .. " konnte nicht geladen werden!")
+        return false
+    end
+    return true
 end
 
 -- Lädt Model
@@ -67,16 +76,13 @@ function ActivateDualWield(weaponHash)
     print("^3[DarkRoses_GangAim]^0 Spieler Ped: " .. playerPed)
     print("^3[DarkRoses_GangAim]^0 Position: " .. pedCo.x .. ", " .. pedCo.y .. ", " .. pedCo.z)
     
-    -- Animationen laden
+    -- Animationen laden (nur bewährte Animationen)
     print("^3[DarkRoses_GangAim]^0 Lade Animationen...")
-    loadAnimDict('anim@deathmatch_intros@unarmed')
-    print("^3[DarkRoses_GangAim]^0 Animation 1 geladen")
     loadAnimDict('missminuteman_1ig_2')
-    print("^3[DarkRoses_GangAim]^0 Animation 2 geladen")
+    print("^3[DarkRoses_GangAim]^0 Animation geladen")
     loadAnimDict('rcmjosh4')
-    print("^3[DarkRoses_GangAim]^0 Animation 3 geladen")
-    loadAnimDict('mp_corona_selfie')
-    print("^3[DarkRoses_GangAim]^0 Alle Animationen geladen")
+    print("^3[DarkRoses_GangAim]^0 Reload-Animation geladen")
+    print("^2[DarkRoses_GangAim]^0 Alle Animationen geladen")
     
     -- Waffen-Model laden
     print("^3[DarkRoses_GangAim]^0 Hole Waffen-Model...")
