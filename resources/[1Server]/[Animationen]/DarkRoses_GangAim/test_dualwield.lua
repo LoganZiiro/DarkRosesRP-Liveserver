@@ -8,8 +8,12 @@
 
 -- Test Command: Gibt Spieler 2 Pistolen (Client-Side)
 RegisterCommand('givedualweapon', function(source, args, rawCommand)
-    local weaponName = args[1] or "WEAPON_PISTOL"
+    -- Standardmäßig kleingeschrieben für Tgiann Inventory
+    local weaponName = args[1] or "weapon_pistol"
     local amount = tonumber(args[2]) or 2
+    
+    -- Info anzeigen
+    print("^3[TEST]^0 Versuche " .. amount .. "x " .. weaponName .. " zu geben...")
     
     TriggerServerEvent('DarkRoses_GangAim:TestGiveWeapon', weaponName, amount)
 end, false)
@@ -53,7 +57,9 @@ end
 
 -- Test Command: Zeigt Inventar-Count
 RegisterCommand('checkdualweapon', function(source, args, rawCommand)
-    local weaponName = args[1] or "WEAPON_PISTOL"
+    local weaponName = args[1] or "weapon_pistol"
+    
+    print("^3[TEST]^0 Prüfe Inventar für: " .. weaponName)
     
     ESX.TriggerServerCallback('DarkRoses_GangAim:CheckDualWieldCount', function(count, hasEnough)
         TriggerEvent('chat:addMessage', {
@@ -61,6 +67,7 @@ RegisterCommand('checkdualweapon', function(source, args, rawCommand)
             multiline = true,
             args = {"TEST", "Du hast " .. count .. "x " .. weaponName .. " | Dual-Wield: " .. (hasEnough and "✅ JA" or "❌ NEIN")}
         })
+        print("^3[TEST]^0 Ergebnis: " .. count .. " Waffen gefunden")
     end, weaponName)
 end, false)
 
@@ -144,16 +151,21 @@ end, false)
 RegisterCommand('dualweaponhelp', function(source, args, rawCommand)
     print("==================== DUAL WIELD TEST COMMANDS ====================")
     print("/givedualweapon [waffe] [anzahl] - Gibt Waffen (Admin)")
-    print("  Beispiel: /givedualweapon WEAPON_PISTOL 2")
+    print("  Beispiel: /givedualweapon weapon_pistol 2")
+    print("  Hinweis: Waffen kleingeschrieben für Tgiann Inventory!")
     print("")
     print("/checkdualweapon [waffe] - Prüft Inventar-Count")
-    print("  Beispiel: /checkdualweapon WEAPON_PISTOL")
+    print("  Beispiel: /checkdualweapon weapon_pistol")
     print("")
     print("/forcedualwield - Erzwingt Dual-Wield für aktuelle Waffe")
     print("")
     print("/dualweapondebug - Zeigt alle Debug-Informationen")
     print("")
     print("/toggledualwield [true/false] - Aktiviert/Deaktiviert Dual-Wield (Admin)")
+    print("")
+    print("ITEM-NAMEN für Tgiann Inventory:")
+    print("  - weapon_pistol, weapon_combatpistol, weapon_appistol, etc.")
+    print("  (kleingeschrieben, mit underscore)")
     print("===================================================================")
     
     TriggerEvent('chat:addMessage', {

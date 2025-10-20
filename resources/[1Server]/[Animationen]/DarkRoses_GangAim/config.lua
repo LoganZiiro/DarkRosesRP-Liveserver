@@ -56,3 +56,17 @@ Config.DualWieldWeapons = {
 
 -- Benötigte Anzahl von Waffen für Dual-Wield (mindestens 2)
 Config.MinWeaponsForDualWield = 2
+
+-- ========================================
+-- WICHTIG: Tgiann Inventory Item-Namen
+-- ========================================
+-- Falls dein Tgiann Inventory andere Item-Namen nutzt,
+-- kannst du hier eine Zuordnung definieren:
+--
+-- Beispiel: Im Inventory heißt es "pistol" statt "WEAPON_PISTOL"
+-- Dann würde das System automatisch alle Varianten testen:
+-- 1. WEAPON_PISTOL (Original)
+-- 2. weapon_pistol (kleingeschrieben)
+-- 3. pistol (ohne WEAPON_ prefix)
+--
+-- Das System versucht automatisch alle 3 Varianten!

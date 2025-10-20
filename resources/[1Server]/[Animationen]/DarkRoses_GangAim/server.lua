@@ -117,8 +117,24 @@ ESX.RegisterServerCallback('DarkRoses_GangAim:CheckDualWieldCount', function(sou
     -- Tgiann Inventory Integration
     -- Prüfen ob die Funktion existiert
     if exports['tgiann-inventory'] and exports['tgiann-inventory'].GetItemCount then
-        -- Tgiann Inventory nutzen
-        local count = exports['tgiann-inventory']:GetItemCount(source, weaponName)
+        -- Tgiann Inventory nutzen - versuche beide Schreibweisen
+        local count = 0
+        
+        -- Versuche GROSSGESCHRIEBEN (WEAPON_PISTOL)
+        count = exports['tgiann-inventory']:GetItemCount(source, weaponName)
+        
+        -- Falls nicht gefunden, versuche kleingeschrieben (weapon_pistol)
+        if not count or count == 0 then
+            count = exports['tgiann-inventory']:GetItemCount(source, string.lower(weaponName))
+        end
+        
+        -- Falls immer noch nicht gefunden, versuche mit WEAPON_ prefix entfernt
+        if not count or count == 0 then
+            local itemName = string.gsub(string.lower(weaponName), "weapon_", "")
+            count = exports['tgiann-inventory']:GetItemCount(source, itemName)
+        end
+        
+        print("^3[DarkRoses_GangAim]^0 Inventory Check für " .. weaponName .. ": " .. (count or 0) .. " Stück")
         
         if count and count >= Config.MinWeaponsForDualWield then
             cb(count, true)

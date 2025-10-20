@@ -23,15 +23,21 @@ end
 
 -- Prüft ob der Spieler genug Waffen für Dual-Wield hat
 function CheckDualWieldAvailability(weaponName)
+    print("^3[DarkRoses_GangAim]^0 Client prüft Dual-Wield für: " .. weaponName)
+    
     ESX.TriggerServerCallback('DarkRoses_GangAim:CheckDualWieldCount', function(count, hasEnough)
+        print("^3[DarkRoses_GangAim]^0 Server Antwort: " .. count .. " Waffen | Dual-Wield: " .. tostring(hasEnough))
+        
         if hasEnough then
             canUseDualWield = true
             -- Zweite Waffe spawnen wenn nicht bereits dual wielding
             if not isDualWielding and currentWeaponHash then
+                print("^2[DarkRoses_GangAim]^0 Spawne zweite Waffe!")
                 SpawnSecondWeapon(currentWeaponHash)
             end
         else
             canUseDualWield = false
+            print("^1[DarkRoses_GangAim]^0 Nicht genug Waffen für Dual-Wield (" .. count .. "/" .. Config.MinWeaponsForDualWield .. ")")
             -- Zweite Waffe entfernen wenn vorhanden
             if isDualWielding then
                 RemoveSecondWeapon()
