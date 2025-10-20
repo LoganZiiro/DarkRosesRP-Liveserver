@@ -288,7 +288,7 @@ Config.Zones = {
             vector2(-506.7281, -4586.1694)
         },
         minZ = 0.0,
-        maxZ = 500.0
+        maxZ = 600.0
     },
     
     -- Paleto Bay Zone
@@ -320,7 +320,7 @@ Config.Zones = {
             vector2(4866.2954, 2354.5413)
         },
         minZ = 0.0,
-        maxZ = 500.0
+        maxZ = 600.0
     },
     
     -- Cayo Perico Zone
@@ -332,7 +332,7 @@ Config.Zones = {
             vector2(4407.5903, -7692.0186)
         },
         minZ = 0.0,
-        maxZ = 500.0
+        maxZ = 600.0
     }
 }
 
