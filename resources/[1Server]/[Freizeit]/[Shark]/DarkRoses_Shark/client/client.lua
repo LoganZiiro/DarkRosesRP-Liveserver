@@ -186,3 +186,16 @@ end
 function Locale(msg)
 	return Translation[Config.Locale][msg]
 end
+
+function makeBlood()
+	-- Blut-Partikeleffekt beim Hai-Angriff
+	local ped = PlayerPedId()
+	local coords = GetEntityCoords(ped)
+	
+	-- Native Blut-Partikel
+	StartParticleFxNonLoopedAtCoord("blood_shark_attack", coords.x, coords.y, coords.z, 0.0, 0.0, 0.0, 2.0, false, false, false)
+	
+	-- Falls der obige Effekt nicht existiert, nutze Standard-Blut
+	UseParticleFxAssetNextCall("core")
+	StartParticleFxNonLoopedAtCoord("blood_stab", coords.x, coords.y, coords.z, 0.0, 0.0, 0.0, 1.5, false, false, false)
+end

@@ -1,6 +1,18 @@
-function Config_Framework_Notify_Client(msg)
-    TriggerEvent('chatMessage', "SYSTEM", { 255, 0, 0 }, msg)
-    -- ESX.ShowNotification(msg)
+function Config_Framework_Notify_Client(msg, notifyType)
+    -- DarkRoses_Notify System
+    local title = "Hai-Warnung"
+    local type = notifyType or "error" -- Standard: error (rot)
+    local length = 5000 -- 5 Sekunden
+    local icon = "fa-solid fa-fish" -- Hai/Fisch Icon
+    local sound = "warning.ogg"
+    
+    -- Je nach Nachrichtentyp andere Einstellungen
+    if msg:find("verloren") or msg:find("despawned") then
+        type = "success" -- Grün für Entwarnung
+        sound = "chime.ogg"
+    end
+    
+    exports['DarkRoses_Notify']:Notify(title, msg, type, length, icon, sound)
 end
 
 function Config_Framework_SetDead_Client()
