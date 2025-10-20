@@ -1,0 +1,58 @@
+Config = {}
+
+-- Button = 0 |  Command = 1
+Config.OpenMenu = 1
+
+-- Button to open menu (if chosen in Config.OpenMenu) https://docs.fivem.net/game-references/controls/
+Config.MenuButton = 0
+
+-- This is the command that will open the menu (If chosen at Config.OpenMenu)
+Config.Command = "AimAnimation"
+
+-- This is the width of the menu when open
+-- Default = 80
+Config.MenuWidth = 80
+
+-- Default = 0 |  Player Name = 1  |  Custom = 2
+Config.MenuTitle = 0
+
+--This is the custom title you can set for the menu (If chosen at Config.MenuTitle)
+Config.MenuTitleCustom = "Aim Animation"
+
+-- Aim animation every player has by default when joining the server.
+-- Default = 0 | Gangster = 1 | Hillbilly = 2
+Config.StartingAimAnimation = 1
+
+-- ========================================
+-- DUAL WIELD SYSTEM
+-- ========================================
+
+-- Aktiviere Dual-Wield System
+Config.EnableDualWield = true
+
+-- Waffen die für Dual-Wield erlaubt sind (nur Pistolen empfohlen)
+Config.DualWieldWeapons = {
+    -- Pistolen
+    "WEAPON_PISTOL",
+    "WEAPON_PISTOL_MK2",
+    "WEAPON_COMBATPISTOL",
+    "WEAPON_APPISTOL",
+    "WEAPON_PISTOL50",
+    "WEAPON_SNSPISTOL",
+    "WEAPON_SNSPISTOL_MK2",
+    "WEAPON_HEAVYPISTOL",
+    "WEAPON_VINTAGEPISTOL",
+    "WEAPON_MARKSMANPISTOL",
+    "WEAPON_REVOLVER",
+    "WEAPON_REVOLVER_MK2",
+    "WEAPON_DOUBLEACTION",
+    "WEAPON_CERAMICPISTOL",
+    "WEAPON_NAVYREVOLVER",
+    "WEAPON_GADGETPISTOL",
+    "WEAPON_STUNGUN",
+    "WEAPON_FLAREGUN",
+    "WEAPON_RAYPISTOL"
+}
+
+-- Benötigte Anzahl von Waffen für Dual-Wield (mindestens 2)
+Config.MinWeaponsForDualWield = 2
