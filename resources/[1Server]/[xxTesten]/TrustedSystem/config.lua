@@ -15,7 +15,9 @@ Config.ActiveCategories = {
     ["troller"] = true,     -- Troller blockieren
     ["cheater"] = true,     -- Cheater blockieren
     ["leaker"] = true,      -- Leaker blockieren
-    ["privatliste"] = true  -- Privatliste blockieren
+    ["privatliste"] = true, -- Privatliste blockieren
+    ["spammer"] = true,     -- Spammer blockieren
+    ["HL_GlobalBan"] = true -- HL Global Ban blockieren
 }
 
 -- ==================== KICK-NACHRICHTEN ====================
@@ -24,7 +26,9 @@ Config.KickMessages = {
     ["troller"] = "Du wurdest vom Server ausgeschlossen.\nGrund: Trolling",
     ["cheater"] = "Du wurdest vom Server ausgeschlossen.\nGrund: Cheating",
     ["leaker"] = "Du wurdest vom Server ausgeschlossen.\nGrund: Leaking",
-    ["privatliste"] = "Du wurdest vom Server ausgeschlossen.\nDu stehst auf der Privatliste"
+    ["privatliste"] = "Du wurdest vom Server ausgeschlossen.\nDu stehst auf der Privatliste",
+    ["spammer"] = "Du wurdest vom Server ausgeschlossen.\nGrund: Spamming",
+    ["HL_GlobalBan"] = "Du wurdest vom Server ausgeschlossen.\nGrund: HL Global Ban - Netzwerkweiter Ausschluss"
 }
 
 -- Standard Kick-Nachricht (falls Kategorie keine eigene Nachricht hat)

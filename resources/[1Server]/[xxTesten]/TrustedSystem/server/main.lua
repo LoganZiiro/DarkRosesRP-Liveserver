@@ -233,7 +233,9 @@ function SendWebhookLog(playerName, identifiers, category, reason)
         ["troller"] = 16776960,   -- Gelb
         ["cheater"] = 16711680,   -- Rot
         ["leaker"] = 16753920,    -- Orange
-        ["privatliste"] = 8421504 -- Grau
+        ["privatliste"] = 8421504,-- Grau
+        ["spammer"] = 10181046,   -- Lila
+        ["HL_GlobalBan"] = 3447003-- Blau
     }
     
     local embed = {
