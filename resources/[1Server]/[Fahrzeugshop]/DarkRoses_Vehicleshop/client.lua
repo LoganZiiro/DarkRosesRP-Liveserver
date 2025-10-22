@@ -252,42 +252,14 @@ Citizen.CreateThread(function()
 		if isAtCardealer then
 			showInfobar(Translation[Config.Locale]['infobar_npc'])
 			if IsControlJustReleased(0, Config.AccessKey) then
-				-- Check if this specific shop requires a license
-				if currentCardealer.license ~= nil then
-					ESX.TriggerServerCallback('esx_license:checkLicense', function(hasLicense)
-						if hasLicense then
-							openCardealerMenu()
-						else
-							-- Show notification with custom message if available
-							local message = currentCardealer.licenseMessage or Translation[Config.Locale]['no_license']
-							ShowNotification(message)
-						end    
-					end, GetPlayerServerId(PlayerId()), currentCardealer.license)
-				else
-					-- No license requirement for this shop
-					openCardealerMenu()
-				end
+				openCardealerMenu()
 			end
 		end
 
 		if isNearShowroom and Config.openCardealerInShowroom then
 			showInfobar(Translation[Config.Locale]['infobar_npc'])
 			if IsControlJustReleased(0, Config.AccessKey) then
-				-- Füge hier die Lizenzprüfung hinzu, genau wie bei isAtCardealer
-				if currentCardealer.license ~= nil then
-					ESX.TriggerServerCallback('esx_license:checkLicense', function(hasLicense)
-						if hasLicense then
-							openCardealerMenu()
-						else
-							-- Show notification with custom message if available
-							local message = currentCardealer.licenseMessage or Translation[Config.Locale]['no_license']
-							ShowNotification(message)
-						end    
-					end, GetPlayerServerId(PlayerId()), currentCardealer.license)
-				else
-					-- No license requirement for this shop
-					openCardealerMenu()
-				end
+				openCardealerMenu()
 			end
 		end
 
@@ -348,6 +320,7 @@ Citizen.CreateThread(function()
             end
 			
         end
+		
 
 		-- disable the cam when player is not in selection
 		--if cardealerMenu ~= nil and favouriteVehicles ~= nil and categorySubMenu ~= nil and brandsSubMenu ~= nil then
@@ -366,7 +339,8 @@ Citizen.CreateThread(function()
 
 				if Config.teleportBackOnExit then
 					if not isAtCardealer then
-						SetEntityCoords(PlayerPedId(), currentCardealer.location.x, currentCardealer.location.y, currentCardealer.location.z)
+						local teleportLocation = currentCardealer.teleportBackLocation or currentCardealer.npc or currentCardealer.location
+						SetEntityCoords(PlayerPedId(), teleportLocation.x, teleportLocation.y, teleportLocation.z)
 					end
 				end
 			end
@@ -386,7 +360,8 @@ Citizen.CreateThread(function()
 
 			if Config.teleportBackOnExit then
 				if not isAtCardealer then
-					SetEntityCoords(PlayerPedId(), currentCardealer.location.x, currentCardealer.location.y, currentCardealer.location.z)
+					local teleportLocation = currentCardealer.teleportBackLocation or currentCardealer.npc or currentCardealer.location
+					SetEntityCoords(PlayerPedId(), teleportLocation.x, teleportLocation.y, teleportLocation.z)
 				end
 			end
 		end
@@ -410,6 +385,7 @@ Citizen.CreateThread(function()
 		Citizen.Wait(1)
 	end
 end)
+
 
 function openVehicleSellMenu(societyIdentifier)
 	local sellMenu = NativeUI.CreateMenu('', nil)
@@ -978,25 +954,62 @@ function createVehicleOverview(v2, vehicleSubmenu, markedVehiclesTable)
 		testDriveSub.SubMenu:AddItem(cautionItem)
 
 		local startTestDrive = NativeUI.CreateItem(Translation[Config.Locale]['start_test_drive'], '~b~')
-		startTestDrive:RightLabel('~g~→→→')
+		-- Check if license is required and available
+		if currentCardealer.license ~= nil then
+			ESX.TriggerServerCallback('esx_license:checkLicense', function(hasLicense)
+				if hasLicense then
+					startTestDrive:RightLabel('~g~→→→')
+				else
+					startTestDrive:RightLabel('~r~Keine Lizenz')
+				end
+			end, GetPlayerServerId(PlayerId()), currentCardealer.license)
+		else
+			startTestDrive:RightLabel('~g~→→→')
+		end
 		testDriveSub.SubMenu:AddItem(startTestDrive)
 
 		startTestDrive.Activated = function(sender, index)
-			_menuPool:CloseAllMenus()
-			ESX.TriggerServerCallback('myVehicleshop:checkEnoughMoney', function(hasMoney)
-				if hasMoney then
-					startDriveExp(v2.model)
-				else
-					ShowNotification(Translation[Config.Locale]['not_enough_money'])
-					if cam ~= nil and IsCamActive(cam) then
-						SetCamActive(cam, false)
-						DestroyCam(cam, true)
-						RenderScriptCams(false, true, 500, true, true)
+			-- Check license first
+			if currentCardealer.license ~= nil then
+				ESX.TriggerServerCallback('esx_license:checkLicense', function(hasLicense)
+					if hasLicense then
+						_menuPool:CloseAllMenus()
+						ESX.TriggerServerCallback('myVehicleshop:checkEnoughMoney', function(hasMoney)
+							if hasMoney then
+								startDriveExp(v2.model)
+							else
+								ShowNotification(Translation[Config.Locale]['not_enough_money'])
+								if cam ~= nil and IsCamActive(cam) then
+									SetCamActive(cam, false)
+									DestroyCam(cam, true)
+									RenderScriptCams(false, true, 500, true, true)
+								end
+								deleteVehicle(spawnedVehicle)
+							end
+						end, 'cash', Config.testDriveCaution)
+					else
+						-- Show notification with custom message if available
+						local message = currentCardealer.licenseMessage or Translation[Config.Locale]['no_license']
+						ShowNotification(message)
+					end    
+				end, GetPlayerServerId(PlayerId()), currentCardealer.license)
+			else
+				-- No license requirement for this shop
+				_menuPool:CloseAllMenus()
+				ESX.TriggerServerCallback('myVehicleshop:checkEnoughMoney', function(hasMoney)
+					if hasMoney then
+						startDriveExp(v2.model)
+					else
+						ShowNotification(Translation[Config.Locale]['not_enough_money'])
+						if cam ~= nil and IsCamActive(cam) then
+							SetCamActive(cam, false)
+							DestroyCam(cam, true)
+							RenderScriptCams(false, true, 500, true, true)
+						end
+						deleteVehicle(spawnedVehicle)
 					end
-					deleteVehicle(spawnedVehicle)
-				end
-			end, 'cash', Config.testDriveCaution) 
-			
+				end, 'cash', Config.testDriveCaution)
+			end
 		end
 	end
 
@@ -1007,21 +1020,54 @@ function createVehicleOverview(v2, vehicleSubmenu, markedVehiclesTable)
 	local payCashItem
 	if currentCardealer.paymentMethods.cash then
 		payCashItem = NativeUI.CreateItem(Translation[Config.Locale]['cash'], '~b~')
-		payCashItem:RightLabel('~g~$' .. reformatInt(v2.price))
+		-- Check if license is required and available
+		if currentCardealer.license ~= nil then
+			ESX.TriggerServerCallback('esx_license:checkLicense', function(hasLicense)
+				if hasLicense then
+					payCashItem:RightLabel('~g~$' .. reformatInt(v2.price))
+				else
+					payCashItem:RightLabel('~r~Keine Lizenz')
+				end
+			end, GetPlayerServerId(PlayerId()), currentCardealer.license)
+		else
+			payCashItem:RightLabel('~g~$' .. reformatInt(v2.price))
+		end
 		buyVehicleSub.SubMenu:AddItem(payCashItem)
 		_menuPool:MouseControlsEnabled (false)
 	end
 	local payBlackmoneyItem
 	if currentCardealer.paymentMethods.black_money then
 		payBlackmoneyItem = NativeUI.CreateItem(Translation[Config.Locale]['black_money'], '~b~')
-		payBlackmoneyItem:RightLabel('~r~$' .. reformatInt(v2.price))
+		-- Check if license is required and available
+		if currentCardealer.license ~= nil then
+			ESX.TriggerServerCallback('esx_license:checkLicense', function(hasLicense)
+				if hasLicense then
+					payBlackmoneyItem:RightLabel('~r~$' .. reformatInt(v2.price))
+				else
+					payBlackmoneyItem:RightLabel('~r~Keine Lizenz')
+				end
+			end, GetPlayerServerId(PlayerId()), currentCardealer.license)
+		else
+			payBlackmoneyItem:RightLabel('~r~$' .. reformatInt(v2.price))
+		end
 		buyVehicleSub.SubMenu:AddItem(payBlackmoneyItem)
 		_menuPool:MouseControlsEnabled (false)
 	end
 	local payBankItem
 	if currentCardealer.paymentMethods.bank then
 		payBankItem = NativeUI.CreateItem(Translation[Config.Locale]['bank'], '~b~')
-		payBankItem:RightLabel('~g~$' .. reformatInt(v2.price))
+		-- Check if license is required and available
+		if currentCardealer.license ~= nil then
+			ESX.TriggerServerCallback('esx_license:checkLicense', function(hasLicense)
+				if hasLicense then
+					payBankItem:RightLabel('~g~$' .. reformatInt(v2.price))
+				else
+					payBankItem:RightLabel('~r~Keine Lizenz')
+				end
+			end, GetPlayerServerId(PlayerId()), currentCardealer.license)
+		else
+			payBankItem:RightLabel('~g~$' .. reformatInt(v2.price))
+		end
 		buyVehicleSub.SubMenu:AddItem(payBankItem)
 		_menuPool:MouseControlsEnabled (false)
 	end
@@ -1031,7 +1077,18 @@ function createVehicleOverview(v2, vehicleSubmenu, markedVehiclesTable)
 			for j, allowed_grade in pairs(Config.gradesAllowedForSocietyMoney) do
 				if allowed_grade == ESX.PlayerData.job.grade_name then
 					paySocietyItem = NativeUI.CreateItem(Translation[Config.Locale]['society'], '~b~')
-					paySocietyItem:RightLabel('~g~$' .. reformatInt(v2.price))
+					-- Check if license is required and available
+					if currentCardealer.license ~= nil then
+						ESX.TriggerServerCallback('esx_license:checkLicense', function(hasLicense)
+							if hasLicense then
+								paySocietyItem:RightLabel('~g~$' .. reformatInt(v2.price))
+							else
+								paySocietyItem:RightLabel('~r~Keine Lizenz')
+							end
+						end, GetPlayerServerId(PlayerId()), currentCardealer.license)
+					else
+						paySocietyItem:RightLabel('~g~$' .. reformatInt(v2.price))
+					end
 					buyVehicleSub.SubMenu:AddItem(paySocietyItem)
 					_menuPool:MouseControlsEnabled (false)
 					break
@@ -1041,48 +1098,103 @@ function createVehicleOverview(v2, vehicleSubmenu, markedVehiclesTable)
 	end
 
 	buyVehicleSub.SubMenu.OnItemSelect = function(sender, item, index)
-		local moneyType
+		-- Check license first
+		if currentCardealer.license ~= nil then
+			ESX.TriggerServerCallback('esx_license:checkLicense', function(hasLicense)
+				if hasLicense then
+					local moneyType
 
-		if item == payCashItem then
-			moneyType = 'cash'
-		elseif item == payBlackmoneyItem then
-			moneyType = 'black_money'
-		elseif item == payBankItem then
-			moneyType = 'bank'
-		elseif item == paySocietyItem then
-			moneyType = 'society'
-		end
+					if item == payCashItem then
+						moneyType = 'cash'
+					elseif item == payBlackmoneyItem then
+						moneyType = 'black_money'
+					elseif item == payBankItem then
+						moneyType = 'bank'
+					elseif item == paySocietyItem then
+						moneyType = 'society'
+					end
 
-		ESX.TriggerServerCallback('myVehicleshop:checkEnoughMoney', function(hasMoney)
-			
-			if hasMoney then
-				-- buy vehicle
-				local newVehiclePlate = GeneratePlate(currentCardealer.platePrefix)
-				local vehicleLabel = v2.manufacturer .. ' ' .. v2.vehicle
+					ESX.TriggerServerCallback('myVehicleshop:checkEnoughMoney', function(hasMoney)
+						
+						if hasMoney then
+							-- buy vehicle
+							local newVehiclePlate = GeneratePlate(currentCardealer.platePrefix)
+							local vehicleLabel = v2.manufacturer .. ' ' .. v2.vehicle
 
-				_menuPool:CloseAllMenus()
-				if cam ~= nil and IsCamActive(cam) then
-					SetCamActive(cam, false)
-					DestroyCam(cam, true)
-					RenderScriptCams(false, true, 1000, true, true)
-				end
-	
-				if spawnedVehicle ~= nil then
-					deleteVehicle(spawnedVehicle)
-				end
+							_menuPool:CloseAllMenus()
+							if cam ~= nil and IsCamActive(cam) then
+								SetCamActive(cam, false)
+								DestroyCam(cam, true)
+								RenderScriptCams(false, true, 1000, true, true)
+							end
+				
+							if spawnedVehicle ~= nil then
+								deleteVehicle(spawnedVehicle)
+							end
 
-				showPictureNotification(currentCardealer.notificationPicture, Translation[Config.Locale]['vehicle_purchased'] .. vehicleLabel .. ' ~s~(~p~' .. newVehiclePlate .. Translation[Config.Locale]['vehicle_purchased2'], currentCardealer.name, '')
-				TriggerServerEvent('myVehicleshop:buyVehicle', moneyType, v2.price, v2.model, newVehiclePlate, vehicleLabel, currentCardealer.defaultGarageID, v2.category)
-				TriggerServerEvent('vehiclekeys:server:givekey', newVehiclePlate, v2.model)
+							showPictureNotification(currentCardealer.notificationPicture, Translation[Config.Locale]['vehicle_purchased'] .. vehicleLabel .. ' ~s~(~p~' .. newVehiclePlate .. Translation[Config.Locale]['vehicle_purchased2'], currentCardealer.name, '')
+							TriggerServerEvent('myVehicleshop:buyVehicle', moneyType, v2.price, v2.model, newVehiclePlate, vehicleLabel, currentCardealer.defaultGarageID, v2.category)
+							TriggerServerEvent('vehiclekeys:server:givekey', newVehiclePlate, v2.model)
 
-				if Config.spawnVehicleAfterPurchase then
-					spawnVehicle(GetHashKey(v2.model), currentCardealer.vehicleSpawn, false, newVehiclePlate)
-				end
-			else
-				ShowNotification(Translation[Config.Locale]['not_enough_money'])
+							if Config.spawnVehicleAfterPurchase then
+								spawnVehicle(GetHashKey(v2.model), currentCardealer.vehicleSpawn, false, newVehiclePlate)
+							end
+						else
+							ShowNotification(Translation[Config.Locale]['not_enough_money'])
+						end
+					
+					end, moneyType, v2.price)
+				else
+					-- Show notification with custom message if available
+					local message = currentCardealer.licenseMessage or Translation[Config.Locale]['no_license']
+					ShowNotification(message)
+				end    
+			end, GetPlayerServerId(PlayerId()), currentCardealer.license)
+		else
+			-- No license requirement for this shop
+			local moneyType
+
+			if item == payCashItem then
+				moneyType = 'cash'
+			elseif item == payBlackmoneyItem then
+				moneyType = 'black_money'
+			elseif item == payBankItem then
+				moneyType = 'bank'
+			elseif item == paySocietyItem then
+				moneyType = 'society'
 			end
+
+			ESX.TriggerServerCallback('myVehicleshop:checkEnoughMoney', function(hasMoney)
+				
+				if hasMoney then
+					-- buy vehicle
+					local newVehiclePlate = GeneratePlate(currentCardealer.platePrefix)
+					local vehicleLabel = v2.manufacturer .. ' ' .. v2.vehicle
+
+					_menuPool:CloseAllMenus()
+					if cam ~= nil and IsCamActive(cam) then
+						SetCamActive(cam, false)
+						DestroyCam(cam, true)
+						RenderScriptCams(false, true, 1000, true, true)
+					end
 		
-		end, moneyType, v2.price)
+					if spawnedVehicle ~= nil then
+						deleteVehicle(spawnedVehicle)
+					end
+
+					showPictureNotification(currentCardealer.notificationPicture, Translation[Config.Locale]['vehicle_purchased'] .. vehicleLabel .. ' ~s~(~p~' .. newVehiclePlate .. Translation[Config.Locale]['vehicle_purchased2'], currentCardealer.name, '')
+					TriggerServerEvent('myVehicleshop:buyVehicle', moneyType, v2.price, v2.model, newVehiclePlate, vehicleLabel, currentCardealer.defaultGarageID, v2.category)
+					TriggerServerEvent('vehiclekeys:server:givekey', newVehiclePlate, v2.model)
+
+					if Config.spawnVehicleAfterPurchase then
+						spawnVehicle(GetHashKey(v2.model), currentCardealer.vehicleSpawn, false, newVehiclePlate)
+					end
+				else
+					ShowNotification(Translation[Config.Locale]['not_enough_money'])
+				end
+			
+			end, moneyType, v2.price)
+		end
 
 		_menuPool:MouseControlsEnabled (false)
 	end
