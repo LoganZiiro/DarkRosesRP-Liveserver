@@ -137,6 +137,7 @@ Config.vehicleShops = {
            classes = {
                'Motorraeder',
                'Pocketbikes',
+               'Quads',
            },
       
            paymentMethods = {
