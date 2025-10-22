@@ -23,3 +23,4 @@ server_scripts {
 
 export 'GeneratePlate'
 dependency '/assetpacks'
+dependency 'ox_target'

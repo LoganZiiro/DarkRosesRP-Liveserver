@@ -11,6 +11,9 @@ Config.AccessKey = 38
 -- If you want to enable this you have to use esx_license
 Config.DrivingLicenseRequired = true
 
+-- Ox_Target Integration
+Config.useOxTarget = true -- Set to true to use Ox_Target instead of E key interaction
+
 -- You can select "kmh" or "mph"
 Config.MileageUnit = 'kmh'
 
@@ -51,7 +54,7 @@ Config.loadVehicleOnClick = false
 Config.teleportBackOnExit = true 
 
 -- Should the player be able to open the cardealer menu when he is near the preview zone?
-Config.openCardealerInShowroom = true 
+Config.openCardealerInShowroom = false 
 
 Config.typeFromCategory = {
     ['BOAT'] =  'boat',
