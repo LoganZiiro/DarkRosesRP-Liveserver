@@ -29,11 +29,11 @@ Config.items = {
 -- Commands used to trigger rope placements
 Config.commands = {
     towing = {
-        enabled = false,
+        enabled = true,
         command = 'towrope',
     },
     winch = {
-        enabled = false,
+        enabled = true,
         command = 'winch',
     }
 }
