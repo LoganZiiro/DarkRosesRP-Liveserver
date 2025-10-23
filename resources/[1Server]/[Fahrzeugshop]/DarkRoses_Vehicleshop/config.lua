@@ -284,7 +284,7 @@ Config.vehicleShops = {
       
            paymentMethods = {
                cash = true,
-               bank = false,
+               bank = true,
                society = false,
                black_money = false,
            },
