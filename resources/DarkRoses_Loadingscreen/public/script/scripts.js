@@ -23,7 +23,15 @@ document.addEventListener('DOMContentLoaded', function () {
         images.forEach((image, index) => {
             const img = document.createElement('img');
             img.src = image;
+            img.crossOrigin = 'anonymous'; // Ermöglicht CORS für externe Bilder
             img.addEventListener('click', () => openFullscreen(index)); // Open fullscreen on image click
+            
+            // Error handling für externe Links
+            img.addEventListener('error', () => {
+                console.error(`Fehler beim Laden des Bildes: ${image}`);
+                // Optionale Fallback-Behandlung
+            });
+            
             slidesContainer.appendChild(img);
         });
 

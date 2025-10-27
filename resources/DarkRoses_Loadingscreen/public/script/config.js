@@ -1,5 +1,5 @@
 const config = {
-    autoSlideInterval: 3000, // Automatic slide transition time (ms)
+    autoSlideInterval: 10000, // Automatic slide transition time (ms) - 10 Sekunden
     autoPlay: true, // Boolean value to control autoplay
     musicVolume: 0.05, // Default volume level (0 = 0%; 0.5 = 50%; 1 = 100%)
 
@@ -19,11 +19,17 @@ const config = {
     ],
 
     images: [
-        '/public/images/images_1.png',
-        '/public/images/images_2.png',
-        '/public/images/images_3.png',
+        // Lokale Bilder:
+        'https://files.darkroses-rp.de/raw/vVHKePGHINTw8lmM.png',
+        'https://files.darkroses-rp.de/raw/sKE3OlkWrZNk7UcB.jpg',
+        'https://files.darkroses-rp.de/raw/aqXuEC46nslUO7AR.png',
         '/public/images/images_4.png',
-        // You can add more images
+        
+        // Externe Links (beispiele):
+        // 'https://example.com/bild1.jpg',
+        // 'https://example.com/bild2.jpg',
+        
+        // Du kannst sowohl lokale Bilder als auch externe Links verwenden
     ],
 
     songs: [
