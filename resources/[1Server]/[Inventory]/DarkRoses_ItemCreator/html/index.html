@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Item Creator - Tgiann Inventory</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎮 Item Creator & Manager</h1>
+            <p>Verwalte Items für Tgiann-Inventory</p>
+        </header>
+
+        <div class="toolbar">
+            <button id="addItemBtn" class="btn btn-primary">➕ Neues Item</button>
+            <button id="saveBtn" class="btn btn-success">💾 Speichern</button>
+            <button id="reloadBtn" class="btn btn-info">🔄 Neu Laden</button>
+            <button id="closeBtn" class="btn btn-danger">❌ Schließen</button>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="🔍 Items durchsuchen...">
+        </div>
+
+        <div class="items-container" id="itemsContainer">
+            <!-- Items werden hier dynamisch eingefügt -->
+        </div>
+
+        <div class="notification-container" id="notificationContainer"></div>
+    </div>
+
+    <!-- Item Editor Modal -->
+    <div class="modal" id="itemModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Neues Item</h2>
+                <button class="close-modal" id="closeModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="itemForm">
+                    <!-- Basis-Informationen -->
+                    <div class="form-group">
+                        <label>Item Name (Key):</label>
+                        <input type="text" id="itemKey" required placeholder="z.B. testburger">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Label:</label>
+                        <input type="text" id="itemLabel" required placeholder="z.B. Test Burger">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Gewicht:</label>
+                        <input type="number" id="itemWeight" required placeholder="220">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Typ:</label>
+                        <select id="itemType">
+                            <option value="item">Item</option>
+                            <option value="weapon">Weapon</option>
+                        </select>
+                    </div>
+
+                    <!-- Bild-Vorschau -->
+                    <div class="form-group">
+                        <label>Bild:</label>
+                        <div class="image-preview-container">
+                            <input type="text" id="itemImage" placeholder="z.B. burger.png">
+                            <div id="imagePreview" class="image-preview"></div>
+                        </div>
+                    </div>
+
+                    <!-- Beschreibung -->
+                    <div class="form-group">
+                        <label>Beschreibung:</label>
+                        <textarea id="itemDescription" rows="3" placeholder="Beschreibung des Items"></textarea>
+                    </div>
+
+                    <!-- Erweiterte Optionen -->
+                    <div class="form-section">
+                        <h3>Erweiterte Optionen</h3>
+                        
+                        <div class="form-group-inline">
+                            <input type="checkbox" id="itemClothe" class="checkbox">
+                            <label for="itemClothe">Kleidung (Clothe)</label>
+                        </div>
+
+                        <div class="form-group-inline">
+                            <input type="checkbox" id="itemUnique" class="checkbox">
+                            <label for="itemUnique">Unique Item</label>
+                        </div>
+
+                        <div class="form-group-inline">
+                            <input type="checkbox" id="itemUseable" class="checkbox" checked>
+                            <label for="itemUseable">Verwendbar</label>
+                        </div>
+
+                        <div class="form-group-inline">
+                            <input type="checkbox" id="itemShouldClose" checked>
+                            <label for="itemShouldClose">Menü schließen</label>
+                        </div>
+                    </div>
+
+                    <!-- Client Settings -->
+                    <div class="form-section">
+                        <h3>Client Settings (optional)</h3>
+                        
+                        <div class="form-group">
+                            <label>Client Export:</label>
+                            <input type="text" id="itemClientExport" placeholder="z.B. DarkRoses_ExportItemUse.DarkRosesOpenRadio">
+                            <small style="color: #666;">Export-Funktion die beim Verwenden aufgerufen wird</small>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-success">💾 Speichern</button>
+                        <button type="button" class="btn btn-secondary" id="cancelBtn">Abbrechen</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
