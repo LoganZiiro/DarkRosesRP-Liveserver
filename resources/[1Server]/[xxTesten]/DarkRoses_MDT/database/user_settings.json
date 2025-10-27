@@ -1,12 +1,12 @@
 {
-    "specter": {
-        "darkMode": true,
-        "username": "specter",
-        "transparency": 90
-    },
     "line": {
         "darkMode": true,
         "username": "line",
         "transparency": 100
+    },
+    "specter": {
+        "darkMode": true,
+        "username": "specter",
+        "transparency": 90
     }
 }

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leitstelle - DarkRoses</title>
+    <link rel="stylesheet" href="dispatch.css">
+</head>
+<body>
+    <div class="dispatch-app">
+        <!-- Leitstellen Header -->
+        <div class="dispatch-header">
+            <button id="back-to-police-home" class="back-btn">← Zurück</button>
+            <h2>🚨 Leitstelle</h2>
+            <div class="dispatch-status">
+                <span class="status-indicator active"></span>
+                <span>Online</span>
+            </div>
+        </div>
+
+        <!-- Hauptbereich -->
+        <div class="dispatch-content">
+            <!-- Aktive Einsätze -->
+            <div class="dispatch-main">
+                <div class="calls-panel">
+                    <div class="calls-header">
+                        <h3>📞 Aktive Einsätze</h3>
+                        <div class="calls-actions">
+                            <button id="create-call" class="action-btn primary">
+                                <span>➕</span>
+                                <span>Neuer Einsatz</span>
+                            </button>
+                            <button id="refresh-calls" class="action-btn secondary">
+                                <span>🔄</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="calls-list" id="calls-list">
+                        <!-- Einsätze werden hier dynamisch geladen -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seitenleiste - Verfügbare Streifen -->
+            <div class="dispatch-sidebar">
+                <!-- Verfügbare Streifen -->
+                <div class="patrol-units-panel">
+                    <h3>👮 Verfügbare Streifen</h3>
+                    <div class="patrol-units-list" id="patrol-units-list">
+                        <!-- Streifen werden hier dynamisch geladen -->
+                    </div>
+                </div>
+
+                <!-- Statistiken -->
+                <div class="dispatch-stats">
+                    <h3>📊 Statistiken</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-value" id="total-calls">0</span>
+                            <span class="stat-label">Gesamt Einsätze</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="active-calls">0</span>
+                            <span class="stat-label">Aktive Einsätze</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="available-units">0</span>
+                            <span class="stat-label">Verfügbare Streifen</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="response-time">0m</span>
+                            <span class="stat-label">Ø Reaktionszeit</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Einsatz erstellen Modal -->
+    <div id="create-call-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Neuen Einsatz erstellen</h3>
+                <button id="close-create-call-modal" class="close-btn">✖</button>
+            </div>
+            <div class="modal-body">
+                <form id="create-call-form">
+                    <div class="form-group">
+                        <label for="call-title">Einsatz-Titel:</label>
+                        <input type="text" id="call-title" name="title" required maxlength="100" placeholder="z.B. Verkehrsunfall">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="call-description">Beschreibung:</label>
+                        <textarea id="call-description" name="description" required maxlength="500" placeholder="Detaillierte Beschreibung des Einsatzes..." rows="4"></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="call-location">Standort:</label>
+                            <input type="text" id="call-location" name="location" required placeholder="z.B. Mission Row PD">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="call-priority">Priorität:</label>
+                            <select id="call-priority" name="priority" required>
+                                <option value="low">Niedrig</option>
+                                <option value="normal" selected>Normal</option>
+                                <option value="high">Hoch</option>
+                                <option value="emergency">Notfall</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" id="cancel-create-call" class="btn secondary">Abbrechen</button>
+                        <button type="submit" id="save-create-call" class="btn primary">Einsatz erstellen</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Einsatz Details Modal -->
+    <div id="call-details-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="call-details-title">Einsatz Details</h3>
+                <button id="close-call-details-modal" class="close-btn">✖</button>
+            </div>
+            <div class="modal-body">
+                <div class="call-details" id="call-details">
+                    <!-- Einsatz Details werden hier angezeigt -->
+                </div>
+                
+                <div class="call-actions">
+                    <button id="assign-unit-btn" class="btn primary">Streife zuweisen</button>
+                    <button id="close-call-btn" class="btn secondary">Einsatz beenden</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Streife zuweisen Modal -->
+    <div id="assign-unit-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Streife zuweisen</h3>
+                <button id="close-assign-modal" class="close-btn">✖</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Verfügbare Streifen:</label>
+                    <div class="available-units" id="available-units">
+                        <!-- Wird dynamisch gefüllt -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="dispatch_new.js"></script>
+</body>
+</html>
+

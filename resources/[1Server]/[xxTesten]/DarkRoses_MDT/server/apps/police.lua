@@ -541,4 +541,88 @@ AddEventHandler('vehiclePositions:update', function(vehicleId, position, status,
     TriggerClientEvent('vehiclePositions:updated', -1, positionsArray)
 end)
 
+-- ============================================================================
+-- DISPATCH NOTIFICATIONS (Benachrichtigungen für Streifen)
+-- ============================================================================
+
+-- Benachrichtige Streife über zugewiesenen Einsatz
+RegisterNetEvent('dispatch:notifyUnit')
+AddEventHandler('dispatch:notifyUnit', function(data)
+    local src = source
+    print('[Leitstelle] Notifying unit:', data.unitId, 'about call:', data.callId)
+    
+    -- Sende Benachrichtigung an alle Mitglieder der Streife
+    local patrolUnits = loadJsonFile('database/patrol_units.json')
+    
+    if patrolUnits and patrolUnits[data.unitId] then
+        local unit = patrolUnits[data.unitId]
+        local members = unit.members or {}
+        
+        print('[Leitstelle] Notifying', #members, 'members of unit:', unit.name)
+        
+        -- Sende an alle Mitglieder der Streife
+        for _, member in ipairs(members) do
+            if member.source and tonumber(member.source) then
+                TriggerClientEvent('dispatch:receiveNotification', member.source, {
+                    callId = data.callId,
+                    title = data.title,
+                    description = data.description,
+                    location = data.location,
+                    priority = data.priority,
+                    unitId = data.unitId,
+                    unitName = unit.name
+                })
+                print('[Leitstelle] Sent notification to player:', member.source)
+            end
+        end
+        
+        -- Update call status
+        local dispatchCalls = loadJsonFile('database/dispatch_calls.json')
+        if dispatchCalls[data.callId] then
+            dispatchCalls[data.callId].status = 'assigned'
+            dispatchCalls[data.callId].updatedAt = os.time() * 1000
+            saveJsonFile('database/dispatch_calls.json', dispatchCalls)
+        end
+    else
+        print('[Leitstelle] Unit not found:', data.unitId)
+    end
+end)
+
+-- Streife akzeptiert Einsatz
+RegisterNetEvent('dispatch:acceptCall')
+AddEventHandler('dispatch:acceptCall', function(data)
+    local src = source
+    print('[Leitstelle] Unit accepting call:', data.callId)
+    
+    TriggerClientEvent('dispatch:callAccepted', src, { 
+        success = true, 
+        message = 'Einsatz akzeptiert',
+        callId = data.callId
+    })
+    
+    -- Update call status
+    local dispatchCalls = loadJsonFile('database/dispatch_calls.json')
+    if dispatchCalls[data.callId] then
+        dispatchCalls[data.callId].status = 'in-progress'
+        dispatchCalls[data.callId].updatedAt = os.time() * 1000
+        saveJsonFile('database/dispatch_calls.json', dispatchCalls)
+        
+        -- Notify all clients
+        TriggerClientEvent('dispatchCalls:updated', -1, dispatchCalls[data.callId])
+    end
+end)
+
+-- Streife lehnt Einsatz ab
+RegisterNetEvent('dispatch:rejectCall')
+AddEventHandler('dispatch:rejectCall', function(data)
+    local src = source
+    print('[Leitstelle] Unit rejecting call:', data.callId)
+    
+    TriggerClientEvent('dispatch:callRejected', src, { 
+        success = true, 
+        message = 'Einsatz abgelehnt',
+        callId = data.callId
+    })
+end)
+
 print('[Polizeisystem] Dispatch/Leitstelle Event-Handler geladen')
