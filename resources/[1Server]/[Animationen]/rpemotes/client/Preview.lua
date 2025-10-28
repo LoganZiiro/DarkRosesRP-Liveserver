@@ -12,8 +12,25 @@ local previewThread = nil
 local isMenuOpen = false
 local currentMenuItem = nil
 
--- Cleanup-Funktion für alle Preview-Elemente
-function DeletePreview()
+-- Debug-Funktion (früh definiert)
+function DebugPrint(text)
+    if Config.DebugEmotePreview and text then
+        print("[RPEmotes Preview] " .. tostring(text))
+    end
+end
+
+-- Script-Start bestätigen - SOFORT beim Laden
+print("^2========================================^7")
+print("^2[RPEmotes Preview] Script wird JETZT geladen!^7")
+print("^2========================================^7")
+Citizen.Wait(100)
+print("^3[RPEmotes Preview] Config.EnableEmotePreview = " .. tostring(Config.EnableEmotePreview) .. "^7")
+
+-- WICHTIG: Diese Funktionen müssen im GLOBALEN Kontext sein!
+-- Wir speichern sie im _G Table, damit sie zwischen Scripts verfügbar sind
+
+-- Cleanup-Funktion für alle Preview-Elemente (sofort definiert)
+_G.DeletePreview = function()
     if previewPed and DoesEntityExist(previewPed) then
         DeleteEntity(previewPed)
         previewPed = nil
@@ -36,14 +53,16 @@ function DeletePreview()
     DebugPrint("Vorschau gelöscht")
 end
 
--- NPC für Shared Emotes erstellen
-function CreatePreviewNPC()
+-- NPC für Shared Emotes mit SyncOffset erstellen
+function CreatePreviewNPCWithOffset(syncOffsetFront, syncOffsetSide, syncOffsetZ)
     if previewNPC and DoesEntityExist(previewNPC) then
         DeleteEntity(previewNPC)
     end
     
-    local playerPed = PlayerPedId()
-    local playerCoords = GetEntityCoords(playerPed)
+    if not previewPed or not DoesEntityExist(previewPed) then
+        DebugPrint("Kein Preview-Ped vorhanden für NPC-Erstellung")
+        return
+    end
     
     -- NPC-Model auswählen
     local npcModels = Config.PreviewNPCModels or {
@@ -59,9 +78,21 @@ function CreatePreviewNPC()
     end
     
     if HasModelLoaded(npcModel) then
-        local npcDistance = Config.PreviewNPCDistance or 1.5
-        local npcCoords = GetOffsetFromEntityInWorldCoords(playerPed, -npcDistance, 0.5, 0.0)
-        local npcHeading = GetEntityHeading(playerPed) + 180.0
+        -- NPC Position RELATIV ZUM PREVIEW-PED mit SyncOffsets
+        local npcCoords = GetOffsetFromEntityInWorldCoords(
+            previewPed,
+            syncOffsetSide,
+            syncOffsetFront,
+            0.0
+        )
+        
+        -- Z-Koordinate korrigieren: Immer auf dem Boden, dann SyncOffsetZ addieren
+        local playerPed = PlayerPedId()
+        local playerCoords = GetEntityCoords(playerPed)
+        npcCoords = vector3(npcCoords.x, npcCoords.y, playerCoords.z - 1.0 + syncOffsetZ)
+        
+        -- NPC soll die gleiche Richtung wie der Preview-Ped haben (zum Spieler)
+        local npcHeading = GetEntityHeading(previewPed)
         
         previewNPC = CreatePed(4, npcModel, npcCoords.x, npcCoords.y, npcCoords.z, npcHeading, false, true)
         
@@ -74,7 +105,7 @@ function CreatePreviewNPC()
             SetEntityCollision(previewNPC, false, false)
             NetworkSetEntityInvisibleToNetwork(previewNPC, true)
             SetEntityVisible(previewNPC, true, false)
-            DebugPrint("Preview NPC erstellt")
+            DebugPrint("Preview NPC erstellt mit Offsets: Side=" .. syncOffsetSide .. " Front=" .. syncOffsetFront .. " Z=" .. syncOffsetZ)
         end
     end
     
@@ -152,11 +183,18 @@ function ShowEmotePreview(emoteName, emoteType)
     local playerCoords = GetEntityCoords(playerPed)
     local playerHeading = GetEntityHeading(playerPed)
     
-    -- Vorschau-Position (leicht versetzt vom Spieler)
+    -- Vorschau-Position (vor dem Spieler)
     local previewDistance = Config.PreviewDistance or 2.0
-    local previewCoords = GetOffsetFromEntityInWorldCoords(playerPed, previewDistance, 0.0, 0.0)
+    local previewCoords = GetOffsetFromEntityInWorldCoords(playerPed, 0.0, previewDistance, 0.0)
     
-    previewPed = CreatePed(4, playerModel, previewCoords.x, previewCoords.y, previewCoords.z, playerHeading, false, true)
+    -- Preview-Ped soll zum Spieler schauen (180 Grad gedreht)
+    local previewHeading = playerHeading + 180.0
+    if previewHeading >= 360.0 then
+        previewHeading = previewHeading - 360.0
+    end
+    
+    -- Z-Koordinate um 1 Meter senken
+    previewPed = CreatePed(4, playerModel, previewCoords.x, previewCoords.y, previewCoords.z - 1.0, previewHeading, false, true)
     
     if DoesEntityExist(previewPed) then
         -- Vorschau-Ped Einstellungen
@@ -172,14 +210,19 @@ function ShowEmotePreview(emoteName, emoteType)
         -- Spieler-Outfit kopieren
         ClonePedToTarget(playerPed, previewPed)
         
-        -- Für shared Emotes: NPC erstellen
-        if isShared then
-            CreatePreviewNPC()
-        end
-        
         -- Animation laden und abspielen
         local dict = emoteData[1]
         local anim = emoteData[2]
+        local animOptions = emoteData.AnimationOptions or {}
+        
+        -- Für Shared Emotes: Partner-Animation finden
+        local partnerEmoteName = nil
+        local partnerEmoteData = nil
+        if isShared and #emoteData >= 4 and emoteData[4] and emoteData[4] ~= "" then
+            partnerEmoteName = emoteData[4]
+            partnerEmoteData = RP.Shared[partnerEmoteName]
+            DebugPrint("Partner Emote gefunden: " .. partnerEmoteName)
+        end
         
         if dict and anim then
             RequestAnimDict(dict)
@@ -190,8 +233,7 @@ function ShowEmotePreview(emoteName, emoteType)
             end
             
             if HasAnimDictLoaded(dict) then
-                -- Animation-Optionen
-                local animOptions = emoteData.AnimationOptions or {}
+                -- Animation-Flags
                 local flags = 1 -- ANIM_FLAG_REPEAT
                 if animOptions.EmoteLoop then flags = flags + 1 end
                 if animOptions.EmoteMoving then flags = flags + 2 end
@@ -210,28 +252,59 @@ function ShowEmotePreview(emoteName, emoteType)
                         animOptions.SecondPropPlacement, previewPed)
                 end
                 
-                -- Für shared Emotes: Animation auch auf NPC anwenden
-                if isShared and previewNPC and DoesEntityExist(previewNPC) then
-                    local npcDict = dict
-                    local npcAnim = anim
+                -- Für shared Emotes: NPC mit Partner-Animation erstellen
+                if isShared and partnerEmoteData then
+                    -- NPC Position basierend auf SyncOffset berechnen
+                    local syncOffsetFront = animOptions.SyncOffsetFront or 1.0
+                    local syncOffsetSide = animOptions.SyncOffsetSide or 0.0
+                    local syncOffsetZ = animOptions.SyncOffsetHeight or 0.0
                     
-                    -- Falls es eine separate NPC-Animation gibt
-                    if #emoteData >= 4 and emoteData[4] and emoteData[4] ~= "" then
-                        -- Hier könnte separate NPC-Animation-Logik implementiert werden
-                        -- Für jetzt verwenden wir die gleiche Animation
-                    end
+                    -- NPC mit korrekten Offsets erstellen
+                    CreatePreviewNPCWithOffset(syncOffsetFront, syncOffsetSide, syncOffsetZ)
                     
-                    TaskPlayAnim(previewNPC, npcDict, npcAnim, 8.0, -8.0, -1, flags, 0, false, false, false)
+                    -- Warte kurz, damit NPC richtig positioniert ist
+                    Wait(100)
                     
-                    -- NPC Props falls nötig
-                    if animOptions.Prop then
-                        CreatePreviewProp(animOptions.Prop, animOptions.PropBone or 60309,
-                            animOptions.PropPlacement, previewNPC)
-                    end
-                    
-                    if animOptions.SecondProp then
-                        CreatePreviewProp(animOptions.SecondProp, animOptions.SecondPropBone or 60309,
-                            animOptions.SecondPropPlacement, previewNPC)
+                    if previewNPC and DoesEntityExist(previewNPC) then
+                        -- Partner-Animation laden
+                        local npcDict = partnerEmoteData[1]
+                        local npcAnim = partnerEmoteData[2]
+                        local npcAnimOptions = partnerEmoteData.AnimationOptions or {}
+                        
+                        DebugPrint("Lade Partner Animation: " .. npcDict .. " - " .. npcAnim)
+                        
+                        RequestAnimDict(npcDict)
+                        local npcAttempts = 0
+                        while not HasAnimDictLoaded(npcDict) and npcAttempts < 100 do
+                            Wait(10)
+                            npcAttempts = npcAttempts + 1
+                        end
+                        
+                        if HasAnimDictLoaded(npcDict) then
+                            -- NPC Animation Flags
+                            local npcFlags = 1
+                            if npcAnimOptions.EmoteLoop then npcFlags = npcFlags + 1 end
+                            if npcAnimOptions.EmoteMoving then npcFlags = npcFlags + 2 end
+                            
+                            DebugPrint("Flags für NPC: " .. npcFlags)
+                            
+                            -- Partner-Animation abspielen
+                            TaskPlayAnim(previewNPC, npcDict, npcAnim, 8.0, -8.0, -1, npcFlags, 0, false, false, false)
+                            DebugPrint("Partner Animation gestartet: " .. npcDict .. " - " .. npcAnim)
+                            
+                            -- NPC Props falls vorhanden
+                            if npcAnimOptions.Prop then
+                                CreatePreviewProp(npcAnimOptions.Prop, npcAnimOptions.PropBone or 60309,
+                                    npcAnimOptions.PropPlacement, previewNPC)
+                            end
+                            
+                            if npcAnimOptions.SecondProp then
+                                CreatePreviewProp(npcAnimOptions.SecondProp, npcAnimOptions.SecondPropBone or 60309,
+                                    npcAnimOptions.SecondPropPlacement, previewNPC)
+                            end
+                        else
+                            DebugPrint("FEHLER: Konnte NPC Animation Dict nicht laden: " .. npcDict)
+                        end
                     end
                 end
                 
@@ -248,8 +321,8 @@ function ShowEmotePreview(emoteName, emoteType)
     end
 end
 
--- Event-Handler für Menu-Hover (mit Verzögerung)
-function OnMenuItemHover(emoteName, emoteType)
+-- Event-Handler für Menu-Hover (mit Verzögerung) - Global definiert
+_G.OnMenuItemHover = function(emoteName, emoteType)
     if not Config.EnableEmotePreview then return end
     if not emoteName or emoteName == "" then return end
     
@@ -272,14 +345,17 @@ function OnMenuItemHover(emoteName, emoteType)
     end)
 end
 
--- Event-Handler für Menu-Close
-function OnMenuClose()
+-- Event-Handler für Menu-Close - Global definiert
+_G.OnMenuClose = function()
     DebugPrint("OnMenuClose called")
     if previewThread then
         previewThread = nil
     end
-    DeletePreview()
+    _G.DeletePreview()
 end
+
+-- Bestätigung dass Funktionen definiert sind
+print("^2[RPEmotes Preview] Funktionen definiert: OnMenuItemHover=" .. tostring(_G.OnMenuItemHover ~= nil) .. ", DeletePreview=" .. tostring(_G.DeletePreview ~= nil) .. ", OnMenuClose=" .. tostring(_G.OnMenuClose ~= nil) .. "^7")
 
 -- Thread für automatische Cleanup
 CreateThread(function()
@@ -336,17 +412,7 @@ RegisterCommand('testpreview', function(source, args)
     end
 end, false)
 
--- Key-Mapping für Toggle (optional)
-if Config.EnablePreviewToggleKey ~= false then
-    RegisterKeyMapping('togglepreview', 'Toggle Emote Vorschau', 'keyboard', 'F11')
-end
-
--- Debug-Funktionen
-function DebugPrint(text)
-    if Config.DebugEmotePreview then
-        print("[RPEmotes Preview] " .. text)
-    end
-end
+-- Key-Mapping für Toggle entfernt - wird jetzt über das Menü gesteuert
 
 -- Cleanup beim Resource-Stop
 AddEventHandler('onResourceStop', function(resourceName)

@@ -5,7 +5,7 @@
 
 Config = {
     -- MENU OPTIONS
-    MenuLanguage = 'en', -- Change the language of the menu here. By default, it is set to 'en' = English.
+    MenuLanguage = 'de', -- Change the language of the menu here. By default, it is set to 'en' = English.
     DebugDisplay = true, -- Set this to true to enable some extra prints.
     EnableCancelKeybind = true,  -- Set this to false if you have something else on X, and then just use /e c to cancel emotes.
     CancelEmoteKey = 'x', -- Get the button string here https://docs.fivem.net/docs/game-references/input-mapper-parameter-ids/keyboard/.
@@ -126,8 +126,8 @@ Config.PreviewTransparency = 150          -- Transparenz des Vorschau-Peds (0-25
 Config.PreviewDistance = 2.0              -- Entfernung vom Spieler zum Vorschau-Ped
 Config.PreviewNPCDistance = 1.5           -- Entfernung für NPC bei Shared Emotes
 Config.PreviewAutoCleanup = 10.0          -- Maximale Entfernung bevor Auto-Cleanup
-Config.PreviewHoverDelay = 300             -- Verzögerung in ms bevor Vorschau startet (reduziert für bessere Responsivität)
-Config.EnablePreviewToggleKey = true      -- Erlaubt F11 zum Ein-/Ausschalten der Vorschau
+Config.PreviewHoverDelay = 200             -- Verzögerung in ms bevor Vorschau startet (reduziert für bessere Responsivität)
+Config.EnablePreviewToggleKey = false      -- F11-Taste deaktiviert - wird über Menü gesteuert
 Config.DebugEmotePreview = true           -- Debug-Ausgaben in der Konsole aktivieren
 
 -- Modelle für NPCs bei Shared Emotes

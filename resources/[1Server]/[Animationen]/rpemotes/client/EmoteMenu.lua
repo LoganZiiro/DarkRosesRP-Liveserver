@@ -210,17 +210,45 @@ function AddEmoteMenu(menu)
     favEmotes = nil
 
     dancemenu.OnItemSelect = function(sender, item, index)
+        -- Preview löschen vor Animation
+        if _G.DeletePreview then _G.DeletePreview() end
         EmoteMenuStart(DanceTable[index], "dances")
+    end
+    
+    dancemenu.OnIndexChange = function(menu, newindex)
+        if Config.EnableEmotePreview and DanceTable[newindex] then
+            CreateThread(function()
+                Wait(Config.PreviewHoverDelay or 200)
+                if Config.EnableEmotePreview and _G.OnMenuItemHover then
+                    _G.OnMenuItemHover(DanceTable[newindex], "dances")
+                end
+            end)
+        end
     end
 
     if Config.AnimalEmotesEnabled then
         animalmenu.OnItemSelect = function(sender, item, index)
+            -- Preview löschen vor Animation
+            if _G.DeletePreview then _G.DeletePreview() end
             EmoteMenuStart(AnimalTable[index], "animals")
+        end
+        
+        animalmenu.OnIndexChange = function(menu, newindex)
+            if Config.EnableEmotePreview and AnimalTable[newindex] then
+                CreateThread(function()
+                    Wait(Config.PreviewHoverDelay or 200)
+                    if Config.EnableEmotePreview and _G.OnMenuItemHover then
+                        _G.OnMenuItemHover(AnimalTable[newindex], "animals")
+                    end
+                end)
+            end
         end
     end
 
     if Config.SharedEmotesEnabled then
         sharemenu.OnItemSelect = function(sender, item, index)
+            -- Preview löschen vor Animation
+            if _G.DeletePreview then _G.DeletePreview() end
             if ShareTable[index] ~= 'none' then
                 target, distance = GetClosestPlayer()
                 if (distance ~= -1 and distance < 3) then
@@ -232,8 +260,21 @@ function AddEmoteMenu(menu)
                 end
             end
         end
+        
+        sharemenu.OnIndexChange = function(menu, newindex)
+            if Config.EnableEmotePreview and ShareTable[newindex] and ShareTable[newindex] ~= 'none' then
+                CreateThread(function()
+                    Wait(Config.PreviewHoverDelay or 200)
+                    if Config.EnableEmotePreview and _G.OnMenuItemHover then
+                        _G.OnMenuItemHover(ShareTable[newindex], "shared")
+                    end
+                end)
+            end
+        end
 
         shareddancemenu.OnItemSelect = function(sender, item, index)
+            -- Preview löschen vor Animation
+            if _G.DeletePreview then _G.DeletePreview() end
             target, distance = GetClosestPlayer()
             if (distance ~= -1 and distance < 3) then
                 _, _, rename = table.unpack(RP.Dances[DanceTable[index]])
@@ -243,21 +284,66 @@ function AddEmoteMenu(menu)
                 SimpleNotify(Config.Languages[lang]['nobodyclose'])
             end
         end
+        
+        shareddancemenu.OnIndexChange = function(menu, newindex)
+            if Config.EnableEmotePreview and DanceTable[newindex] then
+                CreateThread(function()
+                    Wait(Config.PreviewHoverDelay or 200)
+                    if Config.EnableEmotePreview and _G.OnMenuItemHover then
+                        _G.OnMenuItemHover(DanceTable[newindex], "shared")
+                    end
+                end)
+            end
+        end
     end
 
     propmenu.OnItemSelect = function(sender, item, index)
+        -- Preview löschen vor Animation
+        if _G.DeletePreview then _G.DeletePreview() end
         EmoteMenuStart(PropETable[index], "props")
     end
 
    propmenu.OnListSelect = function(menu, item, itemIndex, listIndex)
+        -- Preview löschen vor Animation
+        if _G.DeletePreview then _G.DeletePreview() end
         EmoteMenuStart(PropETable[itemIndex], "props", item:IndexToItem(listIndex).Value)
+    end
+    
+    propmenu.OnIndexChange = function(menu, newindex)
+        if Config.EnableEmotePreview and PropETable[newindex] then
+            CreateThread(function()
+                Wait(Config.PreviewHoverDelay or 200)
+                if Config.EnableEmotePreview and _G.OnMenuItemHover then
+                    _G.OnMenuItemHover(PropETable[newindex], "props")
+                end
+            end)
+        end
     end
 
     submenu.OnItemSelect = function(sender, item, index)
+        -- Preview löschen vor Animation
+        if _G.DeletePreview then _G.DeletePreview() end
         if Config.Search and EmoteTable[index] == Config.Languages[lang]['searchemotes'] then
             EmoteMenuSearch(submenu)
         elseif EmoteTable[index] ~= Config.Languages[lang]['favoriteemotes'] then
             EmoteMenuStart(EmoteTable[index], "emotes")
+        end
+    end
+    
+    -- Preview bei Navigation (Pfeiltasten)
+    submenu.OnIndexChange = function(menu, newindex)
+        if Config.EnableEmotePreview and EmoteTable[newindex] then
+            local emoteName = EmoteTable[newindex]
+            if emoteName and emoteName ~= Config.Languages[lang]['searchemotes'] 
+               and emoteName ~= Config.Languages[lang]['favoriteemotes']
+               and emoteName ~= "keybinds" then
+                CreateThread(function()
+                    Wait(Config.PreviewHoverDelay or 200)
+                    if Config.EnableEmotePreview and _G.OnMenuItemHover then
+                        _G.OnMenuItemHover(emoteName, "emotes")
+                    end
+                end)
+            end
         end
     end
 end
@@ -347,6 +433,9 @@ if Config.Search then
                         return
                     end
 
+                    -- Preview löschen vor Animation
+                    if _G.DeletePreview then _G.DeletePreview() end
+
                     if favEnabled and IsControlPressed(0, 21) then
                         if data.table ~= "Shared" then
                             FavoriteEmote = data.name
@@ -373,6 +462,8 @@ if Config.Search then
                 end
 
                 searchMenu.OnListSelect = function(menu, item, itemIndex, listIndex)
+                    -- Preview löschen vor Animation
+                    if _G.DeletePreview then _G.DeletePreview() end
                     EmoteMenuStart(results[itemIndex].name, "props", item:IndexToItem(listIndex).Value)
                 end
 
@@ -380,6 +471,8 @@ if Config.Search then
                     if #sharedDanceMenu.Items > 0 then
                         table.insert(results, (favEnabled and 2 or 1), Config.Languages[lang]['sharedanceemotes'])
                         sharedDanceMenu.OnItemSelect = function(sender, item, index)
+                            -- Preview löschen vor Animation
+                            if _G.DeletePreview then _G.DeletePreview() end
                             local data = results[index]
                             target, distance = GetClosestPlayer()
                             if (distance ~= -1 and distance < 3) then
@@ -475,6 +568,69 @@ function AddFaceMenu(menu)
     end
 end
 
+-- Lade gespeicherte Präferenz beim Start
+CreateThread(function()
+    Wait(1000)
+    local savedPreference = GetResourceKvpString("emote_preview_enabled")
+    if savedPreference ~= nil then
+        Config.EnableEmotePreview = savedPreference == "true"
+    end
+end)
+
+function AddPreviewToggleMenu(menu)
+    local previewToggleItem = NativeUI.CreateItem(
+        Config.EnableEmotePreview and "~g~Vorschau aktiviert" or "~r~Vorschau deaktiviert", 
+        "Animationen beim Hovern über das Menü vorschauen"
+    )
+    menu:AddItem(previewToggleItem)
+end
+
+-- Separate OnItemSelect Handler für das Hauptmenü
+function SetupMainMenuHandlers()
+    local previewItemIndex = #mainMenu.Items -- Letztes Item ist die Preview-Option
+    
+    local originalOnItemSelect = mainMenu.OnItemSelect
+    mainMenu.OnItemSelect = function(sender, item, index)
+        if index == previewItemIndex then
+            Config.EnableEmotePreview = not Config.EnableEmotePreview
+            
+            -- Präferenz speichern
+            SetResourceKvp("emote_preview_enabled", tostring(Config.EnableEmotePreview))
+            
+            -- Aktuelle Vorschau löschen falls vorhanden
+            if not Config.EnableEmotePreview and _G.DeletePreview then
+                _G.DeletePreview()
+            end
+            
+            -- Benachrichtigung
+            if Config.EnableEmotePreview then
+                SimpleNotify("~g~Animation-Vorschau aktiviert")
+            else
+                SimpleNotify("~r~Animation-Vorschau deaktiviert")
+            end
+            
+            -- Menü schließen und neu öffnen mit aktualisiertem Text
+            CreateThread(function()
+                _menuPool:CloseAllMenus()
+                Wait(100)
+                
+                -- Aktualisiere den Text des Items
+                local previewItem = mainMenu.Items[previewItemIndex]
+                if Config.EnableEmotePreview then
+                    previewItem.Text:Text("~g~Vorschau aktiviert")
+                else
+                    previewItem.Text:Text("~r~Vorschau deaktiviert")
+                end
+                
+                -- Öffne Menü wieder
+                mainMenu:Visible(true)
+            end)
+        elseif originalOnItemSelect then
+            originalOnItemSelect(sender, item, index)
+        end
+    end
+end
+
 function OpenEmoteMenu()
     if IsEntityDead(PlayerPedId()) then
         -- show in chat
@@ -528,17 +684,94 @@ end
 if Config.ExpressionsEnabled then
     AddFaceMenu(mainMenu)
 end
+AddPreviewToggleMenu(mainMenu) -- Am Ende hinzufügen
+SetupMainMenuHandlers() -- Setup der Handlers
 
 _menuPool:RefreshIndex()
 
 local isMenuProcessing = false
+local lastHoveredEmote = nil
+local lastHoveredIndex = nil
+local lastHoveredMenu = nil
+
+-- Hilfsfunktion um Emote von Index und Menü zu bekommen
+function GetEmoteFromMenu(menu, index)
+    if not menu or not index then return nil, nil end
+    
+    -- Bestimme welches Menü es ist und hole den entsprechenden Emote
+    local menuTitle = ""
+    if menu.Title and menu.Title.Title then
+        menuTitle = tostring(menu.Title.Title)
+    end
+    
+    -- Emotes Submenu
+    if EmoteTable[index] and (menuTitle:find("Emote") or menuTitle:find("emote")) then
+        local emoteName = EmoteTable[index]
+        if emoteName and emoteName ~= Config.Languages[lang]['searchemotes'] 
+           and emoteName ~= Config.Languages[lang]['favoriteemotes']
+           and emoteName ~= "keybinds" then
+            return emoteName, "emotes"
+        end
+    end
+    
+    -- Dance Menu
+    if DanceTable[index] and (menuTitle:find("Dance") or menuTitle:find("Tanz")) then
+        return DanceTable[index], "dances"
+    end
+    
+    -- Animal Menu
+    if AnimalTable[index] and (menuTitle:find("Animal") or menuTitle:find("Tier")) then
+        return AnimalTable[index], "animals"
+    end
+    
+    -- Prop Menu
+    if PropETable[index] and menuTitle:find("Prop") then
+        return PropETable[index], "props"
+    end
+    
+    -- Share Menu
+    if ShareTable[index] and (menuTitle:find("Share") or menuTitle:find("Geteilt")) then
+        local emoteName = ShareTable[index]
+        if emoteName and emoteName ~= 'none' then
+            return emoteName, "shared"
+        end
+    end
+    
+    -- Favorite Menu
+    if FavEmoteTable[index] and (menuTitle:find("Favorite") or menuTitle:find("Favorit")) then
+        local emoteName = FavEmoteTable[index]
+        if emoteName and emoteName ~= Config.Languages[lang]['rfavorite'] then
+            -- Bestimme Typ
+            if RP.Dances[emoteName] then
+                return emoteName, "dances"
+            elseif RP.PropEmotes[emoteName] then
+                return emoteName, "props"
+            elseif RP.AnimalEmotes[emoteName] then
+                return emoteName, "animals"
+            else
+                return emoteName, "emotes"
+            end
+        end
+    end
+    
+    return nil, nil
+end
+
 function ProcessMenu()
     if isMenuProcessing then return end
     isMenuProcessing = true
+    
     while _menuPool:IsAnyMenuOpen() do
         _menuPool:ProcessMenus()
         Wait(0)
     end
+    
+    -- Preview löschen wenn Menü geschlossen wird
+    lastHoveredEmote = nil
+    lastHoveredIndex = nil
+    lastHoveredMenu = nil
+    if _G.DeletePreview then _G.DeletePreview() end
+    
     isMenuProcessing = false
 end
 
