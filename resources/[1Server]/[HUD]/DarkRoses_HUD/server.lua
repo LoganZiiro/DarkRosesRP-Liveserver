@@ -80,7 +80,7 @@ AddEventHandler('DarkRoses_Bloodgroup', function(state)
                     TriggerClientEvent('Lux_hudv2:UpdateBloodType', _source, bloodType)
                     
                     -- Notify über neu zugewiesene Blutgruppe
-                    NotifyPlayer(_source, "Dir wurde die Blutgruppe " .. Config.BloodTypes[bloodType].name .. " zugewiesen.", "primary")
+                    TriggerClientEvent('showNotification', source, "Blutsystem", "Dir wurde die Blutgruppe " .. Config.BloodTypes[bloodType].name .. " zugewiesen.", "info", 5000)
                 end)
             else
                 -- Selbst wenn die Blutgruppe bereits existiert, sende sie zur Synchronisierung
@@ -121,7 +121,8 @@ AddEventHandler('playerJoining', function()
                     TriggerClientEvent('Lux_hudv2:UpdateBloodType', _source, bloodType)
                     
                     -- Notify über die zugewiesene Blutgruppe
-                    NotifyPlayer(_source, "Dir wurde die Blutgruppe " .. Config.BloodTypes[bloodType].name .. " zugewiesen.", "primary")
+                    TriggerClientEvent('showNotification', source, "Blutsystem", "Dir wurde die Blutgruppe " .. Config.BloodTypes[bloodType].name .. " zugewiesen.", "info", 5000)
+
                 end)
             else
                 -- Selbst wenn die Blutgruppe bereits existiert, sende sie zur Synchronisierung
@@ -226,7 +227,7 @@ ESX.RegisterServerCallback('Lux_hudv2:GetBloodType', function(source, cb)
                     TriggerClientEvent('Lux_hudv2:UpdateBloodType', _source, newBloodType)
                     
                     -- Notify über neu zugewiesene Blutgruppe
-                    NotifyPlayer(_source, "Dir wurde die Blutgruppe " .. Config.BloodTypes[newBloodType].name .. " zugewiesen.", "primary")
+                    TriggerClientEvent('showNotification', source, "Blutsystem", "Dir wurde die Blutgruppe " .. Config.BloodTypes[bloodType].name .. " zugewiesen.", "info", 5000)
                     
                     cb(newBloodType)
                 end)
@@ -301,9 +302,7 @@ ESX.RegisterCommand('bloodstats', 'admin', function(xPlayer, args, showError)
                 message = message .. "[Ziel: " .. targetPercentage .. "%, ideal]\n"
             end
         end
-        
-        -- Sende Nachricht an den Admin mit DarkRoses_Notify
-        NotifyPlayer(xPlayer.source, message, "primary")
+        -- Notify Platz
     end)
 end, false)
 
@@ -338,8 +337,6 @@ ESX.RegisterCommand('redistributeblood', 'admin', function(xPlayer, args, showEr
             local percentage = totalUsers > 0 and math.floor((assignedBloodTypes[i] / totalUsers) * 100) or 0
             message = message .. Config.BloodTypes[i].name .. ": " .. assignedBloodTypes[i] .. " Spieler (" .. percentage .. "%)\n"
         end
-        
-        -- Sende Benachrichtigung mit DarkRoses_Notify
-        NotifyPlayer(xPlayer.source, message, "success")
+       -- Notify Platz
     end)
 end, false)

@@ -21,34 +21,6 @@ local playerBloodType = 1  -- Standardwert A+
 local bloodTypeName = Config.BloodTypes[1].name
 local bloodTypeColor = Config.BloodTypes[1].textColor
 
--- Funktion für Benachrichtigungen mit DarkRoses_Notify
-function ShowNotification(message, type)
-    -- Standard-Werte festlegen
-    local title = "System"
-    local notifyType = type or "primary"
-    local length = 5000
-    local icon = nil
-    local sound = nil
-    
-    -- Icon basierend auf Typ auswählen
-    if notifyType == "success" then
-        icon = "fa-circle-check"
-        sound = "chime.ogg"
-    elseif notifyType == "error" then
-        icon = "fa-circle-exclamation"
-        sound = "error.ogg"
-    elseif notifyType == "warning" then
-        icon = "fa-solid fa-triangle-exclamation"
-        sound = "warning.ogg"
-    elseif notifyType == "primary" then
-        icon = "fa-info-circle"
-        sound = "click.ogg"
-    end
-    
-    -- Notify exportieren
-    exports['DarkRoses_Notify']:Notify(title, message, notifyType, length, icon, sound)
-end
-
 if Config.usecommand then 
     RegisterCommand("togglehud", function(source, args)
         TriggerEvent('Lux_hudv2:ToggelHud')
@@ -171,18 +143,17 @@ RegisterCommand('toggleseatbelt', function()
                 if Config.SeatbeltNotification then
                     if newStatus == 1 then
                         -- Angeschnallt
-                        --ShowNotification(Translation[Config.Locale]['SeatbeltOn'], "primary")
+                        exports['Notifier']:ShowNotification("Anschnallsystem", Translation[Config.Locale]['SeatbeltOn'], "info", 5000) 
                         TriggerEvent('InteractSound_CL:PlayOnOne', 'buckle', 0.5)
                     else
                         -- Abgeschnallt
-                        --ShowNotification(Translation[Config.Locale]['SeatbeltOff'], "primary")
+                        exports['Notifier']:ShowNotification("Anschnallsystem", Translation[Config.Locale]['SeatbeltOff'], "info", 5000)
                         TriggerEvent('InteractSound_CL:PlayOnOne', 'unbuckle', 0.5)
                     end
                 end
             end)
         else
-            -- Benachrichtigung bei Motorrädern/Fahrrädern
-            --ShowNotification(Translation[Config.Locale]['NoSeatbeltAvailable'], "warning")
+            --exports['Notifier']:ShowNotification("Anschnallsystem", Translation[Config.Locale]['NoSeatbeltAvailable'], "warning", 5000)
         end
     end
 end, false)
@@ -296,7 +267,7 @@ Citizen.CreateThread(function()
             ApplyDamageToPed(playerPed, damage, false)
             
             -- Benachrichtigung
-            ShowNotification(Translation[Config.Locale]['EjectedFromVehicle'], "error")
+            exports['Notifier']:ShowNotification("Anschnallsystem", Translation[Config.Locale]['EjectedFromVehicle'], "warning", 5000)
             
             -- Warte etwas, um zu verhindern, dass dieser Code mehrmals ausgeführt wird
             Citizen.Wait(8000)
@@ -363,7 +334,7 @@ Citizen.CreateThread(function()
                 if IsDisabledControlJustPressed(0, 75) or IsDisabledControlJustPressed(0, 23) or
                    IsDisabledControlJustPressed(0, 49) or IsDisabledControlJustPressed(0, 56) or
                    IsDisabledControlJustPressed(0, 311) then
-                    --ShowNotification(Translation[Config.Locale]['SeatbeltBlocking'], "warning")
+                    exports['Notifier']:ShowNotification("Anschnallsystem", Translation[Config.Locale]['SeatbeltBlocking'], "warning", 5000)
                 end
             end
         else
@@ -451,10 +422,10 @@ RegisterNetEvent('Lux_hudv2:ToggelHud')
 AddEventHandler('Lux_hudv2:ToggelHud', function()
     if hud == true then 
         hud = false
-        ShowNotification(Translation[Config.Locale]['Togglehudoff'], "error")
+        exports['Notifier']:ShowNotification("System", Translation[Config.Locale]['Togglehudoff'], "info", 5000)
     else
         hud = true
-        ShowNotification(Translation[Config.Locale]['Togglehudon'], "success")
+        exports['Notifier']:ShowNotification("System", Translation[Config.Locale]['Togglehudon'], "info", 5000)
     end
 end)
 
@@ -481,7 +452,7 @@ AddEventHandler('Lux_hudv2:ReloadState', function()
     
     -- Lade Blutgruppe neu mit Callback
     LoadPlayerBloodType(function(bloodType)
-        ShowNotification("Status neu geladen: Blutgruppe " .. bloodTypeName, "success")
+        --ShowNotification("Status neu geladen: Blutgruppe " .. bloodTypeName, "success")
     end)
 end)
 
@@ -493,7 +464,7 @@ end, false)
 -- Registriere einen Befehl, um die Blutgruppe manuell neu zu laden
 RegisterCommand('reloadblood', function()
     LoadPlayerBloodType(function(bloodType)
-        ShowNotification("Blutgruppe neu geladen: " .. bloodTypeName, "success")
+        --ShowNotification("Blutgruppe neu geladen: " .. bloodTypeName, "success")
     end)
 end, false)
 
