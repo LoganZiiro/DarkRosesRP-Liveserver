@@ -192,6 +192,70 @@ Config.renderRate = {
 }
 
 -- ════════════════════════════════════════════════════════════════════════════════════
+-- ITEM SYSTEM
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+-- Enable item-based prop placement system
+Config.enableItemSystem = true
+
+-- Define items with their associated props
+-- Each item can have multiple props that the player can choose from
+Config.itemGroups = {
+    ["mapbuilder_ramp"] = {
+        label = "Rampen",
+        description = "Verschiedene Rampen für den Straßenbau",
+        props = {
+            {
+                model = "prop_byard_rampold",
+                label = "Alte Holzrampe",
+                description = "Rampe"
+            },
+            {
+                model = "prop_water_ramp_02",
+                label = "Standard Rampe",
+                description = "Rampe"
+            },
+            {
+                model = "prop_byard_rampold_cr",
+                label = "Große Rampe",
+                description = "Rampe"
+            },
+            {
+                model = "prop_water_ramp_03",
+                label = "Flache Rampe",
+                description = "Rampe"
+            }
+        }
+    },
+    ["mapbuilder_barrier"] = {
+        label = "Barrieren",
+        description = "Verschiedene Absperrungen und Barrieren",
+        props = {
+            {
+                model = "prop_barrier_work05",
+                label = "Arbeitsbarriere",
+                description = "Standard Baustellenabsperrung"
+            },
+            {
+                model = "prop_barrier_wat_03a",
+                label = "Wasserbarrikade",
+                description = "Barriere mit Wasserfüllung"
+            },
+            {
+                model = "prop_mp_barrier_01",
+                label = "Event Barriere",
+                description = "Barriere für Events"
+            },
+            {
+                model = "prop_barrier_work06a",
+                label = "Schwere Barriere",
+                description = "Schwere Absperrung"
+            }
+        }
+    }
+}
+
+-- ════════════════════════════════════════════════════════════════════════════════════
 -- DISCORD LOGGING
 -- ════════════════════════════════════════════════════════════════════════════════════
 -- Discord logging is available, set up API key within shared/apiKeys.lua if you wish to use it.

@@ -60,6 +60,11 @@ itemsData = {
     -- Boosterpack Allgemein
     tradingcard            = { name = 'tradingcard', label = 'Sammelkarte', weight = 10, type = 'item', image = 'tradingcard.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', }, -- Bild einfuegen
 
+
+    -- Mapbuilder
+    mapbuilder_ramp         = { name = 'mapbuilder_ramp', label = 'Rampen - Mapbuilder', weight = 10, type = 'item', image = 'mapbuilder_ramp.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+    mapbuilder_barrier      = { name = 'mapbuilder_barrier', label = 'Barriere - Mapbuilder', weight = 10, type = 'item', image = 'mapbuilder_barrier.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+
     -- Boosterpack P01
     boosterpack        = { name = 'boosterpack_p01', label = 'Boosterpack P01', weight = 10, type = 'item', image = 'boosterpack_p01.webp', rareName = "common", unique = true, useable = true, shouldClose = true, description = 'Sammelkarten Boosterpack Kollektion P01', },
     boosterpack_p01        = { name = 'boosterpack_p01', label = 'Boosterpack Test', weight = 10, type = 'item', image = 'boosterpack_p01.webp', rareName = "common", unique = true, useable = true, shouldClose = true, description = 'Sammelkarten Boosterpack Kollektion P01', client = { export = 'DarkRoses_Tradingcards.boosterpack', }, },

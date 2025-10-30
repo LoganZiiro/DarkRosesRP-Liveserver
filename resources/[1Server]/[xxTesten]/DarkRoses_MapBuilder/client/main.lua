@@ -602,12 +602,17 @@ local function showObjectsList(projectFilter)
         return Vdist(x1, y1, z1, x2, y2, z2)
     end
 
-    -- Filter objects by project
+    -- Filter objects by project or item-based
     local filteredObjects = {}
     for _, object in pairs(objectList) do
         if object.posX and object.posY and object.posZ then
             if projectFilter == nil then
                 table.insert(filteredObjects, object)
+            elseif projectFilter == "item_placed" then
+                -- Filter für Item-platzierte Objekte (haben permission_type gesetzt)
+                if object.permission_type ~= nil then
+                    table.insert(filteredObjects, object)
+                end
             elseif projectFilter == 0 and (object.project_id == nil or object.project_id == 0) then
                 table.insert(filteredObjects, object)
             elseif object.project_id == projectFilter then
@@ -722,6 +727,23 @@ RegisterCommand(Config.commands.syncedObjects, function()
             icon = 'box',
             onSelect = function()
                 showObjectsList(0)
+            end
+        })
+        
+        -- Show item-placed objects
+        local itemPlacedObjects = 0
+        for _, obj in pairs(objectList) do
+            if obj.permission_type ~= nil then
+                itemPlacedObjects = itemPlacedObjects + 1
+            end
+        end
+        
+        table.insert(options, {
+            title = locale('item_placed_objects'),
+            description = string.format(locale('objects_count'), itemPlacedObjects),
+            icon = 'cube',
+            onSelect = function()
+                showObjectsList("item_placed")
             end
         })
         

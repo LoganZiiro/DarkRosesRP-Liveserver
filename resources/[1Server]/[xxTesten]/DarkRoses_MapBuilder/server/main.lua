@@ -182,7 +182,7 @@ lib.callback.register('glitch-spawnobjects:getPlayerIdentifier', function(source
     local src = source
     for i = 0, GetNumPlayerIdentifiers(src) - 1 do
         local id = GetPlayerIdentifier(src, i)
-        if string.sub(id, 1, 6) == "steam:" then
+        if string.sub(id, 1, 8) == "license:" then
             return id
         end
     end
@@ -208,7 +208,10 @@ local function normalizeObjectData(objects)
             sceneType = obj.sceneType,
             expiryTime = obj.expiryTime and tonumber(obj.expiryTime) or nil,
             project_id = obj.project_id and tonumber(obj.project_id) or nil,
-            created_at = obj.created_at
+            created_at = obj.created_at,
+            permission_type = obj.permission_type,
+            permission_job = obj.permission_job,
+            created_by_job = obj.created_by_job
         }
         
         -- Only add objects with valid coordinates
@@ -252,16 +255,38 @@ AddEventHandler('glitch-spawnobjects:requestSyncedObjects', function()
     end
 end)
 
+-- Callback to get all objects for ox_target registration
+lib.callback.register('glitch-spawnobjects:getAllObjects', function(source)
+    local currentTime = os.time()
+    local ignoreSceneTypes = Config.ignoreSceneType or {}
+    
+    if #ignoreSceneTypes > 0 then
+        local placeholders = string.rep("?,", #ignoreSceneTypes):sub(1, -2)
+        local queryParams = {}
+        
+        for i, sceneType in ipairs(ignoreSceneTypes) do
+            queryParams[i] = sceneType
+        end
+        queryParams[#queryParams + 1] = currentTime
+
+        local result = MySQL.query.await('SELECT * FROM synced_objects WHERE (sceneType NOT IN (' .. placeholders .. ') OR sceneType IS NULL) AND (expiryTime IS NULL OR expiryTime > ?)', queryParams)
+        return normalizeObjectData(result)
+    else
+        local result = MySQL.query.await('SELECT * FROM synced_objects WHERE (expiryTime IS NULL OR expiryTime > ?)', {currentTime})
+        return normalizeObjectData(result)
+    end
+end)
+
 local function createSyncedObject(src, model, data, sceneType, duration, projectId)
     DebugPrint(string.format("^3[DEBUG Server] createSyncedObject called: Model=%s, Data=%s, Scene=%s, Duration=%s, Project=%s^0",
         tostring(model), data and "exists" or "nil", tostring(sceneType), tostring(duration), tostring(projectId)))
     
-    local steamIdentifier = nil
+    local licenseIdentifier = nil
 
     for i = 0, GetNumPlayerIdentifiers(src) - 1 do
         local id = GetPlayerIdentifier(src, i)
-        if string.sub(id, 1, 6) == "steam:" then
-            steamIdentifier = id
+        if string.sub(id, 1, 8) == "license:" then
+            licenseIdentifier = id
             break
         end
     end
@@ -270,7 +295,7 @@ local function createSyncedObject(src, model, data, sceneType, duration, project
         if model and data and data.position and data.rotation then
             local posX, posY, posZ = data.position.x, data.position.y, data.position.z
             local rotX, rotY, rotZ = data.rotation.x, data.rotation.y, data.rotation.z
-            local identifier = steamIdentifier
+            local identifier = licenseIdentifier
             local sceneType = (sceneType and sceneType ~= "") and sceneType or nil
             local expiryTime = nil
             local project_id = (projectId and projectId > 0) and projectId or nil
@@ -321,7 +346,7 @@ local function createSyncedObject(src, model, data, sceneType, duration, project
                     local sceneInfo = sceneType and (" | Scene Type: " .. sceneType) or " | Scene Type: None"
                     
                     sendDiscordLog(src, "Synced Objects", "**OBJECT PLACED**\n" ..
-                        "Player: " .. GetPlayerName(src) .. " [" .. steamIdentifier .. "] (" .. src .. ")\n" ..
+                        "Player: " .. GetPlayerName(src) .. " [" .. licenseIdentifier .. "] (" .. src .. ")\n" ..
                         "Model: " .. model .. "\n" ..
                         "Position: (" .. posX .. ", " .. posY .. ", " .. posZ .. ")\n" ..
                         "Rotation: (" .. rotX .. ", " .. rotY .. ", " .. rotZ .. ")\n" ..
@@ -346,22 +371,221 @@ RegisterNetEvent("glitch-spawnobjects:createNewSyncedObject", function(model, da
     createSyncedObject(src, model, data, sceneType, duration, projectId)
 end)
 
-local function updateSyncedObject(src, model, data, objectID)
-    local steamIdentifier = nil
-
+-- Event for creating item-based objects with permissions
+RegisterNetEvent("glitch-spawnobjects:createItemObject", function(model, data, sceneType, duration, projectId, permissionType, permissionJob, createdByJob, itemName)
+    local src = source
+    
+    DebugPrint(string.format("^3[DEBUG Server] createItemObject called: Model=%s, Permission=%s, Job=%s^0",
+        tostring(model), tostring(permissionType), tostring(permissionJob)))
+    
+    local licenseIdentifier = nil
     for i = 0, GetNumPlayerIdentifiers(src) - 1 do
         local id = GetPlayerIdentifier(src, i)
-        if string.sub(id, 1, 6) == "steam:" then
-            steamIdentifier = id
+        if string.sub(id, 1, 8) == "license:" then
+            licenseIdentifier = id
             break
         end
     end
 
+    if model and data and data.position and data.rotation then
+        local posX, posY, posZ = data.position.x, data.position.y, data.position.z
+        local rotX, rotY, rotZ = data.rotation.x, data.rotation.y, data.rotation.z
+        local identifier = licenseIdentifier
+        local sceneType = (sceneType and sceneType ~= "") and sceneType or nil
+        local expiryTime = nil
+        local project_id = (projectId and projectId > 0) and projectId or nil
+        
+        if duration and duration > 0 then
+            expiryTime = os.time() + (duration * 60)
+        end
+
+        if sceneType then
+            sceneType = string.lower(sceneType)
+        end
+        
+        DebugPrint(string.format("^3[DEBUG Server] Inserting item object to DB: Model=%s, PermType=%s, PermJob=%s^0",
+            model, tostring(permissionType), tostring(permissionJob)))
+
+        MySQL.insert('INSERT INTO synced_objects (model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id, permission_type, permission_job, created_by_job) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', {
+            model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id, permissionType, permissionJob, createdByJob
+        }, function(insertId)
+            if insertId then
+                DebugPrint(string.format("^2[DEBUG Server] Item object inserted successfully! ID=%s^0", insertId))
+                
+                local newProp = {
+                    id = insertId,
+                    model = model,
+                    sceneType = sceneType,
+                    posX = posX,
+                    posY = posY,
+                    posZ = posZ,
+                    rotX = rotX,
+                    rotY = rotY,
+                    rotZ = rotZ,
+                    identifier = identifier,
+                    expiryTime = expiryTime,
+                    project_id = project_id,
+                    permission_type = permissionType,
+                    permission_job = permissionJob,
+                    created_by_job = createdByJob
+                }
+                TriggerClientEvent("glitch-spawnobjects:addNewSyncedObject", -1, newProp)
+                
+                local permissionInfo = " | Permission: " .. (permissionType or "none")
+                if permissionType == "job" then
+                    permissionInfo = permissionInfo .. " (" .. (permissionJob or "unknown") .. ")"
+                end
+                
+                sendDiscordLog(src, "Synced Objects", "**ITEM OBJECT PLACED**\n" ..
+                    "Player: " .. GetPlayerName(src) .. " [" .. licenseIdentifier .. "] (" .. src .. ")\n" ..
+                    "Item: " .. (itemName or "unknown") .. "\n" ..
+                    "Model: " .. model .. "\n" ..
+                    "Position: (" .. posX .. ", " .. posY .. ", " .. posZ .. ")\n" ..
+                    "Rotation: (" .. rotX .. ", " .. rotY .. ", " .. rotZ .. ")\n" ..
+                    "Object ID: " .. insertId .. permissionInfo)
+            else
+                DebugPrint(string.format("^1[DEBUG Server] Failed to insert item object into database!^0"))
+                TriggerClientEvent('ox_lib:notify', src, {title = '', description = "An error occurred while creating the object!", type = "error", duration = 5000})
+            end
+        end)
+    else
+        DebugPrint(string.format("^1[DEBUG Server] Invalid data received! Model=%s, Data=%s^0", 
+            tostring(model), data and (data.position and "has pos" or "no pos") or "nil"))
+        TriggerClientEvent('ox_lib:notify', src, {title = '', description = "Invalid data received.", type = "error", duration = 5000})
+    end
+end)
+
+-- Helper function to check if player can edit object
+local function canEditObject(src, object)
+    -- Admin override
     if isAllowedAccess(src) then
+        return true
+    end
+    
+    if not object.permission_type then
+        return true -- Legacy objects
+    end
+    
+    local playerIdentifier = nil
+    for i = 0, GetNumPlayerIdentifiers(src) - 1 do
+        local id = GetPlayerIdentifier(src, i)
+        if string.sub(id, 1, 8) == "license:" then
+            playerIdentifier = id
+            break
+        end
+    end
+    
+    if object.permission_type == 'everyone' then
+        return true
+    end
+    
+    if object.permission_type == 'none' then
+        -- Nur Ersteller darf bearbeiten
+        return playerIdentifier == object.identifier
+    end
+    
+    if object.permission_type == 'job' then
+        -- Prüfe Job (würde Framework-spezifische Logik benötigen)
+        -- Für jetzt: Admin oder Ersteller
+        return playerIdentifier == object.identifier
+    end
+    
+    return false
+end
+
+-- Event for updating object permissions
+RegisterNetEvent('glitch-spawnobjects:updateObjectPermission', function(objectId, permissionType, permissionJob)
+    local src = source
+    
+    if not objectId then return end
+    
+    -- Zuerst Objekt laden um Berechtigung zu prüfen
+    MySQL.query('SELECT * FROM synced_objects WHERE id = ?', {objectId}, function(result)
+        if not result or #result == 0 then
+            TriggerClientEvent('ox_lib:notify', src, {
+                title = '', 
+                description = 'Objekt nicht gefunden!', 
+                type = 'error', 
+                duration = 3000
+            })
+            return
+        end
+        
+        local object = result[1]
+        
+        -- Berechtigung prüfen
+        if not canEditObject(src, object) then
+            TriggerClientEvent('ox_lib:notify', src, {
+                title = '', 
+                description = 'Du hast keine Berechtigung, dieses Objekt zu bearbeiten!', 
+                type = 'error', 
+                duration = 3000
+            })
+            return
+        end
+        
+        -- Berechtigung aktualisieren
+        MySQL.update('UPDATE synced_objects SET permission_type = ?, permission_job = ? WHERE id = ?', 
+            {permissionType, permissionJob, objectId}, 
+            function(rows)
+                if rows and rows > 0 then
+                    TriggerClientEvent('ox_lib:notify', src, {
+                        title = '', 
+                        description = 'Berechtigung aktualisiert!', 
+                        type = 'success', 
+                        duration = 3000
+                    })
+                    
+                    -- Broadcast update to all clients
+                    TriggerClientEvent('glitch-spawnobjects:updateObjectPermissionClient', -1, objectId, permissionType, permissionJob)
+                else
+                    TriggerClientEvent('ox_lib:notify', src, {
+                        title = '', 
+                        description = 'Fehler beim Aktualisieren der Berechtigung!', 
+                        type = 'error', 
+                        duration = 4000
+                    })
+                end
+            end
+        )
+    end)
+end)
+
+local function updateSyncedObject(src, model, data, objectID)
+    local licenseIdentifier = nil
+
+    for i = 0, GetNumPlayerIdentifiers(src) - 1 do
+        local id = GetPlayerIdentifier(src, i)
+        if string.sub(id, 1, 8) == "license:" then
+            licenseIdentifier = id
+            break
+        end
+    end
+
+    -- Zuerst Objekt laden für Berechtigungsprüfung
+    MySQL.query('SELECT * FROM synced_objects WHERE id = ? AND model = ?', {objectID, model}, function(result)
+        if not result or #result == 0 then
+            TriggerClientEvent('ox_lib:notify', src, {title = '', description = "Objekt nicht gefunden!", type = "error", duration = 3000})
+            return
+        end
+        
+        local object = result[1]
+        
+        -- Berechtigung prüfen (Admin oder Berechtigungsprüfung)
+        if not isAllowedAccess(src) and not canEditObject(src, object) then
+            TriggerClientEvent('ox_lib:notify', src, {
+                title = '', 
+                description = 'Du hast keine Berechtigung, dieses Objekt zu verschieben!', 
+                type = 'error', 
+                duration = 3000
+            })
+            return
+        end
+
         if model and data and data.position and data.rotation then
             local posX, posY, posZ = data.position.x, data.position.y, data.position.z
             local rotX, rotY, rotZ = data.rotation.x, data.rotation.y, data.rotation.z
-            local identifier = steamIdentifier
+            local identifier = licenseIdentifier
 
             MySQL.update('UPDATE synced_objects SET posX = ?, posY = ?, posZ = ?, rotX = ?, rotY = ?, rotZ = ?, identifier = ? WHERE id = ? AND model = ?', {
                 posX, posY, posZ, rotX, rotY, rotZ, identifier, objectID, model
@@ -381,7 +605,7 @@ local function updateSyncedObject(src, model, data, objectID)
                     TriggerClientEvent("glitch-spawnobjects:addNewSyncedObject", -1, updatedProp)
 
                     sendDiscordLog(src, "Synced Objects", "**OBJECT UPDATED**\n" ..
-                        "Player: " .. GetPlayerName(src) .. " [" .. steamIdentifier .. "] (" .. src .. ")\n" ..
+                        "Player: " .. GetPlayerName(src) .. " [" .. licenseIdentifier .. "] (" .. src .. ")\n" ..
                         "Model: " .. model .. "\n" ..
                         "New Position: (" .. posX .. ", " .. posY .. ", " .. posZ .. ")\n" ..
                         "New Rotation: (" .. rotX .. ", " .. rotY .. ", " .. rotZ .. ")\n" ..
@@ -393,7 +617,7 @@ local function updateSyncedObject(src, model, data, objectID)
         else
             TriggerClientEvent('ox_lib:notify', src, {title = '', description = "Invalid data received.", type = "error", duration = 5000})
         end
-    end
+    end)
 end
 
 RegisterNetEvent("glitch-spawnobjects:updateSyncedObject", function(model, data, objectID)
@@ -402,21 +626,31 @@ RegisterNetEvent("glitch-spawnobjects:updateSyncedObject", function(model, data,
 end)
 
 local function deleteSyncedObject(src, id)
-    local steamIdentifier = nil
+    local licenseIdentifier = nil
 
     for i = 0, GetNumPlayerIdentifiers(src) - 1 do
         local identifier = GetPlayerIdentifier(src, i)
-        if string.sub(identifier, 1, 6) == "steam:" then
-            steamIdentifier = identifier
+        if string.sub(identifier, 1, 8) == "license:" then
+            licenseIdentifier = identifier
             break
         end
     end
 
-    if isAllowedAccess(src) then
-        if id then
-            MySQL.query("SELECT * FROM synced_objects WHERE `id` = ?", {id}, function(result)
-                if result[1] then
-                    local object = result[1]
+    if id then
+        MySQL.query("SELECT * FROM synced_objects WHERE `id` = ?", {id}, function(result)
+            if result[1] then
+                local object = result[1]
+                
+                -- Berechtigung prüfen (Admin oder Berechtigungsprüfung)
+                if not isAllowedAccess(src) and not canEditObject(src, object) then
+                    TriggerClientEvent('ox_lib:notify', src, {
+                        title = '', 
+                        description = 'Du hast keine Berechtigung, dieses Objekt zu löschen!', 
+                        type = 'error', 
+                        duration = 3000
+                    })
+                    return
+                end
                     local model = object.model
                     local posX, posY, posZ = object.posX, object.posY, object.posZ
 
@@ -435,7 +669,7 @@ local function deleteSyncedObject(src, id)
                             local sceneInfo = object.sceneType and ("\nScene Type: " .. object.sceneType) or "\nScene Type: None"
                             
                             sendDiscordLog(src, "Synced Objects", "**OBJECT DELETED**\n" ..
-                                "Player: " .. GetPlayerName(src) .. " [" .. steamIdentifier .. "] (" .. src .. ")\n" ..
+                                "Player: " .. GetPlayerName(src) .. " [" .. licenseIdentifier .. "] (" .. src .. ")\n" ..
                                 "Model: " .. model .. "\n" ..
                                 "Position: (" .. posX .. ", " .. posY .. ", " .. posZ .. ")\n" ..
                                 "Object ID: " .. id .. sceneInfo .. expiryInfo)
@@ -443,11 +677,10 @@ local function deleteSyncedObject(src, id)
                             TriggerClientEvent('ox_lib:notify', src, {title = '', description = "Error occured while deleting the synced object ("..model..")", type = "error", duration = 5000})
                         end
                     end)
-                else
-                    TriggerClientEvent('ox_lib:notify', src, {title = '', description = "Error occured while deleting the synced object.", type = "error", duration = 5000})
-                end
-            end)
-        end
+            else
+                TriggerClientEvent('ox_lib:notify', src, {title = '', description = "Error occured while deleting the synced object.", type = "error", duration = 5000})
+            end
+        end)
     end
 end
 

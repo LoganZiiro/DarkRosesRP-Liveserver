@@ -5,7 +5,8 @@ lua54 'yes'
 
 client_script {
     'client/main.lua',
-	"client/gizmo.lua",
+	'client/gizmo.lua',
+	'client/itemsystem.lua',
 }
 
 server_scripts {
@@ -15,6 +16,10 @@ server_scripts {
     'server/functions/discordLogs.lua',
     'server/main.lua',
     'server/functions/projects.lua',
+    -- Automatic Inventory Bridges
+    'server/bridge/tgiann_inventory.lua',
+    'server/bridge/ox_inventory.lua',
+    'server/bridge/qb_inventory.lua',
 }
 
 shared_script {

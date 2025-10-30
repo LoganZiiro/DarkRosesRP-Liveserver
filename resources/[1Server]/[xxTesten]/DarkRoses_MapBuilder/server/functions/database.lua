@@ -55,6 +55,9 @@ local function createDatabaseTable()
             `sceneType` varchar(50) DEFAULT NULL,
             `expiryTime` int(11) DEFAULT NULL,
             `project_id` int(11) DEFAULT NULL,
+            `permission_type` varchar(20) DEFAULT NULL,
+            `permission_job` varchar(50) DEFAULT NULL,
+            `created_by_job` varchar(50) DEFAULT NULL,
             `created_at` timestamp DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (`id`),
             KEY `project_id` (`project_id`)
@@ -94,6 +97,63 @@ local function createDatabaseTable()
                             DebugPrint('^2['..resourceName..']^7 Added project_id column to existing table.')
                         else
                             DebugPrint('^1['..resourceName..']^7 Failed to add project_id column.')
+                        end
+                    end)
+                end
+            end)
+            
+            -- Check for permission_type column
+            MySQL.query([[
+                SELECT COLUMN_NAME 
+                FROM INFORMATION_SCHEMA.COLUMNS 
+                WHERE TABLE_SCHEMA = DATABASE() 
+                AND TABLE_NAME = 'synced_objects' 
+                AND COLUMN_NAME = 'permission_type'
+            ]], {}, function(permTypeResult)
+                if permTypeResult and #permTypeResult == 0 then
+                    MySQL.query('ALTER TABLE synced_objects ADD COLUMN permission_type VARCHAR(20) DEFAULT NULL', {}, function(alterResult)
+                        if alterResult then
+                            DebugPrint('^2['..resourceName..']^7 Added permission_type column to existing table.')
+                        else
+                            DebugPrint('^1['..resourceName..']^7 Failed to add permission_type column.')
+                        end
+                    end)
+                end
+            end)
+            
+            -- Check for permission_job column
+            MySQL.query([[
+                SELECT COLUMN_NAME 
+                FROM INFORMATION_SCHEMA.COLUMNS 
+                WHERE TABLE_SCHEMA = DATABASE() 
+                AND TABLE_NAME = 'synced_objects' 
+                AND COLUMN_NAME = 'permission_job'
+            ]], {}, function(permJobResult)
+                if permJobResult and #permJobResult == 0 then
+                    MySQL.query('ALTER TABLE synced_objects ADD COLUMN permission_job VARCHAR(50) DEFAULT NULL', {}, function(alterResult)
+                        if alterResult then
+                            DebugPrint('^2['..resourceName..']^7 Added permission_job column to existing table.')
+                        else
+                            DebugPrint('^1['..resourceName..']^7 Failed to add permission_job column.')
+                        end
+                    end)
+                end
+            end)
+            
+            -- Check for created_by_job column
+            MySQL.query([[
+                SELECT COLUMN_NAME 
+                FROM INFORMATION_SCHEMA.COLUMNS 
+                WHERE TABLE_SCHEMA = DATABASE() 
+                AND TABLE_NAME = 'synced_objects' 
+                AND COLUMN_NAME = 'created_by_job'
+            ]], {}, function(createdJobResult)
+                if createdJobResult and #createdJobResult == 0 then
+                    MySQL.query('ALTER TABLE synced_objects ADD COLUMN created_by_job VARCHAR(50) DEFAULT NULL', {}, function(alterResult)
+                        if alterResult then
+                            DebugPrint('^2['..resourceName..']^7 Added created_by_job column to existing table.')
+                        else
+                            DebugPrint('^1['..resourceName..']^7 Failed to add created_by_job column.')
                         end
                     end)
                 end

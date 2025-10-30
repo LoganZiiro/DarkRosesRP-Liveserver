@@ -92,6 +92,27 @@
   "project_update_failed": "Projekt konnte nicht aktualisiert werden!",
   "toggle_rendering": "Rendering ein-/ausschalten",
   "rendering_enabled": "Rendering aktiviert",
-  "rendering_disabled": "Rendering deaktiviert"
+  "rendering_disabled": "Rendering deaktiviert",
+  "item_use_title": "Item verwenden: %s",
+  "select_prop": "Wähle ein Prop aus",
+  "select_prop_description": "Wähle das Prop aus, das du platzieren möchtest",
+  "permission_title": "Berechtigung wählen",
+  "permission_description": "Wer darf dieses Objekt bearbeiten/entfernen?",
+  "permission_none": "Nur Ersteller",
+  "permission_job": "Job-basiert",
+  "permission_everyone": "Jeder",
+  "permission_none_desc": "Nur du kannst dieses Objekt bearbeiten/entfernen",
+  "permission_job_desc": "Nur Spieler mit dem gleichen Job können es bearbeiten/entfernen",
+  "permission_everyone_desc": "Jeder kann dieses Objekt bearbeiten/entfernen",
+  "delete_object": "Objekt löschen",
+  "edit_object": "Objekt bearbeiten",
+  "edit_object_desc": "Verschiebe das Objekt oder ändere die Berechtigung",
+  "change_permission": "Berechtigung ändern",
+  "no_permission_delete": "Du hast keine Berechtigung, dieses Objekt zu löschen!",
+  "object_deleted_success": "Objekt erfolgreich gelöscht!",
+  "object_permission_updated": "Objektberechtigung aktualisiert!",
+  "invalid_item": "Ungültiges Item oder keine Props für dieses Item konfiguriert!",
+  "prop_placed_success": "Prop erfolgreich platziert!",
+  "item_placed_objects": "Item-platzierte Objekte"
 }
 

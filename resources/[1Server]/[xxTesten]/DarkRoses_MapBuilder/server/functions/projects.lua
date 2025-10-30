@@ -6,7 +6,7 @@
 local function getPlayerIdentifier(src)
     for i = 0, GetNumPlayerIdentifiers(src) - 1 do
         local id = GetPlayerIdentifier(src, i)
-        if string.sub(id, 1, 6) == "steam:" then
+        if string.sub(id, 1, 8) == "license:" then
             return id
         end
     end
