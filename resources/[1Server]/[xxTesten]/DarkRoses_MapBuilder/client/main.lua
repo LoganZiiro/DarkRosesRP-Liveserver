@@ -1,450 +1,1093 @@
-local isMapperActive = false
-local currentItem = nil
-local currentProps = {}
-local placedObjects = {}
-local selectedObject = nil
-local selectedPermission = 'private'
-local playerJob = nil
-local playerIdentifier = nil
+lib.locale(Config.locale or 'en')
+local objectList = {}
+local clientPredefinedProps = {}
+local propsLoaded = false
+local propsLoading = false
+local projectsCache = {}
 
--- Live-Mapping: Objekte werden direkt für alle Spieler synchronisiert
-local liveObjects = {}
-
--- NativeUI basiert - keine UI Referenzen nötig
-
--- Event Handlers
-RegisterNetEvent('mapbuilder:openMapper')
-AddEventHandler('mapbuilder:openMapper', function(itemName)
-    local item = Config.Items[itemName]
-    if not item then
-        TriggerEvent('chat:addMessage', {
-            color = {255, 0, 0},
-            multiline = true,
-            args = {"MapBuilder", "Ungültiges Item: " .. itemName}
-        })
-        return
-    end
-    
-    -- NativeUI Mapper öffnen
-    exports['DarkRoses_MapBuilder']:openMapper(item)
-end)
-
-RegisterNetEvent('mapbuilder:closeMapper')
-AddEventHandler('mapbuilder:closeMapper', function()
-    exports['DarkRoses_MapBuilder']:closeMapper()
-end)
-
-RegisterNetEvent('mapbuilder:placeObject')
-AddEventHandler('mapbuilder:placeObject', function(propName, coords, rotation, scale, permission, ownerId, ownerJob)
-    placeObject(propName, coords, rotation, scale, permission, ownerId, ownerJob)
-end)
-
--- Live-Mapping: Objekte für alle Spieler synchronisieren
-RegisterNetEvent('mapbuilder:syncObject')
-AddEventHandler('mapbuilder:syncObject', function(objectData)
-    syncObject(objectData)
-end)
-
-RegisterNetEvent('mapbuilder:removeSyncObject')
-AddEventHandler('mapbuilder:removeSyncObject', function(objectId)
-    removeSyncObject(objectId)
-end)
-
-RegisterNetEvent('mapbuilder:selectPermission')
-AddEventHandler('mapbuilder:selectPermission', function(permission)
-    selectedPermission = permission
-end)
-
-RegisterNetEvent('mapbuilder:removeObject')
-AddEventHandler('mapbuilder:removeObject', function(objectId)
-    removeObject(objectId)
-end)
-
--- Gizmo macht alles selbst - keine Objektaktualisierung nötig
-
--- Hauptfunktionen (jetzt über NativeUI)
-
-function mapperThread()
-    while isMapperActive do
-        local playerPed = PlayerPedId()
-        local coords = GetEntityCoords(playerPed)
-        
-        -- Raycast für Boden
-        local hit, pos, entity = RayCastGamePlayCamera(Config.Mapper.maxDistance)
-        
-        if hit then
-            -- Grid Snap
-            if Config.Mapper.enableSnap then
-                pos = snapToGrid(pos)
-            end
-            
-            -- Preview anzeigen
-            if currentItem and currentItem.type == 'single' then
-                showPreview(currentItem.prop, pos)
-            end
-        end
-        
-        -- Controls
-        if IsControlJustPressed(0, 1) then -- ESC
-            closeMapper()
-        elseif IsControlJustPressed(0, 24) then -- Left Click
-            if hit and currentItem then
-                if currentItem.type == 'single' then
-                    placeObject(currentItem.prop, pos, vector3(0.0, 0.0, 0.0), vector3(1.0, 1.0, 1.0), selectedPermission, playerIdentifier, playerJob)
-                elseif currentItem.type == 'group' and selectedProp then
-                    placeObject(selectedProp, pos, vector3(0.0, 0.0, 0.0), vector3(1.0, 1.0, 1.0), selectedPermission, playerIdentifier, playerJob)
-                end
-            end
-        elseif IsControlJustPressed(0, 25) then -- Right Click
-            if selectedObject then
-                removeObject(selectedObject)
-            end
-        end
-        
-        Wait(0)
-    end
-end
-
-function placeObject(propName, coords, rotation, scale, permission, ownerId, ownerJob)
-    local model = GetHashKey(propName)
-    
-    RequestModel(model)
-    while not HasModelLoaded(model) do
-        Wait(1)
-    end
-    
-    local object = CreateObject(model, coords.x, coords.y, coords.z, true, true, true)
-    SetEntityRotation(object, rotation.x, rotation.y, rotation.z, 2, true)
-    SetEntityScale(object, scale.x, scale.y, scale.z, true)
-    
-    local objectId = #placedObjects + 1
-    local objectData = {
-        id = objectId,
-        object = object,
-        prop = propName,
-        coords = coords,
-        rotation = rotation,
-        scale = scale,
-        permission = permission or selectedPermission,
-        ownerId = ownerId or playerIdentifier or 'unknown',
-        ownerJob = ownerJob or playerJob or 'unemployed',
-        placedBy = GetPlayerName(PlayerId())
-    }
-    
-    placedObjects[objectId] = objectData
-    
-    -- Objekt für alle Spieler synchronisieren
-    TriggerServerEvent('mapbuilder:syncObjectToAll', objectData)
-    
-    -- Object Gizmo für das neue Objekt aktivieren
-    if GetResourceState('object_gizmo') == 'started' then
-        -- Aktiviere Gizmo - das Gizmo macht alles selbst
-        if exports['DarkRoses_MapBuilder']:activateGizmoForObject(object) then
-            selectedObject = objectId
-        end
-    end
-    
-    SetModelAsNoLongerNeeded(model)
-    
-    local permissionText = Config.Permissions[permission or selectedPermission].name
-    TriggerEvent('chat:addMessage', {
-        color = {0, 255, 0},
-        multiline = true,
-        args = {"MapBuilder", "Objekt platziert: " .. propName .. " (" .. permissionText .. ")"}
-    })
-end
-
-function removeObject(objectId)
-    if placedObjects[objectId] then
-        local objectData = placedObjects[objectId]
-        
-        -- Berechtigung prüfen
-        if not canRemoveObject(objectData) then
-            local permissionText = Config.Permissions[objectData.permission].name
-            TriggerEvent('chat:addMessage', {
-                color = {255, 0, 0},
-                multiline = true,
-                args = {"MapBuilder", "Du hast keine Berechtigung, dieses Objekt zu entfernen! (" .. permissionText .. ")"}
-            })
-            return
-        end
-        
-        -- Objekt für alle Spieler entfernen
-        TriggerServerEvent('mapbuilder:removeObjectFromAll', objectId)
-        
-        DeleteObject(objectData.object)
-        placedObjects[objectId] = nil
-        
-        if selectedObject == objectId then
-            selectedObject = nil
-        end
-        
-        TriggerEvent('chat:addMessage', {
-            color = {255, 255, 0},
-            multiline = true,
-            args = {"MapBuilder", "Objekt entfernt"}
-        })
-    end
-end
-
--- Berechtigung für Objekt-Entfernung prüfen
-function canRemoveObject(objectData)
-    if not objectData then return false end
-    
-    local currentPlayerId = playerIdentifier or 'unknown'
-    local currentPlayerJob = playerJob or 'unemployed'
-    
-    if objectData.permission == 'private' then
-        -- Nur der Ersteller kann es entfernen
-        return objectData.ownerId == currentPlayerId
-    elseif objectData.permission == 'job' then
-        -- Alle mit dem gleichen Job können es entfernen
-        return objectData.ownerJob == currentPlayerJob
-    elseif objectData.permission == 'public' then
-        -- Alle können es entfernen
+local function loadPredefinedPropsInChunks()
+    if propsLoaded or propsLoading then
         return true
     end
     
-    return false
-end
-
--- Live-Mapping Sync-Funktionen
-function syncObject(objectData)
-    if not objectData then return end
+    propsLoading = true
     
-    local model = GetHashKey(objectData.prop)
-    RequestModel(model)
-    while not HasModelLoaded(model) do
-        Wait(1)
+    local totalCount = lib.callback.await('glitch-spawnobjects:getPredefinedPropsCount', false)
+    
+    if not totalCount or totalCount == 0 then
+        propsLoading = false
+        return false
     end
     
-    local object = CreateObject(model, objectData.coords.x, objectData.coords.y, objectData.coords.z, true, true, true)
-    SetEntityRotation(object, objectData.rotation.x, objectData.rotation.y, objectData.rotation.z, 2, true)
-    SetEntityScale(object, objectData.scale.x, objectData.scale.y, objectData.scale.z, true)
-    
-    liveObjects[objectData.id] = {
-        object = object,
-        data = objectData
-    }
-    
-    SetModelAsNoLongerNeeded(model)
-    print('[MapBuilder] Objekt synchronisiert: ' .. objectData.prop)
-end
-
-function removeSyncObject(objectId)
-    if liveObjects[objectId] then
-        DeleteObject(liveObjects[objectId].object)
-        liveObjects[objectId] = nil
-        print('[MapBuilder] Objekt entfernt: ' .. objectId)
+    if Config.Debug then
+        print(string.format("^2[DEBUG] Loading %d predefined props in chunks...^0", totalCount))
     end
-end
-
-function showPreview(propName, coords)
-    -- Preview Logik hier implementieren
-    -- Für jetzt nur ein Marker
-    DrawMarker(1, coords.x, coords.y, coords.z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 2.0, 0.5, 0, 255, 0, 100, false, true, 2, false, nil, nil, false)
-end
-
-function snapToGrid(pos)
-    local gridSize = Config.Mapper.gridSize
-    return vector3(
-        math.floor(pos.x / gridSize) * gridSize,
-        math.floor(pos.y / gridSize) * gridSize,
-        pos.z
-    )
-end
-
--- Raycast Funktion
-function RayCastGamePlayCamera(distance)
-    local cameraRotation = GetGameplayCamRot()
-    local cameraCoord = GetGameplayCamCoord()
-    local direction = RotationToDirection(cameraRotation)
-    local destination = {
-        x = cameraCoord.x + direction.x * distance,
-        y = cameraCoord.y + direction.y * distance,
-        z = cameraCoord.z + direction.z * distance
-    }
-    local a, b, c, d, e = GetShapeTestResult(StartShapeTestRay(cameraCoord.x, cameraCoord.y, cameraCoord.z, destination.x, destination.y, destination.z, -1, PlayerPedId(), 0))
-    return b, c, e
-end
-
-function RotationToDirection(rotation)
-    local adjustedRotation = {
-        x = (math.pi / 180) * rotation.x,
-        y = (math.pi / 180) * rotation.y,
-        z = (math.pi / 180) * rotation.z
-    }
-    local direction = {
-        x = -math.sin(adjustedRotation.z) * math.abs(math.cos(adjustedRotation.x)),
-        y = math.cos(adjustedRotation.z) * math.abs(math.cos(adjustedRotation.x)),
-        z = math.sin(adjustedRotation.x)
-    }
-    return direction
-end
-
--- NativeUI basiert - keine NUI Callbacks nötig
-
--- Commands
-RegisterCommand('mapper', function(source, args)
-    if args[1] then
-        TriggerEvent('mapbuilder:openMapper', args[1])
-    else
-        TriggerEvent('chat:addMessage', {
-            color = {255, 255, 0},
-            multiline = true,
-            args = {"MapBuilder", "Verwendung: /mapper [itemname]"}
-        })
-    end
-end)
-
--- Command um Gizmo für bereits platzierte Objekte zu aktivieren
-RegisterCommand('gizmo', function(source, args)
-    if args[1] then
-        local objectId = tonumber(args[1])
-        if objectId then
-            exports['DarkRoses_MapBuilder']:activateGizmoForPlacedObject(objectId)
-        else
-            TriggerEvent('chat:addMessage', {
-                color = {255, 0, 0},
-                multiline = true,
-                args = {"MapBuilder", "Ungültige Objekt-ID! Verwende: /gizmo [ID]"}
-            })
-        end
-    else
-        -- Zeige alle platzierte Objekte
-        local objectList = {}
-        for id, data in pairs(placedObjects) do
-            table.insert(objectList, id .. "=" .. data.prop)
+    
+    local CHUNK_SIZE = Config.propsChunkSize or 1000
+    clientPredefinedProps = {}
+    
+    for startIndex = 1, totalCount, CHUNK_SIZE do
+        local endIndex = math.min(startIndex + CHUNK_SIZE - 1, totalCount)
+        local chunk = lib.callback.await('glitch-spawnobjects:getPredefinedPropsChunk', false, startIndex, endIndex)
+        
+        if chunk and #chunk > 0 then
+            for _, prop in ipairs(chunk) do
+                table.insert(clientPredefinedProps, prop)
+            end
+            
+            if Config.Debug then
+                print(string.format("^2[DEBUG] Loaded chunk %d-%d (%d props, total: %d)^0", 
+                    startIndex, endIndex, #chunk, #clientPredefinedProps))
+            end
         end
         
-        if #objectList > 0 then
-            TriggerEvent('chat:addMessage', {
-                color = {0, 255, 255},
-                multiline = true,
-                args = {"MapBuilder", "Platzierte Objekte: " .. table.concat(objectList, ", ")}
-            })
-        else
-            TriggerEvent('chat:addMessage', {
-                color = {255, 255, 0},
-                multiline = true,
-                args = {"MapBuilder", "Keine Objekte platziert! Verwende /mapper [item]"}
-            })
+        Wait(10)
+    end
+    
+    propsLoaded = true
+    propsLoading = false
+    
+    if Config.Debug then
+        print(string.format("^2[DEBUG] Finished loading %d predefined props^0", #clientPredefinedProps))
+    end
+    
+    return true
+end
+
+local function isAllowedAccess()
+    local hasPermission = lib.callback.await('glitch-spawnobjects:checkPermission', false)
+    return hasPermission
+end
+
+if Config.enablePredefinedProps and Config.preloadProps then
+    CreateThread(function()
+        Wait(5000)
+        
+        if not propsLoaded and isAllowedAccess() then
+            if Config.Debug then
+                print("^2[DEBUG] Starting background preload of predefined props^0")
+            end
+            loadPredefinedPropsInChunks()
+        end
+    end)
+end
+
+-- Helper function to check if object should be rendered
+local function shouldRenderObject(object)
+    -- Objects without project are always rendered
+    if not object.project_id or object.project_id == 0 then
+        return true
+    end
+    
+    -- Check if project exists in cache and is enabled
+    local project = projectsCache[object.project_id]
+    if project then
+        -- Handle different types for render_enabled (could be number, boolean, or string)
+        local isEnabled = false
+        if type(project.render_enabled) == "number" then
+            isEnabled = project.render_enabled == 1
+        elseif type(project.render_enabled) == "boolean" then
+            isEnabled = project.render_enabled
+        elseif type(project.render_enabled) == "string" then
+            isEnabled = project.render_enabled == "1" or project.render_enabled == "true"
+        end
+        
+        if Config.Debug and object.id then
+            -- Only log occasionally to avoid spam
+            if math.random(1, 100) == 1 then
+                print(string.format("^3[DEBUG Client] Object %s, Project %s, render_enabled: %s, shouldRender: %s^0", 
+                    object.id, object.project_id, tostring(project.render_enabled), tostring(isEnabled)))
+            end
+        end
+        
+        return isEnabled
+    end
+    
+    -- If project not in cache, default to true
+    return true
+end
+
+-- Helper function to force remove all objects from a specific project
+local function forceRemoveProjectObjects(projectId)
+    local removedCount = 0
+    
+    for index, object in pairs(objectList) do
+        if object.project_id == projectId and object.isRendered then
+            if DoesEntityExist(object.object) then
+                local objToRemove = object.object
+                object.isRendered = false
+                object.object = nil
+                
+                CreateThread(function()
+                    removeObject(objToRemove)
+                end)
+                
+                removedCount = removedCount + 1
+                
+                if Config.Debug then
+                    print(string.format("^1[DEBUG Client] Force removed object: %s (ID: %s) from project %s^0", 
+                        object.model, object.id or "Unknown", projectId))
+                end
+            end
+        end
+    end
+    
+    if Config.Debug then
+        print(string.format("^2[DEBUG Client] Force removed %d objects from project %s^0", removedCount, projectId))
+    end
+    
+    return removedCount
+end
+
+CreateThread(function()
+    while true do
+        local playerCoords = GetEntityCoords(cache.ped)
+        local tasks = {}
+        local nearestDistance = math.huge
+
+        for index, object in pairs(objectList) do
+            if object.posX and object.posY and object.posZ then
+                local objectCoords = vector3(object.posX, object.posY, object.posZ)
+                local dist = #(playerCoords - objectCoords)
+                if dist < nearestDistance then
+                    nearestDistance = dist
+                end
+                
+                -- Check if object should be rendered based on project settings
+                local shouldRender = shouldRenderObject(object)
+                
+                if dist < Config.renderDistance and shouldRender then
+                    if not object.isRendered then
+                        table.insert(tasks, function()
+                            RequestModel(object.model)
+                            while not HasModelLoaded(object.model) do Wait(0) end
+
+                            local obj = CreateObject(object.model, object.posX, object.posY, object.posZ, false, false, false)
+                            SetEntityCoords(obj, object.posX, object.posY, object.posZ, false, false, false, false)
+                            SetEntityRotation(obj, object.rotX, object.rotY, object.rotZ, 2, true)
+                            SetEntityAlpha(obj, 0)
+                            FreezeEntityPosition(obj, true)
+
+                            object.isRendered = true
+                            object.object = obj
+
+                            for i = 0, 255, 51 do
+                                Wait(50)
+                                SetEntityAlpha(obj, i, false)
+                            end
+
+                            SetModelAsNoLongerNeeded(object.model)
+
+                            if Config.Debug then
+                                print(string.format("^2[DEBUG] Rendered Object: %s (ID: %s) at %.2f, %.2f, %.2f^0", 
+                                    object.model, object.id or "Unknown", object.posX, object.posY, object.posZ))
+                            end
+                        end)
+                    end
+                elseif object.isRendered and (dist >= Config.renderDistance or not shouldRender) then
+                    if DoesEntityExist(object.object) then
+                        local objToRemove = object.object
+                        object.isRendered = false
+                        object.object = nil
+                        CreateThread(function()
+                            removeObject(objToRemove)
+
+                            if Config.Debug then
+                                print(string.format("^1[DEBUG] Removed Object: %s (ID: %s) from %.2f, %.2f, %.2f^0", 
+                                    object.model, object.id or "Unknown", object.posX, object.posY, object.posZ))
+                            end
+                        end)
+                    end
+                end
+            end
+        end
+
+        local sleepMs = (Config.scanner and Config.scanner.farIntervalMs) or 5000
+        local nearDist = (Config.scanner and Config.scanner.nearDistance) or 150.0
+        local midDist = (Config.scanner and Config.scanner.midDistance) or 300.0
+        local nearMs = (Config.scanner and Config.scanner.nearIntervalMs) or 1000
+        local midMs = (Config.scanner and Config.scanner.midIntervalMs) or 2000
+
+        if nearestDistance <= nearDist then
+            sleepMs = nearMs
+        elseif nearestDistance <= midDist then
+            sleepMs = midMs
+        end
+
+        -- Rate limit: only spawn up to X objects per second (scaled by sleepMs)
+        local maxPerSecond = (Config.renderRate and Config.renderRate.maxPerSecond) or 10
+        local allowedThisCycle = math.max(1, math.floor(maxPerSecond * (sleepMs / 1000)))
+        local spawned = 0
+
+        for _, task in ipairs(tasks) do
+            if spawned >= allowedThisCycle then break end
+            CreateThread(task)
+            spawned = spawned + 1
+        end
+
+        Wait(sleepMs)
+    end
+end)
+
+local reportedInvalidModels = {}
+
+AddEventHandler('onClientResourceStart', function(resourceName)
+    if GetCurrentResourceName() == resourceName then
+        TriggerServerEvent('glitch-spawnobjects:requestSyncedObjects')
+        
+        -- Load projects cache
+        CreateThread(function()
+            Wait(1000)
+            local projects = lib.callback.await('glitch-spawnobjects:getProjects', false)
+            if projects then
+                for _, project in ipairs(projects) do
+                    projectsCache[project.id] = project
+                end
+                if Config.Debug then
+                    print(string.format("^2[DEBUG] Initial projects cache loaded (%d projects)^0", #projects))
+                end
+            end
+        end)
+        
+        Wait(3000)
+        TriggerEvent("chat:addSuggestion", "/"..Config.commands.spawnObject, "Spawn a synced object.")
+		TriggerEvent("chat:addSuggestion", "/"..Config.commands.syncedObjects, "Open the synced objects menu.")
+		TriggerEvent("chat:addSuggestion", "/"..Config.commands.manageProjects, "Manage projects (Admin only).")
+    end
+end)
+
+RegisterNetEvent('glitch-spawnobjects:receiveSyncedObjects')
+AddEventHandler('glitch-spawnobjects:receiveSyncedObjects', function(props)
+    objectList = props
+end)
+
+-- Event to refresh projects cache
+RegisterNetEvent('glitch-spawnobjects:refreshProjects')
+AddEventHandler('glitch-spawnobjects:refreshProjects', function()
+    CreateThread(function()
+        local projects = lib.callback.await('glitch-spawnobjects:getProjects', false)
+        if projects then
+            -- Store old cache to detect changes
+            local oldCache = projectsCache
+            projectsCache = {}
+            
+            for _, project in ipairs(projects) do
+                projectsCache[project.id] = project
+                
+                -- Check if render status changed
+                if oldCache[project.id] then
+                    local oldEnabled = oldCache[project.id].render_enabled
+                    local newEnabled = project.render_enabled
+                    
+                    -- Normalize values for comparison
+                    local oldIsEnabled = (type(oldEnabled) == "number" and oldEnabled == 1) or 
+                                        (type(oldEnabled) == "boolean" and oldEnabled) or
+                                        (type(oldEnabled) == "string" and (oldEnabled == "1" or oldEnabled == "true"))
+                    
+                    local newIsEnabled = (type(newEnabled) == "number" and newEnabled == 1) or 
+                                        (type(newEnabled) == "boolean" and newEnabled) or
+                                        (type(newEnabled) == "string" and (newEnabled == "1" or newEnabled == "true"))
+                    
+                    -- If status changed from enabled to disabled, remove objects
+                    if oldIsEnabled and not newIsEnabled then
+                        if Config.Debug then
+                            print(string.format("^3[DEBUG Client] Project %s disabled, removing objects^0", project.id))
+                        end
+                        forceRemoveProjectObjects(project.id)
+                    end
+                end
+                
+                if Config.Debug then
+                    print(string.format("^3[DEBUG Client] Cache updated - Project ID: %s, Name: %s, render_enabled: %s (type: %s)^0", 
+                        project.id, project.name, tostring(project.render_enabled), type(project.render_enabled)))
+                end
+            end
+            
+            if Config.Debug then
+                print(string.format("^2[DEBUG Client] Projects cache refreshed (%d projects)^0", #projects))
+            end
+        end
+    end)
+end)
+
+AddEventHandler('onResourceStop', function(resourceName)
+    if GetCurrentResourceName() == resourceName then
+        for _, object in pairs(objectList) do
+            if object.isRendered then
+                removeObject(object.object)
+            end
         end
     end
 end)
 
--- Item Use Commands (für manuelle Tests)
-RegisterCommand('useitem', function(source, args)
-    if args[1] then
-        print('[MapBuilder] Manueller Item-Use: ' .. args[1])
-        TriggerEvent('mapbuilder:openMapper', args[1])
-    else
-        TriggerEvent('chat:addMessage', {
-            color = {255, 255, 0},
-            multiline = true,
-            args = {"MapBuilder", "Verwendung: /useitem [itemname]"}
-        })
+RegisterNetEvent("glitch-spawnobjects:addNewSyncedObject", function(newProp)
+    local updated = false
+
+    for index, prop in ipairs(objectList) do
+        if prop.id == newProp.id and prop.model == newProp.model then
+            removeObject(prop.object)
+            prop.posX = newProp.posX
+            prop.posY = newProp.posY
+            prop.posZ = newProp.posZ
+            prop.rotX = newProp.rotX
+            prop.rotY = newProp.rotY
+            prop.rotZ = newProp.rotZ
+            prop.identifier = newProp.identifier
+            prop.isRendered = false
+            updated = true
+            break
+        end
+    end
+
+    if not updated then
+        table.insert(objectList, newProp)
     end
 end)
 
--- Test Command für alle verfügbaren Items
-RegisterCommand('testitems', function()
-    TriggerEvent('chat:addMessage', {
-        color = {0, 255, 255},
-        multiline = true,
-        args = {"MapBuilder", "Verfügbare Items:"}
+RegisterNetEvent("glitch-spawnobjects:receiveDeletedSyncedObject", function(id)
+    for _, object in pairs(objectList) do
+        if id == object.id then
+            removeObject(object.object)
+            table.remove(objectList, _)
+        end
+    end
+end)
+
+function openSyncObject(object)
+    local options = {}
+    local closestObject = GetClosestObjectOfType(object.posX, object.posY, object.posZ, 3.0, object.model, false)
+    local objectEntity = object.object or locale('unknown_entity')
+    local sceneType = object.sceneType or locale('null')
+
+    if closestObject ~= 0 then
+        SetEntityDrawOutline(closestObject, true)
+    else
+        lib.notify({title = "", description = locale('unable_locate_entity'), type = "error"})
+    end
+
+    table.insert(options, {title = locale('objectid'), description = object.id.." ("..objectEntity..")", icon = 'box', onSelect = function() copyInfomation(closestObject, object.id) end})
+    table.insert(options, {title = locale('model'), description = object.model, icon = 'box', onSelect = function() copyInfomation(closestObject, object.model) end})
+    table.insert(options, {title = locale('creator'), description = object.identifier, icon = 'box', onSelect = function() copyInfomation(closestObject, object.identifier) end})
+    table.insert(options, {title = locale('scene_type'), description = sceneType, icon = 'box', onSelect = function() copyInfomation(closestObject, sceneType) end})
+    table.insert(options, {title = locale('position'), description = object.posX..", "..object.posY..", "..object.posZ, icon = 'box', onSelect = function() copyInfomation(closestObject, object.posX..", "..object.posY..", "..object.posZ) end})
+    table.insert(options, {title = locale('rotation_label'), description = object.rotX..", "..object.rotY..", "..object.rotZ, icon = 'box', onSelect = function() copyInfomation(closestObject, object.rotX..", "..object.rotY..", "..object.rotZ) end})
+    table.insert(options, {title = locale('move_synced_object'), description = "", icon = 'up-down-left-right', onSelect = function() moveSyncedObject(object) end})
+    table.insert(options, {title = locale('delete_synced_object'), description = "", icon = 'fa-solid fa-times', onSelect = function() deleteSyncedObject(object.id) end})
+
+
+    lib.registerContext({
+        id = 'syncedObject',
+        title = string.format(locale('synced_object_title'), object.model),
+        menu = "syncedObjects",
+        options = options,
+        onExit = function()
+            SetEntityDrawOutline(closestObject, false)
+        end,
+        onBack = function()
+            SetEntityDrawOutline(closestObject, false)
+        end,
+    })
+    lib.showContext('syncedObject')
+end
+
+function copyInfomation(closestObject, info)
+    lib.notify({title = "", description = locale('copied_clipboard'), type = "success"})
+    lib.setClipboard(info)
+    SetEntityDrawOutline(closestObject, false)
+end
+
+function deleteSyncedObject(objectId)
+    TriggerServerEvent("glitch-spawnobjects:deleteSyncedObject", objectId)
+end
+
+function moveSyncedObject(object)
+    if object.isRendered then
+        removeObject(object.object)
+
+        local obj = CreateObject(GetHashKey(object.model), object.posX, object.posY, object.posZ, false, false, false)
+        SetEntityCoords(obj, object.posX, object.posY, object.posZ, false, false, false, false)
+        SetEntityRotation(obj, object.rotX, object.rotY, object.rotZ, 2, true)
+        local data = useGizmo(obj)
+
+        if data then
+            removeObject(obj)
+            TriggerServerEvent("glitch-spawnobjects:updateSyncedObject", object.model, data, object.id)
+        end
+    else
+        lib.notify({title = "", description = locale('object_not_visible'), type = "error"})
+    end
+end
+
+function isObjectRendered(posX, posY, posZ)
+    for index, object in pairs(objectList) do
+        if object.posX == posX and object.posY == posY and object.posZ == posZ then
+            return object.isRendered or false
+        end
+    end
+    return locale('unknown')
+end
+
+RegisterCommand(Config.commands.spawnObject, function()
+    if isAllowedAccess() then
+        local inputFields = {}
+        
+        -- Load projects
+        local projects = lib.callback.await('glitch-spawnobjects:getProjects', false)
+        local projectOptions = {{value = 0, label = locale('no_project')}}
+        
+        if projects then
+            for _, project in ipairs(projects) do
+                table.insert(projectOptions, {
+                    value = project.id,
+                    label = project.name .. " (" .. project.object_count .. " " .. locale('objects_count'):format(project.object_count) .. ")"
+                })
+            end
+        end
+        
+        -- Project selection
+        table.insert(inputFields, {
+            type = 'select',
+            label = locale('project_label'),
+            description = locale('select_project'),
+            options = projectOptions,
+            default = 0,
+            icon = 'folder',
+            searchable = true
+        })
+        
+        if Config.enablePredefinedProps then
+            if not propsLoaded then
+                lib.notify({title = "", description = "Loading predefined props, please wait...", type = "info", duration = 3000})
+                
+                local success = loadPredefinedPropsInChunks()
+                
+                if not success or #clientPredefinedProps == 0 then
+                    lib.notify({title = "", description = locale('props_not_loaded'), type = "warning", duration = 3000})
+                    return
+                end
+                
+                lib.notify({title = "", description = string.format("Loaded %d props successfully!", #clientPredefinedProps), type = "success", duration = 2000})
+            end
+            
+            table.insert(inputFields, {
+                type = 'select',
+                label = locale('predefined_model_label'),
+                description = locale('predefined_model_description'),
+                options = clientPredefinedProps,
+                icon = 'box',
+                searchable = true,
+                clearable = true
+            })
+        end
+
+        table.insert(inputFields, {
+            type = 'input',
+            label = Config.enablePredefinedProps and locale('custom_model_label') or locale('model_label'),
+            description = Config.enablePredefinedProps and locale('custom_model_description') or locale('model_description'),
+        })
+        
+        table.insert(inputFields, {
+            type = 'input',
+            label = locale('scene_type_label'),
+            description = locale('scene_type_description'),
+            required = false
+        })
+        
+        table.insert(inputFields, {
+            type = 'number',
+            label = 'Duration (minutes)',
+            description = 'How long the object should exist (leave empty for permanent)',
+            min = 1,
+            max = Config.maxDuration
+        })
+        
+        local input = lib.inputDialog(locale('synced_object_dialog'), inputFields)
+
+        if not input then return end
+
+        local projectId, model, sceneType, duration
+        local fieldIndex = 1
+        
+        projectId = input[fieldIndex]
+        fieldIndex = fieldIndex + 1
+        
+        if Config.enablePredefinedProps then
+            local predefinedModel = input[fieldIndex]
+            local manualModel = input[fieldIndex + 1]
+            sceneType = input[fieldIndex + 2] or ""
+            duration = input[fieldIndex + 3]
+            
+            if predefinedModel and predefinedModel ~= "" and manualModel and manualModel ~= "" then
+                lib.notify({title = "", description = locale('both_model_fields_error'), type = "error"})
+                return
+            end
+            
+            if (not predefinedModel or predefinedModel == "") and (not manualModel or manualModel == "") then
+                lib.notify({title = "", description = locale('no_model_selected_error'), type = "error"})
+                return
+            end
+            
+            model = (predefinedModel and predefinedModel ~= "") and predefinedModel or manualModel
+        else
+            model = input[fieldIndex]
+            sceneType = input[fieldIndex + 1] or ""
+            duration = input[fieldIndex + 2]
+        end
+        
+        -- Normalize sceneType: empty string becomes nil for database
+        if sceneType == "" then
+            sceneType = nil
+        end
+
+        if not model or model == "" then
+            lib.notify({title = "", description = locale('no_model_selected_error'), type = "error"})
+            return
+        end
+        
+        if not IsModelValid(model) and not IsModelValid(GetHashKey(model)) then
+            lib.notify({title = "", description = string.format(locale('invalid_model'), model), type = "error"})
+            return
+        end
+
+        local offset = GetEntityCoords(cache.ped) + GetEntityForwardVector(cache.ped) * 3
+        lib.requestModel(GetHashKey(model))
+        local obj = CreateObject(GetHashKey(model), offset.x, offset.y, offset.z, false, false, false)
+        SetEntityCoords(obj, offset.x, offset.y, offset.z, false, false, false, false)
+        local data = useGizmo(obj)
+        removeObject(obj)
+        SetModelAsNoLongerNeeded(GetHashKey(model))
+
+        if data then
+            if Config.Debug then
+                print(string.format("^2[DEBUG] Sending object to server: Model=%s, Pos=(%.2f, %.2f, %.2f), Rot=(%.2f, %.2f, %.2f), Project=%s, Scene=%s^0",
+                    model, data.position.x, data.position.y, data.position.z,
+                    data.rotation.x, data.rotation.y, data.rotation.z,
+                    tostring(projectId), tostring(sceneType)))
+            end
+            TriggerServerEvent("glitch-spawnobjects:createNewSyncedObject", model, data, sceneType, duration, projectId)
+        else
+            if Config.Debug then
+                print("^1[DEBUG] No data returned from useGizmo!^0")
+            end
+        end
+    else
+        lib.notify({title = "", description = locale('invalid_permission'), type = "error", duration = 3000})
+    end
+end)
+
+local currentPage = 1
+local currentProjectFilter = nil
+
+local function showObjectsList(projectFilter)
+    currentProjectFilter = projectFilter
+    currentPage = 1
+    
+    local playerPed = PlayerPedId()
+    local playerPos = GetEntityCoords(playerPed)
+
+    local function calculateDistance(x1, y1, z1, x2, y2, z2)
+        return Vdist(x1, y1, z1, x2, y2, z2)
+    end
+
+    -- Filter objects by project
+    local filteredObjects = {}
+    for _, object in pairs(objectList) do
+        if object.posX and object.posY and object.posZ then
+            if projectFilter == nil then
+                table.insert(filteredObjects, object)
+            elseif projectFilter == 0 and (object.project_id == nil or object.project_id == 0) then
+                table.insert(filteredObjects, object)
+            elseif object.project_id == projectFilter then
+                table.insert(filteredObjects, object)
+            end
+        end
+    end
+
+    table.sort(filteredObjects, function(a, b)
+        if a.posX and a.posY and a.posZ and b.posX and b.posY and b.posZ then
+            local distanceA = calculateDistance(playerPos.x, playerPos.y, playerPos.z, a.posX, a.posY, a.posZ)
+            local distanceB = calculateDistance(playerPos.x, playerPos.y, playerPos.z, b.posX, b.posY, b.posZ)
+            return distanceA < distanceB
+        end
+        return false
+    end)
+
+    local totalPages = math.ceil(#filteredObjects / Config.itemsPerPage)
+
+    local function getPageObjects(page)
+        local startIdx = (page - 1) * Config.itemsPerPage + 1
+        local endIdx = math.min(page * Config.itemsPerPage, #filteredObjects)
+        local pageObjects = {}
+
+        for i = startIdx, endIdx do
+            local object = filteredObjects[i]
+            local isObjectRendered = isObjectRendered(object.posX, object.posY, object.posZ)
+            local sceneType = object.sceneType or locale('null')
+
+            table.insert(pageObjects, {
+                title = object.model,
+                description = string.format(locale('creator_rendered'), object.identifier, tostring(isObjectRendered)),
+                icon = 'box',
+                metadata = {
+                    {label = locale('objectid_metadata'), value = object.id},
+                    {label = locale('model'), value = object.model},
+                    {label = locale('creator'), value = object.identifier},
+                    {label = locale('scene_type'), value = sceneType},
+                    {label = locale('position'), value = object.posX..", "..object.posY..", "..object.posZ},
+                    {label = locale('rotation_label'), value = object.rotX..", "..object.rotY..", "..object.rotZ},
+                },
+                onSelect = function() openSyncObject(object) end
+            })
+        end
+
+        if page > 1 then
+            table.insert(pageObjects, {
+                title = locale('previous_page'),
+                icon = "arrow-left",
+                onSelect = function()
+                    currentPage = currentPage - 1
+                    showPage(currentPage)
+                end
+            })
+        end
+
+        if page < totalPages then
+            table.insert(pageObjects, {
+                title = locale('next_page'),
+                icon = "arrow-right",
+                onSelect = function()
+                    currentPage = currentPage + 1
+                    showPage(currentPage) 
+                end
+            })
+        end
+
+        return pageObjects
+    end
+
+    function showPage(page) 
+        local pageObjects = getPageObjects(page)
+        lib.registerContext({
+            id = 'syncedObjects',
+            title = string.format(locale('synced_objects_title'), page, totalPages),
+            menu = 'objectsFilterMenu',
+            options = pageObjects
+        })
+        lib.showContext('syncedObjects')
+    end
+
+    showPage(currentPage)
+end
+
+RegisterCommand(Config.commands.syncedObjects, function()
+    if isAllowedAccess() then
+        -- Load projects for filter
+        local projects = lib.callback.await('glitch-spawnobjects:getProjects', false)
+        local options = {}
+        
+        -- Show all objects option
+        table.insert(options, {
+            title = locale('all_projects'),
+            description = string.format(locale('objects_count'), #objectList),
+            icon = 'list',
+            onSelect = function()
+                showObjectsList(nil)
+            end
+        })
+        
+        -- Show objects without project
+        local objectsWithoutProject = 0
+        for _, obj in pairs(objectList) do
+            if obj.project_id == nil or obj.project_id == 0 then
+                objectsWithoutProject = objectsWithoutProject + 1
+            end
+        end
+        
+        table.insert(options, {
+            title = locale('objects_without_project'),
+            description = string.format(locale('objects_count'), objectsWithoutProject),
+            icon = 'box',
+            onSelect = function()
+                showObjectsList(0)
+            end
+        })
+        
+        -- List projects with object counts
+        if projects and #projects > 0 then
+            for _, project in ipairs(projects) do
+                local projectObjectCount = 0
+                for _, obj in pairs(objectList) do
+                    if obj.project_id == project.id then
+                        projectObjectCount = projectObjectCount + 1
+                    end
+                end
+                
+                table.insert(options, {
+                    title = project.name,
+                    description = string.format(locale('objects_count'), projectObjectCount),
+                    icon = 'folder',
+                    onSelect = function()
+                        showObjectsList(project.id)
+                    end
+                })
+            end
+        end
+        
+        lib.registerContext({
+            id = 'objectsFilterMenu',
+            title = locale('filter_by_project'),
+            options = options
+        })
+        lib.showContext('objectsFilterMenu')
+    else
+        lib.notify({title = "", description = locale('invalid_permission'), type = "error", duration = 3000})
+    end
+end)
+
+function removeObject(entity)
+    NetworkRequestControlOfEntity(entity)
+    local timeout = 2000
+    while timeout > 0 and not NetworkHasControlOfEntity(entity) do
+        Wait(100)
+        timeout = timeout - 100
+    end
+    SetEntityAsMissionEntity(entity, true, true)
+    local timeout = 2000
+    while timeout > 0 and not IsEntityAMissionEntity(entity) do
+        Wait(100)
+        timeout = timeout - 100
+    end
+    Citizen.InvokeNative(0xEA386986E786A54F, Citizen.PointerValueIntInitialized(entity))
+    if DoesEntityExist(entity) then
+        DeleteEntity(entity)
+        if DoesEntityExist(entity) then
+            return false
+        else
+            return true
+        end
+    else
+        return true
+    end
+end
+
+exports('getClosestObject', function(coords, maxDistance)
+    if not coords then
+        coords = GetEntityCoords(cache.ped)
+    end
+    
+    if not maxDistance then
+        maxDistance = math.huge
+    end
+    
+    local closestObject = nil
+    local closestDistance = maxDistance
+    
+    for _, object in pairs(objectList) do
+        if object.posX and object.posY and object.posZ then
+            local objectCoords = vector3(object.posX, object.posY, object.posZ)
+            local distance = #(coords - objectCoords)
+            
+            if distance < closestDistance then
+                closestDistance = distance
+                closestObject = object
+            end
+        end
+    end
+    
+    return closestObject, closestDistance
+end)
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- PROJECT MANAGEMENT
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+local function showProjectDetails(projectId)
+    -- Always fetch fresh project data
+    local projects = lib.callback.await('glitch-spawnobjects:getProjects', false)
+    local project = nil
+    
+    -- Find the project in the fresh data
+    if projects then
+        for _, p in ipairs(projects) do
+            if p.id == projectId then
+                project = p
+                -- Update cache
+                projectsCache[p.id] = p
+                break
+            end
+        end
+    end
+    
+    if not project then
+        lib.notify({title = "Fehler", description = "Projekt nicht gefunden!", type = "error"})
+        return
+    end
+    
+    -- Determine render status (handle different types)
+    local isRenderEnabled = false
+    if type(project.render_enabled) == "number" then
+        isRenderEnabled = project.render_enabled == 1
+    elseif type(project.render_enabled) == "boolean" then
+        isRenderEnabled = project.render_enabled
+    elseif type(project.render_enabled) == "string" then
+        isRenderEnabled = project.render_enabled == "1" or project.render_enabled == "true"
+    end
+    
+    if Config.Debug then
+        print(string.format("^3[DEBUG Client] Showing project details - ID: %s, render_enabled: %s (type: %s), isEnabled: %s^0", 
+            project.id, tostring(project.render_enabled), type(project.render_enabled), tostring(isRenderEnabled)))
+    end
+    
+    local options = {}
+    
+    -- Toggle rendering option
+    local renderStatus = isRenderEnabled and "Aktiviert" or "Deaktiviert"
+    local renderIcon = isRenderEnabled and "eye" or "eye-slash"
+    local renderColor = isRenderEnabled and "green" or "red"
+    
+    table.insert(options, {
+        title = "Rendering " .. renderStatus,
+        description = isRenderEnabled and "Klicken zum Deaktivieren" or "Klicken zum Aktivieren",
+        icon = renderIcon,
+        iconColor = renderColor,
+        onSelect = function()
+            local result = lib.callback.await('glitch-spawnobjects:toggleProjectRendering', false, projectId)
+            
+            if result and result.success then
+                -- Update cache immediately
+                if projectsCache[projectId] then
+                    projectsCache[projectId].render_enabled = result.render_enabled
+                end
+                
+                local newStatus = result.render_enabled == 1 and "aktiviert" or "deaktiviert"
+                
+                if Config.Debug then
+                    print(string.format("^2[DEBUG Client] Rendering toggled - ID: %s, New State: %s^0", 
+                        projectId, result.render_enabled))
+                end
+                
+                -- If rendering was disabled, immediately remove all objects
+                if result.render_enabled == 0 then
+                    local removed = forceRemoveProjectObjects(projectId)
+                    lib.notify({
+                        title = "Rendering deaktiviert",
+                        description = string.format('Projekt "%s" Rendering wurde deaktiviert (%d Objekte entfernt)', project.name, removed),
+                        type = "success",
+                        duration = 3000
+                    })
+                else
+                    lib.notify({
+                        title = "Rendering aktiviert",
+                        description = string.format('Projekt "%s" Rendering wurde aktiviert (Objekte werden geladen)', project.name),
+                        type = "success",
+                        duration = 3000
+                    })
+                end
+                
+                -- Small delay to let objects be removed
+                Wait(100)
+                
+                -- Refresh menu to show updated status
+                showProjectDetails(projectId)
+            else
+                lib.notify({
+                    title = "Fehler",
+                    description = result and locale(result.message) or "Unknown error",
+                    type = "error"
+                })
+            end
+        end
     })
     
-    for itemName, itemData in pairs(Config.Items) do
-        TriggerEvent('chat:addMessage', {
-            color = {255, 255, 255},
-            multiline = true,
-            args = {"MapBuilder", "- " .. itemName .. " (" .. itemData.name .. ")"}
-        })
-    end
-end)
-
--- Test Command für Item-Use
-RegisterCommand('testitem', function(source, args)
-    if args[1] then
-        print('[MapBuilder] Test Item Use: ' .. args[1])
-        TriggerEvent('mapbuilder:openMapper', args[1])
-    else
-        TriggerEvent('chat:addMessage', {
-            color = {255, 255, 0},
-            multiline = true,
-            args = {"MapBuilder", "Verwendung: /testitem [itemname]"}
-        })
-    end
-end)
-
--- Debug Command für Item-Use Events
-RegisterCommand('debugitems', function()
-    TriggerEvent('chat:addMessage', {
-        color = {255, 255, 0},
-        multiline = true,
-        args = {"MapBuilder", "Debug-Modus aktiviert. Verwende ein Item im Inventar..."}
+    table.insert(options, {
+        title = locale('view_project'),
+        description = string.format(locale('objects_count'), project.object_count),
+        icon = 'eye',
+        onSelect = function()
+            -- Show objects in this project
+            ExecuteCommand(Config.commands.syncedObjects)
+        end
     })
     
-    -- Temporärer Debug-Hook für alle Events
-    local debugHook = function(eventName, ...)
-        print('[MapBuilder DEBUG] Event: ' .. eventName .. ' Args: ' .. json.encode({...}))
+    table.insert(options, {
+        title = locale('export_ymap'),
+        description = "Speichert YMAP-Datei im Resource-Ordner",
+        icon = 'download',
+        onSelect = function()
+            local result = lib.callback.await('glitch-spawnobjects:exportProjectYMAP', false, project.id)
+            
+            if result and result.success then
+                -- Copy to clipboard as backup
+                lib.setClipboard(result.ymap)
+                
+                local filesText = ""
+                if result.savedFiles and #result.savedFiles > 0 then
+                    filesText = table.concat(result.savedFiles, "\n")
+                end
+                
+                local errorText = ""
+                if result.errors and #result.errors > 0 then
+                    errorText = "\n\n⚠️ Fehler:\n" .. table.concat(result.errors, "\n")
+                end
+                
+                lib.notify({
+                    title = locale('ymap_exported'),
+                    description = string.format("✅ Export erfolgreich!\n\n📁 Gespeichert:\n%s\n\n📂 Ordner:\nresources/DarkRoses_MapBuilder/exports/\n\n📋 In Zwischenablage kopiert!\n\n🔢 Objekte: %d%s", 
+                        filesText, result.objectCount, errorText),
+                    type = "success",
+                    duration = 15000
+                })
+                
+                if Config.Debug then
+                    print(string.format("^2[DEBUG] Export: %s (%d objects, %d files)^0", 
+                        result.projectName, result.objectCount, result.savedFiles and #result.savedFiles or 0))
+                end
+            else
+                lib.notify({
+                    title = locale('ymap_export_failed'),
+                    description = result and locale(result.message) or "Unknown error",
+                    type = "error",
+                    duration = 3000
+                })
+            end
+        end
+    })
+    
+    table.insert(options, {
+        title = locale('delete_project'),
+        description = project.name,
+        icon = 'trash',
+        iconColor = 'red',
+        onSelect = function()
+            local confirm = lib.alertDialog({
+                header = locale('delete_project'),
+                content = string.format('Projekt "%s" wirklich löschen?', project.name),
+                centered = true,
+                cancel = true
+            })
+            
+            if confirm == 'confirm' then
+                local result = lib.callback.await('glitch-spawnobjects:deleteProject', false, project.id)
+                
+                if result and result.success then
+                    lib.notify({title = "", description = locale('project_deleted'), type = "success"})
+                    ExecuteCommand(Config.commands.manageProjects)
+                else
+                    lib.notify({title = "", description = result and locale(result.message) or "Unknown error", type = "error"})
+                end
+            end
+        end
+    })
+    
+    lib.registerContext({
+        id = 'projectDetails',
+        title = project.name,
+        menu = 'projectManagement',
+        options = options
+    })
+    lib.showContext('projectDetails')
+end
+
+RegisterCommand(Config.commands.manageProjects, function()
+    if isAllowedAccess() then
+        local projects = lib.callback.await('glitch-spawnobjects:getProjects', false)
+        local options = {}
+        
+        -- Create new project option
+        table.insert(options, {
+            title = locale('create_project'),
+            description = '',
+            icon = 'plus',
+            iconColor = 'green',
+            onSelect = function()
+                local input = lib.inputDialog(locale('create_project'), {
+                    {
+                        type = 'input',
+                        label = locale('project_name'),
+                        description = 'Name des Projekts',
+                        required = true,
+                        min = 3,
+                        max = 50
+                    },
+                    {
+                        type = 'textarea',
+                        label = locale('project_description'),
+                        description = 'Beschreibung des Projekts (optional)',
+                        max = 255
+                    }
+                })
+                
+                if input then
+                    local projectName = input[1]
+                    local projectDescription = input[2]
+                    
+                    local result = lib.callback.await('glitch-spawnobjects:createProject', false, projectName, projectDescription)
+                    
+                    if result and result.success then
+                        lib.notify({title = "", description = locale('project_created'), type = "success"})
+                        ExecuteCommand(Config.commands.manageProjects)
+                    else
+                        lib.notify({title = "", description = result and locale(result.message) or "Unknown error", type = "error"})
+                    end
+                end
+            end
+        })
+        
+        -- List all projects
+        if projects and #projects > 0 then
+            for _, project in ipairs(projects) do
+                -- Update cache
+                projectsCache[project.id] = project
+                
+                -- Determine render status (handle different types)
+                local isRenderEnabled = false
+                if type(project.render_enabled) == "number" then
+                    isRenderEnabled = project.render_enabled == 1
+                elseif type(project.render_enabled) == "boolean" then
+                    isRenderEnabled = project.render_enabled
+                elseif type(project.render_enabled) == "string" then
+                    isRenderEnabled = project.render_enabled == "1" or project.render_enabled == "true"
+                end
+                
+                local renderStatus = isRenderEnabled and "✅ Aktiv" or "❌ Deaktiviert"
+                local renderIcon = isRenderEnabled and "folder" or "folder"
+                local renderIconColor = isRenderEnabled and nil or "red"
+                
+                if Config.Debug then
+                    print(string.format("^3[DEBUG Client] Project list - ID: %s, Name: %s, render_enabled: %s (type: %s), isEnabled: %s^0", 
+                        project.id, project.name, tostring(project.render_enabled), type(project.render_enabled), tostring(isRenderEnabled)))
+                end
+                
+                table.insert(options, {
+                    title = project.name,
+                    description = string.format('%s: %s | %s: %d | Rendering: %s', 
+                        locale('created_by_label'), project.created_by,
+                        locale('objects_count'), project.object_count,
+                        renderStatus),
+                    icon = renderIcon,
+                    iconColor = renderIconColor,
+                    metadata = {
+                        {label = locale('project_name'), value = project.name},
+                        {label = locale('project_description'), value = project.description or 'Keine'},
+                        {label = locale('created_by_label'), value = project.created_by},
+                        {label = locale('created_at_label'), value = project.created_at},
+                        {label = locale('objects_count'), value = project.object_count},
+                        {label = 'Rendering Status', value = renderStatus}
+                    },
+                    onSelect = function()
+                        showProjectDetails(project.id)
+                    end
+                })
+            end
+        end
+        
+        lib.registerContext({
+            id = 'projectManagement',
+            title = locale('project_management'),
+            options = options
+        })
+        lib.showContext('projectManagement')
+    else
+        lib.notify({title = "", description = locale('invalid_permission'), type = "error", duration = 3000})
     end
-    
-    -- Alle möglichen Events abfangen
-    local events = {
-        'esx:useItem',
-        'esx_inventory:useItem', 
-        'QBCore:Client:UseItem',
-        'qb-inventory:client:useItem',
-        'ox_inventory:useItem',
-        'inventory:useItem',
-        'inventory:client:useItem'
-    }
-    
-    for _, eventName in ipairs(events) do
-        AddEventHandler(eventName, function(...)
-            debugHook(eventName, ...)
-        end)
-    end
-end)
-
--- Item Use Events
-RegisterNetEvent('mapbuilder:itemUsed')
-AddEventHandler('mapbuilder:itemUsed', function(itemName)
-    -- Mapper mit dem verwendeten Item öffnen
-    print('[MapBuilder] Item Used Event: ' .. tostring(itemName))
-    TriggerEvent('mapbuilder:openMapper', itemName)
-end)
-
--- Item-Use System: Items werden direkt in ESX/QBCore als nutzbar konfiguriert
--- Keine Event-Abfangung nötig - die Items haben ihre eigenen use-Funktionen
-
--- Keybind
-RegisterKeyMapping('mapper', 'Mapper öffnen', 'keyboard', Config.Mapper.key)
-
--- Spielerdaten initialisieren
-CreateThread(function()
-    -- Player Identifier vom Server abrufen
-    TriggerServerEvent('mapbuilder:getPlayerData')
-    
-    -- Job-Daten über Item-Integration abrufen
-    playerJob = exports['DarkRoses_MapBuilder']:getPlayerJob() or 'unemployed'
-    
-    -- Job-Update Events
-    RegisterNetEvent('esx:setJob')
-    AddEventHandler('esx:setJob', function(job)
-        playerJob = job.name
-    end)
-    
-    RegisterNetEvent('QBCore:Client:OnJobUpdate')
-    AddEventHandler('QBCore:Client:OnJobUpdate', function(JobInfo)
-        playerJob = JobInfo.name
-    end)
-end)
-
--- Player Data vom Server empfangen
-RegisterNetEvent('mapbuilder:receivePlayerData')
-AddEventHandler('mapbuilder:receivePlayerData', function(identifier)
-    playerIdentifier = identifier
 end)

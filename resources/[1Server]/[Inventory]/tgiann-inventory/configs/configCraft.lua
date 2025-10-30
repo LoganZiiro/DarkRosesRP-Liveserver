@@ -7,10 +7,10 @@ config.Craft[#config.Craft + 1] = {
         {
             type = "item",
             giveAmount = 1,
-            name = 'lockpick',
+            name = 'pistol_ammo',
             costs = {
-                ['metalscrap'] = 22,
-                ['plastic'] = 32,
+                ['bread'] = 1,
+                ['water'] = 1,
             },
         },
         {

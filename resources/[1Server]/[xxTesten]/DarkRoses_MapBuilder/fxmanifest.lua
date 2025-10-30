@@ -1,34 +1,31 @@
-fx_version 'cerulean'
+fx_version 'adamant'
 game 'gta5'
+lua54 'yes'
 
-author 'DarkRosesRP'
-description 'Ingame Map Builder mit Item-System und Object Gizmo'
-version '1.0.0'
 
-client_scripts {
+client_script {
     'client/main.lua',
-    'client/nativeui.lua',
-    'client/gizmo.lua',
-    'client/gizmo_integration.lua',
-    'client/item_integration.lua',
-    'client/item_hooks.lua',
-    'client/item_use_hook.lua',
-    'client/item_use_functions.lua',
-    'client/esx_item_use.lua',
-    'client/qbcore_item_use.lua'
+	"client/gizmo.lua",
 }
 
 server_scripts {
+    '@oxmysql/lib/MySQL.lua',
+    'shared/apiKeys.lua',
+    'server/functions/database.lua',
+    'server/functions/discordLogs.lua',
     'server/main.lua',
-    'server/item_integration.lua'
+    'server/functions/projects.lua',
 }
 
-shared_scripts {
-    'config.lua'
+shared_script {
+    '@ox_lib/init.lua',
+    'shared/config.lua'
 }
 
--- NativeUI basiert - keine HTML UI erforderlich
-
-dependencies {
-    'object_gizmo'
+files {
+	'locales/*.json',
+	'client/dataview.lua',
+    'stream/**.ymap'
 }
+
+dependency 'ox_lib' -- https://github.com/CommunityOx/ox_lib/releases
