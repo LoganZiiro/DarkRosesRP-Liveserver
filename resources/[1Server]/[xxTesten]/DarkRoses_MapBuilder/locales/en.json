@@ -112,5 +112,12 @@
   "object_deleted_success": "Object successfully deleted!",
   "object_permission_updated": "Object permission updated!",
   "invalid_item": "Invalid item or no props configured for this item!",
-  "prop_placed_success": "Prop successfully placed!"
+  "prop_placed_success": "Prop successfully placed!",
+  "item_placed_objects": "Item-placed Objects",
+  "main_menu_title": "MapBuilder Main Menu",
+  "spawn_object_menu": "Place Object",
+  "spawn_object_menu_desc": "Place a new synced object in the world",
+  "synced_objects_menu": "Manage Objects",
+  "synced_objects_menu_desc": "View and manage all synced objects",
+  "project_management_desc": "Create, delete and manage projects"
 }

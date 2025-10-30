@@ -1,19 +1,14 @@
 Config = {}
 
--- ════════════════════════════════════════════════════════════════════════════════════
--- GENERAL SETTINGS
--- ════════════════════════════════════════════════════════════════════════════════════
-
--- Enable debug mode to draw markers for spawned objects and show debug information
-Config.Debug = false
-
--- Debug printing helper: only prints when Config.Debug is true
 function DebugPrint(...)
     if not Config.Debug then return end
     print(...)
 end
 
--- Default locale for in-game texts (e.g., 'en', 'de')
+Config.Debug = false
+
+
+
 Config.locale = "de"
 
 -- ════════════════════════════════════════════════════════════════════════════════════
@@ -51,55 +46,26 @@ Config.allowedLicenses = {
 -- ════════════════════════════════════════════════════════════════════════════════════
 
 Config.commands = {
-    spawnObject = "spawnobject",      -- Command to spawn a new synced object
-    syncedObjects = "syncedobjects",  -- Command to view all synced objects
-    manageProjects = "projects"       -- Command to manage projects (Admin only)
+    mainMenu = "mapbuilder"          
 }
 
--- ════════════════════════════════════════════════════════════════════════════════════
--- OBJECT MANAGEMENT
--- ════════════════════════════════════════════════════════════════════════════════════
-
--- Scene types to exclude from being loaded by this script
 Config.ignoreSceneType = {
     "christmas"
 }
 
--- Number of objects shown per page via /syncedobjects command
 Config.itemsPerPage = 20
 
--- Distance threshold (in units) at which objects will be rendered
 Config.renderDistance = 150.0
 
--- Maximum duration in minutes for temporary objects (default: 20160 = 14 days)
 Config.maxDuration = 20160
 
--- ════════════════════════════════════════════════════════════════════════════════════
--- PREDEFINED PROPS CONFIGURATION
--- ════════════════════════════════════════════════════════════════════════════════════
-
--- Enable predefined props list (set to false to only allow manual input)
 Config.enablePredefinedProps = false
 
--- Props Source Configuration
--- Options: 
---   "url"    - Load props from GitHub URL (thousands of objects, requires internet, slower loading)
---   "custom" - Load props from customPredefinedProps list below (recommended - faster, curated)
---   "both"   - Load props from both sources (comprehensive but slower)
 Config.propsSource = "both"
 
--- URL to fetch object list from (Don't change unless you have a custom list)
 Config.predefinedPropsUrl = "https://raw.githubusercontent.com/DurtyFree/gta-v-data-dumps/master/ObjectList.ini"
 
--- This will be populated dynamically from the URL and/or custom list
 Config.predefinedProps = {}
-
--- ════════════════════════════════════════════════════════════════════════════════════
--- CUSTOM PREDEFINED PROPS LIST
--- ════════════════════════════════════════════════════════════════════════════════════
--- Add your own predefined objects here when using propsSource = "custom" or "both"
--- This allows server owners to create their own curated list of commonly used objects
--- ════════════════════════════════════════════════════════════════════════════════════
 
 Config.customPredefinedProps = {
     -- Work Barriers & Cones
@@ -167,17 +133,10 @@ Config.customPredefinedProps = {
     "prop_bench_11"
 }
 
--- ════════════════════════════════════════════════════════════════════════════════════
--- PERFORMANCE OPTIMIZATION
--- ════════════════════════════════════════════════════════════════════════════════════
-
--- Number of props to send per chunk (lower = more requests but smaller data size)
 Config.propsChunkSize = 1000
 
--- Automatically preload props in background when player joins (recommended)
 Config.preloadProps = true
 
--- Dynamic scan intervals based on nearest object distance
 Config.scanner = {
     nearDistance = 150.0,     -- <= this distance -> nearIntervalMs
     midDistance = 300.0,      -- <= this distance -> midIntervalMs
@@ -186,20 +145,12 @@ Config.scanner = {
     farIntervalMs = 5000      -- 5s when > midDistance
 }
 
--- Limit how many new objects can be spawned per second to avoid spikes
 Config.renderRate = {
     maxPerSecond = 10
 }
 
--- ════════════════════════════════════════════════════════════════════════════════════
--- ITEM SYSTEM
--- ════════════════════════════════════════════════════════════════════════════════════
-
--- Enable item-based prop placement system
 Config.enableItemSystem = true
 
--- Define items with their associated props
--- Each item can have multiple props that the player can choose from
 Config.itemGroups = {
     ["mapbuilder_ramp"] = {
         label = "Rampen",
@@ -254,9 +205,3 @@ Config.itemGroups = {
         }
     }
 }
-
--- ════════════════════════════════════════════════════════════════════════════════════
--- DISCORD LOGGING
--- ════════════════════════════════════════════════════════════════════════════════════
--- Discord logging is available, set up API key within shared/apiKeys.lua if you wish to use it.
--- ════════════════════════════════════════════════════════════════════════════════════

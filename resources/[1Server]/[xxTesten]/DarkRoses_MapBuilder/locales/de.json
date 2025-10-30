@@ -113,6 +113,12 @@
   "object_permission_updated": "Objektberechtigung aktualisiert!",
   "invalid_item": "Ungültiges Item oder keine Props für dieses Item konfiguriert!",
   "prop_placed_success": "Prop erfolgreich platziert!",
-  "item_placed_objects": "Item-platzierte Objekte"
+  "item_placed_objects": "Item-platzierte Objekte",
+  "main_menu_title": "MapBuilder Hauptmenü",
+  "spawn_object_menu": "Objekt platzieren",
+  "spawn_object_menu_desc": "Ein neues synchronisiertes Objekt in der Welt platzieren",
+  "synced_objects_menu": "Objekte verwalten",
+  "synced_objects_menu_desc": "Alle synchronisierten Objekte anzeigen und verwalten",
+  "project_management_desc": "Projekte erstellen, löschen und verwalten"
 }
 
