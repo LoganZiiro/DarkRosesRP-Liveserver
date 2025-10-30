@@ -19,9 +19,7 @@ local function loadPredefinedPropsInChunks()
         return false
     end
     
-    if Config.Debug then
-        print(string.format("^2[DEBUG] Loading %d predefined props in chunks...^0", totalCount))
-    end
+    DebugPrint(string.format("^2[DEBUG] Loading %d predefined props in chunks...^0", totalCount))
     
     local CHUNK_SIZE = Config.propsChunkSize or 1000
     clientPredefinedProps = {}
@@ -35,10 +33,8 @@ local function loadPredefinedPropsInChunks()
                 table.insert(clientPredefinedProps, prop)
             end
             
-            if Config.Debug then
-                print(string.format("^2[DEBUG] Loaded chunk %d-%d (%d props, total: %d)^0", 
+            DebugPrint(string.format("^2[DEBUG] Loaded chunk %d-%d (%d props, total: %d)^0", 
                     startIndex, endIndex, #chunk, #clientPredefinedProps))
-            end
         end
         
         Wait(10)
@@ -47,9 +43,7 @@ local function loadPredefinedPropsInChunks()
     propsLoaded = true
     propsLoading = false
     
-    if Config.Debug then
-        print(string.format("^2[DEBUG] Finished loading %d predefined props^0", #clientPredefinedProps))
-    end
+    DebugPrint(string.format("^2[DEBUG] Finished loading %d predefined props^0", #clientPredefinedProps))
     
     return true
 end
@@ -64,9 +58,7 @@ if Config.enablePredefinedProps and Config.preloadProps then
         Wait(5000)
         
         if not propsLoaded and isAllowedAccess() then
-            if Config.Debug then
-                print("^2[DEBUG] Starting background preload of predefined props^0")
-            end
+            DebugPrint("^2[DEBUG] Starting background preload of predefined props^0")
             loadPredefinedPropsInChunks()
         end
     end)
@@ -95,7 +87,7 @@ local function shouldRenderObject(object)
         if Config.Debug and object.id then
             -- Only log occasionally to avoid spam
             if math.random(1, 100) == 1 then
-                print(string.format("^3[DEBUG Client] Object %s, Project %s, render_enabled: %s, shouldRender: %s^0", 
+                DebugPrint(string.format("^3[DEBUG Client] Object %s, Project %s, render_enabled: %s, shouldRender: %s^0", 
                     object.id, object.project_id, tostring(project.render_enabled), tostring(isEnabled)))
             end
         end
@@ -124,17 +116,13 @@ local function forceRemoveProjectObjects(projectId)
                 
                 removedCount = removedCount + 1
                 
-                if Config.Debug then
-                    print(string.format("^1[DEBUG Client] Force removed object: %s (ID: %s) from project %s^0", 
+                DebugPrint(string.format("^1[DEBUG Client] Force removed object: %s (ID: %s) from project %s^0", 
                         object.model, object.id or "Unknown", projectId))
-                end
             end
         end
     end
     
-    if Config.Debug then
-        print(string.format("^2[DEBUG Client] Force removed %d objects from project %s^0", removedCount, projectId))
-    end
+    DebugPrint(string.format("^2[DEBUG Client] Force removed %d objects from project %s^0", removedCount, projectId))
     
     return removedCount
 end
@@ -178,10 +166,8 @@ CreateThread(function()
 
                             SetModelAsNoLongerNeeded(object.model)
 
-                            if Config.Debug then
-                                print(string.format("^2[DEBUG] Rendered Object: %s (ID: %s) at %.2f, %.2f, %.2f^0", 
+                            DebugPrint(string.format("^2[DEBUG] Rendered Object: %s (ID: %s) at %.2f, %.2f, %.2f^0", 
                                     object.model, object.id or "Unknown", object.posX, object.posY, object.posZ))
-                            end
                         end)
                     end
                 elseif object.isRendered and (dist >= Config.renderDistance or not shouldRender) then
@@ -192,10 +178,8 @@ CreateThread(function()
                         CreateThread(function()
                             removeObject(objToRemove)
 
-                            if Config.Debug then
-                                print(string.format("^1[DEBUG] Removed Object: %s (ID: %s) from %.2f, %.2f, %.2f^0", 
+                            DebugPrint(string.format("^1[DEBUG] Removed Object: %s (ID: %s) from %.2f, %.2f, %.2f^0", 
                                     object.model, object.id or "Unknown", object.posX, object.posY, object.posZ))
-                            end
                         end)
                     end
                 end
@@ -243,9 +227,7 @@ AddEventHandler('onClientResourceStart', function(resourceName)
                 for _, project in ipairs(projects) do
                     projectsCache[project.id] = project
                 end
-                if Config.Debug then
-                    print(string.format("^2[DEBUG] Initial projects cache loaded (%d projects)^0", #projects))
-                end
+                DebugPrint(string.format("^2[DEBUG] Initial projects cache loaded (%d projects)^0", #projects))
             end
         end)
         
@@ -290,22 +272,16 @@ AddEventHandler('glitch-spawnobjects:refreshProjects', function()
                     
                     -- If status changed from enabled to disabled, remove objects
                     if oldIsEnabled and not newIsEnabled then
-                        if Config.Debug then
-                            print(string.format("^3[DEBUG Client] Project %s disabled, removing objects^0", project.id))
-                        end
+                        DebugPrint(string.format("^3[DEBUG Client] Project %s disabled, removing objects^0", project.id))
                         forceRemoveProjectObjects(project.id)
                     end
                 end
                 
-                if Config.Debug then
-                    print(string.format("^3[DEBUG Client] Cache updated - Project ID: %s, Name: %s, render_enabled: %s (type: %s)^0", 
+                DebugPrint(string.format("^3[DEBUG Client] Cache updated - Project ID: %s, Name: %s, render_enabled: %s (type: %s)^0", 
                         project.id, project.name, tostring(project.render_enabled), type(project.render_enabled)))
-                end
             end
             
-            if Config.Debug then
-                print(string.format("^2[DEBUG Client] Projects cache refreshed (%d projects)^0", #projects))
-            end
+            DebugPrint(string.format("^2[DEBUG Client] Projects cache refreshed (%d projects)^0", #projects))
         end
     end)
 end)
@@ -353,6 +329,16 @@ RegisterNetEvent("glitch-spawnobjects:receiveDeletedSyncedObject", function(id)
     end
 end)
 
+-- Update only the project for an object (server broadcast)
+RegisterNetEvent('glitch-spawnobjects:updateObjectProject', function(objectId, projectId)
+	for _, object in ipairs(objectList) do
+		if object.id == objectId then
+			object.project_id = (projectId ~= 0) and projectId or nil
+			break
+		end
+	end
+end)
+
 function openSyncObject(object)
     local options = {}
     local closestObject = GetClosestObjectOfType(object.posX, object.posY, object.posZ, 3.0, object.model, false)
@@ -371,7 +357,9 @@ function openSyncObject(object)
     table.insert(options, {title = locale('scene_type'), description = sceneType, icon = 'box', onSelect = function() copyInfomation(closestObject, sceneType) end})
     table.insert(options, {title = locale('position'), description = object.posX..", "..object.posY..", "..object.posZ, icon = 'box', onSelect = function() copyInfomation(closestObject, object.posX..", "..object.posY..", "..object.posZ) end})
     table.insert(options, {title = locale('rotation_label'), description = object.rotX..", "..object.rotY..", "..object.rotZ, icon = 'box', onSelect = function() copyInfomation(closestObject, object.rotX..", "..object.rotY..", "..object.rotZ) end})
-    table.insert(options, {title = locale('move_synced_object'), description = "", icon = 'up-down-left-right', onSelect = function() moveSyncedObject(object) end})
+	table.insert(options, {title = locale('move_synced_object'), description = "", icon = 'up-down-left-right', onSelect = function() moveSyncedObject(object) end})
+	-- Assign/move object to a project (disable outline immediately to avoid stuck highlight)
+	table.insert(options, {title = locale('assign_to_project'), description = locale('select_project'), icon = 'folder', onSelect = function() assignSyncedObjectProject(object, closestObject) end})
     table.insert(options, {title = locale('delete_synced_object'), description = "", icon = 'fa-solid fa-times', onSelect = function() deleteSyncedObject(object.id) end})
 
 
@@ -398,6 +386,35 @@ end
 
 function deleteSyncedObject(objectId)
     TriggerServerEvent("glitch-spawnobjects:deleteSyncedObject", objectId)
+end
+
+function assignSyncedObjectProject(object, closestObject)
+	-- ensure outline is removed when opening dialog
+	if closestObject and closestObject ~= 0 then
+		SetEntityDrawOutline(closestObject, false)
+	end
+	-- Load projects
+	local projects = lib.callback.await('glitch-spawnobjects:getProjects', false) or {}
+	local projectOptions = {{ value = 0, label = locale('no_project') }}
+
+	for _, project in ipairs(projects) do
+		table.insert(projectOptions, { value = project.id, label = project.name })
+	end
+
+	local input = lib.inputDialog(locale('project_label'), {
+		{ type = 'select', label = locale('project_label'), description = locale('select_project'), options = projectOptions, default = 0, icon = 'folder', searchable = true }
+	})
+
+	if not input then return end
+
+	local selectedProjectId = tonumber(input[1]) or 0
+
+	TriggerServerEvent('glitch-spawnobjects:setObjectProject', object.id, selectedProjectId)
+
+	-- safety: ensure outline is not left enabled
+	if closestObject and closestObject ~= 0 then
+		SetEntityDrawOutline(closestObject, false)
+	end
 end
 
 function moveSyncedObject(object)
@@ -558,17 +575,13 @@ RegisterCommand(Config.commands.spawnObject, function()
         SetModelAsNoLongerNeeded(GetHashKey(model))
 
         if data then
-            if Config.Debug then
-                print(string.format("^2[DEBUG] Sending object to server: Model=%s, Pos=(%.2f, %.2f, %.2f), Rot=(%.2f, %.2f, %.2f), Project=%s, Scene=%s^0",
-                    model, data.position.x, data.position.y, data.position.z,
-                    data.rotation.x, data.rotation.y, data.rotation.z,
-                    tostring(projectId), tostring(sceneType)))
-            end
+            DebugPrint(string.format("^2[DEBUG] Sending object to server: Model=%s, Pos=(%.2f, %.2f, %.2f), Rot=(%.2f, %.2f, %.2f), Project=%s, Scene=%s^0",
+                model, data.position.x, data.position.y, data.position.z,
+                data.rotation.x, data.rotation.y, data.rotation.z,
+                tostring(projectId), tostring(sceneType)))
             TriggerServerEvent("glitch-spawnobjects:createNewSyncedObject", model, data, sceneType, duration, projectId)
         else
-            if Config.Debug then
-                print("^1[DEBUG] No data returned from useGizmo!^0")
-            end
+            DebugPrint("^1[DEBUG] No data returned from useGizmo!^0")
         end
     else
         lib.notify({title = "", description = locale('invalid_permission'), type = "error", duration = 3000})
@@ -833,10 +846,8 @@ local function showProjectDetails(projectId)
         isRenderEnabled = project.render_enabled == "1" or project.render_enabled == "true"
     end
     
-    if Config.Debug then
-        print(string.format("^3[DEBUG Client] Showing project details - ID: %s, render_enabled: %s (type: %s), isEnabled: %s^0", 
+    DebugPrint(string.format("^3[DEBUG Client] Showing project details - ID: %s, render_enabled: %s (type: %s), isEnabled: %s^0", 
             project.id, tostring(project.render_enabled), type(project.render_enabled), tostring(isRenderEnabled)))
-    end
     
     local options = {}
     
@@ -861,10 +872,8 @@ local function showProjectDetails(projectId)
                 
                 local newStatus = result.render_enabled == 1 and "aktiviert" or "deaktiviert"
                 
-                if Config.Debug then
-                    print(string.format("^2[DEBUG Client] Rendering toggled - ID: %s, New State: %s^0", 
+                DebugPrint(string.format("^2[DEBUG Client] Rendering toggled - ID: %s, New State: %s^0", 
                         projectId, result.render_enabled))
-                end
                 
                 -- If rendering was disabled, immediately remove all objects
                 if result.render_enabled == 0 then
@@ -938,10 +947,8 @@ local function showProjectDetails(projectId)
                     duration = 15000
                 })
                 
-                if Config.Debug then
-                    print(string.format("^2[DEBUG] Export: %s (%d objects, %d files)^0", 
+                DebugPrint(string.format("^2[DEBUG] Export: %s (%d objects, %d files)^0", 
                         result.projectName, result.objectCount, result.savedFiles and #result.savedFiles or 0))
-                end
             else
                 lib.notify({
                     title = locale('ymap_export_failed'),
@@ -1053,10 +1060,8 @@ RegisterCommand(Config.commands.manageProjects, function()
                 local renderIcon = isRenderEnabled and "folder" or "folder"
                 local renderIconColor = isRenderEnabled and nil or "red"
                 
-                if Config.Debug then
-                    print(string.format("^3[DEBUG Client] Project list - ID: %s, Name: %s, render_enabled: %s (type: %s), isEnabled: %s^0", 
+                DebugPrint(string.format("^3[DEBUG Client] Project list - ID: %s, Name: %s, render_enabled: %s (type: %s), isEnabled: %s^0", 
                         project.id, project.name, tostring(project.render_enabled), type(project.render_enabled), tostring(isRenderEnabled)))
-                end
                 
                 table.insert(options, {
                     title = project.name,

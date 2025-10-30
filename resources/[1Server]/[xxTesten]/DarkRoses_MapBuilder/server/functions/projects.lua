@@ -34,7 +34,7 @@ lib.callback.register('glitch-spawnobjects:createProject', function(source, proj
     
     if insertResult then
         if Config.Debug then
-            print(string.format("^2[DEBUG] Project created: %s by %s^0", projectName, identifier))
+            DebugPrint(string.format("^2[DEBUG] Project created: %s by %s^0", projectName, identifier))
         end
         return {success = true, message = "project_created", projectId = insertResult}
     else
@@ -62,7 +62,7 @@ lib.callback.register('glitch-spawnobjects:deleteProject', function(source, proj
     
     if deleteResult then
         if Config.Debug then
-            print(string.format("^2[DEBUG] Project deleted: ID %s by %s^0", projectId, identifier))
+            DebugPrint(string.format("^2[DEBUG] Project deleted: ID %s by %s^0", projectId, identifier))
         end
         
         -- Refresh all clients
@@ -122,7 +122,7 @@ lib.callback.register('glitch-spawnobjects:toggleProjectRendering', function(sou
     local newStateInt = newState and 1 or 0
     
     if Config.Debug then
-        print(string.format("^3[DEBUG] Toggling project rendering: ID %s, Current: %s (type: %s), isEnabled: %s, New: %s (int: %s)^0", 
+        DebugPrint(string.format("^3[DEBUG] Toggling project rendering: ID %s, Current: %s (type: %s), isEnabled: %s, New: %s (int: %s)^0", 
             projectId, tostring(currentState), type(currentState), tostring(isCurrentlyEnabled), tostring(newState), newStateInt))
     end
     
@@ -130,9 +130,9 @@ lib.callback.register('glitch-spawnobjects:toggleProjectRendering', function(sou
     local success = MySQL.query.await('UPDATE map_builder_projects SET render_enabled = ? WHERE id = ?', {newStateInt, projectId})
     
     if Config.Debug then
-        print(string.format("^3[DEBUG] Update result: %s (type: %s)^0", tostring(success), type(success)))
+        DebugPrint(string.format("^3[DEBUG] Update result: %s (type: %s)^0", tostring(success), type(success)))
         if type(success) == "table" then
-            print(string.format("^3[DEBUG] Update affectedRows: %s^0", tostring(success.affectedRows)))
+            DebugPrint(string.format("^3[DEBUG] Update affectedRows: %s^0", tostring(success.affectedRows)))
         end
     end
     
@@ -153,13 +153,13 @@ lib.callback.register('glitch-spawnobjects:toggleProjectRendering', function(sou
         end
         
         if Config.Debug then
-            print(string.format("^3[DEBUG] Verification - DB now has: %s (type: %s), isEnabled: %s^0", 
+            DebugPrint(string.format("^3[DEBUG] Verification - DB now has: %s (type: %s), isEnabled: %s^0", 
                 tostring(actualNewState), type(actualNewState), tostring(actualIsEnabled)))
         end
         
         if actualIsEnabled == newState then
             if Config.Debug then
-                print(string.format("^2[DEBUG] Project rendering toggled successfully: ID %s, New State: %s by %s^0", 
+                DebugPrint(string.format("^2[DEBUG] Project rendering toggled successfully: ID %s, New State: %s by %s^0", 
                     projectId, newState and "enabled" or "disabled", identifier))
             end
             
@@ -169,13 +169,13 @@ lib.callback.register('glitch-spawnobjects:toggleProjectRendering', function(sou
             return {success = true, message = "project_render_toggled", render_enabled = newStateInt}
         else
             if Config.Debug then
-                print(string.format("^1[DEBUG] Update failed - Expected: %s, Got: %s^0", tostring(newState), tostring(actualIsEnabled)))
+                DebugPrint(string.format("^1[DEBUG] Update failed - Expected: %s, Got: %s^0", tostring(newState), tostring(actualIsEnabled)))
             end
             return {success = false, message = "project_update_failed"}
         end
     else
         if Config.Debug then
-            print(string.format("^1[DEBUG] Failed to verify update for project: ID %s^0", projectId))
+            DebugPrint(string.format("^1[DEBUG] Failed to verify update for project: ID %s^0", projectId))
         end
         return {success = false, message = "project_update_failed"}
     end
@@ -371,12 +371,12 @@ lib.callback.register('glitch-spawnobjects:exportProjectYMAP', function(source, 
         ymapFile:close()
         table.insert(savedFiles, fileName .. '.ymap')
         if Config.Debug then
-            print(string.format("^2[DEBUG] YMAP saved: %s^0", ymapPath))
+            DebugPrint(string.format("^2[DEBUG] YMAP saved: %s^0", ymapPath))
         end
     else
         table.insert(errors, 'YMAP: ' .. tostring(ymapErr))
         if Config.Debug then
-            print(string.format("^1[DEBUG] Failed to save YMAP: %s^0", tostring(ymapErr)))
+            DebugPrint(string.format("^1[DEBUG] Failed to save YMAP: %s^0", tostring(ymapErr)))
         end
     end
     
@@ -387,12 +387,12 @@ lib.callback.register('glitch-spawnobjects:exportProjectYMAP', function(source, 
         xmlFile:close()
         table.insert(savedFiles, fileName .. '.xml')
         if Config.Debug then
-            print(string.format("^2[DEBUG] XML saved: %s^0", xmlPath))
+            DebugPrint(string.format("^2[DEBUG] XML saved: %s^0", xmlPath))
         end
     else
         table.insert(errors, 'XML: ' .. tostring(xmlErr))
         if Config.Debug then
-            print(string.format("^1[DEBUG] Failed to save XML: %s^0", tostring(xmlErr)))
+            DebugPrint(string.format("^1[DEBUG] Failed to save XML: %s^0", tostring(xmlErr)))
         end
     end
     

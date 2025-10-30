@@ -7,6 +7,12 @@ Config = {}
 -- Enable debug mode to draw markers for spawned objects and show debug information
 Config.Debug = false
 
+-- Debug printing helper: only prints when Config.Debug is true
+function DebugPrint(...)
+    if not Config.Debug then return end
+    print(...)
+end
+
 -- Default locale for in-game texts (e.g., 'en', 'de')
 Config.locale = "de"
 

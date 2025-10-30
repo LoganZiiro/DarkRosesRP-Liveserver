@@ -12,9 +12,7 @@ local function loadCustomPredefinedProps()
         end
     end
     
-    if Config.Debug then
-        print(string.format("^2[glitch-spawnobjects]^7 Loaded %d custom predefined objects", count))
-    end
+    DebugPrint(string.format("^2[glitch-spawnobjects]^7 Loaded %d custom predefined objects", count))
     
     return props
 end
@@ -78,35 +76,27 @@ local function fetchPredefinedProps()
                     
                     Config.predefinedProps = finalProps
                     
-                    if Config.Debug then
-                        print(string.format("^2[glitch-spawnobjects]^7 Successfully loaded %d objects from URL", urlCount))
-                        print(string.format("^2[glitch-spawnobjects]^7 Total loaded %d unique predefined objects (Source: %s)", finalCount, Config.propsSource))
-                        if finalCount < (totalCount + urlCount) then
-                            print(string.format("^3[glitch-spawnobjects]^7 Removed %d duplicate objects", (totalCount + urlCount) - finalCount))
-                        end
+                    DebugPrint(string.format("^2[glitch-spawnobjects]^7 Successfully loaded %d objects from URL", urlCount))
+                    DebugPrint(string.format("^2[glitch-spawnobjects]^7 Total loaded %d unique predefined objects (Source: %s)", finalCount, Config.propsSource))
+                    if finalCount < (totalCount + urlCount) then
+                        DebugPrint(string.format("^3[glitch-spawnobjects]^7 Removed %d duplicate objects", (totalCount + urlCount) - finalCount))
                     end
                 else
-                    print(string.format("^1[glitch-spawnobjects]^7 Failed to fetch object list from URL (Status: %s)", statusCode))
+                    DebugPrint(string.format("^1[glitch-spawnobjects]^7 Failed to fetch object list from URL (Status: %s)", statusCode))
                     Config.predefinedProps = finalProps
                     
-                    if Config.Debug then
-                        print(string.format("^2[glitch-spawnobjects]^7 Total loaded %d predefined objects (Source: custom only due to URL failure)", totalCount))
-                    end
+                    DebugPrint(string.format("^2[glitch-spawnobjects]^7 Total loaded %d predefined objects (Source: custom only due to URL failure)", totalCount))
                 end
             end, 'GET')
         else
             Config.predefinedProps = finalProps
             
-            if Config.Debug then
-                print(string.format("^2[glitch-spawnobjects]^7 Total loaded %d predefined objects (Source: custom only - no URL configured)", totalCount))
-            end
+            DebugPrint(string.format("^2[glitch-spawnobjects]^7 Total loaded %d predefined objects (Source: custom only - no URL configured)", totalCount))
         end
     else
         Config.predefinedProps = finalProps
         
-        if Config.Debug then
-            print(string.format("^2[glitch-spawnobjects]^7 Total loaded %d predefined objects (Source: %s)", totalCount, Config.propsSource))
-        end
+        DebugPrint(string.format("^2[glitch-spawnobjects]^7 Total loaded %d predefined objects (Source: %s)", totalCount, Config.propsSource))
     end
 end
 
@@ -133,9 +123,7 @@ lib.callback.register('glitch-spawnobjects:getPredefinedPropsChunk', function(so
         end
     end
     
-    if Config.Debug then
-        print(string.format("^2[glitch-spawnobjects]^7 Sending chunk %d-%d (%d props) to player %s", startIndex, actualEnd, #chunk, source))
-    end
+    DebugPrint(string.format("^2[glitch-spawnobjects]^7 Sending chunk %d-%d (%d props) to player %s", startIndex, actualEnd, #chunk, source))
     
     return chunk
 end)
@@ -226,8 +214,8 @@ local function normalizeObjectData(objects)
         -- Only add objects with valid coordinates
         if normalizedObj.posX ~= 0 or normalizedObj.posY ~= 0 or normalizedObj.posZ ~= 0 then
             table.insert(normalized, normalizedObj)
-        elseif Config.Debug then
-            print(string.format("^1[DEBUG Server] Skipping object with zero coordinates: ID=%s, Model=%s^0", obj.id, obj.model))
+        else
+            DebugPrint(string.format("^1[DEBUG Server] Skipping object with zero coordinates: ID=%s, Model=%s^0", obj.id, obj.model))
         end
     end
     
@@ -252,27 +240,21 @@ AddEventHandler('glitch-spawnobjects:requestSyncedObjects', function()
         MySQL.query('SELECT * FROM synced_objects WHERE (sceneType NOT IN (' .. placeholders .. ') OR sceneType IS NULL) AND (expiryTime IS NULL OR expiryTime > ?)', 
             queryParams, function(result)
             local normalizedResult = normalizeObjectData(result)
-            if Config.Debug then
-                print(string.format("^2[DEBUG Server] Sending %d objects to client %s^0", #normalizedResult, src))
-            end
+            DebugPrint(string.format("^2[DEBUG Server] Sending %d objects to client %s^0", #normalizedResult, src))
             TriggerClientEvent('glitch-spawnobjects:receiveSyncedObjects', src, normalizedResult)
         end)
     else
         MySQL.query('SELECT * FROM synced_objects WHERE (expiryTime IS NULL OR expiryTime > ?)', {currentTime}, function(result)
             local normalizedResult = normalizeObjectData(result)
-            if Config.Debug then
-                print(string.format("^2[DEBUG Server] Sending %d objects to client %s^0", #normalizedResult, src))
-            end
+            DebugPrint(string.format("^2[DEBUG Server] Sending %d objects to client %s^0", #normalizedResult, src))
             TriggerClientEvent('glitch-spawnobjects:receiveSyncedObjects', src, normalizedResult)
         end)
     end
 end)
 
 local function createSyncedObject(src, model, data, sceneType, duration, projectId)
-    if Config.Debug then
-        print(string.format("^3[DEBUG Server] createSyncedObject called: Model=%s, Data=%s, Scene=%s, Duration=%s, Project=%s^0",
-            tostring(model), data and "exists" or "nil", tostring(sceneType), tostring(duration), tostring(projectId)))
-    end
+    DebugPrint(string.format("^3[DEBUG Server] createSyncedObject called: Model=%s, Data=%s, Scene=%s, Duration=%s, Project=%s^0",
+        tostring(model), data and "exists" or "nil", tostring(sceneType), tostring(duration), tostring(projectId)))
     
     local steamIdentifier = nil
 
@@ -301,18 +283,14 @@ local function createSyncedObject(src, model, data, sceneType, duration, project
                 sceneType = string.lower(sceneType)
             end
             
-            if Config.Debug then
-                print(string.format("^3[DEBUG Server] Inserting to DB: Model=%s, Pos=(%.2f, %.2f, %.2f), ProjectID=%s, SceneType=%s^0",
-                    model, posX, posY, posZ, tostring(project_id), tostring(sceneType)))
-            end
+            DebugPrint(string.format("^3[DEBUG Server] Inserting to DB: Model=%s, Pos=(%.2f, %.2f, %.2f), ProjectID=%s, SceneType=%s^0",
+                model, posX, posY, posZ, tostring(project_id), tostring(sceneType)))
 
             MySQL.insert('INSERT INTO synced_objects (model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', {
                 model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id
             }, function(insertId)
                 if insertId then
-                    if Config.Debug then
-                        print(string.format("^2[DEBUG Server] Object inserted successfully! ID=%s^0", insertId))
-                    end
+                    DebugPrint(string.format("^2[DEBUG Server] Object inserted successfully! ID=%s^0", insertId))
                     
                     local newProp = {
                         id = insertId,
@@ -330,9 +308,7 @@ local function createSyncedObject(src, model, data, sceneType, duration, project
                     }
                     TriggerClientEvent("glitch-spawnobjects:addNewSyncedObject", -1, newProp)
                     
-                    if Config.Debug then
-                        print(string.format("^2[DEBUG Server] Sent object to all clients^0"))
-                    end
+                    DebugPrint(string.format("^2[DEBUG Server] Sent object to all clients^0"))
 
                     local durationInfo = ""
                     if expiryTime then
@@ -351,23 +327,17 @@ local function createSyncedObject(src, model, data, sceneType, duration, project
                         "Rotation: (" .. rotX .. ", " .. rotY .. ", " .. rotZ .. ")\n" ..
                         "Object ID: " .. insertId .. sceneInfo .. durationInfo)
                 else
-                    if Config.Debug then
-                        print(string.format("^1[DEBUG Server] Failed to insert object into database!^0"))
-                    end
+                    DebugPrint(string.format("^1[DEBUG Server] Failed to insert object into database!^0"))
                     TriggerClientEvent('ox_lib:notify', src, {title = '', description = "An error occurred while creating a synced object!", type = "error", duration = 5000})
                 end
             end)
         else
-            if Config.Debug then
-                print(string.format("^1[DEBUG Server] Invalid data received! Model=%s, Data=%s^0", 
-                    tostring(model), data and (data.position and "has pos" or "no pos") or "nil"))
-            end
+            DebugPrint(string.format("^1[DEBUG Server] Invalid data received! Model=%s, Data=%s^0", 
+                tostring(model), data and (data.position and "has pos" or "no pos") or "nil"))
             TriggerClientEvent('ox_lib:notify', src, {title = '', description = "Invalid data received.", type = "error", duration = 5000})
         end
     else
-        if Config.Debug then
-            print(string.format("^1[DEBUG Server] Player %s has no access!^0", src))
-        end
+        DebugPrint(string.format("^1[DEBUG Server] Player %s has no access!^0", src))
     end
 end
 
@@ -513,11 +483,9 @@ CreateThread(function()
                             TriggerClientEvent("glitch-spawnobjects:receiveDeletedSyncedObject", -1, objId)
                         end
                         
-                        if Config.Debug then
-                            print(string.format("^3[Glitch Spawn Objects] Cleaned up %d expired objects:^0", #expiredIds))
-                            for _, detail in ipairs(logDetails) do
-                                print("^3  " .. detail .. "^0")
-                            end
+                        DebugPrint(string.format("^3[Glitch Spawn Objects] Cleaned up %d expired objects:^0", #expiredIds))
+                        for _, detail in ipairs(logDetails) do
+                            DebugPrint("^3  " .. detail .. "^0")
                         end
                         
                         if #expiredIds > 0 then
@@ -546,4 +514,32 @@ end)
 
 exports('deleteObject', function(src, id)
     return deleteSyncedObject(src, id)
+end)
+
+-- Assign or move an existing object to a project
+RegisterNetEvent('glitch-spawnobjects:setObjectProject', function(objectId, projectId)
+	local src = source
+	if not isAllowedAccess(src) then return end
+
+	if not objectId then return end
+
+	-- Normalize projectId: 0 => NULL
+	local newProjectId = tonumber(projectId)
+	if newProjectId == 0 then
+		MySQL.update('UPDATE synced_objects SET project_id = NULL WHERE id = ?', { objectId }, function(rows)
+			if rows and rows > 0 then
+				TriggerClientEvent('glitch-spawnobjects:updateObjectProject', -1, objectId, 0)
+			else
+				TriggerClientEvent('ox_lib:notify', src, { title = '', description = 'Projektzuweisung fehlgeschlagen.', type = 'error', duration = 4000 })
+			end
+		end)
+	else
+		MySQL.update('UPDATE synced_objects SET project_id = ? WHERE id = ?', { newProjectId, objectId }, function(rows)
+			if rows and rows > 0 then
+				TriggerClientEvent('glitch-spawnobjects:updateObjectProject', -1, objectId, newProjectId)
+			else
+				TriggerClientEvent('ox_lib:notify', src, { title = '', description = 'Projektzuweisung fehlgeschlagen.', type = 'error', duration = 4000 })
+			end
+		end)
+	end
 end)

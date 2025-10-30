@@ -27,16 +27,16 @@ local function createDatabaseTable()
                 if renderEnabledResult and #renderEnabledResult == 0 then
                     MySQL.query('ALTER TABLE map_builder_projects ADD COLUMN render_enabled TINYINT(1) DEFAULT 1', {}, function(alterResult)
                         if alterResult then
-                            print('^2['..resourceName..']^7 Added render_enabled column to projects table.')
+                            DebugPrint('^2['..resourceName..']^7 Added render_enabled column to projects table.')
                         else
-                            print('^1['..resourceName..']^7 Failed to add render_enabled column.')
+                            DebugPrint('^1['..resourceName..']^7 Failed to add render_enabled column.')
                         end
                     end)
                 end
             end)
-            print('^2['..resourceName..']^7 Projects table verified.')
+            DebugPrint('^2['..resourceName..']^7 Projects table verified.')
         else
-            print('^1['..resourceName..']^7 Failed to create projects table.')
+            DebugPrint('^1['..resourceName..']^7 Failed to create projects table.')
         end
     end)
     
@@ -72,9 +72,9 @@ local function createDatabaseTable()
                 if columnResult and #columnResult == 0 then
                     MySQL.query('ALTER TABLE synced_objects ADD COLUMN expiryTime INT(11) DEFAULT NULL', {}, function(alterResult)
                         if alterResult then
-                            print('^2['..resourceName..']^7 Added expiryTime column to existing table.')
+                            DebugPrint('^2['..resourceName..']^7 Added expiryTime column to existing table.')
                         else
-                            print('^1['..resourceName..']^7 Failed to add expiryTime column.')
+                            DebugPrint('^1['..resourceName..']^7 Failed to add expiryTime column.')
                         end
                     end)
                 end
@@ -91,9 +91,9 @@ local function createDatabaseTable()
                 if projectIdResult and #projectIdResult == 0 then
                     MySQL.query('ALTER TABLE synced_objects ADD COLUMN project_id INT(11) DEFAULT NULL', {}, function(alterResult)
                         if alterResult then
-                            print('^2['..resourceName..']^7 Added project_id column to existing table.')
+                            DebugPrint('^2['..resourceName..']^7 Added project_id column to existing table.')
                         else
-                            print('^1['..resourceName..']^7 Failed to add project_id column.')
+                            DebugPrint('^1['..resourceName..']^7 Failed to add project_id column.')
                         end
                     end)
                 end
@@ -102,13 +102,13 @@ local function createDatabaseTable()
             -- Clean up any corrupt entries (objects with NULL coordinates)
             MySQL.query('DELETE FROM synced_objects WHERE posX IS NULL OR posY IS NULL OR posZ IS NULL', {}, function(cleanupResult)
                 if cleanupResult and cleanupResult.affectedRows and cleanupResult.affectedRows > 0 then
-                    print(string.format('^3['..resourceName..']^7 Cleaned up %d corrupt objects from database.^0', cleanupResult.affectedRows))
+                    DebugPrint(string.format('^3['..resourceName..']^7 Cleaned up %d corrupt objects from database.^0', cleanupResult.affectedRows))
                 end
             end)
             
-            print('^2['..resourceName..']^7 Database verification ^2complete^7.')
+            DebugPrint('^2['..resourceName..']^7 Database verification ^2complete^7.')
         else
-            print('^2['..resourceName..']^7 Database verification ^1failed^7.')
+            DebugPrint('^2['..resourceName..']^7 Database verification ^1failed^7.')
         end
     end)
 end
