@@ -7,3 +7,4 @@
 /db
 *.bin
 resources/\[1Server\]/\[HUD\]/intersystems_current_weather/positions.json
+/resources/\[1Server\]/\[xxTesten\]/DarkRoses_MapBuilder/exports
