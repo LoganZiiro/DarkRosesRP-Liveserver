@@ -325,8 +325,13 @@ function ShowNotification(message, type)
     if GetResourceState('DarkRoses_Notify') == 'started' then
         exports['DarkRoses_Notify']:Notify("Workbench", message, type, 5000)
     else
-        -- Fallback auf ESX Notification
-        ESX.ShowNotification(message)
+        -- ox_lib Notification verwenden
+        lib.notify({
+            title = 'Workbench',
+            description = message,
+            type = type,
+            duration = 5000
+        })
     end
 end
 

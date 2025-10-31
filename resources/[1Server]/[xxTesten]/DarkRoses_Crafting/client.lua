@@ -1,9 +1,5 @@
 local ESX = nil
 
--- NativeUI menu variables
-local _menuPool = nil
-local craftingMenu = nil
-
 Citizen.CreateThread(function()
     while ESX == nil do
         TriggerEvent('esx:getSharedObject', function(obj) ESX = obj end)
@@ -441,32 +437,53 @@ function DrawTextOnScreen(text, x, y, scale, font)
     DrawText(x, y)
 end
 
--- Crafting-Menü mit NativeUI öffnen (erweitert für Workbench-Entity)
+-- Crafting-Menü mit ox_lib öffnen (ASYNCHRON für tgiann-inventory)
 function OpenCraftingMenu(stationType, workbenchEntity)
     local station = Config.CraftingStations[stationType]
     
-    -- Initialize menu pool if not already done
-    if _menuPool == nil then
-        _menuPool = NativeUI.CreatePool()
-    else
-        -- Menüpool zurücksetzen
-        _menuPool:CloseAllMenus()
-        _menuPool = NativeUI.CreatePool()
+    if Config.Debug then
+        print("^3[CRAFTING DEBUG] Baue Menü für Station: " .. stationType .. "^7")
     end
     
-    -- Create a new menu
-    craftingMenu = NativeUI.CreateMenu(station.label, "Wähle ein Rezept zum Craften")
-    _menuPool:Add(craftingMenu)
-    
-    -- Add menu items for available recipes
-    local hasRecipesAvailable = false
-    
-    -- Verfügbare Rezepte filtern
+    -- Baue Liste der zu prüfenden Rezepte
+    local recipesToCheck = {}
     for recipeName, recipe in pairs(Config.Recipes) do
-        -- Nur Rezepte anzeigen, die an dieser Station erlaubt sind
         if HasValueInTable(station.allowedRecipes, recipeName) then
-            -- Überprüfen ob der Spieler die benötigten Materialien hat
-            local hasIngredients = HasAllIngredients(recipe.ingredients)
+            table.insert(recipesToCheck, {
+                name = recipeName,
+                recipe = recipe
+            })
+        end
+    end
+    
+    -- Prüfe alle Rezepte asynchron mit Server
+    local checkCount = 0
+    local menuData = {}
+    
+    if #recipesToCheck == 0 then
+        -- Keine Rezepte für diese Station
+        lib.registerContext({
+            id = 'crafting_menu',
+            title = station.label,
+            options = {{
+                title = "Keine Rezepte verfügbar",
+                description = "An dieser Station können keine Items hergestellt werden",
+                icon = 'circle-info',
+                disabled = true
+            }}
+        })
+        lib.showContext('crafting_menu')
+        return
+    end
+    
+    -- Prüfe jedes Rezept einzeln
+    for _, recipeData in ipairs(recipesToCheck) do
+        local recipeName = recipeData.name
+        local recipe = recipeData.recipe
+        
+        -- Server-Callback für Materialprüfung
+        HasAllIngredients(recipe.ingredients, function(hasIngredients)
+            checkCount = checkCount + 1
             
             -- Überprüfen, ob das Rezept angezeigt werden soll
             local showRecipe = false
@@ -482,98 +499,74 @@ function OpenCraftingMenu(stationType, workbenchEntity)
             end
             
             if showRecipe then
-                hasRecipesAvailable = true
+                -- Icon und Farbe basierend auf Materialverfügbarkeit
+                local icon = hasIngredients and 'check' or 'xmark'
+                local iconColor = hasIngredients and '#2ecc71' or '#e74c3c'
                 
-                -- Color the item description based on if they have the ingredients
-                local itemTitle = recipe.label
-                if not hasIngredients then
-                    itemTitle = "~r~" .. itemTitle .. " [Fehlende Materialien]"
-                else
-                    itemTitle = "~g~" .. itemTitle
-                end
+                -- Beschreibung generieren
+                local description = GenerateIngredientText(recipe, recipeName)
                 
-                -- Create a new menu item
-                local newItem = NativeUI.CreateItem(itemTitle, GenerateIngredientText(recipe, recipeName))
-                
-                -- Add the item to the menu
-                craftingMenu:AddItem(newItem)
-                
-                -- Variable für globale Referenz auf dieses Rezept
-                local recipeRef = recipeName
-                
-                -- Add item selection event for this specific item
-                newItem.Activated = function(menu, index)
-                    if hasIngredients then
+                table.insert(menuData, {
+                    title = recipe.label,
+                    description = description,
+                    icon = icon,
+                    iconColor = iconColor,
+                    disabled = not hasIngredients,
+                    recipeName = recipeName, -- Für Sortierung
+                    onSelect = function()
                         if not isCrafting then
-                            TriggerEvent('crafting:client:CraftItem', {
-                                recipe = recipeRef,
-                                station = stationType,
-                                workbenchEntity = workbenchEntity
-                            })
-                            craftingMenu:Visible(false)
+                            -- Nochmal prüfen beim Klick
+                            HasAllIngredients(recipe.ingredients, function(hasAll)
+                                if hasAll then
+                                    TriggerEvent('crafting:client:CraftItem', {
+                                        recipe = recipeName,
+                                        station = stationType,
+                                        workbenchEntity = workbenchEntity
+                                    })
+                                else
+                                    ShowNotification("Du hast nicht genügend Materialien!", "error")
+                                end
+                            end)
                         else
                             ShowNotification("Du stellst bereits etwas her!", "error")
                         end
-                    else
-                        ShowNotification("Du hast nicht genügend Materialien!", "error")
                     end
-                end
+                })
             end
-        end
-    end
-    
-    -- Add a message if no recipes are available
-    if not hasRecipesAvailable then
-        local noRecipesItem = NativeUI.CreateItem("Keine Rezepte verfügbar", "Du hast keine Rezepte für diese Station erlernt oder besitzt nicht die nötigen Materialien")
-        craftingMenu:AddItem(noRecipesItem)
-    end
-    
-    -- Set menu controls and show the menu
-    _menuPool:RefreshIndex()
-    _menuPool:MouseControlsEnabled(false)
-    _menuPool:MouseEdgeEnabled(false)
-    _menuPool:ControlDisablingEnabled(true)
-    craftingMenu:Visible(true)
-    
-    -- Process menu in a new thread
-    Citizen.CreateThread(function()
-        while craftingMenu ~= nil and craftingMenu:Visible() do
-            Citizen.Wait(0)
-            _menuPool:ProcessMenus()
             
-            -- Disable other controls while menu is open
-            DisableControlAction(0, 18, true) -- Enter
-            DisableControlAction(0, 176, true) -- Enter for phone
-            DisableControlAction(0, 191, true) -- Enter for interaction menu
-            DisableControlAction(0, 201, true) -- Enter for pause menu
-            
-            -- Add an additional way to select menu items using space bar
-            if IsControlJustReleased(0, 22) then -- Space key
-                if craftingMenu:CurrentSelection() then
-                    local currentIndex = craftingMenu:CurrentSelection()
-                    local selectedItem = craftingMenu:GetItemAt(currentIndex)
+            -- Wenn alle Rezepte geprüft wurden, zeige Menü
+            if checkCount >= #recipesToCheck then
+                Citizen.SetTimeout(100, function() -- Kurze Verzögerung für alle Callbacks
+                    if #menuData == 0 then
+                        table.insert(menuData, {
+                            title = "Keine Rezepte verfügbar",
+                            description = "Du hast keine Rezepte für diese Station erlernt oder besitzt nicht die nötigen Materialien",
+                            icon = 'circle-info',
+                            disabled = true
+                        })
+                    end
                     
-                    if selectedItem.Activated then
-                        selectedItem.Activated(craftingMenu, currentIndex)
+                    if Config.Debug then
+                        print("^2[CRAFTING DEBUG] Zeige Menü mit " .. #menuData .. " Rezepten^7")
                     end
-                end
+                    
+                    -- ox_lib Context Menu registrieren und anzeigen
+                    lib.registerContext({
+                        id = 'crafting_menu',
+                        title = station.label,
+                        options = menuData
+                    })
+                    
+                    lib.showContext('crafting_menu')
+                end)
             end
-        end
-    end)
+        end)
+    end
 end
 
--- Show all learned recipes with NativeUI
+-- Show all learned recipes with ox_lib
 function ShowLearnedRecipes()
-    -- Initialize menu pool if not already done
-    if _menuPool == nil then
-        _menuPool = NativeUI.CreatePool()
-    end
-    
-    -- Create a new menu
-    local recipesMenu = NativeUI.CreateMenu("Erlernte Rezepte", "Deine erlernten Rezepte")
-    _menuPool:Add(recipesMenu)
-    
-    -- Add menu items for learned recipes
+    local menuOptions = {}
     local hasLearnedRecipes = false
     
     for _, recipeName in ipairs(learnedRecipes) do
@@ -584,55 +577,40 @@ function ShowLearnedRecipes()
             -- Rezept bereits gecraftet?
             local isCrafted = HasValueInTable(craftedRecipes, recipeName)
             
-            -- Nur bei nicht gecrafteten Rezepten ein Fragezeichen anzeigen
-            local itemTitle = recipe.label
-            if not isCrafted then
-                itemTitle = itemTitle .. " ❓"
-            end
+            -- Icon basierend auf Crafting-Status
+            local icon = isCrafted and 'check-circle' or 'question-circle'
+            local iconColor = isCrafted and '#2ecc71' or '#f39c12'
             
-            -- Create a new menu item
-            local newItem = NativeUI.CreateItem(itemTitle, GenerateIngredientText(recipe, recipeName))
+            -- Beschreibung generieren
+            local description = GenerateIngredientText(recipe, recipeName)
             
-            -- Add the item to the menu
-            recipesMenu:AddItem(newItem)
+            table.insert(menuOptions, {
+                title = recipe.label,
+                description = description,
+                icon = icon,
+                iconColor = iconColor
+            })
         end
     end
     
     -- Add a message if no recipes are learned
     if not hasLearnedRecipes then
-        local noRecipesItem = NativeUI.CreateItem("Keine Rezepte", "Du hast noch keine Rezepte erlernt")
-        recipesMenu:AddItem(noRecipesItem)
+        table.insert(menuOptions, {
+            title = "Keine Rezepte",
+            description = "Du hast noch keine Rezepte erlernt",
+            icon = 'circle-info',
+            disabled = true
+        })
     end
     
-    -- Set menu controls and show the menu
-    _menuPool:RefreshIndex()
-    _menuPool:MouseControlsEnabled(false)
-    _menuPool:MouseEdgeEnabled(false)
-    _menuPool:ControlDisablingEnabled(true)
-    recipesMenu:Visible(true)
+    -- ox_lib Context Menu registrieren und anzeigen
+    lib.registerContext({
+        id = 'learned_recipes_menu',
+        title = 'Erlernte Rezepte',
+        options = menuOptions
+    })
     
-    -- Process menu in a new thread
-    Citizen.CreateThread(function()
-        while recipesMenu ~= nil and recipesMenu:Visible() do
-            Citizen.Wait(0)
-            _menuPool:ProcessMenus()
-            
-            -- Disable other controls while menu is open
-            DisableControlAction(0, 18, true)
-            DisableControlAction(0, 176, true)
-            DisableControlAction(0, 191, true)
-            DisableControlAction(0, 201, true)
-            
-            if IsControlJustReleased(0, 22) then -- Space key
-                if recipesMenu:CurrentSelection() then
-                    local selectedItem = recipesMenu:GetItemAt(recipesMenu:CurrentSelection())
-                    if selectedItem then
-                        recipesMenu.OnItemSelect(recipesMenu, selectedItem, recipesMenu:CurrentSelection())
-                    end
-                end
-            end
-        end
-    end)
+    lib.showContext('learned_recipes_menu')
 end
 
 -- Zutatenliste-Text generieren
@@ -640,74 +618,60 @@ function GenerateIngredientText(recipe, recipeName)
     local text = ""
     local isCrafted = HasValueInTable(craftedRecipes, recipeName)
     
-    -- Check if we're in the crafting menu or recipe menu
-    local isInCraftingMenu = craftingMenu ~= nil and craftingMenu:Visible()
-    
-    if isInCraftingMenu then
-        -- In Crafting Menu
-        if recipe.showAlways then
-            -- Always show ingredients for recipes with showAlways=true
-            text = "Benötigt: "
-            for i, ingredient in ipairs(recipe.ingredients) do
-                text = text .. ingredient.amount .. "x " .. ingredient.item
-                if i < #recipe.ingredients then
-                    text = text .. ", "
-                end
+    -- Zutaten anzeigen wenn:
+    -- 1. showAlways = true ODER
+    -- 2. Rezept wurde bereits einmal gecraftet
+    if recipe.showAlways or isCrafted then
+        text = "Benötigt: "
+        for i, ingredient in ipairs(recipe.ingredients) do
+            text = text .. ingredient.amount .. "x " .. ingredient.item
+            if i < #recipe.ingredients then
+                text = text .. ", "
             end
-            text = text .. "\nErgebnis: " .. recipe.output.amount .. "x " .. recipe.output.item
-            text = text .. "\nDauer: " .. recipe.time .. " Sekunden"
-        else
-            -- For other recipes, just show duration
-            text = "Dauer: " .. recipe.time .. " Sekunden"
-            text = text .. "\nErgebnis: " .. recipe.output.amount .. "x " .. recipe.output.item
         end
-    else
-        -- In Recipe Menu
-        if recipe.requiresRecipe and not isCrafted then
-            -- Recipe not crafted yet
-            text = "Dieses Rezept wurde noch nicht gecraftet.\n"
-            text = text .. "Ergebnis: " .. recipe.output.amount .. "x " .. recipe.output.item
-        else
-            -- Recipe crafted or doesn't require crafting to see ingredients
-            text = text .. "Dauer: " .. recipe.time .. " Sekunden"
-            text = text .. "\nErgebnis: " .. recipe.output.amount .. "x " .. recipe.output.item
-        end
+        text = text .. "\n"
+    end
+    
+    -- Ergebnis und Dauer immer anzeigen
+    text = text .. "Ergebnis: " .. recipe.output.amount .. "x " .. recipe.output.item
+    text = text .. "\nDauer: " .. recipe.time .. " Sekunden"
+    
+    -- Hinweis für noch nicht gecraftete Rezepte
+    if recipe.requiresRecipe and not isCrafted then
+        text = text .. "\n❓ Noch nicht gecraftet"
+    end
+    
+    -- Hinweis wenn bereits gecraftet (optional)
+    if isCrafted and not recipe.showAlways then
+        text = text .. "\n✅ Rezept gemeistert"
     end
     
     return text
 end
 
--- Prüfen ob alle Zutaten vorhanden sind
-function HasAllIngredients(ingredients)
-    local hasAll = true
-    local playerInventory = ESX.GetPlayerData().inventory
-    
-    for _, ingredient in ipairs(ingredients) do
-        local count = 0
-        
-        -- Durchsuche das Inventar nach dem Item
-        for _, item in ipairs(playerInventory) do
-            if item.name == ingredient.item then
-                count = item.count
-                if Config.Debug then
-                    print("Item: " .. ingredient.item .. ", Required: " .. ingredient.amount .. ", Have: " .. count)
-                end
-                break
-            end
-        end
-        
-        -- Wenn zu wenig Items, setze hasAll auf false
-        if count < ingredient.amount then
-            hasAll = false
-            if Config.Debug then
-                print("Missing ingredient: " .. ingredient.item)
-            end
-            break
-        end
+-- Prüfen ob alle Zutaten vorhanden sind (tgiann-inventory kompatibel)
+function HasAllIngredients(ingredients, callback)
+    if Config.Debug then
+        print("^3[CRAFTING DEBUG] Prüfe Zutaten für Rezept...^7")
     end
     
-    return hasAll
+    -- Verwende Server Callback für präzise Inventarprüfung
+    ESX.TriggerServerCallback('crafting:server:checkIngredients', function(hasAll, missingItems)
+        if Config.Debug then
+            if hasAll then
+                print("^2[CRAFTING DEBUG] Alle Zutaten vorhanden!^7")
+            else
+                print("^1[CRAFTING DEBUG] Fehlende Zutaten: " .. json.encode(missingItems) .. "^7")
+            end
+        end
+        
+        if callback then
+            callback(hasAll)
+        end
+    end, ingredients)
 end
+
+-- ENTFERNT - Wird nicht mehr benötigt, da wir asynchrones Menü verwenden
 
 -- Helferfunktion: Prüft, ob ein Wert in einer Tabelle vorhanden ist
 function HasValueInTable(tab, val)
@@ -738,11 +702,13 @@ AddEventHandler('crafting:client:CraftItem', function(data)
     if recipe.requiresRecipe and not HasValueInTable(learnedRecipes, recipeName) then
         return
     end
-    if not HasAllIngredients(recipe.ingredients) then
-        return
+    
+    -- Server-seitige Prüfung vor dem Crafting
+    if Config.Debug then
+        print("^3[CRAFTING DEBUG] Starte Crafting für: " .. recipeName .. "^7")
     end
     
-    -- Crafting-Animation starten
+    -- Crafting-Animation starten (Server prüft nochmal beim Finalisieren)
     StartCraftingProcess(recipe, recipeName, workbenchEntity)
 end)
 
@@ -824,8 +790,13 @@ function ShowNotification(message, type)
     if GetResourceState('DarkRoses_Notify') == 'started' then
         exports['DarkRoses_Notify']:Notify("Crafting", message, type, 5000)
     else
-        -- Fallback auf ESX Notification
-        ESX.ShowNotification(message)
+        -- ox_lib Notification verwenden
+        lib.notify({
+            title = 'Crafting',
+            description = message,
+            type = type,
+            duration = 5000
+        })
     end
 end
 
@@ -853,54 +824,31 @@ end)
 
 -- Rezeptbuch-Menü anzeigen
 function ShowRecipeBookMenu(recipes)
-    if _menuPool == nil then
-        _menuPool = NativeUI.CreatePool()
-    end
-    
-    local recipeBookMenu = NativeUI.CreateMenu("Rezeptbuch", "Wähle ein Rezept zum Lernen")
-    _menuPool:Add(recipeBookMenu)
+    local menuOptions = {}
     
     for _, recipe in ipairs(recipes) do
         local recipeConfig = Config.Recipes[recipe]
         if recipeConfig then
-            local newItem = NativeUI.CreateItem(recipeConfig.label, "Dieses Rezept lernen")
-            recipeBookMenu:AddItem(newItem)
-            
-            recipeBookMenu.OnItemSelect = function(sender, item, index)
-                if item == newItem then
+            table.insert(menuOptions, {
+                title = recipeConfig.label,
+                description = "Dieses Rezept lernen",
+                icon = 'book',
+                iconColor = '#3498db',
+                onSelect = function()
                     TriggerEvent('crafting:client:UseRecipeBook', recipe)
-                    recipeBookMenu:Visible(false)
                 end
-            end
+            })
         end
     end
     
-    _menuPool:RefreshIndex()
-    _menuPool:MouseControlsEnabled(false)
-    _menuPool:MouseEdgeEnabled(false)
-    _menuPool:ControlDisablingEnabled(true)
-    recipeBookMenu:Visible(true)
+    -- ox_lib Context Menu registrieren und anzeigen
+    lib.registerContext({
+        id = 'recipe_book_menu',
+        title = 'Rezeptbuch',
+        options = menuOptions
+    })
     
-    Citizen.CreateThread(function()
-        while recipeBookMenu ~= nil and recipeBookMenu:Visible() do
-            Citizen.Wait(0)
-            _menuPool:ProcessMenus()
-            
-            DisableControlAction(0, 18, true)
-            DisableControlAction(0, 176, true)
-            DisableControlAction(0, 191, true)
-            DisableControlAction(0, 201, true)
-            
-            if IsControlJustReleased(0, 22) then
-                if recipeBookMenu:CurrentSelection() then
-                    local selectedItem = recipeBookMenu:GetItemAt(recipeBookMenu:CurrentSelection())
-                    if selectedItem then
-                        recipeBookMenu.OnItemSelect(recipeBookMenu, selectedItem, recipeBookMenu:CurrentSelection())
-                    end
-                end
-            end
-        end
-    end)
+    lib.showContext('recipe_book_menu')
 end
 
 -- Rezept mit Animation lernen
@@ -1012,6 +960,46 @@ end)
 -- Command: Zeige erlernte Rezepte
 RegisterCommand('rezepte', function()
     ShowLearnedRecipes()
+end, false)
+
+-- Debug Command: Zeige aktuelles Inventar
+RegisterCommand('debuginventar', function()
+    local playerInventory = ESX.GetPlayerData().inventory
+    
+    if not playerInventory then
+        print("^1[DEBUG] Kein Inventar gefunden!^7")
+        return
+    end
+    
+    print("^3========== INVENTAR DEBUG ==========^7")
+    print("^3Inventar-Größe: " .. #playerInventory .. "^7")
+    
+    for i, item in ipairs(playerInventory) do
+        if item and item.name then
+            local count = item.amount or item.count or 0
+            print("^2[" .. i .. "] Name: " .. item.name .. ", Amount: " .. count .. "^7")
+        end
+    end
+    
+    print("^3====================================^7")
+end, false)
+
+-- Debug Command: Teste Zutaten für test_3
+RegisterCommand('testcrafting', function()
+    print("^3[DEBUG] Teste Crafting für test_3...^7")
+    
+    local ingredients = {
+        {item = "test_1", amount = 1},
+        {item = "test_2", amount = 1}
+    }
+    
+    HasAllIngredients(ingredients, function(hasAll)
+        if hasAll then
+            print("^2[DEBUG] ✓ Alle Zutaten für test_3 vorhanden!^7")
+        else
+            print("^1[DEBUG] ✗ Zutaten fehlen für test_3!^7")
+        end
+    end)
 end, false)
 
 -- Ressource neu starten / spieler spawnt

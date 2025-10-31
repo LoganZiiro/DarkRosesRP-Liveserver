@@ -472,7 +472,10 @@ end
 function RemovePlayerItem(source, item, amount)
     local xPlayer = ESX.GetPlayerFromId(source)
     if xPlayer then
-        if xPlayer.getInventoryItem(item).count >= amount then
+        local inventoryItem = xPlayer.getInventoryItem(item)
+        -- tgiann-inventory verwendet 'amount'
+        local itemCount = inventoryItem.amount
+        if itemCount >= amount then
             xPlayer.removeInventoryItem(item, amount)
             return true
         end
@@ -613,17 +616,76 @@ exports('HasMaterials', function(source, ingredients)
     
     for _, ingredient in pairs(ingredients) do
         local item = xPlayer.getInventoryItem(ingredient.item)
-        if not item or item.count < ingredient.amount then
+        -- tgiann-inventory verwendet 'amount'
+        local itemCount = item and item.amount or 0
+        if itemCount < ingredient.amount then
             return false
         end
     end
     return true
 end)
 
--- ESX Callback
+-- ESX Callback: Inventar abrufen
 ESX.RegisterServerCallback('crafting:server:getPlayerInventory', function(source, cb)
     local xPlayer = ESX.GetPlayerFromId(source)
     cb(xPlayer.inventory)
+end)
+
+-- ESX Callback: Zutaten prüfen (tgiann-inventory kompatibel)
+ESX.RegisterServerCallback('crafting:server:checkIngredients', function(source, cb, ingredients)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    
+    if not xPlayer then
+        if Config.Debug then
+            print("^1[CRAFTING SERVER] Kein xPlayer gefunden für Source: " .. source .. "^7")
+        end
+        cb(false, {})
+        return
+    end
+    
+    local hasAll = true
+    local missingItems = {}
+    
+    if Config.Debug then
+        print("^3[CRAFTING SERVER] Prüfe Zutaten für Spieler " .. source .. "^7")
+    end
+    
+    for _, ingredient in ipairs(ingredients) do
+        local item = xPlayer.getInventoryItem(ingredient.item)
+        
+        if not item then
+            if Config.Debug then
+                print("^1[CRAFTING SERVER] Item nicht gefunden: " .. ingredient.item .. "^7")
+            end
+            hasAll = false
+            table.insert(missingItems, {item = ingredient.item, need = ingredient.amount, have = 0})
+        else
+            -- tgiann-inventory verwendet 'amount'
+            local itemCount = item.amount or 0
+            
+            if Config.Debug then
+                print("^3[CRAFTING SERVER] Item: " .. ingredient.item .. ", Required: " .. ingredient.amount .. ", Have: " .. itemCount .. "^7")
+            end
+            
+            if itemCount < ingredient.amount then
+                hasAll = false
+                table.insert(missingItems, {item = ingredient.item, need = ingredient.amount, have = itemCount})
+                if Config.Debug then
+                    print("^1[CRAFTING SERVER] Nicht genug: " .. ingredient.item .. " (brauche " .. ingredient.amount .. ", habe " .. itemCount .. ")^7")
+                end
+            end
+        end
+    end
+    
+    if Config.Debug then
+        if hasAll then
+            print("^2[CRAFTING SERVER] Alle Zutaten vorhanden!^7")
+        else
+            print("^1[CRAFTING SERVER] Fehlende Items: " .. json.encode(missingItems) .. "^7")
+        end
+    end
+    
+    cb(hasAll, missingItems)
 end)
 
 -- Callback um zu prüfen, ob ein Spieler ein Rezept kennt
@@ -803,8 +865,12 @@ RegisterServerEvent('removeRecipeItem')
 AddEventHandler('removeRecipeItem', function(recipeName)
     local xPlayer = ESX.GetPlayerFromId(source)
     
+    local inventoryItem = xPlayer.getInventoryItem(recipeName)
+    -- tgiann-inventory verwendet 'amount'
+    local itemCount = inventoryItem and inventoryItem.amount or 0
+    
     -- Überprüfe, ob der Spieler das Item hat (optional)
-    if xPlayer.getInventoryItem(recipeName).count > 0 then
+    if itemCount > 0 then
         -- Entferne ein Stück des Items
         xPlayer.removeInventoryItem(recipeName, 1)
     end
@@ -814,8 +880,12 @@ RegisterServerEvent('removeRandomRecipeItem')
 AddEventHandler('removeRandomRecipeItem', function()
     local xPlayer = ESX.GetPlayerFromId(source)
     
+    local inventoryItem = xPlayer.getInventoryItem('random_rezepte_erlernen')
+    -- tgiann-inventory verwendet 'amount'
+    local itemCount = inventoryItem and inventoryItem.amount or 0
+    
     -- Überprüfe, ob der Spieler das Item hat (optional)
-    if xPlayer.getInventoryItem('random_rezepte_erlernen').count > 0 then
+    if itemCount > 0 then
         -- Entferne ein Stück des Items
         xPlayer.removeInventoryItem('random_rezepte_erlernen', 1)
     end

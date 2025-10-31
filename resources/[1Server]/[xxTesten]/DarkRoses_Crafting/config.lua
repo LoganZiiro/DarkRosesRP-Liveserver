@@ -3,7 +3,7 @@
 -- ====================================================
 
 Config = {}
-Config.Debug = false -- Debug-Modus aktivieren/deaktivieren
+Config.Debug = true -- Debug-Modus aktivieren/deaktivieren (Optimiert für tgiann-inventory)
 
 -- Workbench-Haltbarkeitssystem
 Config.WorkbenchDurability = {
@@ -23,7 +23,7 @@ Config.CraftingStations = {
             vector3(1775.4, 3335.6, 41.1),  -- Standort 2
         },
         radius = 2.0, -- Interaktionsradius
-        allowedRecipes = {"minderwertige_waffenteile", "billige_waffenteile", "billige_waffenteile2", "waffen_oel"}, -- Erlaubte Rezepte an dieser Station
+        allowedRecipes = {"test_3", "test_6", "test_9"}, -- Erlaubte Rezepte an dieser Station
         supportsDurability = true -- Ob diese Station Haltbarkeitssystem unterstützt
     },
     
@@ -42,16 +42,16 @@ Config.CraftingStations = {
 
 -- Rezepte
 Config.Recipes = {
-    ["minderwertige_waffenteile"] = { -- Wichtig genau der gleiche Name wie das Item
-        label = "Minderwertige Waffenteile",
+    ["test_3"] = { -- Wichtig genau der gleiche Name wie das Item
+        label = "Test 3 - Show Always ohne Rezept",
         ingredients = {
-            {item = "eisen", amount = 1},
-            {item = "gummi", amount = 1}
+            {item = "test_1", amount = 1},
+            {item = "test_2", amount = 1}
         },
         time = 5, -- Sekunden für die Herstellung
-        output = {item = "minderwertige_waffenteile", amount = 1},
+        output = {item = "test_3", amount = 1},
         requiresRecipe = false, -- Spieler benötigt Rezept
-        showAlways = false,
+        showAlways = true,
         durabilityImpact = 1, -- Wie viel Haltbarkeit diese Herstellung kostet (Standard: 1)
         animation = {
             dict = "mini@repair", -- Animations-Dictionary
@@ -60,14 +60,14 @@ Config.Recipes = {
             scenario = "PROP_HUMAN_BUM_BIN" -- Alternativ zum Dict/Anim kann ein Szenario verwendet werden
         }
     },
-    ["billige_waffenteile"] = { -- Wichtig genau der gleiche Name wie das Item
-        label = "billige Waffenteile",
+    ["test_6"] = { -- Wichtig genau der gleiche Name wie das Item
+        label = "Test 6 - Rezept erforderlich",
         ingredients = {
-            {item = "eisen", amount = 1},
-            {item = "gummi", amount = 1}
+            {item = "test_4", amount = 1},
+            {item = "test_5", amount = 1}
         },
         time = 5,
-        output = {item = "billige_waffenteile", amount = 1},
+        output = {item = "test_6", amount = 1},
         requiresRecipe = true,
         showAlways = false,
         durabilityImpact = 1,
@@ -78,61 +78,27 @@ Config.Recipes = {
             scenario = "PROP_HUMAN_BUM_BIN" -- Alternativ zum Dict/Anim kann ein Szenario verwendet werden
         }
     },
-    ["waffen_oel"] = { -- Wichtig genau der gleiche Name wie das Item
-        label = "Waffen Öl",
+    ["test_9"] = { -- Wichtig genau der gleiche Name wie das Item
+        label = "Test 9 - WEnn man richtige Items hat, wird es angezeigt",
         ingredients = {
-            {item = "eisen", amount = 1},
-            {item = "phone", amount = 1}
+            {item = "test_7", amount = 1},
+            {item = "test_8", amount = 1}
         },
         time = 5,
-        output = {item = "waffen_oel", amount = 1},
-        requiresRecipe = true,
-        showAlways = false,
-        durabilityImpact = 1,
-        animation = {
-            dict = "mini@repair", -- Animations-Dictionary
-            anim = "fixing_a_ped", -- Animations-Name
-            flag = 1, -- Flag für die Animation (1 = normale Animation)
-            scenario = "PROP_HUMAN_BUM_BIN" -- Alternativ zum Dict/Anim kann ein Szenario verwendet werden
-        }
-    },
-    ["billige_waffenteile2"] = { -- Wichtig genau der gleiche Name wie das Item
-        label = "billige Waffenteile 2",
-        ingredients = {
-            {item = "eisen", amount = 1},
-            {item = "gummi", amount = 1},
-            {item = "gummi2", amount = 1}
-        },
-        time = 5,
-        output = {item = "billige_waffenteile2", amount = 1},
+        output = {item = "test_9", amount = 1},
         requiresRecipe = false,
-        showAlways = true,
-        durabilityImpact = 2, -- Schwierigere Herstellung = mehr Verschleiß
+        showAlways = false,
+        durabilityImpact = 1,
         animation = {
             dict = "mini@repair", -- Animations-Dictionary
             anim = "fixing_a_ped", -- Animations-Name
             flag = 1, -- Flag für die Animation (1 = normale Animation)
             scenario = "PROP_HUMAN_BUM_BIN" -- Alternativ zum Dict/Anim kann ein Szenario verwendet werden
         }
-    },
+    }
     
     -- Beispiele für Chemie-Rezepte
-    ["chemische_verbindung"] = {
-        label = "Chemische Verbindung",
-        ingredients = {
-            {item = "chemikalie_a", amount = 2},
-            {item = "chemikalie_b", amount = 1}
-        },
-        time = 10,
-        output = {item = "chemische_verbindung", amount = 1},
-        requiresRecipe = true,
-        showAlways = false,
-        durabilityImpact = 3, -- Chemie ist anspruchsvoller für Equipment
-        animation = {
-            scenario = "PROP_HUMAN_PARKING_METER"
-        }
-    },
-    ["medikament"] = {
+    --[[["medikament"] = {
         label = "Medikament",
         ingredients = {
             {item = "chemische_verbindung", amount = 1},
@@ -146,7 +112,7 @@ Config.Recipes = {
         animation = {
             scenario = "PROP_HUMAN_PARKING_METER"
         }
-    }
+    }]]--
 }
 
 -- Interaktions-Einstellungen (ESX-System)

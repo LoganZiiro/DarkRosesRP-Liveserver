@@ -12,7 +12,7 @@ shared_scripts {
 }
 
 client_scripts {
-    '@NativeUILua_Reloaded/src/NativeUIReloaded.lua',
+    '@ox_lib/init.lua',
     'client.lua',
     'workbench_placement_client.lua'
 }
@@ -24,7 +24,7 @@ server_scripts {
 
 dependencies {
     'oxmysql',
-    'NativeUILua_Reloaded',
+    'ox_lib',
     'es_extended'
 }
 
