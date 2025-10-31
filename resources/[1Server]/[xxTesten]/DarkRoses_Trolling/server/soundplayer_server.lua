@@ -15,6 +15,17 @@ end)
 
 -- Funktion zum Registrieren aller Sound-Items
 function RegisterSoundItems()
+    -- Prüfe ob Config.SoundItems existiert
+    if not Config.SoundItems then
+        print('[DarkRoses Sound] WARNUNG: Config.SoundItems ist nicht definiert!')
+        return
+    end
+    
+    if #Config.SoundItems == 0 then
+        print('[DarkRoses Sound] WARNUNG: Config.SoundItems ist leer!')
+        return
+    end
+    
     for i, soundData in ipairs(Config.SoundItems) do
         if soundData.itemName then
             -- Speichere eine lokale Kopie des Sound-Datas für die Closure

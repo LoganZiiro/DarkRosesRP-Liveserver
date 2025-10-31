@@ -1,5 +1,11 @@
 -- Sound-Player Config (erweitert die bestehende Config)
 -- Sound Einstellungen für Sound-Player (können von Musik-Player unterschiedlich sein)
+
+-- Stelle sicher, dass Config existiert (falls musicplayer_config.lua zuerst geladen wird)
+if not Config then
+    Config = {}
+end
+
 Config.SoundPlayerVolume = 1.0 -- Standard Lautstärke für Sound-Player (0.0 - 1.0)
 Config.SoundPlayerRange = 50.0 -- Reichweite des Sounds in Metern (für 3D Sound)
 

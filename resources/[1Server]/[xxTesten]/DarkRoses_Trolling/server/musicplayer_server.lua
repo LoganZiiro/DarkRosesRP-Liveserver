@@ -15,6 +15,17 @@ end)
 
 -- Funktion zum Registrieren aller Musik-Items
 function RegisterMusicItems()
+    -- Prüfe ob Config.MusicTracks existiert
+    if not Config.MusicTracks then
+        print('[DarkRoses Music] WARNUNG: Config.MusicTracks ist nicht definiert!')
+        return
+    end
+    
+    if #Config.MusicTracks == 0 then
+        print('[DarkRoses Music] WARNUNG: Config.MusicTracks ist leer!')
+        return
+    end
+    
     for i, track in ipairs(Config.MusicTracks) do
         if track.itemName then
             -- Speichere eine lokale Kopie des Tracks für die Closure

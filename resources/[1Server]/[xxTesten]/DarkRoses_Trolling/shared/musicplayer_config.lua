@@ -1,4 +1,8 @@
-Config = {}
+-- Musik-Player Config
+-- Stelle sicher, dass Config existiert (falls andere Configs zuerst geladen werden)
+if not Config then
+    Config = {}
+end
 
 -- Sound Einstellungen
 Config.DefaultVolume = 0.5 -- Standard Lautstärke (0.0 - 1.0)

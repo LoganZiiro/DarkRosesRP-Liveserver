@@ -1,36 +1,21 @@
+console.log('[MusicPlayer] Script geladen');
+
 let currentVolume = 50;
 let isPlaying = false;
-
-// Video Player Variablen (wird nach DOM-Load gesetzt)
-let videoContainer = null;
-let videoPlayer = null;
-
-// Initialisiere Video-Elemente wenn DOM geladen ist
-document.addEventListener('DOMContentLoaded', function() {
-    videoContainer = document.getElementById('videoContainer');
-    videoPlayer = document.getElementById('videoPlayer');
-});
-
-// Falls DOM bereits geladen ist
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() {
-        videoContainer = document.getElementById('videoContainer');
-        videoPlayer = document.getElementById('videoPlayer');
-    });
-} else {
-    videoContainer = document.getElementById('videoContainer');
-    videoPlayer = document.getElementById('videoPlayer');
-}
 
 // NUI Message Handler
 window.addEventListener('message', function(event) {
     const data = event.data;
     
+    console.log('[MusicPlayer] NUI Message erhalten:', data.action);
+    
     switch(data.action) {
         case 'showPlayer':
+            console.log('[MusicPlayer] Zeige Player...');
             showPlayer(data);
             break;
         case 'hidePlayer':
+            console.log('[MusicPlayer] Verstecke Player...');
             hidePlayer();
             break;
         case 'updatePlayState':
@@ -38,12 +23,6 @@ window.addEventListener('message', function(event) {
             break;
         case 'updateVolume':
             updateVolume(data.volume);
-            break;
-        case 'showVideo':
-            showVideo(data);
-            break;
-        case 'hideVideo':
-            hideVideo();
             break;
     }
 });
@@ -53,6 +32,8 @@ function showPlayer(data) {
     const trackName = document.getElementById('trackName');
     const albumCover = document.getElementById('albumCover');
     const volumeSlider = document.getElementById('volumeSlider');
+    
+    console.log('[MusicPlayer] showPlayer aufgerufen mit Daten:', data);
     
     if (data.track) {
         trackName.textContent = data.track.name || 'Unbekannter Track';
@@ -76,11 +57,18 @@ function showPlayer(data) {
     }
     
     player.style.display = 'flex';
+    console.log('[MusicPlayer] Player angezeigt');
 }
 
 function hidePlayer() {
+    console.log('[MusicPlayer] hidePlayer aufgerufen');
     const player = document.getElementById('musicPlayer');
-    player.style.display = 'none';
+    if (player) {
+        player.style.display = 'none';
+        console.log('[MusicPlayer] Player versteckt');
+    } else {
+        console.error('[MusicPlayer] Player-Element nicht gefunden!');
+    }
 }
 
 function updatePlayState(playing) {
@@ -99,134 +87,91 @@ function updateVolumeDisplay(volume) {
     volumeValue.textContent = volume + '%';
 }
 
-// Event Listeners
-document.getElementById('closeBtn').addEventListener('click', function() {
-    fetch(`https://${GetParentResourceName()}/closePlayer`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({})
-    }).then(resp => resp.json()).then(data => {
-        // Response wird von Client behandelt
-    });
-});
-
-document.getElementById('volumeSlider').addEventListener('input', function(e) {
-    const volume = parseInt(e.target.value);
-    currentVolume = volume;
-    updateVolumeDisplay(volume);
+// Event Listeners registrieren wenn DOM geladen ist
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('[MusicPlayer] DOM geladen, registriere Event-Listener');
     
-    fetch(`https://${GetParentResourceName()}/changeVolume`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            volume: volume / 100
-        })
-    }).then(resp => resp.json()).then(data => {
-        // Response wird von Client behandelt
-    });
-});
-
-// Video-Funktionen
-function showVideo(data) {
-    if (!data.videoUrl) {
-        return;
+    const closeBtn = document.getElementById('closeBtn');
+    const volumeSlider = document.getElementById('volumeSlider');
+    
+    if (!closeBtn) {
+        console.error('[MusicPlayer] closeBtn nicht gefunden!');
     }
-
-    // Stelle sicher, dass Elemente vorhanden sind
-    if (!videoContainer || !videoPlayer) {
-        videoContainer = document.getElementById('videoContainer');
-        videoPlayer = document.getElementById('videoPlayer');
-        
-        if (!videoContainer || !videoPlayer) {
-            console.error('Video-Elemente nicht gefunden!');
-            return;
-        }
+    if (!volumeSlider) {
+        console.error('[MusicPlayer] volumeSlider nicht gefunden!');
     }
-
-    // Setze Video-Quelle
-    videoPlayer.src = data.videoUrl;
-    videoPlayer.volume = data.volume !== undefined ? data.volume : 1.0;
-    videoPlayer.loop = data.loop !== undefined ? data.loop : false;
-    videoPlayer.autoplay = data.autoplay !== undefined ? data.autoplay : true;
-
-    // Zeige Container
-    videoContainer.classList.remove('hidden');
-
-    // Video-Events (nur einmal hinzufügen)
-    videoPlayer.onended = function() {
-        if (!videoPlayer.loop) {
-            fetch(`https://${GetParentResourceName()}/videoEnded`, {
+    
+    // Close Button
+    if (closeBtn) {
+        closeBtn.addEventListener('click', function() {
+            console.log('[MusicPlayer] Close-Button geklickt');
+            
+            // UI sofort verstecken (nicht auf Callback warten)
+            hidePlayer();
+            
+            // Mauszeiger deaktivieren über separaten Callback (damit es sofort passiert)
+            fetch(`https://${GetParentResourceName()}/disableMouse`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({})
-            }).then(resp => resp.json()).then(data => {});
-        }
-    };
-
-    videoPlayer.onerror = function() {
-        fetch(`https://${GetParentResourceName()}/videoError`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({})
-        }).then(resp => resp.json()).then(data => {});
-    };
-
-    // Starte Video
-    if (data.autoplay) {
-        videoPlayer.play().catch(function(error) {
-            console.error('Video konnte nicht gestartet werden:', error);
-            fetch(`https://${GetParentResourceName()}/videoError`, {
+            }).catch(err => {
+                console.error('[MusicPlayer] disableMouse Fehler:', err);
+            });
+            
+            // Callback zum Server senden für Cleanup
+            fetch(`https://${GetParentResourceName()}/closePlayer`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({})
-            }).then(resp => resp.json()).then(data => {});
+            }).then(resp => resp.json()).then(data => {
+                console.log('[MusicPlayer] closePlayer Response:', data);
+            }).catch(err => {
+                console.error('[MusicPlayer] closePlayer Fehler:', err);
+            });
         });
     }
-}
 
-function hideVideo() {
-    if (!videoContainer || !videoPlayer) {
-        videoContainer = document.getElementById('videoContainer');
-        videoPlayer = document.getElementById('videoPlayer');
-        
-        if (!videoContainer || !videoPlayer) {
-            return;
-        }
+    // Volume Slider
+    if (volumeSlider) {
+        volumeSlider.addEventListener('input', function(e) {
+            const volume = parseInt(e.target.value);
+            currentVolume = volume;
+            updateVolumeDisplay(volume);
+            
+            console.log('[MusicPlayer] Volume-Slider geändert zu:', volume);
+            
+            fetch(`https://${GetParentResourceName()}/changeVolume`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    volume: volume / 100
+                })
+            }).then(resp => resp.json()).then(data => {
+                console.log('[MusicPlayer] changeVolume Response:', data);
+            }).catch(err => {
+                console.error('[MusicPlayer] changeVolume Fehler:', err);
+            });
+        });
     }
     
-    videoPlayer.pause();
-    videoPlayer.src = '';
-    videoContainer.classList.add('hidden');
-}
+    console.log('[MusicPlayer] Event-Listener registriert');
+});
 
 // ESC Taste zum Schließen
 document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' || e.keyCode === 27) {
+    if (e.key === 'Escape') {
         const player = document.getElementById('musicPlayer');
         if (player.style.display !== 'none') {
-            document.getElementById('closeBtn').click();
-        }
-        
-        // ESC für Video schließen
-        if (!videoContainer.classList.contains('hidden')) {
-            hideVideo();
-            fetch(`https://${GetParentResourceName()}/videoEnded`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({})
-            }).then(resp => resp.json()).then(data => {});
+            const closeBtn = document.getElementById('closeBtn');
+            if (closeBtn) {
+                closeBtn.click();
+            }
         }
     }
 });

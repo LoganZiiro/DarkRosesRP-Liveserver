@@ -7,23 +7,20 @@ version '1.0.0'
 
 -- Shared Configs
 shared_scripts {
-    'shared/musicplayer_config.lua',  -- Altes Musik-Player System
-    'shared/soundplayer_config.lua',  -- Neues Sound-Player System (kurze Sounds ohne UI)
-    'shared/videoplayer_config.lua'   -- Video-Player System (Videos und Sounds ohne UI)
+    'shared/musicplayer_config.lua',  -- Musik-Player System
+    'shared/soundplayer_config.lua'   -- Sound-Player System (kurze Sounds ohne UI)
 }
 
 -- Server Scripts
 server_scripts {
-    'server/musicplayer_server.lua',  -- Altes Musik-Player System
-    'server/soundplayer_server.lua',  -- Neues Sound-Player System
-    'server/videoplayer_server.lua'   -- Video-Player System
+    'server/musicplayer_server.lua',  -- Musik-Player System
+    'server/soundplayer_server.lua'   -- Sound-Player System
 }
 
 -- Client Scripts
 client_scripts {
-    'client/musicplayer_client.lua',  -- Altes Musik-Player System
-    'client/soundplayer_client.lua',  -- Neues Sound-Player System
-    'client/videoplayer_client.lua'   -- Video-Player System
+    'client/musicplayer_client.lua',  -- Musik-Player System
+    'client/soundplayer_client.lua'   -- Sound-Player System
 }
 
 -- UI für Musik-Player (nur für altes System)
@@ -32,12 +29,7 @@ ui_page 'html/musicplayer_index.html'
 files {
     'html/musicplayer_index.html',
     'html/musicplayer_style.css',
-    'html/musicplayer_script.js',
-    'html/videoplayer_index.html',  -- Video-Player HTML (Vollbild-Video)
-    -- Lokale Video-Dateien hier hinzufügen (z.B. für lokale MP4-Dateien):
-    'videos/jumpscare1.mp4',
-    -- 'videos/anderes_video.webm',
-    -- usw...
+    'html/musicplayer_script.js'
 }
 
 dependencies {
