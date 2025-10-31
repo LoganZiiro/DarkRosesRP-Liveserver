@@ -7,8 +7,6 @@ Citizen.CreateThread(function()
     end
     -- Fordern Sie Rezepte sofort nach dem Laden des ESX an
     TriggerServerEvent('crafting:server:RequestRecipes')
-    -- FIX: Platzierte Workbenches anfordern
-    TriggerServerEvent('workbench:server:requestPlacedWorkbenches')
     if Config.Debug then
         print("ESX geladen, Rezepte angefordert")
     end
@@ -19,23 +17,51 @@ local PlayerData = {}
 local learnedRecipes = {}
 local craftedRecipes = {}  -- Variable für gecraftete Rezepte
 local nearbyStation = nil
-local nearbyWorkbench = nil  -- Für platzierbare Workbenches
 local stationProps = {}
-local placedWorkbenches = {} -- [entity] = { type, durability, uniqueId }
 local displayingCrafting = false
 local isCrafting = false
+local oxTargetZones = {}  -- Speichert die ox_target Zonen
+local placedWorkbenches = {}  -- Cache für platzierte Werkbänke: [cacheKey] = workbenchData
 
 -- ESX Spieler geladen
 RegisterNetEvent('esx:playerLoaded')
 AddEventHandler('esx:playerLoaded', function(xPlayer)
     PlayerData = xPlayer
     TriggerServerEvent('crafting:server:RequestRecipes')
-    -- FIX: Platzierte Workbenches anfordern
-    TriggerServerEvent('workbench:server:requestPlacedWorkbenches')
     CreateStationBlips()
-    StartPropDetection()
+    if Config.Interaction.useOxTarget then
+        SetupOxTargetZones()
+    else
+        StartPropDetection()
+    end
+    
+    -- Fordere platzierte Werkbänke an
+    TriggerServerEvent('crafting:server:RequestPlacedWorkbenches')
+    
     if Config.Debug then
         print("Spieler geladen, Rezepte angefordert")
+    end
+end)
+
+-- Event: Platzierte Werkbänke synchronisieren
+RegisterNetEvent('crafting:client:SyncPlacedWorkbenches')
+AddEventHandler('crafting:client:SyncPlacedWorkbenches', function(workbenches)
+    placedWorkbenches = workbenches or {}
+    
+    if Config.Debug then
+        local count = 0
+        for _ in pairs(placedWorkbenches) do count = count + 1 end
+        print("^2[CRAFTING CLIENT] " .. count .. " platzierte Werkbänke synchronisiert^7")
+    end
+end)
+
+-- Event: Neue Werkbank wurde platziert
+RegisterNetEvent('crafting:client:WorkbenchPlaced')
+AddEventHandler('crafting:client:WorkbenchPlaced', function(cacheKey, workbenchData)
+    placedWorkbenches[cacheKey] = workbenchData
+    
+    if Config.Debug then
+        print("^2[CRAFTING CLIENT] Neue Werkbank platziert - CacheKey: " .. tostring(cacheKey) .. "^7")
     end
 end)
 
@@ -77,138 +103,6 @@ AddEventHandler('crafting:client:WorkbenchBroken', function(entityNetId)
     end
 end)
 
--- Event: Workbench wurde platziert
-RegisterNetEvent('workbench:client:workbenchPlaced')
-AddEventHandler('workbench:client:workbenchPlaced', function(workbenchData)
-    if Config.Debug then
-        print("^2[WORKBENCH DEBUG] Workbench-Placed Event empfangen für: " .. workbenchData.uniqueId .. "^7")
-    end
-    
-    local coords = workbenchData.coords
-    local workbenchConfig = Config.PlaceableWorkbenches[workbenchData.type]
-    
-    if not workbenchConfig then
-        print("^1[WORKBENCH ERROR] Workbench-Config nicht gefunden: " .. tostring(workbenchData.type) .. "^7")
-        return
-    end
-    
-    -- FIX: Prüfen ob diese Workbench bereits existiert
-    local alreadyExists = false
-    for entity, data in pairs(placedWorkbenches) do
-        if data.uniqueId == workbenchData.uniqueId then
-            if Config.Debug then
-                print("^3[WORKBENCH DEBUG] Workbench " .. workbenchData.uniqueId .. " existiert bereits, überspringe^7")
-            end
-            alreadyExists = true
-            break
-        end
-    end
-    
-    if alreadyExists then
-        return
-    end
-    
-    local modelHash = workbenchConfig.model
-    if type(modelHash) == "string" then
-        modelHash = GetHashKey(modelHash)
-    end
-    
-    -- Model anfordern
-    RequestModel(modelHash)
-    local attempts = 0
-    while not HasModelLoaded(modelHash) and attempts < 50 do
-        Citizen.Wait(100)
-        attempts = attempts + 1
-    end
-    
-    if not HasModelLoaded(modelHash) then
-        print("^1[WORKBENCH ERROR] Model konnte nicht geladen werden!^7")
-        return
-    end
-    
-    -- Entity erstellen
-    local entity = CreateObject(modelHash, coords.x, coords.y, coords.z, false, false, true)
-    
-    -- Warten bis Entity existiert
-    local waitCount = 0
-    while not DoesEntityExist(entity) and waitCount < 50 do
-        Citizen.Wait(100)
-        waitCount = waitCount + 1
-    end
-    
-    if not DoesEntityExist(entity) then
-        print("^1[WORKBENCH ERROR] Entity wurde nicht erstellt!^7")
-        return
-    end
-    
-    -- Entity-Eigenschaften setzen
-    SetEntityHeading(entity, workbenchData.heading)
-    SetEntityVisible(entity, true, false)
-    SetEntityCollision(entity, true, true)
-    FreezeEntityPosition(entity, true)
-    SetEntityCanBeDamaged(entity, false)
-    
-    -- In lokaler Liste speichern
-    placedWorkbenches[entity] = {
-        type = workbenchData.type,
-        durability = workbenchData.durability,
-        uniqueId = workbenchData.uniqueId,
-        coords = coords
-    }
-    
-    if Config.Debug then
-        print("^2[WORKBENCH DEBUG] Workbench erfolgreich platziert: " .. entity .. " (UniqueId: " .. workbenchData.uniqueId .. ")^7")
-    end
-end)
-
--- Event: Workbench entfernen
-RegisterNetEvent('workbench:client:removeWorkbench')
-AddEventHandler('workbench:client:removeWorkbench', function(uniqueId)
-    if Config.Debug then
-        print("^3[WORKBENCH DEBUG] Entferne Workbench: " .. uniqueId .. "^7")
-    end
-    
-    for entity, data in pairs(placedWorkbenches) do
-        if data.uniqueId == uniqueId then
-            if DoesEntityExist(entity) then
-                DeleteEntity(entity)
-                if Config.Debug then
-                    print("^3[WORKBENCH DEBUG] Entity " .. entity .. " gelöscht^7")
-                end
-            end
-            placedWorkbenches[entity] = nil
-            break
-        end
-    end
-end)
-
--- Event: Workbench-Daten aktualisieren
-RegisterNetEvent('workbench:client:updateWorkbenchData')
-AddEventHandler('workbench:client:updateWorkbenchData', function(uniqueId, newDurability)
-    for entity, data in pairs(placedWorkbenches) do
-        if data.uniqueId == uniqueId then
-            data.durability = newDurability
-            if Config.Debug then
-                print("^3[WORKBENCH DEBUG] Haltbarkeit aktualisiert für: " .. uniqueId .. "^7")
-            end
-            break
-        end
-    end
-end)
-
--- Event: Workbench ist kaputt gegangen (platzierbare)
-RegisterNetEvent('workbench:client:workbenchBrokenPlaceable')
-AddEventHandler('workbench:client:workbenchBrokenPlaceable', function(uniqueId)
-    for entity, data in pairs(placedWorkbenches) do
-        if data.uniqueId == uniqueId then
-            data.durability.broken = true
-            CreateBrokenWorkbenchEffect(entity)
-            ShowNotification("Die Werkbank ist kaputt gegangen!", "error")
-            break
-        end
-    end
-end)
-
 -- Funktion: Blips für Crafting-Stationen erstellen
 function CreateStationBlips()
     for k, station in pairs(Config.CraftingStations) do
@@ -222,6 +116,104 @@ function CreateStationBlips()
             BeginTextCommandSetBlipName("STRING")
             AddTextComponentSubstringPlayerName(station.label)
             EndTextCommandSetBlipName(blip)
+        end
+    end
+end
+
+-- ox_target Zonen für alle Stationen einrichten
+function SetupOxTargetZones()
+    if Config.Debug then
+        print("^3[CRAFTING DEBUG] Richte ox_target Zonen ein...^7")
+    end
+    
+    -- Für jede Crafting-Station
+    for stationType, station in pairs(Config.CraftingStations) do
+        -- Für jede Koordinate in dieser Station
+        for index, coords in ipairs(station.coords) do
+            local zoneName = "crafting_station_" .. stationType .. "_" .. index
+            
+            -- BoxZone für die Station erstellen
+            exports.ox_target:addBoxZone({
+                coords = coords,
+                size = vec3(station.radius * 2, station.radius * 2, 2.0),
+                rotation = 0,
+                debug = Config.Debug,
+                options = {
+                    {
+                        name = zoneName,
+                        icon = Config.Interaction.targetIcon,
+                        label = station.label,
+                        onSelect = function()
+                            OpenCraftingMenu(stationType, nil)
+                        end,
+                        canInteract = function()
+                            return not isCrafting
+                        end
+                    }
+                }
+            })
+            
+            -- Zone-Name speichern für späteres Cleanup
+            table.insert(oxTargetZones, zoneName)
+            
+            if Config.Debug then
+                print("^2[CRAFTING DEBUG] Zone erstellt: " .. zoneName .. " bei " .. tostring(coords) .. "^7")
+            end
+        end
+        
+        -- ox_target für dynamisch platzierte Props (Model-basiert)
+        if station.model then
+            local targetOptions = {
+                {
+                    name = "crafting_dynamic_" .. stationType,
+                    icon = Config.Interaction.targetIcon,
+                    label = station.label,
+                    onSelect = function(data)
+                        OpenCraftingMenu(stationType, data.entity)
+                    end,
+                    canInteract = function()
+                        return not isCrafting
+                    end,
+                    distance = station.radius
+                }
+            }
+            
+            -- Werkbank-Management Option hinzufügen
+            if Config.WorkbenchManagement.useOxTarget and station.supportsDurability then
+                table.insert(targetOptions, {
+                    name = "workbench_management_" .. stationType,
+                    icon = Config.WorkbenchManagement.targetIcon,
+                    label = Config.WorkbenchManagement.targetLabel,
+                    onSelect = function(data)
+                        OpenWorkbenchManagementMenu(data.entity, stationType)
+                    end,
+                    canInteract = function()
+                        return not isCrafting
+                    end,
+                    distance = Config.WorkbenchManagement.interactionDistance
+                })
+            end
+            
+            exports.ox_target:addModel(station.model, targetOptions)
+            
+            if Config.Debug then
+                print("^2[CRAFTING DEBUG] Model-Target erstellt für: " .. stationType .. " (Model: " .. station.model .. ")^7")
+            end
+        end
+    end
+end
+
+-- ox_target Zonen entfernen
+function RemoveOxTargetZones()
+    for _, zoneName in ipairs(oxTargetZones) do
+        exports.ox_target:removeZone(zoneName)
+    end
+    oxTargetZones = {}
+    
+    -- Model-basierte Targets entfernen
+    for stationType, station in pairs(Config.CraftingStations) do
+        if station.model then
+            exports.ox_target:removeModel(station.model, "crafting_dynamic_" .. stationType)
         end
     end
 end
@@ -251,7 +243,6 @@ function StartPropDetection()
             local playerPed = PlayerPedId()
             local playerCoords = GetEntityCoords(playerPed)
             nearbyStation = nil
-            nearbyWorkbench = nil
             
             -- Statische Props prüfen
             for stationType, props in pairs(stationProps) do
@@ -263,26 +254,6 @@ function StartPropDetection()
                     end
                 end
                 if nearbyStation then break end
-            end
-            
-            -- Platzierte Workbenches prüfen
-            for entity, workbenchData in pairs(placedWorkbenches) do
-                if DoesEntityExist(entity) then
-                    local entityCoords = GetEntityCoords(entity)
-                    local dist = #(playerCoords - entityCoords)
-                    local workbenchConfig = Config.PlaceableWorkbenches[workbenchData.type]
-                    local stationType = workbenchConfig.craftingStation
-                    local station = Config.CraftingStations[stationType]
-                    
-                    if dist < (station.radius or 2.0) then
-                        nearbyWorkbench = {
-                            entity = entity,
-                            data = workbenchData,
-                            stationType = stationType
-                        }
-                        break
-                    end
-                end
             end
             
             -- Dynamische Props in der Umgebung prüfen
@@ -319,9 +290,9 @@ function StartPropDetection()
             end
             
             -- Crafting-UI anzeigen oder verstecken
-            if (nearbyStation or nearbyWorkbench) and not displayingCrafting and not isCrafting then
+            if nearbyStation and not displayingCrafting and not isCrafting then
                 DisplayCraftingPrompt()
-            elseif (not nearbyStation and not nearbyWorkbench) and displayingCrafting then
+            elseif not nearbyStation and displayingCrafting then
                 HideCraftingPrompt()
             end
             
@@ -330,7 +301,7 @@ function StartPropDetection()
     end)
 end
 
--- Crafting-Prompt anzeigen (erweitert für Workbenches)
+-- Crafting-Prompt anzeigen
 function DisplayCraftingPrompt()
     displayingCrafting = true
     
@@ -338,26 +309,11 @@ function DisplayCraftingPrompt()
         while displayingCrafting do
             local promptText = ""
             local canCraft = false
-            local canPickup = false
             
             if nearbyStation then
                 local station = Config.CraftingStations[nearbyStation]
                 promptText = "Drücke ~g~E~w~ zum Craften (" .. station.label .. ")"
                 canCraft = true
-            end
-            
-            if nearbyWorkbench then
-                local workbenchConfig = Config.PlaceableWorkbenches[nearbyWorkbench.data.type]
-                local station = Config.CraftingStations[nearbyWorkbench.stationType]
-                
-                if nearbyWorkbench.data.durability.broken then
-                    promptText = "~r~Werkbank ist kaputt~w~\nDrücke ~g~G~w~ zum Einpacken (" .. workbenchConfig.label .. ")"
-                    canPickup = true
-                else
-                    promptText = "Drücke ~g~E~w~ zum Craften (" .. workbenchConfig.label .. ")\nDrücke ~g~G~w~ zum Einpacken"
-                    canCraft = true
-                    canPickup = true
-                end
             end
             
             -- UI-Prompt anzeigen
@@ -367,57 +323,12 @@ function DisplayCraftingPrompt()
             if IsControlJustReleased(0, 38) and canCraft then -- E Taste
                 if nearbyStation then
                     OpenCraftingMenu(nearbyStation, nil)
-                elseif nearbyWorkbench then
-                    OpenCraftingMenu(nearbyWorkbench.stationType, nearbyWorkbench.entity)
-                end
-            end
-            
-            if IsControlJustReleased(0, 47) and canPickup then -- G Taste
-                if nearbyWorkbench then
-                    PickupWorkbench(nearbyWorkbench.entity, nearbyWorkbench.data)
                 end
             end
             
             Citizen.Wait(0)
         end
     end)
-end
-
--- Workbench einpacken
-function PickupWorkbench(entity, workbenchData)
-    if not DoesEntityExist(entity) then return end
-    
-    local playerPed = PlayerPedId()
-    local workbenchConfig = Config.PlaceableWorkbenches[workbenchData.type]
-    
-    -- Animation spielen
-    RequestAnimDict("anim@heists@box_carry@")
-    while not HasAnimDictLoaded("anim@heists@box_carry@") do
-        Citizen.Wait(1)
-    end
-    
-    TaskPlayAnim(playerPed, "anim@heists@box_carry@", "idle", 8.0, -8.0, 5000, 50, 0, false, false, false)
-    
-    -- Fortschrittsbalken
-    exports['DarkRoses_Progressbar']:startUI(5000, "Packe " .. workbenchConfig.label .. " ein...")
-    
-    Citizen.Wait(5000)
-    ClearPedTasks(playerPed)
-    
-    -- Aus lokaler Liste entfernen
-    placedWorkbenches[entity] = nil
-    
-    -- Entity löschen
-    DeleteEntity(entity)
-    
-    -- Server benachrichtigen
-    TriggerServerEvent('workbench:server:pickupWorkbench', {
-        uniqueId = workbenchData.uniqueId,
-        type = workbenchData.type,
-        durability = workbenchData.durability
-    })
-    
-    ShowNotification(workbenchConfig.label .. " wurde eingepackt!", "success")
 end
 
 -- Crafting-Prompt verstecken
@@ -440,6 +351,26 @@ end
 -- Crafting-Menü mit ox_lib öffnen (ASYNCHRON für tgiann-inventory)
 function OpenCraftingMenu(stationType, workbenchEntity)
     local station = Config.CraftingStations[stationType]
+    
+    -- Registriere Entity-Network-ID beim Server, falls noch nicht geschehen
+    if workbenchEntity and DoesEntityExist(workbenchEntity) then
+        local entityNetId = NetworkGetNetworkIdFromEntity(workbenchEntity)
+        if entityNetId and entityNetId ~= 0 then
+            -- Versuche ObjectId vom MapBuilder zu holen (falls vorhanden)
+            local objectId = nil
+            if GetResourceState('DarkRoses_MapBuilder') == 'started' then
+                -- Prüfe, ob das Objekt vom MapBuilder stammt
+                objectId = exports['DarkRoses_MapBuilder']:getObjectIdFromEntity(workbenchEntity)
+            end
+            
+            -- Registriere Entity beim Server
+            TriggerServerEvent('crafting:server:RegisterWorkbenchEntity', entityNetId, objectId)
+            
+            if Config.Debug then
+                print("^3[CRAFTING DEBUG] Registriere Entity beim Server - NetID: " .. entityNetId .. ", ObjectID: " .. tostring(objectId) .. "^7")
+            end
+        end
+    end
     
     if Config.Debug then
         print("^3[CRAFTING DEBUG] Baue Menü für Station: " .. stationType .. "^7")
@@ -562,6 +493,373 @@ function OpenCraftingMenu(stationType, workbenchEntity)
             end
         end)
     end
+end
+
+-- Werkbank-Management Menü öffnen
+function OpenWorkbenchManagementMenu(workbenchEntity, stationType)
+    if not workbenchEntity or not DoesEntityExist(workbenchEntity) then
+        ShowNotification("Werkbank nicht gefunden!", "error")
+        return
+    end
+    
+    -- Hole workbench_id: Zuerst versuche über Entity State, dann über Koordinaten
+    local workbenchId = Entity(workbenchEntity).state.objectId
+    
+    -- Fallback: Finde Werkbank über Koordinaten
+    if not workbenchId then
+        local entityCoords = GetEntityCoords(workbenchEntity)
+        local closestDist = 2.0  -- Max. 2 Meter Entfernung
+        local closestKey = nil
+        
+        for cacheKey, workbench in pairs(placedWorkbenches) do
+            if workbench.coords then
+                local dist = #(vector3(entityCoords.x, entityCoords.y, entityCoords.z) - vector3(workbench.coords.x, workbench.coords.y, workbench.coords.z))
+                if dist < closestDist then
+                    closestDist = dist
+                    closestKey = cacheKey
+                end
+            end
+        end
+        
+        if closestKey then
+            workbenchId = closestKey
+    if Config.Debug then
+                print("^3[CRAFTING DEBUG] Werkbank über Koordinaten gefunden: " .. tostring(workbenchId) .. "^7")
+            end
+        end
+    end
+    
+    if not workbenchId then
+        if Config.Debug then
+            print("^1[CRAFTING ERROR] Keine workbench_id für Entity gefunden!^7")
+        end
+        ShowNotification("Werkbank-ID konnte nicht ermittelt werden!", "error")
+        return
+    end
+    
+    if Config.Debug then
+        print("^3[CRAFTING DEBUG] Öffne Werkbank-Management für WorkbenchId: " .. tostring(workbenchId) .. "^7")
+    end
+    
+    -- Hole Werkbank-Status vom Server
+    ESX.TriggerServerCallback('crafting:server:getWorkbenchStatus', function(status)
+        local level = status.level or 1
+        local uses = status.uses or 0
+        local broken = status.broken or false
+        local maxFreeCrafts = status.maxFreeCrafts or Config.WorkbenchDurability.maxFreeCrafts
+        
+        -- Berechne Haltbarkeit in Prozent
+        local durabilityPercent = 100
+        if uses > maxFreeCrafts then
+            durabilityPercent = math.max(0, 100 - ((uses - maxFreeCrafts) * 5))
+        end
+        
+        -- Farbcodierung basierend auf Zustand
+        local statusColor = broken and '#e74c3c' or (durabilityPercent < 30 and '#e67e22' or '#2ecc71')
+        local statusText = broken and "🔴 KAPUTT" or (durabilityPercent < 30 and "🟠 Kritisch" or "🟢 Gut")
+        
+        -- Level-Info
+        local levelBenefit = Config.UpgradeSystem.levelBenefits[level]
+        local levelLabel = levelBenefit and levelBenefit.label or "Unbekannt"
+        
+        -- Menü-Optionen aufbauen
+        local menuOptions = {}
+        
+        -- Status-Information (nicht klickbar)
+        table.insert(menuOptions, {
+            title = "📊 Werkbank-Status",
+            description = string.format(
+                "Level: %s\nZustand: %s\nHaltbarkeit: %d%%\nNutzungen: %d / %d", 
+                levelLabel, 
+                statusText, 
+                durabilityPercent, 
+                uses, 
+                maxFreeCrafts
+            ),
+            icon = 'circle-info',
+            iconColor = statusColor,
+            disabled = true
+        })
+        
+        -- Reparatur-Option
+        if Config.RepairSystem.enabled and Config.WorkbenchManagement.showRepairOption then
+            if broken or uses > 0 then
+                table.insert(menuOptions, {
+                    title = "🔧 Werkbank reparieren",
+                    description = "Stelle die Werkbank wieder her",
+                    icon = 'wrench',
+                    iconColor = '#3498db',
+                    onSelect = function()
+                        OpenRepairMenu(workbenchId, workbenchEntity)
+                    end
+                })
+            else
+                table.insert(menuOptions, {
+                    title = "🔧 Werkbank reparieren",
+                    description = "Werkbank ist in perfektem Zustand",
+                    icon = 'wrench',
+                    iconColor = '#95a5a6',
+                    disabled = true
+                })
+            end
+        end
+        
+        -- Upgrade-Option
+        if Config.UpgradeSystem.enabled and Config.WorkbenchManagement.showUpgradeOption then
+            if level < Config.UpgradeSystem.maxLevel then
+                local nextLevel = level + 1
+                local nextLevelBenefit = Config.UpgradeSystem.levelBenefits[nextLevel]
+                
+                if nextLevelBenefit then
+                    table.insert(menuOptions, {
+                        title = "⬆️ Werkbank verbessern",
+                        description = string.format(
+                            "Upgrade auf %s\nVorteile: %d kostenlose Crafts, -%d%% Verschleiß", 
+                            nextLevelBenefit.label,
+                            nextLevelBenefit.maxFreeCrafts,
+                            math.floor((1 - nextLevelBenefit.breakChanceModifier) * 100)
+                        ),
+                        icon = 'arrow-up',
+                        iconColor = '#9b59b6',
+                        onSelect = function()
+                            OpenUpgradeMenu(workbenchId, workbenchEntity, level, nextLevel)
+                        end
+                    })
+                end
+            else
+                table.insert(menuOptions, {
+                    title = "⬆️ Werkbank verbessern",
+                    description = "Maximales Level erreicht!",
+                    icon = 'crown',
+                    iconColor = '#f1c40f',
+                    disabled = true
+                })
+            end
+        end
+        
+        -- Schließen-Option
+        table.insert(menuOptions, {
+            title = "❌ Schließen",
+            description = "Menü schließen",
+            icon = 'xmark',
+            iconColor = '#95a5a6'
+        })
+        
+        -- ox_lib Context Menu registrieren und anzeigen
+        lib.registerContext({
+            id = 'workbench_management',
+            title = '🛠️ Werkbank-Verwaltung',
+            options = menuOptions
+        })
+        
+        lib.showContext('workbench_management')
+    end, workbenchId)
+end
+
+-- Reparatur-Menü öffnen
+function OpenRepairMenu(workbenchId, workbenchEntity)
+    local menuOptions = {}
+    
+    -- Durchlaufe verfügbare Reparatur-Items
+    for itemName, repairData in pairs(Config.RepairSystem.repairItems) do
+        -- Prüfe ob Spieler das Item hat
+        ESX.TriggerServerCallback('crafting:server:hasItem', function(hasItem, itemCount)
+            table.insert(menuOptions, {
+                title = string.format("🔧 Mit %s reparieren", itemName),
+                description = string.format(
+                    "Stellt %d Nutzungen wieder her\nDauer: %d Sekunden\n%s",
+                    repairData.repairAmount,
+                    repairData.repairTime,
+                    hasItem and ("Verfügbar: " .. itemCount) or "❌ Nicht verfügbar"
+                ),
+                icon = 'wrench',
+                iconColor = hasItem and '#2ecc71' or '#e74c3c',
+                disabled = not hasItem,
+                onSelect = function()
+                    StartWorkbenchRepair(workbenchId, workbenchEntity, itemName, repairData)
+                end
+            })
+            
+            -- Wenn alle Items geprüft wurden, zeige Menü
+            local itemCount = 0
+            for _ in pairs(Config.RepairSystem.repairItems) do itemCount = itemCount + 1 end
+            
+            if #menuOptions >= itemCount then
+                table.insert(menuOptions, {
+                    title = "⬅️ Zurück",
+                    description = "Zurück zum Hauptmenü",
+                    icon = 'arrow-left',
+                    iconColor = '#95a5a6',
+                    onSelect = function()
+                        OpenWorkbenchManagementMenu(workbenchEntity, nil)
+                    end
+                })
+                
+                lib.registerContext({
+                    id = 'workbench_repair',
+                    title = '🔧 Werkbank reparieren',
+                    options = menuOptions
+                })
+                
+                lib.showContext('workbench_repair')
+            end
+        end, itemName)
+    end
+end
+
+-- Upgrade-Menü öffnen
+function OpenUpgradeMenu(workbenchId, workbenchEntity, currentLevel, nextLevel)
+    local upgradeReq = Config.UpgradeSystem.upgradeRequirements[nextLevel]
+    
+    if not upgradeReq then
+        ShowNotification("Upgrade-Anforderungen nicht gefunden!", "error")
+        return
+    end
+    
+    -- Prüfe alle benötigten Items
+    local hasAllItems = true
+    local itemsText = ""
+    
+    for _, item in ipairs(upgradeReq.items) do
+        ESX.TriggerServerCallback('crafting:server:hasItem', function(hasItem, itemCount)
+            local statusIcon = (itemCount >= item.amount) and "✅" or "❌"
+            itemsText = itemsText .. string.format("%s %dx %s (%d vorhanden)\n", statusIcon, item.amount, item.item, itemCount)
+            
+            if itemCount < item.amount then
+                hasAllItems = false
+            end
+        end, item.item)
+    end
+    
+    -- Warte kurz bis alle Callbacks fertig sind
+    Citizen.Wait(200)
+    
+    -- Prüfe Geld
+    local playerMoney = ESX.GetPlayerData().money
+    local hasMoney = (upgradeReq.cost == 0) or (playerMoney >= upgradeReq.cost)
+    local moneyText = ""
+    
+    if upgradeReq.cost > 0 then
+        local moneyIcon = hasMoney and "✅" or "❌"
+        moneyText = string.format("%s $%d (%s verfügbar)\n", moneyIcon, upgradeReq.cost, ESX.Math.GroupDigits(playerMoney))
+    end
+    
+    local nextLevelBenefit = Config.UpgradeSystem.levelBenefits[nextLevel]
+    
+    local menuOptions = {
+        {
+            title = "📋 Upgrade-Anforderungen",
+            description = string.format(
+                "Upgrade auf Level %d: %s\n\nBenötigte Materialien:\n%s%sDauer: %d Sekunden",
+                nextLevel,
+                nextLevelBenefit.label,
+                itemsText,
+                moneyText,
+                upgradeReq.time
+            ),
+            icon = 'clipboard-list',
+            iconColor = '#3498db',
+            disabled = true
+        },
+        {
+            title = "✅ Upgrade durchführen",
+            description = hasAllItems and hasMoney and "Starte das Upgrade" or "Nicht alle Anforderungen erfüllt",
+            icon = 'check',
+            iconColor = hasAllItems and hasMoney and '#2ecc71' or '#e74c3c',
+            disabled = not (hasAllItems and hasMoney),
+            onSelect = function()
+                StartWorkbenchUpgrade(workbenchId, workbenchEntity, nextLevel)
+            end
+        },
+        {
+            title = "⬅️ Zurück",
+            description = "Zurück zum Hauptmenü",
+            icon = 'arrow-left',
+            iconColor = '#95a5a6',
+            onSelect = function()
+                OpenWorkbenchManagementMenu(workbenchEntity, nil)
+            end
+        }
+    }
+    
+    lib.registerContext({
+        id = 'workbench_upgrade',
+        title = '⬆️ Werkbank verbessern',
+        options = menuOptions
+    })
+    
+    lib.showContext('workbench_upgrade')
+end
+
+-- Werkbank-Reparatur starten
+function StartWorkbenchRepair(workbenchId, workbenchEntity, itemName, repairData)
+    if isCrafting then
+        ShowNotification("Du bist bereits beschäftigt!", "error")
+        return
+    end
+    
+    isCrafting = true
+    
+    -- Animation starten
+    local playerPed = PlayerPedId()
+    local animDict = Config.RepairSystem.repairAnimation and Config.RepairSystem.repairAnimation.dict or "mini@repair"
+    local animName = Config.RepairSystem.repairAnimation and Config.RepairSystem.repairAnimation.anim or "fixing_a_ped"
+    
+    RequestAnimDict(animDict)
+    while not HasAnimDictLoaded(animDict) do
+        Citizen.Wait(10)
+    end
+    TaskPlayAnim(playerPed, animDict, animName, 8.0, -8.0, -1, 1, 0, false, false, false)
+    
+    -- Fortschrittsbalken
+    exports['DarkRoses_Progressbar']:startUI(repairData.repairTime * 1000, "Repariere Werkbank...")
+    
+    Citizen.CreateThread(function()
+        Citizen.Wait(repairData.repairTime * 1000)
+        ClearPedTasks(playerPed)
+        
+        -- Server-Event für Reparatur
+        TriggerServerEvent('crafting:server:RepairWorkbench', workbenchId, itemName)
+        
+        isCrafting = false
+    end)
+end
+
+-- Werkbank-Upgrade starten
+function StartWorkbenchUpgrade(workbenchId, workbenchEntity, targetLevel)
+    if isCrafting then
+        ShowNotification("Du bist bereits beschäftigt!", "error")
+        return
+    end
+    
+    local upgradeReq = Config.UpgradeSystem.upgradeRequirements[targetLevel]
+    if not upgradeReq then return end
+    
+    isCrafting = true
+    
+    -- Animation starten
+    local playerPed = PlayerPedId()
+    local animDict = Config.UpgradeSystem.upgradeAnimation.dict
+    local animName = Config.UpgradeSystem.upgradeAnimation.anim
+    
+    RequestAnimDict(animDict)
+    while not HasAnimDictLoaded(animDict) do
+        Citizen.Wait(10)
+    end
+    TaskPlayAnim(playerPed, animDict, animName, 8.0, -8.0, -1, 1, 0, false, false, false)
+    
+    -- Fortschrittsbalken
+    exports['DarkRoses_Progressbar']:startUI(upgradeReq.time * 1000, "Verbessere Werkbank...")
+    
+    Citizen.CreateThread(function()
+        Citizen.Wait(upgradeReq.time * 1000)
+        ClearPedTasks(playerPed)
+        
+        -- Server-Event für Upgrade
+        TriggerServerEvent('crafting:server:UpgradeWorkbench', workbenchId, targetLevel)
+        
+        isCrafting = false
+    end)
 end
 
 -- Show all learned recipes with ox_lib
@@ -693,9 +991,13 @@ AddEventHandler('crafting:client:CraftItem', function(data)
     local recipe = Config.Recipes[recipeName]
     
     -- Validierung
-    if not nearbyStation and not nearbyWorkbench then
-        return
+    -- Wenn ox_target verwendet wird, wird stationType übergeben statt nearbyStation
+    if not Config.Interaction.useOxTarget then
+        if not nearbyStation and not nearbyWorkbench then
+            return
+        end
     end
+    
     if not recipe then
         return
     end
@@ -744,10 +1046,35 @@ function StartCraftingProcess(recipe, recipeName, workbenchEntity)
         Citizen.Wait(recipe.time * 1000)
         ClearPedTasks(PlayerPedId())
         
-        -- Workbench-Entity an Server übermitteln, falls vorhanden
-        if workbenchEntity then
-            local netId = NetworkGetNetworkIdFromEntity(workbenchEntity)
-            TriggerServerEvent('crafting:server:FinishCrafting', recipeName, netId)
+        -- Workbench-ID an Server übermitteln, falls vorhanden
+        if workbenchEntity and DoesEntityExist(workbenchEntity) then
+            -- Versuche zuerst über Entity State
+            local workbenchId = Entity(workbenchEntity).state.objectId
+            
+            -- Fallback: Suche über Koordinaten
+            if not workbenchId then
+                local entityCoords = GetEntityCoords(workbenchEntity)
+                local closestDist = 2.0
+                local closestKey = nil
+                
+                for cacheKey, workbench in pairs(placedWorkbenches) do
+                    if workbench.coords then
+                        local dist = #(vector3(entityCoords.x, entityCoords.y, entityCoords.z) - vector3(workbench.coords.x, workbench.coords.y, workbench.coords.z))
+                        if dist < closestDist then
+                            closestDist = dist
+                            closestKey = cacheKey
+                        end
+                    end
+                end
+                
+                workbenchId = closestKey
+            end
+            
+            if workbenchId then
+                TriggerServerEvent('crafting:server:FinishCrafting', recipeName, workbenchId)
+            else
+                TriggerServerEvent('crafting:server:FinishCrafting', recipeName)
+            end
         else
             TriggerServerEvent('crafting:server:FinishCrafting', recipeName)
         end
@@ -964,6 +1291,8 @@ end, false)
 
 -- Debug Command: Zeige aktuelles Inventar
 RegisterCommand('debuginventar', function()
+    if not Config.Debug then return end
+    
     local playerInventory = ESX.GetPlayerData().inventory
     
     if not playerInventory then
@@ -986,6 +1315,8 @@ end, false)
 
 -- Debug Command: Teste Zutaten für test_3
 RegisterCommand('testcrafting', function()
+    if not Config.Debug then return end
+    
     print("^3[DEBUG] Teste Crafting für test_3...^7")
     
     local ingredients = {
@@ -1013,10 +1344,14 @@ AddEventHandler('onResourceStart', function(resourceName)
     end
     
     TriggerServerEvent('crafting:server:RequestRecipes')
-    -- FIX: Platzierte Workbenches anfordern
-    TriggerServerEvent('workbench:server:requestPlacedWorkbenches')
+    TriggerServerEvent('crafting:server:RequestPlacedWorkbenches')
     CreateStationBlips()
-    StartPropDetection()
+    
+    if Config.Interaction.useOxTarget then
+        SetupOxTargetZones()
+    else
+        StartPropDetection()
+    end
     
     if Config.Debug then
         print("Resource gestartet, Initalisierung abgeschlossen")
@@ -1027,8 +1362,6 @@ end)
 AddEventHandler('playerSpawned', function()
     Citizen.Wait(2000)
     TriggerServerEvent('crafting:server:RequestRecipes')
-    -- FIX: Platzierte Workbenches anfordern
-    TriggerServerEvent('workbench:server:requestPlacedWorkbenches')
 end)
 
 -- Hilfsfunktion um den Status des Craftingsystems zurückzusetzen
@@ -1042,10 +1375,106 @@ end, false)
 AddEventHandler('onResourceStop', function(resourceName)
     if GetCurrentResourceName() ~= resourceName then return end
     
-    -- Alle platzierten Workbenches aufräumen
-    for entity, _ in pairs(placedWorkbenches) do
-        if DoesEntityExist(entity) then
-            DeleteEntity(entity)
+    -- ox_target Zonen aufräumen
+    if Config.Interaction.useOxTarget then
+        RemoveOxTargetZones()
+    end
+end)
+
+-- ====================================================
+-- ============= MapBuilder Integration ===============
+-- ====================================================
+
+-- Event: Werkbank ist kaputt gegangen und muss gelöscht werden
+RegisterNetEvent('crafting:client:deleteWorkbench')
+AddEventHandler('crafting:client:deleteWorkbench', function(objectId)
+    if not objectId then
+        if Config.Debug then
+            print("^1[CRAFTING] Keine ObjectId zum Löschen vorhanden!^7")
         end
+        return
+    end
+    
+    -- Prüfe ob DarkRoses_MapBuilder Resource läuft
+    if GetResourceState('DarkRoses_MapBuilder') ~= 'started' then
+        if Config.Debug then
+            print("^1[CRAFTING] MapBuilder nicht gestartet, kann Werkbank nicht löschen!^7")
+        end
+        return
+    end
+    
+    -- Lösche Objekt über MapBuilder Export
+    local success = exports['DarkRoses_MapBuilder']:deleteObject(objectId)
+    
+    if success then
+        if Config.Debug then
+            print("^2[CRAFTING] Werkbank mit ObjectId " .. objectId .. " erfolgreich gelöscht!^7")
+        end
+        ShowNotification("Die kaputte Werkbank wurde entfernt!", "info")
+    else
+        if Config.Debug then
+            print("^1[CRAFTING] Fehler beim Löschen der Werkbank mit ObjectId " .. objectId .. "^7")
+        end
+    end
+end)
+
+-- Event: Spieler benutzt ein platzierbares Prop-Item
+RegisterNetEvent('crafting:client:usePlaceableProp')
+AddEventHandler('crafting:client:usePlaceableProp', function(itemName, propData, slot)
+    if Config.Debug then
+        print("^3[CRAFTING] Verwende platzierbares Item: " .. itemName .. "^7")
+        print("^3[CRAFTING] Model: " .. propData.model .. "^7")
+        print("^3[CRAFTING] Slot: " .. tostring(slot) .. "^7")
+    end
+    
+    -- Prüfe ob DarkRoses_MapBuilder Resource läuft
+    if GetResourceState('DarkRoses_MapBuilder') ~= 'started' then
+        ShowNotification("MapBuilder Resource ist nicht gestartet!", "error")
+        return
+    end
+    
+    -- Benachrichtigung anzeigen
+    ShowNotification("Platziere " .. propData.label .. "...", "info")
+    
+    -- Rufe den MapBuilder Export auf mit save = true für persistente Speicherung
+    local result = exports['DarkRoses_MapBuilder']:startBuildMode(propData.model, {
+        save = true  -- Objekt wird in der Datenbank gespeichert und bleibt persistent
+    })
+    
+    if result then
+        -- Erfolgreiche Platzierung
+        if Config.Debug then
+            print("^2[CRAFTING] Prop erfolgreich platziert!^7")
+            print("^2Position: " .. tostring(result.position) .. "^7")
+            print("^2Rotation: " .. tostring(result.rotation) .. "^7")
+            if result.objectId then
+                print("^2ObjectId: " .. result.objectId .. "^7")
+            else
+                print("^1[CRAFTING] WARNUNG: Keine ObjectId vom MapBuilder erhalten!^7")
+            end
+        end
+        
+        -- Erstelle Platzierungs-Daten OHNE Metadaten (jede Werkbank startet als Level 1)
+        local placeData = {
+            position = result.position,
+            rotation = result.rotation,
+            model = result.model,
+            objectId = result.objectId  -- ObjectId vom MapBuilder für späteres Löschen
+        }
+        
+        if Config.Debug then
+            print("^3[CRAFTING] Sende placeData an Server:^7")
+            print("^3" .. json.encode(placeData, {indent = true}) .. "^7")
+        end
+        
+        -- Server benachrichtigen, um Item zu entfernen und Werkbank zu speichern
+        TriggerServerEvent('crafting:server:propPlaced', itemName, slot, placeData)
+    else
+        -- Abbruch oder Fehler
+        if Config.Debug then
+            print("^1[CRAFTING] Platzierung wurde abgebrochen^7")
+        end
+        
+        ShowNotification("Platzierung abgebrochen", "info")
     end
 end)
