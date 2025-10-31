@@ -50,6 +50,9 @@ itemsData = {
     basketball_hoop   = { name = 'basketball_hoop', label = 'Mobiler Basketball Korb', weight = 10, type = 'item', image = 'basketball_hoop.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Basketball Korb zum aufzustellen' }, -- Bild einfuegen
     spray             = { name = 'spray', label = 'Sprühdose', weight = 1000, type = 'item', image = 'spray.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Graffiti zu sprühen' }, -- Bild einfuegen
     spray_remover     = { name = 'spray_remover', label = 'Putzmittel für Farbe', weight = 10, type = 'item', image = 'spray_remover.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Um Graffiti zu entfernen' }, -- Bild einfuegen
+    music_cd_1        = { name = 'music_cd_1', label = 'Music CD 1', weight = 10, type = 'item', image = 'music_cd_1.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+    sound_item_1      = { name = 'sound_item_1', label = 'Sound Item 1 - Klopfen', weight = 10, type = 'item', image = 'sound_item_1.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+    video_item_1      = { name = 'video_item_1', label = 'Video Item 1', weight = 10, type = 'item', image = 'video_item_1.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
 
     -- Handy, Tablets, Funkgerät und Schlüsselbund
     phone             = { name = 'phone', label = 'Handy', weight = 10, type = 'item', image = 'phone.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen

@@ -204,6 +204,11 @@ body {
     text-align: right;
 }
 
+/* Video Player Styles */
+.hidden {
+    display: none !important;
+}
+
 /* Responsive Design */
 @media (max-width: 500px) {
     .player-container {
