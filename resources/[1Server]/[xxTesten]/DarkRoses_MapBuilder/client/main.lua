@@ -941,6 +941,422 @@ exports('getClosestObject', function(coords, maxDistance)
 end)
 
 -- ════════════════════════════════════════════════════════════════════════════════════
+-- EXPORT: startBuildMode
+-- Dieser Export ermöglicht es anderen Ressourcen, den MapBuilder direkt zu nutzen
+-- Parameter:
+--   - objectModel (string): Der Name des zu platzierenden Objekts
+--   - options (table, optional): {
+--       save = false,              -- Soll das Objekt gespeichert werden? (Standard: false)
+--       projectId = 0,             -- Projekt-ID (0 = kein Projekt)
+--       sceneType = nil,           -- Scene Type (optional)
+--       duration = nil             -- Dauer in Minuten (optional, nil = permanent)
+--     }
+-- Gibt zurück: table mit position, rotation, handle und objectId oder nil wenn abgebrochen
+-- ════════════════════════════════════════════════════════════════════════════════════
+exports('startBuildMode', function(objectModel, options)
+    -- Standardwerte für options
+    options = options or {}
+    local saveObject = options.save or false
+    local projectId = options.projectId or 0
+    local sceneType = options.sceneType or nil
+    local duration = options.duration or nil
+    
+    -- Validierung des Objektmodells
+    if not objectModel or objectModel == "" then
+        lib.notify({
+            title = "Fehler",
+            description = "Kein Objektmodell angegeben!",
+            type = "error",
+            duration = 3000
+        })
+        return nil
+    end
+    
+    -- Überprüfung ob das Modell gültig ist
+    if not IsModelValid(objectModel) and not IsModelValid(GetHashKey(objectModel)) then
+        lib.notify({
+            title = "Ungültiges Modell",
+            description = string.format("Das Modell '%s' ist nicht gültig!", objectModel),
+            type = "error",
+            duration = 3000
+        })
+        return nil
+    end
+    
+    -- Berechne Spawn-Position (3 Einheiten vor dem Spieler)
+    local playerPed = cache.ped
+    local offset = GetEntityCoords(playerPed) + GetEntityForwardVector(playerPed) * 3.0
+    
+    -- Lade das Modell
+    lib.requestModel(GetHashKey(objectModel))
+    
+    -- Erstelle das Objekt
+    local obj = CreateObject(GetHashKey(objectModel), offset.x, offset.y, offset.z, false, false, false)
+    SetEntityCoords(obj, offset.x, offset.y, offset.z, false, false, false, false)
+    
+    -- Öffne den Gizmo/Baumodus
+    local data = useGizmo(obj)
+    
+    -- Entferne das temporäre Objekt nach dem Bearbeiten
+    removeObject(obj)
+    SetModelAsNoLongerNeeded(GetHashKey(objectModel))
+    
+    -- Gib die Daten zurück (oder nil wenn abgebrochen)
+    if data then
+        local result = {
+            position = data.position,
+            rotation = data.rotation,
+            handle = data.handle,
+            model = objectModel
+        }
+        
+        -- Speichere das Objekt, wenn gewünscht
+        if saveObject then
+            DebugPrint(string.format("^2[DEBUG Export] Saving object: Model=%s, Pos=(%.2f, %.2f, %.2f), Project=%s, Scene=%s^0",
+                objectModel, data.position.x, data.position.y, data.position.z, tostring(projectId), tostring(sceneType)))
+            
+            TriggerServerEvent("glitch-spawnobjects:createNewSyncedObject", objectModel, data, sceneType, duration, projectId)
+            
+            -- Warte kurz auf Server-Response (optional)
+            Wait(100)
+            
+            lib.notify({
+                title = "Objekt gespeichert",
+                description = string.format("'%s' wurde erfolgreich platziert und gespeichert!", objectModel),
+                type = "success",
+                duration = 3000
+            })
+        end
+        
+        return result
+    end
+    
+    return nil
+end)
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- EXPORT: deleteObject
+-- Löscht ein Objekt anhand der Objekt-ID
+-- Parameter: objectId (number) - Die ID des zu löschenden Objekts
+-- Gibt zurück: boolean - true bei Erfolg, false bei Fehler
+-- ════════════════════════════════════════════════════════════════════════════════════
+exports('deleteObject', function(objectId)
+    if not objectId or type(objectId) ~= "number" then
+        lib.notify({
+            title = "Fehler",
+            description = "Ungültige Objekt-ID!",
+            type = "error",
+            duration = 3000
+        })
+        return false
+    end
+    
+    -- Prüfe ob das Objekt existiert
+    local objectExists = false
+    for _, object in pairs(objectList) do
+        if object.id == objectId then
+            objectExists = true
+            break
+        end
+    end
+    
+    if not objectExists then
+        lib.notify({
+            title = "Fehler",
+            description = "Objekt nicht gefunden!",
+            type = "error",
+            duration = 3000
+        })
+        return false
+    end
+    
+    DebugPrint(string.format("^1[DEBUG Export] Deleting object ID: %s^0", objectId))
+    
+    TriggerServerEvent("glitch-spawnobjects:deleteSyncedObject", objectId)
+    
+    lib.notify({
+        title = "Objekt gelöscht",
+        description = string.format("Objekt #%s wurde erfolgreich gelöscht!", objectId),
+        type = "success",
+        duration = 3000
+    })
+    
+    return true
+end)
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- EXPORT: deleteClosestObject
+-- Löscht das nächstgelegene Objekt zum Spieler oder zu angegebenen Koordinaten
+-- Parameter:
+--   - coords (vector3, optional): Koordinaten (Standard: Spielerposition)
+--   - maxDistance (number, optional): Maximale Entfernung (Standard: 5.0)
+--   - options (table, optional): {
+--       showConfirmation = false,  -- Bestätigungsdialog anzeigen?
+--       filter = nil               -- Filterfunktion (optional)
+--     }
+-- Gibt zurück: table mit {success, objectId, distance} oder nil bei Fehler
+-- ════════════════════════════════════════════════════════════════════════════════════
+exports('deleteClosestObject', function(coords, maxDistance, options)
+    options = options or {}
+    local showConfirmation = options.showConfirmation or false
+    local filterFunc = options.filter
+    
+    if not coords then
+        coords = GetEntityCoords(cache.ped)
+    end
+    
+    if not maxDistance then
+        maxDistance = 5.0
+    end
+    
+    local closestObject = nil
+    local closestDistance = maxDistance
+    
+    -- Finde das nächstgelegene Objekt
+    for _, object in pairs(objectList) do
+        if object.posX and object.posY and object.posZ and object.id then
+            -- Filter anwenden, falls vorhanden
+            if not filterFunc or filterFunc(object) then
+                local objectCoords = vector3(object.posX, object.posY, object.posZ)
+                local distance = #(coords - objectCoords)
+                
+                if distance < closestDistance then
+                    closestDistance = distance
+                    closestObject = object
+                end
+            end
+        end
+    end
+    
+    if not closestObject then
+        lib.notify({
+            title = "Kein Objekt gefunden",
+            description = string.format("Kein Objekt in %.1fm Reichweite gefunden!", maxDistance),
+            type = "info",
+            duration = 3000
+        })
+        return nil
+    end
+    
+    -- Bestätigung anzeigen, falls gewünscht
+    if showConfirmation then
+        local confirm = lib.alertDialog({
+            header = "Objekt löschen?",
+            content = string.format('Möchtest du dieses Objekt wirklich löschen?\n\nModell: %s\nEntfernung: %.1fm', 
+                closestObject.model, closestDistance),
+            centered = true,
+            cancel = true
+        })
+        
+        if confirm ~= 'confirm' then
+            return nil
+        end
+    end
+    
+    DebugPrint(string.format("^1[DEBUG Export] Deleting closest object ID: %s (Model: %s, Distance: %.2fm)^0", 
+        closestObject.id, closestObject.model, closestDistance))
+    
+    TriggerServerEvent("glitch-spawnobjects:deleteSyncedObject", closestObject.id)
+    
+    lib.notify({
+        title = "Objekt gelöscht",
+        description = string.format("%s wurde gelöscht (%.1fm entfernt)", closestObject.model, closestDistance),
+        type = "success",
+        duration = 3000
+    })
+    
+    return {
+        success = true,
+        objectId = closestObject.id,
+        distance = closestDistance,
+        model = closestObject.model
+    }
+end)
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- EXPORT: deleteObjectsInRadius
+-- Löscht alle Objekte in einem bestimmten Radius
+-- Parameter:
+--   - coords (vector3, optional): Zentrum (Standard: Spielerposition)
+--   - radius (number): Radius in Metern
+--   - options (table, optional): {
+--       showConfirmation = true,   -- Bestätigungsdialog anzeigen?
+--       filter = nil,              -- Filterfunktion (optional)
+--       maxObjects = 50            -- Maximale Anzahl zu löschender Objekte
+--     }
+-- Gibt zurück: table mit {success, count, deletedObjects} oder nil bei Fehler
+-- ════════════════════════════════════════════════════════════════════════════════════
+exports('deleteObjectsInRadius', function(coords, radius, options)
+    options = options or {}
+    local showConfirmation = options.showConfirmation ~= false -- Standard: true
+    local filterFunc = options.filter
+    local maxObjects = options.maxObjects or 50
+    
+    if not coords then
+        coords = GetEntityCoords(cache.ped)
+    end
+    
+    if not radius or type(radius) ~= "number" or radius <= 0 then
+        lib.notify({
+            title = "Fehler",
+            description = "Ungültiger Radius angegeben!",
+            type = "error",
+            duration = 3000
+        })
+        return nil
+    end
+    
+    -- Finde alle Objekte im Radius
+    local objectsToDelete = {}
+    
+    for _, object in pairs(objectList) do
+        if object.posX and object.posY and object.posZ and object.id then
+            -- Filter anwenden, falls vorhanden
+            if not filterFunc or filterFunc(object) then
+                local objectCoords = vector3(object.posX, object.posY, object.posZ)
+                local distance = #(coords - objectCoords)
+                
+                if distance <= radius then
+                    table.insert(objectsToDelete, {
+                        id = object.id,
+                        model = object.model,
+                        distance = distance
+                    })
+                end
+            end
+        end
+    end
+    
+    if #objectsToDelete == 0 then
+        lib.notify({
+            title = "Keine Objekte gefunden",
+            description = string.format("Keine Objekte in %.1fm Radius gefunden!", radius),
+            type = "info",
+            duration = 3000
+        })
+        return nil
+    end
+    
+    -- Begrenze auf maxObjects
+    if #objectsToDelete > maxObjects then
+        lib.notify({
+            title = "Zu viele Objekte",
+            description = string.format("Es wurden %d Objekte gefunden, aber nur maximal %d können gelöscht werden!", 
+                #objectsToDelete, maxObjects),
+            type = "warning",
+            duration = 5000
+        })
+        
+        -- Sortiere nach Entfernung und nimm nur die ersten maxObjects
+        table.sort(objectsToDelete, function(a, b) return a.distance < b.distance end)
+        local temp = {}
+        for i = 1, maxObjects do
+            table.insert(temp, objectsToDelete[i])
+        end
+        objectsToDelete = temp
+    end
+    
+    -- Bestätigung anzeigen, falls gewünscht
+    if showConfirmation then
+        local confirm = lib.alertDialog({
+            header = "Objekte löschen?",
+            content = string.format('Möchtest du wirklich %d Objekt(e) in einem Radius von %.1fm löschen?', 
+                #objectsToDelete, radius),
+            centered = true,
+            cancel = true
+        })
+        
+        if confirm ~= 'confirm' then
+            return nil
+        end
+    end
+    
+    DebugPrint(string.format("^1[DEBUG Export] Deleting %d objects in %.1fm radius^0", #objectsToDelete, radius))
+    
+    -- Lösche alle Objekte
+    local deletedCount = 0
+    for _, objData in ipairs(objectsToDelete) do
+        TriggerServerEvent("glitch-spawnobjects:deleteSyncedObject", objData.id)
+        deletedCount = deletedCount + 1
+        Wait(50) -- Kleine Verzögerung um Server nicht zu überlasten
+    end
+    
+    lib.notify({
+        title = "Objekte gelöscht",
+        description = string.format("%d Objekt(e) wurden erfolgreich gelöscht!", deletedCount),
+        type = "success",
+        duration = 3000
+    })
+    
+    return {
+        success = true,
+        count = deletedCount,
+        deletedObjects = objectsToDelete
+    }
+end)
+
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- TEST-KOMMANDOS FÜR EXPORTS (kann entfernt werden in Produktion)
+-- ════════════════════════════════════════════════════════════════════════════════════
+if Config.Debug then
+    -- Test: Objekt platzieren
+    RegisterCommand('testexport', function(source, args)
+        local model = args[1] or 'prop_barrier_work05'
+        
+        print('^3[DEBUG] Teste Export mit Modell: ' .. model .. '^0')
+        
+        local result = exports['DarkRoses_MapBuilder']:startBuildMode(model, {
+            save = true,        -- Objekt wird gespeichert
+            projectId = 0,      -- Kein Projekt
+            duration = nil      -- Permanent
+        })
+        
+        if result then
+            print('^2[DEBUG] Export erfolgreich!^0')
+            print('Position:', result.position)
+            print('Rotation:', result.rotation)
+            print('Modell:', result.model)
+        else
+            print('^1[DEBUG] Export abgebrochen^0')
+        end
+    end)
+    
+    -- Test: Nächstes Objekt löschen
+    RegisterCommand('testdelete', function(source, args)
+        local radius = tonumber(args[1]) or 5.0
+        
+        print('^3[DEBUG] Lösche nächstes Objekt in ' .. radius .. 'm Radius^0')
+        
+        local result = exports['DarkRoses_MapBuilder']:deleteClosestObject(nil, radius, {
+            showConfirmation = false
+        })
+        
+        if result then
+            print('^2[DEBUG] Objekt gelöscht: ID=' .. result.objectId .. ', Model=' .. result.model .. '^0')
+        else
+            print('^1[DEBUG] Kein Objekt gefunden oder Fehler^0')
+        end
+    end)
+    
+    -- Test: Alle Objekte in Radius löschen
+    RegisterCommand('testdeleteradius', function(source, args)
+        local radius = tonumber(args[1]) or 10.0
+        
+        print('^3[DEBUG] Lösche alle Objekte in ' .. radius .. 'm Radius^0')
+        
+        local result = exports['DarkRoses_MapBuilder']:deleteObjectsInRadius(nil, radius, {
+            showConfirmation = true
+        })
+        
+        if result then
+            print('^2[DEBUG] ' .. result.count .. ' Objekte gelöscht^0')
+        else
+            print('^1[DEBUG] Keine Objekte gefunden oder abgebrochen^0')
+        end
+    end)
+end
+
+-- ════════════════════════════════════════════════════════════════════════════════════
 -- PROJECT MANAGEMENT
 -- ════════════════════════════════════════════════════════════════════════════════════
 
