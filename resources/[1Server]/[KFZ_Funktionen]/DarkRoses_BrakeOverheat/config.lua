@@ -3,10 +3,10 @@ Config = {}
 Config.debug = false
 
 -- Multiplier | How fast the brakes should heat up and overheat
-Config.heatIntensity = 1.2
+Config.heatIntensity = 1.0
 
 -- Multiplier | How fast the brakes should cool down
-Config.cooldownSpeed = 0.6
+Config.cooldownSpeed = 0.8
 
 -- Multiplier | Amount of the brake loss when brakes are hot
 Config.brakeFadeStrength = 1.2
@@ -31,21 +31,21 @@ Config.visual = {
 -- Multipliers for the brake heat up speed
 Config.heatUp = {
     classes = {
-        [CLASS_COMPACT] = 0.9,
-        [CLASS_SUV] = 1.1,
-        [CLASS_COUPES] = 1.0,
-        [CLASS_MUSCLE] = 1.0,
-        [CLASS_SPORTS_CLASSICS] = 0.9,
-        [CLASS_SPORTS] = 0.85,
-        [CLASS_SUPER] = 0.8,
+        [CLASS_COMPACT] = 0.7,
+        [CLASS_SUV] = 0.9,
+        [CLASS_COUPES] = 0.8,
+        [CLASS_MUSCLE] = 0.8,
+        [CLASS_SPORTS_CLASSICS] = 0.7,
+        [CLASS_SPORTS] = 0.625,
+        [CLASS_SUPER] = 0.6,
         [CLASS_BIKE] = 0.5,
-        [CLASS_OFFROAD] = 0.9,
-        [CLASS_INDUSTRIAL] = 0.7,
-        [CLASS_UTILITY] = 0.7,
+        [CLASS_OFFROAD] = 0.7,
+        [CLASS_INDUSTRIAL] = 0.6,
+        [CLASS_UTILITY] = 0.6,
         [CLASS_VANS] = 1.0,
         [CLASS_SERVICE] = 1.0,
-        [CLASS_EMERGENCY] = 0.7,
-        [CLASS_MILITARY] = 0.7,
+        [CLASS_EMERGENCY] = 0.6,
+        [CLASS_MILITARY] = 0.6,
         [CLASS_COMMERCIAL] = 1.0,
     },
     brakeUpgrade = {
