@@ -63,25 +63,13 @@ Config.enablePredefinedProps = false
 
 Config.propsSource = "both"
 
-Config.predefinedPropsUrl = "https://raw.githubusercontent.com/DurtyFree/gta-v-data-dumps/master/ObjectList.ini"
+Config.predefinedPropsUrl = "https://raw.githubusercontent.com/LoganZiiro/ObjectList-MapBuilder/refs/heads/main/ObjectList.ini"
 
 Config.predefinedProps = {}
 
 Config.customPredefinedProps = {
     -- Work Barriers & Cones
-    "prop_barrier_work05",
-    "prop_barrier_work06a",
-    "prop_cone_roadwork02",
-    "prop_roadcone02a",
-    "prop_mp_cone_01",
-    "prop_mp_cone_02",
-    "prop_mp_cone_03",
-    "prop_mp_cone_04",
-    "prop_barrier_wat_03a",
-    "prop_barrier_wat_03b",
-    "prop_mp_barrier_01",
-    "prop_mp_barrier_02a",
-    "prop_mp_barrier_02b",
+    "ch_chint03_pallet_pile_01",
     
     -- Tool Chests
     "prop_toolchest_01",
