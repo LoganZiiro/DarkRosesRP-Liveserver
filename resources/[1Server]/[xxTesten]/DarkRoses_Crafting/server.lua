@@ -12,62 +12,61 @@
 local ESX = exports["es_extended"]:getSharedObject()
 
 -- Workbench-Tracking für Haltbarkeitssystem
-local workbenchUsage = {} -- [netId] = { uses = 0, broken = false }
+local workbenchUsage = {} -- [workbench_id] = { uses = 0, broken = false, level = 1 }
+local placedWorkbenches = {} -- [objectId] = { unique_id, ... }
 
--- SQL-Initialisierung (führe dies beim Server-Start aus)
+-- SQL-Initialisierung wird jetzt von database.lua übernommen
+-- Diese Funktion ruft nur noch Database.Initialize() auf
 local function InitDatabase()
-    MySQL.Async.execute([[
-        CREATE TABLE IF NOT EXISTS player_recipes (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            identifier VARCHAR(50) NOT NULL,
-            recipe VARCHAR(50) NOT NULL,
-            learned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            has_crafted TINYINT(1) NOT NULL DEFAULT 0,
-            UNIQUE(identifier, recipe)
-        )
-    ]], {}, function(rowsChanged)
-        if Config.Debug then
-            print("^2Rezept-Datenbank initialisiert^7")
-        end
-    end)
+    if Config.Debug then
+        print("^3[CRAFTING] Initialisiere Datenbank...^7")
+    end
     
-    -- Workbench-Tabelle für persistente Haltbarkeit
-    MySQL.Async.execute([[
-        CREATE TABLE IF NOT EXISTS workbench_durability (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            entity_net_id INT NOT NULL,
-            uses_count INT DEFAULT 0,
-            is_broken TINYINT(1) DEFAULT 0,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            UNIQUE(entity_net_id)
-        )
-    ]], {}, function(rowsChanged)
-        if Config.Debug then
-            print("^2Workbench-Haltbarkeitsdatenbank initialisiert^7")
-        end
-    end)
+    -- Rufe die neue Database.Initialize() Funktion auf
+    Database.Initialize()
+    
+    -- Zeige Statistiken (optional, nur im Debug-Modus)
+    if Config.Debug then
+        Citizen.Wait(2000) -- Warte bis alle Tabellen erstellt sind
+        Database.ShowStatistics()
+    end
 end
+
+-- Platzierbare Props als usable Items registrieren
+Citizen.CreateThread(function()
+    Citizen.Wait(1000) -- Warte bis ESX vollständig geladen ist
+    
+    for itemName, propData in pairs(Config.PlaceableProps) do
+        ESX.RegisterUsableItem(itemName, function(source, slot, metadata)
+            local xPlayer = ESX.GetPlayerFromId(source)
+            if xPlayer then
+                if Config.Debug then
+                    print("^3[CRAFTING SERVER] Item verwendet: " .. itemName .. "^7")
+                    print("^3[CRAFTING SERVER] Slot: " .. tostring(slot) .. "^7")
+                end
+                
+                -- Sende Item-Daten an Client (OHNE Metadaten)
+                TriggerClientEvent('crafting:client:usePlaceableProp', source, itemName, propData, slot)
+            end
+        end)
+        
+        if Config.Debug then
+            print("^2[CRAFTING] Usable Item registriert: " .. itemName .. "^7")
+        end
+    end
+end)
 
 -- Server initialisieren
 AddEventHandler('onResourceStart', function(resourceName)
     if (GetCurrentResourceName() ~= resourceName) then return end
     InitDatabase()
     
-    -- Workbench-Daten aus Datenbank laden
-    MySQL.Async.fetchAll('SELECT entity_net_id, uses_count, is_broken FROM workbench_durability', {}, function(results)
-        for _, row in ipairs(results) do
-            workbenchUsage[row.entity_net_id] = {
-                uses = row.uses_count,
-                broken = row.is_broken == 1
-            }
-        end
-        if Config.Debug then
-            print("^2" .. #results .. " Workbench-Datensätze aus Datenbank geladen^7")
-        end
-    end)
+    -- Platzierte Werkbänke aus Datenbank laden (inkl. Haltbarkeitsdaten)
+    LoadPlacedWorkbenches()
     
-    print("^2" .. resourceName .. " Craftingsystem mit Haltbarkeitssystem gestartet^7")
+    if Config.Debug then
+        print("^2" .. resourceName .. " Craftingsystem mit Haltbarkeitssystem gestartet^7")
+    end
 end)
 
 -- Event: Spieler fordert seine Rezepte an
@@ -121,21 +120,36 @@ AddEventHandler('crafting:server:RequestRecipes', function()
     end)
 end)
 
+-- Event: Spieler fordert platzierte Werkbänke an
+RegisterNetEvent('crafting:server:RequestPlacedWorkbenches')
+AddEventHandler('crafting:server:RequestPlacedWorkbenches', function()
+    local src = source
+    
+    -- Sende aktuelle platzierte Werkbänke an den anfragenden Client
+    TriggerClientEvent('crafting:client:SyncPlacedWorkbenches', src, placedWorkbenches)
+    
+    if Config.Debug then
+        local count = 0
+        for _ in pairs(placedWorkbenches) do count = count + 1 end
+        print("^3[CRAFTING] Sende " .. count .. " platzierte Werkbänke an Spieler " .. src .. "^7")
+    end
+end)
+
 -- Event: Prüfe Workbench-Status
 RegisterNetEvent('crafting:server:CheckWorkbenchStatus')
-AddEventHandler('crafting:server:CheckWorkbenchStatus', function(entityNetId, callback)
+AddEventHandler('crafting:server:CheckWorkbenchStatus', function(workbenchId, callback)
     local src = source
     
     -- Workbench-Status aus Cache oder Datenbank abrufen
-    if workbenchUsage[entityNetId] then
-        local status = workbenchUsage[entityNetId]
+    if workbenchUsage[workbenchId] then
+        local status = workbenchUsage[workbenchId]
         if callback then
             callback(not status.broken, status.uses)
         end
     else
         -- Von Datenbank laden, falls nicht im Cache
-        MySQL.Async.fetchScalar('SELECT is_broken FROM workbench_durability WHERE entity_net_id = @netId', {
-            ['@netId'] = entityNetId
+        MySQL.Async.fetchScalar('SELECT is_broken FROM placed_workbenches WHERE (object_id = @workbenchId OR unique_id = @workbenchId) AND is_active = 1', {
+            ['@workbenchId'] = workbenchId
         }, function(isBroken)
             local isWorking = (isBroken == nil or isBroken == 0)
             if callback then
@@ -145,45 +159,147 @@ AddEventHandler('crafting:server:CheckWorkbenchStatus', function(entityNetId, ca
     end
 end)
 
--- Workbench-Haltbarkeit initialisieren
-function InitializeWorkbench(entityNetId)
-    if not workbenchUsage[entityNetId] then
-        workbenchUsage[entityNetId] = {
-            uses = 0,
-            broken = false
-        }
-        
-        -- In Datenbank eintragen
-        MySQL.Async.execute('INSERT INTO workbench_durability (entity_net_id, uses_count, is_broken) VALUES (@netId, 0, 0) ON DUPLICATE KEY UPDATE updated_at = CURRENT_TIMESTAMP', {
-            ['@netId'] = entityNetId
-        })
-        
-        if Config.Debug then
-            print("^2Workbench " .. entityNetId .. " initialisiert^7")
+-- Platzierte Werkbänke aus Datenbank laden (inkl. Haltbarkeitsdaten)
+function LoadPlacedWorkbenches()
+    MySQL.Async.fetchAll('SELECT * FROM placed_workbenches WHERE is_active = 1', {}, function(results)
+        if results then
+            for _, workbench in ipairs(results) do
+                -- Verwende object_id als Key wenn vorhanden, sonst unique_id
+                local cacheKey = workbench.object_id or workbench.unique_id
+                
+                placedWorkbenches[cacheKey] = {
+                    unique_id = workbench.unique_id,
+                    workbench_type = workbench.workbench_type,
+                    owner = workbench.owner_identifier,
+                    coords = json.decode(workbench.coords),
+                    heading = workbench.heading,
+                    object_id = workbench.object_id,
+                    cache_key = cacheKey
+                }
+                
+                -- Lade Haltbarkeitsdaten direkt in workbenchUsage Cache
+                local workbenchId = cacheKey
+                workbenchUsage[workbenchId] = {
+                    uses = workbench.uses_count or 0,
+                    broken = workbench.is_broken == 1,
+                    level = workbench.level or 1
+                }
+            end
+            
+            if Config.Debug then
+                print("^2[CRAFTING] " .. #results .. " platzierte Werkbänke aus Datenbank geladen^7")
+            end
+            
+            -- Benachrichtige alle Clients über platzierte Werkbänke
+            TriggerClientEvent('crafting:client:SyncPlacedWorkbenches', -1, placedWorkbenches)
         end
+    end)
+end
+
+-- Hilfsfunktion: Update Werkbank in placed_workbenches
+function UpdateWorkbenchInDB(workbenchId, updates)
+    -- Baue UPDATE Query dynamisch
+    local setClause = {}
+    local params = {['@workbenchId'] = workbenchId}
+    
+    if updates.uses_count then
+        table.insert(setClause, "uses_count = @uses")
+        params['@uses'] = updates.uses_count
+    end
+    if updates.is_broken ~= nil then
+        table.insert(setClause, "is_broken = @broken")
+        params['@broken'] = updates.is_broken and 1 or 0
+    end
+    if updates.level then
+        table.insert(setClause, "level = @level")
+        params['@level'] = updates.level
+    end
+    
+    if #setClause > 0 then
+        local query = "UPDATE placed_workbenches SET " .. table.concat(setClause, ", ") .. " WHERE (object_id = @workbenchId OR unique_id = @workbenchId)"
+        MySQL.Async.execute(query, params)
     end
 end
 
--- Workbench-Nutzung erhöhen und Haltbarkeit prüfen
-function UseWorkbench(entityNetId)
-    InitializeWorkbench(entityNetId)
+-- Workbench-Haltbarkeit initialisieren oder laden
+function InitializeWorkbench(workbenchId)
+    if not workbenchId then
+        if Config.Debug then
+            print("^1[CRAFTING ERROR] InitializeWorkbench ohne workbenchId aufgerufen!^7")
+        end
+        return
+    end
     
-    local workbench = workbenchUsage[entityNetId]
+    -- Prüfe ob bereits im Cache vorhanden
+    if workbenchUsage[workbenchId] then
+        return  -- Bereits im Cache, nichts zu tun
+    end
+    
+    -- Versuche aus placed_workbenches zu laden
+    MySQL.Async.fetchAll('SELECT * FROM placed_workbenches WHERE (object_id = @workbenchId OR unique_id = @workbenchId) AND is_active = 1', {
+        ['@workbenchId'] = workbenchId
+    }, function(results)
+        if results and #results > 0 then
+            -- Eintrag existiert bereits in Datenbank - lade ihn
+            local row = results[1]
+            workbenchUsage[workbenchId] = {
+                uses = row.uses_count or 0,
+                broken = row.is_broken == 1,
+                level = row.level or 1
+            }
+            
+            if Config.Debug then
+                print("^2[CRAFTING] Workbench " .. workbenchId .. " aus Datenbank geladen (Level: " .. workbenchUsage[workbenchId].level .. ", Uses: " .. workbenchUsage[workbenchId].uses .. ")^7")
+            end
+        else
+            -- Sollte nicht passieren, da Werkbank beim Platzieren erstellt wird
+            if Config.Debug then
+                print("^1[CRAFTING ERROR] Workbench " .. workbenchId .. " nicht in placed_workbenches gefunden!^7")
+            end
+        end
+    end)
+end
+
+-- GetWorkbenchIdFromNetId wurde entfernt - verwenden Sie direkt object_id
+
+-- Workbench-Nutzung erhöhen und Haltbarkeit prüfen
+function UseWorkbench(workbenchId)
+    if not workbenchId then
+        if Config.Debug then
+            print("^1[CRAFTING ERROR] UseWorkbench ohne workbenchId aufgerufen!^7")
+        end
+        return false
+    end
+    
+    local workbench = workbenchUsage[workbenchId]
+    if not workbench then
+        if Config.Debug then
+            print("^1[CRAFTING ERROR] Workbench " .. workbenchId .. " nicht in workbenchUsage gefunden!^7")
+        end
+        return false
+    end
+    
     if workbench.broken then
         return false -- Workbench ist bereits kaputt
     end
     
     workbench.uses = workbench.uses + 1
     
+    -- Level-Benefits berücksichtigen
+    local level = workbench.level or 1
+    local levelBenefit = Config.UpgradeSystem.levelBenefits[level]
+    local maxFreeCrafts = levelBenefit and levelBenefit.maxFreeCrafts or Config.WorkbenchDurability.maxFreeCrafts
+    local breakChanceModifier = levelBenefit and levelBenefit.breakChanceModifier or 1.0
+    
     if Config.Debug then
-        print("^3Workbench " .. entityNetId .. " wurde " .. workbench.uses .. " mal verwendet^7")
+        print("^3Workbench " .. workbenchId .. " (Level " .. level .. ") wurde " .. workbench.uses .. " mal verwendet^7")
     end
     
     -- Haltbarkeitslogik
     local breakChance = 0
-    if workbench.uses > Config.WorkbenchDurability.maxFreeCrafts then
-        -- Nach 20 Nutzungen: 1% pro zusätzliche Nutzung
-        breakChance = (workbench.uses - Config.WorkbenchDurability.maxFreeCrafts)
+    if workbench.uses > maxFreeCrafts then
+        -- Nach X Nutzungen: 1% pro zusätzliche Nutzung (modifiziert durch Level)
+        breakChance = (workbench.uses - maxFreeCrafts) * breakChanceModifier
         
         if Config.Debug then
             print("^3Wahrscheinlichkeit für Kaputtgehen: " .. breakChance .. "%^7")
@@ -197,13 +313,13 @@ function UseWorkbench(entityNetId)
             workbench.broken = true
             
             if Config.Debug then
-                print("^1Workbench " .. entityNetId .. " ist kaputt gegangen! (Würfel: " .. roll .. " <= " .. breakChance .. ")^7")
+                print("^1Workbench " .. workbenchId .. " ist kaputt gegangen! (Würfel: " .. roll .. " <= " .. breakChance .. ")^7")
             end
             
             -- In Datenbank aktualisieren
-            MySQL.Async.execute('UPDATE workbench_durability SET uses_count = @uses, is_broken = 1 WHERE entity_net_id = @netId', {
-                ['@uses'] = workbench.uses,
-                ['@netId'] = entityNetId
+            UpdateWorkbenchInDB(workbenchId, {
+                uses_count = workbench.uses,
+                is_broken = true
             })
             
             return false -- Workbench ist jetzt kaputt
@@ -211,10 +327,7 @@ function UseWorkbench(entityNetId)
     end
     
     -- In Datenbank aktualisieren (nicht kaputt)
-    MySQL.Async.execute('UPDATE workbench_durability SET uses_count = @uses WHERE entity_net_id = @netId', {
-        ['@uses'] = workbench.uses,
-        ['@netId'] = entityNetId
-    })
+    UpdateWorkbenchInDB(workbenchId, {uses_count = workbench.uses})
     
     return true -- Workbench funktioniert noch
 end
@@ -258,7 +371,7 @@ end)
 
 -- Event: Crafting abschließen (erweitert für Workbench-Haltbarkeit)
 RegisterNetEvent('crafting:server:FinishCrafting')
-AddEventHandler('crafting:server:FinishCrafting', function(recipeName, workbenchNetId)
+AddEventHandler('crafting:server:FinishCrafting', function(recipeName, entityNetIdOrWorkbenchId)
     local src = source
     local recipe = Config.Recipes[recipeName]
     local xPlayer = ESX.GetPlayerFromId(src)
@@ -268,16 +381,20 @@ AddEventHandler('crafting:server:FinishCrafting', function(recipeName, workbench
         return 
     end
     
-    -- Prüfe Workbench-Haltbarkeit, falls eine Workbench verwendet wird
-    if workbenchNetId then
-        local workbenchStillWorking = UseWorkbench(workbenchNetId)
+    -- Prüfe Workbench-Haltbarkeit, falls eine Workbench-ID übergeben wurde
+    if entityNetIdOrWorkbenchId then
+        local workbenchId = entityNetIdOrWorkbenchId
         
-        if not workbenchStillWorking then
-            -- Workbench ist kaputt gegangen - informiere alle Clients in der Nähe
-            TriggerClientEvent('crafting:client:WorkbenchBroken', -1, workbenchNetId)
+        -- Nur Haltbarkeitssystem verwenden, wenn eine gültige workbenchId gefunden wurde
+        if workbenchUsage[workbenchId] then
+            local workbenchStillWorking = UseWorkbench(workbenchId)
             
-            -- Crafting trotzdem erfolgreich, aber Workbench ist kaputt
-            SendNotification(src, "Die Werkbank ist während der Herstellung kaputt gegangen!", "warning")
+            if not workbenchStillWorking then
+                -- Crafting trotzdem erfolgreich, aber Workbench ist kaputt
+                SendNotification(src, "Die Werkbank ist während der Herstellung kaputt gegangen!", "warning")
+            end
+        elseif Config.Debug then
+            print("^3[CRAFTING] Werkbank " .. tostring(workbenchId) .. " nicht im Cache - Crafting ohne Haltbarkeitssystem^7")
         end
     end
     
@@ -379,7 +496,7 @@ end)
 
 -- Admin-Befehl: Workbench reparieren
 RegisterCommand('repairworkbench', function(source, args, rawCommand)
-    local entityNetId = tonumber(args[1])
+    local workbenchId = args[1]
     
     -- Nur für Admins
     if source > 0 then  -- Spieler-Befehl
@@ -387,42 +504,46 @@ RegisterCommand('repairworkbench', function(source, args, rawCommand)
         if not xPlayer.getGroup() == 'admin' then return end
     end
     
-    if not entityNetId then
+    if not workbenchId then
         if source > 0 then
-            SendNotification(source, "Verwendung: /repairworkbench [entityNetId]", "error")
+            SendNotification(source, "Verwendung: /repairworkbench [workbenchId]", "error")
         else
-            print("Verwendung: repairworkbench [entityNetId]")
+            if Config.Debug then
+                print("Verwendung: repairworkbench [workbenchId]")
+            end
         end
         return
     end
     
     -- Workbench reparieren
-    if workbenchUsage[entityNetId] then
-        workbenchUsage[entityNetId].broken = false
-        workbenchUsage[entityNetId].uses = 0
+    if workbenchUsage[workbenchId] then
+        workbenchUsage[workbenchId].broken = false
+        workbenchUsage[workbenchId].uses = 0
         
         -- In Datenbank aktualisieren
-        MySQL.Async.execute('UPDATE workbench_durability SET uses_count = 0, is_broken = 0 WHERE entity_net_id = @netId', {
-            ['@netId'] = entityNetId
-        })
+        UpdateWorkbenchInDB(workbenchId, {uses_count = 0, is_broken = false})
         
         if source > 0 then
-            SendNotification(source, "Workbench " .. entityNetId .. " wurde repariert.", "success")
+            SendNotification(source, "Workbench " .. workbenchId .. " wurde repariert.", "success")
         else
-            print("Workbench " .. entityNetId .. " wurde repariert.")
+            if Config.Debug then
+                print("Workbench " .. workbenchId .. " wurde repariert.")
+            end
         end
     else
         if source > 0 then
             SendNotification(source, "Workbench nicht gefunden.", "error")
         else
-            print("Workbench nicht gefunden.")
+            if Config.Debug then
+                print("Workbench nicht gefunden.")
+            end
         end
     end
 end, true)
 
 -- Admin-Befehl: Workbench-Status anzeigen
 RegisterCommand('workbenchstatus', function(source, args, rawCommand)
-    local entityNetId = tonumber(args[1])
+    local workbenchId = args[1]
     
     -- Nur für Admins
     if source > 0 then  -- Spieler-Befehl
@@ -430,30 +551,36 @@ RegisterCommand('workbenchstatus', function(source, args, rawCommand)
         if not xPlayer.getGroup() == 'admin' then return end
     end
     
-    if not entityNetId then
+    if not workbenchId then
         if source > 0 then
-            SendNotification(source, "Verwendung: /workbenchstatus [entityNetId]", "error")
+            SendNotification(source, "Verwendung: /workbenchstatus [workbenchId]", "error")
         else
-            print("Verwendung: workbenchstatus [entityNetId]")
+            if Config.Debug then
+                print("Verwendung: workbenchstatus [workbenchId]")
+            end
         end
         return
     end
     
     -- Workbench-Status anzeigen
-    if workbenchUsage[entityNetId] then
-        local status = workbenchUsage[entityNetId]
-        local statusText = "Workbench " .. entityNetId .. ": " .. status.uses .. " Nutzungen, " .. (status.broken and "KAPUTT" or "FUNKTIONSFÄHIG")
+    if workbenchUsage[workbenchId] then
+        local status = workbenchUsage[workbenchId]
+        local statusText = "Workbench " .. workbenchId .. ": " .. status.uses .. " Nutzungen, Level " .. status.level .. ", " .. (status.broken and "KAPUTT" or "FUNKTIONSFÄHIG")
         
         if source > 0 then
             SendNotification(source, statusText, "info")
         else
-            print(statusText)
+            if Config.Debug then
+                print(statusText)
+            end
         end
     else
         if source > 0 then
             SendNotification(source, "Workbench nicht gefunden.", "error")
         else
-            print("Workbench nicht gefunden.")
+            if Config.Debug then
+                print("Workbench nicht gefunden.")
+            end
         end
     end
 end, true)
@@ -570,15 +697,13 @@ exports('GetPlayerRecipes', function(source)
 end)
 
 -- Export: Workbench reparieren
-exports('RepairWorkbench', function(entityNetId)
-    if workbenchUsage[entityNetId] then
-        workbenchUsage[entityNetId].broken = false
-        workbenchUsage[entityNetId].uses = 0
+exports('RepairWorkbench', function(workbenchId)
+    if workbenchUsage[workbenchId] then
+        workbenchUsage[workbenchId].broken = false
+        workbenchUsage[workbenchId].uses = 0
         
         -- In Datenbank aktualisieren
-        MySQL.Async.execute('UPDATE workbench_durability SET uses_count = 0, is_broken = 0 WHERE entity_net_id = @netId', {
-            ['@netId'] = entityNetId
-        })
+        UpdateWorkbenchInDB(workbenchId, {uses_count = 0, is_broken = false})
         
         return true
     end
@@ -586,12 +711,19 @@ exports('RepairWorkbench', function(entityNetId)
 end)
 
 -- Export: Workbench-Status abrufen
-exports('GetWorkbenchStatus', function(entityNetId)
-    if workbenchUsage[entityNetId] then
+exports('GetWorkbenchStatus', function(workbenchId)
+    if workbenchUsage[workbenchId] then
+        local status = workbenchUsage[workbenchId]
+        local level = status.level or 1
+        local levelBenefit = Config.UpgradeSystem.levelBenefits[level]
+        local maxFreeCrafts = levelBenefit and levelBenefit.maxFreeCrafts or Config.WorkbenchDurability.maxFreeCrafts
+        
         return {
-            uses = workbenchUsage[entityNetId].uses,
-            broken = workbenchUsage[entityNetId].broken,
-            maxFreeCrafts = Config.WorkbenchDurability.maxFreeCrafts
+            uses = status.uses,
+            broken = status.broken,
+            level = level,
+            maxFreeCrafts = maxFreeCrafts,
+            entityNetId = status.entityNetId
         }
     end
     return nil
@@ -736,25 +868,74 @@ ESX.RegisterServerCallback('crafting:server:getPlayerRecipes', function(source, 
 end)
 
 -- Callback für Workbench-Status
-ESX.RegisterServerCallback('crafting:server:getWorkbenchStatus', function(source, cb, entityNetId)
-    if workbenchUsage[entityNetId] then
-        cb(workbenchUsage[entityNetId])
+ESX.RegisterServerCallback('crafting:server:getWorkbenchStatus', function(source, cb, workbenchId)
+    if not workbenchId then
+        if Config.Debug then
+            print("^1[CRAFTING] getWorkbenchStatus: Keine workbench_id übergeben^7")
+        end
+        cb({ uses = 0, broken = false, level = 1, maxFreeCrafts = Config.WorkbenchDurability.maxFreeCrafts })
+        return
+    end
+    
+    if workbenchUsage[workbenchId] then
+        local status = workbenchUsage[workbenchId]
+        local level = status.level or 1
+        local levelBenefit = Config.UpgradeSystem.levelBenefits[level]
+        local maxFreeCrafts = levelBenefit and levelBenefit.maxFreeCrafts or Config.WorkbenchDurability.maxFreeCrafts
+        
+        cb({
+            uses = status.uses,
+            broken = status.broken,
+            level = level,
+            maxFreeCrafts = maxFreeCrafts
+        })
     else
         -- Von Datenbank laden, falls nicht im Cache
-        MySQL.Async.fetchAll('SELECT uses_count, is_broken FROM workbench_durability WHERE entity_net_id = @netId', {
-            ['@netId'] = entityNetId
+        MySQL.Async.fetchAll('SELECT uses_count, is_broken, level FROM placed_workbenches WHERE (object_id = @workbenchId OR unique_id = @workbenchId) AND is_active = 1', {
+            ['@workbenchId'] = workbenchId
         }, function(results)
             if results and #results > 0 then
                 local result = results[1]
-                workbenchUsage[entityNetId] = {
+                local level = result.level or 1
+                workbenchUsage[workbenchId] = {
                     uses = result.uses_count,
-                    broken = result.is_broken == 1
+                    broken = result.is_broken == 1,
+                    level = level
                 }
-                cb(workbenchUsage[entityNetId])
+                
+                local levelBenefit = Config.UpgradeSystem.levelBenefits[level]
+                local maxFreeCrafts = levelBenefit and levelBenefit.maxFreeCrafts or Config.WorkbenchDurability.maxFreeCrafts
+                
+                cb({
+                    uses = result.uses_count,
+                    broken = result.is_broken == 1,
+                    level = level,
+                    maxFreeCrafts = maxFreeCrafts
+                })
             else
-                cb({ uses = 0, broken = false })
+                if Config.Debug then
+                    print("^1[CRAFTING] getWorkbenchStatus: Werkbank " .. tostring(workbenchId) .. " nicht in Datenbank gefunden^7")
+                end
+                cb({ uses = 0, broken = false, level = 1, maxFreeCrafts = Config.WorkbenchDurability.maxFreeCrafts })
             end
         end)
+    end
+end)
+
+-- Callback: Prüfen ob Spieler ein Item hat
+ESX.RegisterServerCallback('crafting:server:hasItem', function(source, cb, itemName)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if not xPlayer then
+        cb(false, 0)
+        return
+    end
+    
+    local item = xPlayer.getInventoryItem(itemName)
+    if item then
+        local itemCount = item.amount or 0
+        cb(itemCount > 0, itemCount)
+    else
+        cb(false, 0)
     end
 end)
 
@@ -773,7 +954,9 @@ RegisterCommand('giverecipe', function(source, args, rawCommand)
         if source > 0 then -- Spieler-Befehl
             SendNotification(source, "Verwendung: /giverecipe [spielerId] [rezeptName]", "error")
         else -- Server-Konsole
-            print("Verwendung: giverecipe [spielerId] [rezeptName]")
+            if Config.Debug then
+                print("Verwendung: giverecipe [spielerId] [rezeptName]")
+            end
         end
         return
     end
@@ -783,7 +966,9 @@ RegisterCommand('giverecipe', function(source, args, rawCommand)
         if source > 0 then -- Spieler-Befehl
             SendNotification(source, "Dieses Rezept existiert nicht.", "error")
         else -- Server-Konsole
-            print("Dieses Rezept existiert nicht.")
+            if Config.Debug then
+                print("Dieses Rezept existiert nicht.")
+            end
         end
         return
     end
@@ -795,7 +980,9 @@ RegisterCommand('giverecipe', function(source, args, rawCommand)
     if source > 0 then -- Spieler-Befehl
         SendNotification(source, "Rezept " .. recipeName .. " wurde Spieler " .. targetId .. " beigebracht.", "success")
     else -- Server-Konsole
-        print("Rezept " .. recipeName .. " wurde Spieler " .. targetId .. " beigebracht.")
+        if Config.Debug then
+            print("Rezept " .. recipeName .. " wurde Spieler " .. targetId .. " beigebracht.")
+        end
     end
 end, true)  -- Restricted command
 
@@ -814,7 +1001,9 @@ RegisterCommand('removerecipe', function(source, args, rawCommand)
         if source > 0 then -- Spieler-Befehl
             SendNotification(source, "Verwendung: /removerecipe [spielerId] [rezeptName]", "error")
         else -- Server-Konsole
-            print("Verwendung: removerecipe [spielerId] [rezeptName]")
+            if Config.Debug then
+                print("Verwendung: removerecipe [spielerId] [rezeptName]")
+            end
         end
         return
     end
@@ -830,7 +1019,9 @@ RegisterCommand('removerecipe', function(source, args, rawCommand)
         if source > 0 then -- Spieler-Befehl
             SendNotification(source, "Spieler nicht gefunden.", "error")
         else -- Server-Konsole
-            print("Spieler nicht gefunden.")
+            if Config.Debug then
+                print("Spieler nicht gefunden.")
+            end
         end
         return
     end
@@ -845,7 +1036,9 @@ RegisterCommand('removerecipe', function(source, args, rawCommand)
             if source > 0 then -- Spieler-Befehl
                 SendNotification(source, "Rezept " .. recipeName .. " wurde von Spieler " .. targetId .. " entfernt.", "success")
             else -- Server-Konsole
-                print("Rezept " .. recipeName .. " wurde von Spieler " .. targetId .. " entfernt.")
+                if Config.Debug then
+                    print("Rezept " .. recipeName .. " wurde von Spieler " .. targetId .. " entfernt.")
+                end
             end
             
             -- Rezepte des Spielers aktualisieren
@@ -855,7 +1048,9 @@ RegisterCommand('removerecipe', function(source, args, rawCommand)
             if source > 0 then -- Spieler-Befehl
                 SendNotification(source, "Spieler " .. targetId .. " kennt dieses Rezept nicht.", "error")
             else -- Server-Konsole
-                print("Spieler " .. targetId .. " kennt dieses Rezept nicht.")
+                if Config.Debug then
+                    print("Spieler " .. targetId .. " kennt dieses Rezept nicht.")
+                end
             end
         end
     end)
@@ -888,5 +1083,288 @@ AddEventHandler('removeRandomRecipeItem', function()
     if itemCount > 0 then
         -- Entferne ein Stück des Items
         xPlayer.removeInventoryItem('random_rezepte_erlernen', 1)
+    end
+end)
+
+-- Event: Prop wurde erfolgreich platziert, entferne Item aus Inventar
+RegisterNetEvent('crafting:server:propPlaced')
+AddEventHandler('crafting:server:propPlaced', function(itemName, slot, placeData)
+    local src = source
+    local xPlayer = ESX.GetPlayerFromId(src)
+    
+    if not xPlayer then return end
+    
+    -- Prüfe ob Item in Config existiert
+    if not Config.PlaceableProps[itemName] then
+        if Config.Debug then
+            print("^1[CRAFTING ERROR] Ungültiges Item: " .. itemName .. "^7")
+        end
+        return
+    end
+    
+    -- Prüfe ob Spieler das Item hat
+    local inventoryItem = xPlayer.getInventoryItem(itemName)
+    local itemCount = inventoryItem and inventoryItem.amount or 0
+    
+    if itemCount > 0 then
+        -- Entferne das Item
+        xPlayer.removeInventoryItem(itemName, 1)
+        
+        if Config.Debug then
+            print("^2[CRAFTING] Item entfernt: " .. itemName .. " von Spieler " .. src .. "^7")
+            if placeData and placeData.objectId then
+                print("^3[CRAFTING] ObjectId: " .. placeData.objectId .. "^7")
+            else
+                print("^1[CRAFTING] WARNUNG: Keine ObjectId vom MapBuilder!^7")
+            end
+        end
+        
+        SendNotification(src, Config.PlaceableProps[itemName].label .. " wurde platziert!", "success")
+        
+        -- Speichere platzierte Werkbank in Datenbank ohne Metadaten
+        if placeData then
+            local uniqueId = 'workbench_' .. os.time() .. '_' .. src
+            local objectId = placeData.objectId  -- Kann NULL sein, das ist OK für INT-Spalten
+            
+            -- Cache-Key: Verwende uniqueId wenn keine objectId vorhanden
+            local cacheKey = objectId or uniqueId
+            
+            -- Speichere placed_workbenches MIT Haltbarkeitsdaten
+            MySQL.Async.execute('INSERT INTO placed_workbenches (unique_id, workbench_type, owner_identifier, coords, heading, object_id, uses_count, is_broken, level) VALUES (@uniqueId, @type, @owner, @coords, @heading, @objectId, @uses, @broken, @level)', {
+                ['@uniqueId'] = uniqueId,
+                ['@type'] = itemName,
+                ['@owner'] = xPlayer.identifier,
+                ['@coords'] = json.encode(placeData.position),
+                ['@heading'] = placeData.rotation and placeData.rotation.z or 0.0,
+                ['@objectId'] = objectId,  -- NULL ist erlaubt für INT-Spalten
+                ['@uses'] = 0,  -- Startet bei 0 Uses
+                ['@broken'] = 0,  -- Nicht kaputt
+                ['@level'] = 1  -- Level 1
+            }, function(rowsChanged)
+                if Config.Debug then
+                    print("^2[CRAFTING] Werkbank in placed_workbenches gespeichert (ID: " .. uniqueId .. ", ObjectId: " .. tostring(objectId or "NULL") .. ", Level: 1)^7")
+                end
+                
+                -- Speichere platzierte Werkbank im Cache
+                placedWorkbenches[cacheKey] = {
+                    unique_id = uniqueId,
+                    workbench_type = itemName,
+                    owner = xPlayer.identifier,
+                    coords = placeData.position,
+                    heading = placeData.rotation and placeData.rotation.z or 0.0,
+                    object_id = objectId,
+                    cache_key = cacheKey
+                }
+                
+                -- Speichere in workbenchUsage Cache
+                local workbenchId = cacheKey
+                workbenchUsage[workbenchId] = {
+                    uses = 0,
+                    broken = false,
+                    level = 1
+                }
+                
+                -- Benachrichtige alle Clients über neue platzierte Werkbank
+                TriggerClientEvent('crafting:client:WorkbenchPlaced', -1, cacheKey, placedWorkbenches[cacheKey])
+            end)
+        else
+            if Config.Debug then
+                print("^1[CRAFTING ERROR] Keine placeData vom Client empfangen!^7")
+            end
+        end
+    else
+        SendNotification(src, "Du hast dieses Item nicht mehr!", "error")
+    end
+end)
+
+-- RegisterWorkbenchEntity Event wurde entfernt - nicht mehr benötigt, da wir nur object_id verwenden
+
+-- Funktion: Werkbank als kaputt markieren und aus Welt löschen
+function BreakWorkbench(uniqueId, reason)
+    if not uniqueId then return false end
+    
+    -- Hole ObjectId aus Datenbank
+    MySQL.Async.fetchScalar('SELECT object_id FROM placed_workbenches WHERE unique_id = @uniqueId', {
+        ['@uniqueId'] = uniqueId
+    }, function(objectId)
+        -- Markiere als inaktiv in Datenbank
+        MySQL.Async.execute('UPDATE placed_workbenches SET is_active = 0, removed_at = NOW() WHERE unique_id = @uniqueId', {
+            ['@uniqueId'] = uniqueId
+        })
+        
+        -- Wenn ObjectId vorhanden, lösche über MapBuilder
+        if objectId then
+            -- Sende an alle Clients (oder nur in Reichweite)
+            TriggerClientEvent('crafting:client:deleteWorkbench', -1, objectId)
+            
+            if Config.Debug then
+                print("^1[CRAFTING] Werkbank " .. uniqueId .. " ist kaputt gegangen! ObjectId " .. objectId .. " wird gelöscht.^7")
+                if reason then
+                    print("^1Grund: " .. reason .. "^7")
+                end
+            end
+        else
+            -- Keine ObjectId vorhanden - manuelles Löschen erforderlich
+            if Config.Debug then
+                print("^1[CRAFTING] Werkbank " .. uniqueId .. " ist kaputt gegangen! Keine ObjectId - kann nicht automatisch gelöscht werden.^7")
+                if reason then
+                    print("^1Grund: " .. reason .. "^7")
+                end
+            end
+        end
+        
+        -- Entferne aus Cache (unabhängig von ObjectId)
+        local cacheKey = objectId or uniqueId
+        if placedWorkbenches[cacheKey] then
+            placedWorkbenches[cacheKey] = nil
+        end
+        
+        return true
+    end)
+end
+
+-- Export: Werkbank kaputt machen
+exports('BreakWorkbench', BreakWorkbench)
+
+-- Event: Werkbank reparieren
+RegisterNetEvent('crafting:server:RepairWorkbench')
+AddEventHandler('crafting:server:RepairWorkbench', function(workbenchId, itemName)
+    local src = source
+    local xPlayer = ESX.GetPlayerFromId(src)
+    
+    if not xPlayer then return end
+    if not Config.RepairSystem.enabled then
+        SendNotification(src, "Reparatur-System ist deaktiviert", "error")
+        return
+    end
+    
+    local repairData = Config.RepairSystem.repairItems[itemName]
+    if not repairData then
+        SendNotification(src, "Ungültiges Reparatur-Item", "error")
+        return
+    end
+    
+    -- Prüfe ob Spieler das Item hat
+    local item = xPlayer.getInventoryItem(itemName)
+    local itemCount = item and item.amount or 0
+    
+    if itemCount < 1 then
+        SendNotification(src, "Du hast kein " .. itemName, "error")
+        return
+    end
+    
+    -- Prüfe ob Workbench existiert
+    if not workbenchUsage[workbenchId] then
+        SendNotification(src, "Werkbank nicht gefunden", "error")
+        return
+    end
+    
+    local workbench = workbenchUsage[workbenchId]
+    
+    -- Item verbrauchen
+    if repairData.consumeItem then
+        xPlayer.removeInventoryItem(itemName, 1)
+    end
+    
+    -- Repariere Werkbank
+    workbench.broken = false
+    workbench.uses = math.max(0, workbench.uses - repairData.repairAmount)
+    
+    -- In Datenbank aktualisieren
+    UpdateWorkbenchInDB(workbenchId, {uses_count = workbench.uses, is_broken = false})
+    
+    SendNotification(src, "Werkbank erfolgreich repariert!", "success")
+    
+    if Config.Debug then
+        print("^2[CRAFTING] Werkbank " .. workbenchId .. " wurde von Spieler " .. src .. " repariert^7")
+    end
+end)
+
+-- Event: Werkbank upgraden
+RegisterNetEvent('crafting:server:UpgradeWorkbench')
+AddEventHandler('crafting:server:UpgradeWorkbench', function(workbenchId, targetLevel)
+    local src = source
+    local xPlayer = ESX.GetPlayerFromId(src)
+    
+    if not xPlayer then return end
+    if not Config.UpgradeSystem.enabled then
+        SendNotification(src, "Upgrade-System ist deaktiviert", "error")
+        return
+    end
+    
+    local upgradeReq = Config.UpgradeSystem.upgradeRequirements[targetLevel]
+    if not upgradeReq then
+        SendNotification(src, "Ungültiges Upgrade-Level", "error")
+        return
+    end
+    
+    -- Prüfe ob Workbench existiert
+    if not workbenchUsage[workbenchId] then
+        SendNotification(src, "Werkbank nicht gefunden", "error")
+        return
+    end
+    
+    local workbench = workbenchUsage[workbenchId]
+    local currentLevel = workbench.level or 1
+    
+    -- Prüfe ob Upgrade möglich ist
+    if currentLevel >= targetLevel then
+        SendNotification(src, "Werkbank ist bereits auf diesem Level oder höher", "error")
+        return
+    end
+    
+    if targetLevel ~= currentLevel + 1 then
+        SendNotification(src, "Du kannst nur ein Level auf einmal upgraden", "error")
+        return
+    end
+    
+    -- Prüfe alle benötigten Items
+    local hasAllItems = true
+    for _, itemReq in ipairs(upgradeReq.items) do
+        local item = xPlayer.getInventoryItem(itemReq.item)
+        local itemCount = item and item.amount or 0
+        
+        if itemCount < itemReq.amount then
+            hasAllItems = false
+            SendNotification(src, "Nicht genug " .. itemReq.item, "error")
+            break
+        end
+    end
+    
+    if not hasAllItems then
+        return
+    end
+    
+    -- Prüfe Geld
+    if upgradeReq.cost > 0 then
+        if xPlayer.getMoney() < upgradeReq.cost then
+            SendNotification(src, "Nicht genug Geld! Benötigt: $" .. upgradeReq.cost, "error")
+            return
+        end
+    end
+    
+    -- Entferne Items
+    for _, itemReq in ipairs(upgradeReq.items) do
+        xPlayer.removeInventoryItem(itemReq.item, itemReq.amount)
+    end
+    
+    -- Entferne Geld
+    if upgradeReq.cost > 0 then
+        xPlayer.removeMoney(upgradeReq.cost)
+    end
+    
+    -- Upgrade durchführen
+    workbench.level = targetLevel
+    workbench.uses = 0  -- Nutzungen zurücksetzen bei Upgrade
+    workbench.broken = false  -- Repariere auch gleichzeitig
+    
+    -- In Datenbank aktualisieren
+    UpdateWorkbenchInDB(workbenchId, {level = targetLevel, uses_count = 0, is_broken = false})
+    
+    local levelBenefit = Config.UpgradeSystem.levelBenefits[targetLevel]
+    SendNotification(src, "Werkbank erfolgreich auf " .. levelBenefit.label .. " verbessert!", "success")
+    
+    if Config.Debug then
+        print("^2[CRAFTING] Werkbank " .. workbenchId .. " wurde von Spieler " .. src .. " auf Level " .. targetLevel .. " verbessert^7")
     end
 end)

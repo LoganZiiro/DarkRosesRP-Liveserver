@@ -17,7 +17,7 @@ Config.WorkbenchDurability = {
 Config.CraftingStations = {
     ["waffentisch"] = {
         label = "Waffenwerkbank",
-        model = `prop_toolchest_03`, -- Prop Model Hash
+        model = `gr_prop_gr_bench_01a`, -- Prop Model Hash
         coords = {
             vector3(1224.4, -1434.6, 34.8), -- Standort 1
             vector3(1775.4, 3335.6, 41.1),  -- Standort 2
@@ -115,15 +115,12 @@ Config.Recipes = {
     }]]--
 }
 
--- Interaktions-Einstellungen (ESX-System)
+-- Interaktions-Einstellungen
 Config.Interaction = {
-    useKeyPrompts = true,              -- Zeigt Tastenprompts an (E für Craften, G für Einpacken)
-    interactionDistance = 2.5,         -- Standardinteraktionsdistanz
-    showDistanceInPrompt = true,       -- Zeigt Entfernung im Prompt an
-    enableMarkers = true,              -- Marker an Workbenches anzeigen
-    markerType = 1,                    -- Marker-Typ
-    markerSize = vector3(2.0, 2.0, 0.5), -- Marker-Größe
-    markerColor = {r = 0, g = 255, b = 0, a = 150}, -- Marker-Farbe (Grün)
+    useOxTarget = true,                -- ox_target verwenden (false = 3D Text)
+    interactionDistance = 2.5,         -- Interaktionsdistanz für ox_target
+    targetIcon = "fas fa-hammer",      -- Icon für ox_target
+    targetLabel = "Werkbank öffnen",   -- Label für ox_target
     showWorkbenchStatus = true,        -- Zeigt Workbench-Status im Prompt
 }
 
@@ -183,49 +180,81 @@ Config.RepairSystem = {
     mechanicJobOnly = false                 -- Nur Mechaniker können reparieren
 }
 
--- Partikel- und Sound-Effekte
-Config.Effects = {
-    workbenchBreak = {
-        particles = {
-            enabled = true,
-            asset = "core",
-            effect = "exp_grd_bzgas_smoke",
-            duration = 10000,   -- 10 Sekunden
-            scale = 1.0
+-- Upgrade-System für Werkbänke
+Config.UpgradeSystem = {
+    enabled = true,                 -- Upgrade-System aktivieren
+    maxLevel = 3,                   -- Maximales Werkbank-Level
+    
+    -- Level-spezifische Vorteile
+    levelBenefits = {
+        [1] = {  -- Level 1 (Standard)
+            label = "Basis-Werkbank",
+            maxFreeCrafts = 20,         -- Kostenlose Crafts vor Verschleiß
+            breakChanceModifier = 1.0,  -- Multiplier für Bruchwahrscheinlichkeit
+            craftingSpeedModifier = 1.0 -- Multiplier für Crafting-Geschwindigkeit
         },
-        sounds = {
-            enabled = true,
-            sound = "CHECKPOINT_MISSED",
-            soundset = "HUD_MINI_GAME_SOUNDSET",
-            volume = 0.5
+        [2] = {  -- Level 2
+            label = "Verbesserte Werkbank",
+            maxFreeCrafts = 40,         -- Mehr kostenlose Crafts
+            breakChanceModifier = 0.7,  -- 30% weniger Bruchwahrscheinlichkeit
+            craftingSpeedModifier = 0.85 -- 15% schneller
+        },
+        [3] = {  -- Level 3
+            label = "Meister-Werkbank",
+            maxFreeCrafts = 80,         -- Noch mehr kostenlose Crafts
+            breakChanceModifier = 0.4,  -- 60% weniger Bruchwahrscheinlichkeit
+            craftingSpeedModifier = 0.70 -- 30% schneller
         }
     },
-    workbenchRepair = {
-        particles = {
-            enabled = true,
-            asset = "core",
-            effect = "exp_grd_flare",
-            duration = 3000,
-            scale = 0.5
+    
+    -- Upgrade-Anforderungen pro Level
+    upgradeRequirements = {
+        [2] = {  -- Upgrade auf Level 2
+            items = {
+                {item = "stahl", amount = 50},
+                {item = "schrauben", amount = 30},
+                {item = "werkzeugkasten", amount = 2}
+            },
+            time = 60,      -- Sekunden für Upgrade
+            cost = 5000     -- Geldkosten (optional, 0 = keine Kosten)
         },
-        sounds = {
-            enabled = true,
-            sound = "CHECKPOINT_PERFECT",
-            soundset = "HUD_MINI_GAME_SOUNDSET",
-            volume = 0.3
+        [3] = {  -- Upgrade auf Level 3
+            items = {
+                {item = "stahl", amount = 100},
+                {item = "schrauben", amount = 60},
+                {item = "profi_werkzeugkasten", amount = 3},
+                {item = "elektronik", amount = 20}
+            },
+            time = 120,     -- Sekunden für Upgrade
+            cost = 15000    -- Geldkosten
         }
+    },
+    
+    -- Upgrade-Animation
+    upgradeAnimation = {
+        dict = "mini@repair",
+        anim = "fixing_a_ped",
+        flag = 1
+    },
+    
+    -- Reparatur-Animation
+    repairAnimation = {
+        dict = "mini@repair",
+        anim = "fixing_a_ped",
+        flag = 1
     }
 }
 
--- Statistiken und Logs
-Config.Statistics = {
-    enabled = true,                 -- Statistik-System aktivieren
-    logWorkbenchUsage = true,      -- Workbench-Nutzung loggen
-    logCraftingActivity = true,    -- Crafting-Aktivität loggen
-    logBreakEvents = true,         -- Workbench-Kaputtgehen loggen
-    logRepairEvents = true,        -- Reparatur-Events loggen
-    webhookUrl = "",               -- Discord Webhook für Logs (optional)
-    detailedLogs = false           -- Detaillierte Logs (Performance-Impact)
+-- Werkbank-Management
+Config.WorkbenchManagement = {
+    useOxTarget = true,                     -- ox_target für Werkbank-Interaktion verwenden
+    interactionDistance = 2.0,              -- Interaktionsdistanz
+    targetIcon = "fas fa-tools",            -- Icon für ox_target
+    targetLabel = "Werkbank verwalten",     -- Label für ox_target
+    
+    showStatusInMenu = true,                -- Status im Menü anzeigen
+    showUpgradeOption = true,               -- Upgrade-Option im Menü anzeigen
+    showRepairOption = true                 -- Reparatur-Option im Menü anzeigen
 }
 
 -- Key Bindings (Tastenbelegung)
@@ -240,4 +269,22 @@ Config.Keys = {
     rotateLeft = 174,  -- Pfeil nach links
     rotateRight = 175, -- Pfeil nach rechts
     spaceSelect = 22   -- Leertaste als alternative Auswahltaste
+}
+
+-- Platzierbare Props mit MapBuilder (Item-basiert)
+Config.PlaceableProps = {
+    -- Werkbänke (WICHTIG: stationType muss mit Config.CraftingStations übereinstimmen)
+    ["werkbank_waffen"] = {
+        label = "Tragbare Waffenwerkbank",
+        model = "gr_prop_gr_bench_01a",           -- Das Prop-Model das platziert werden soll
+        description = "Eine mobile Werkbank für Waffenherstellung",
+        stationType = "waffentisch"               -- Verknüpft mit CraftingStations["waffentisch"]
+    },
+    
+    ["werkbank_chemie"] = {
+        label = "Tragbares Chemielabor",
+        model = "bkr_prop_meth_table01a",
+        description = "Ein mobiles Labor für chemische Arbeiten",
+        stationType = "chemietisch"               -- Verknüpft mit CraftingStations["chemietisch"]
+    }
 }
