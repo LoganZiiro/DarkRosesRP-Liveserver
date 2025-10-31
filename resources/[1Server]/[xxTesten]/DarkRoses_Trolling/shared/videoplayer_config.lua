@@ -35,7 +35,7 @@ Config.VideoItems = {
     {
         itemName = 'video_item_1', -- Item Name (muss in ESX DB existieren)
         name = "Video 1", -- Anzeigename (optional, für Logs)
-        videoUrl = "videos/jumpscare1.mp4", -- URL zum Video-File (HTTP/HTTPS) oder lokaler Pfad (z.B. "videos/video1.mp4")
+        videoUrl = "https://files.darkroses-rp.de/raw/U7ag1c00qD1Up3nF.mp4", -- URL zum Video-File (HTTP/HTTPS) oder lokaler Pfad (z.B. "videos/video1.mp4")
         soundUrl = "https://files.darkroses-rp.de/raw/rCSTgvyXzxy3WPzC.mp3", -- Optional: Separater Sound (wenn nil, wird Video-Sound verwendet)
         -- WICHTIG: Für lokale Sound-Dateien benötigt high_3dsounds HTTP/HTTPS URLs - lokale Sounds funktionieren NICHT!
     }
