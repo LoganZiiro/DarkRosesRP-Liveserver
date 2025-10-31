@@ -1,5 +1,3 @@
-console.log('[MusicPlayer] Script geladen');
-
 let currentVolume = 50;
 let isPlaying = false;
 
@@ -7,15 +5,11 @@ let isPlaying = false;
 window.addEventListener('message', function(event) {
     const data = event.data;
     
-    console.log('[MusicPlayer] NUI Message erhalten:', data.action);
-    
     switch(data.action) {
         case 'showPlayer':
-            console.log('[MusicPlayer] Zeige Player...');
             showPlayer(data);
             break;
         case 'hidePlayer':
-            console.log('[MusicPlayer] Verstecke Player...');
             hidePlayer();
             break;
         case 'updatePlayState':
@@ -32,8 +26,6 @@ function showPlayer(data) {
     const trackName = document.getElementById('trackName');
     const albumCover = document.getElementById('albumCover');
     const volumeSlider = document.getElementById('volumeSlider');
-    
-    console.log('[MusicPlayer] showPlayer aufgerufen mit Daten:', data);
     
     if (data.track) {
         trackName.textContent = data.track.name || 'Unbekannter Track';
@@ -57,17 +49,12 @@ function showPlayer(data) {
     }
     
     player.style.display = 'flex';
-    console.log('[MusicPlayer] Player angezeigt');
 }
 
 function hidePlayer() {
-    console.log('[MusicPlayer] hidePlayer aufgerufen');
     const player = document.getElementById('musicPlayer');
     if (player) {
         player.style.display = 'none';
-        console.log('[MusicPlayer] Player versteckt');
-    } else {
-        console.error('[MusicPlayer] Player-Element nicht gefunden!');
     }
 }
 
@@ -89,23 +76,12 @@ function updateVolumeDisplay(volume) {
 
 // Event Listeners registrieren wenn DOM geladen ist
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('[MusicPlayer] DOM geladen, registriere Event-Listener');
-    
     const closeBtn = document.getElementById('closeBtn');
     const volumeSlider = document.getElementById('volumeSlider');
-    
-    if (!closeBtn) {
-        console.error('[MusicPlayer] closeBtn nicht gefunden!');
-    }
-    if (!volumeSlider) {
-        console.error('[MusicPlayer] volumeSlider nicht gefunden!');
-    }
     
     // Close Button
     if (closeBtn) {
         closeBtn.addEventListener('click', function() {
-            console.log('[MusicPlayer] Close-Button geklickt');
-            
             // UI sofort verstecken (nicht auf Callback warten)
             hidePlayer();
             
@@ -116,8 +92,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({})
-            }).catch(err => {
-                console.error('[MusicPlayer] disableMouse Fehler:', err);
             });
             
             // Callback zum Server senden für Cleanup
@@ -127,10 +101,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({})
-            }).then(resp => resp.json()).then(data => {
-                console.log('[MusicPlayer] closePlayer Response:', data);
-            }).catch(err => {
-                console.error('[MusicPlayer] closePlayer Fehler:', err);
             });
         });
     }
@@ -142,8 +112,6 @@ document.addEventListener('DOMContentLoaded', function() {
             currentVolume = volume;
             updateVolumeDisplay(volume);
             
-            console.log('[MusicPlayer] Volume-Slider geändert zu:', volume);
-            
             fetch(`https://${GetParentResourceName()}/changeVolume`, {
                 method: 'POST',
                 headers: {
@@ -152,15 +120,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 body: JSON.stringify({
                     volume: volume / 100
                 })
-            }).then(resp => resp.json()).then(data => {
-                console.log('[MusicPlayer] changeVolume Response:', data);
-            }).catch(err => {
-                console.error('[MusicPlayer] changeVolume Fehler:', err);
             });
         });
     }
-    
-    console.log('[MusicPlayer] Event-Listener registriert');
 });
 
 // ESC Taste zum Schließen
