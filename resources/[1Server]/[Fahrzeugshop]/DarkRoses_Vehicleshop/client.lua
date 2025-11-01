@@ -823,7 +823,7 @@ function spawnVehicle(modelHash, pos, forTestDrive, plate)
 		end
 
 		if Config.useLegacyFuel then
-			exports["DarkRoses_Tankstelle"]:SetFuel(veh, 100)
+			exports["DarkRoses_Gasstation"]:SetFuel(veh, 100)
 		end
 		
 		-- SetVehicleCustomPrimaryColour(spawnedVehicle, 0, 0, 0)
