@@ -698,7 +698,15 @@ local function openProjectManagement()
             })
             
             if input then
-                TriggerServerEvent('glitch-spawnobjects:createProject', input[1], input[2] or '')
+                local result = lib.callback.await('glitch-spawnobjects:createProject', false, input[1], input[2] or '')
+                
+                if result and result.success then
+                    lib.notify({title = "", description = locale('project_created'), type = "success"})
+                    -- Refresh the project list
+                    openProjectManagement()
+                else
+                    lib.notify({title = "", description = result and locale(result.message) or "Unknown error", type = "error"})
+                end
             end
         end
     })
