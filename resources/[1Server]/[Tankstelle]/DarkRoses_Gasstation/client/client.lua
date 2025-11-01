@@ -3,7 +3,10 @@ local isRefueling = false
 local currentVehicle = nil
 
 -- Fuel Management System
-local VehicleFuel = {} -- Speichert Fuel pro Fahrzeug
+VehicleFuel = {} -- Speichert Fuel pro Fahrzeug (GLOBAL für charging_client.lua)
+ChargingVehicles = {} -- Speichert welche Fahrzeuge gerade laden (GLOBAL für charging_client.lua)
+local VehicleCurrentFuelType = {} -- Speichert aktuellen Kraftstofftyp im Tank
+local VehicleWrongFuelTimer = {} -- Speichert Timer für Falschbetankung
 
 -- Funktion um den echten Spawn-Namen des Fahrzeugs zu erhalten
 local function GetVehicleSpawnName(vehicle)
@@ -33,12 +36,37 @@ local function GetVehicleSpawnName(vehicle)
     return nil
 end
 
+-- Funktion um den Kraftstofftyp basierend auf Fahrzeugklasse zu bestimmen
+local function GetDefaultFuelType(vehicle)
+    if not DoesEntityExist(vehicle) then return 'petrol' end
+    
+    local class = GetVehicleClass(vehicle)
+    
+    -- Klassen: https://docs.fivem.net/natives/?_0x29439776AAA00A62
+    if class == 16 then -- Flugzeuge
+        return 'kerosene'
+    elseif class == 15 then -- Helikopter
+        return 'kerosene'
+    elseif class == 20 then -- Commercial (Busse, LKWs)
+        return 'diesel'
+    elseif class == 19 then -- Utility (Baufahrzeuge)
+        return 'diesel'
+    elseif class == 17 then -- Service (Lieferwagen, etc)
+        return 'diesel'
+    elseif class == 18 then -- Emergency (Notfall-Fahrzeuge)
+        return 'diesel'
+    else
+        return 'petrol' -- Standard: Benzin
+    end
+end
+
 -- Funktion um Fahrzeug-spezifische Einstellungen zu erhalten
 local function GetVehicleSettings(vehicle)
     if not DoesEntityExist(vehicle) then
         return {
             fuelCapacity = Config.MaxFuel,
-            consumptionMultiplier = Config.DefaultConsumptionMultiplier
+            consumptionMultiplier = Config.DefaultConsumptionMultiplier,
+            fuelType = 'petrol'
         }
     end
     
@@ -46,24 +74,35 @@ local function GetVehicleSettings(vehicle)
     
     -- Prüfe ob es spezifische Einstellungen für dieses Fahrzeug gibt
     if spawnName and VehicleConfig.Settings[spawnName] then
-        if Config.DebugMode then
-            print(string.format('[DEBUG] Fahrzeug erkannt: %s | Tank: %dL | Verbrauch: %.1fx', 
-                spawnName, 
-                VehicleConfig.Settings[spawnName].fuelCapacity,
-                VehicleConfig.Settings[spawnName].consumptionMultiplier))
+        local settings = VehicleConfig.Settings[spawnName]
+        
+        -- Wenn kein fuelType definiert, nutze Standard basierend auf Klasse
+        if not settings.fuelType then
+            settings.fuelType = GetDefaultFuelType(vehicle)
         end
-        return VehicleConfig.Settings[spawnName]
+        
+        if Config.DebugMode then
+            print(string.format('[DEBUG] Fahrzeug erkannt: %s | Tank: %dL | Verbrauch: %.1fx | Kraftstoff: %s', 
+                spawnName, 
+                settings.fuelCapacity,
+                settings.consumptionMultiplier,
+                settings.fuelType))
+        end
+        return settings
     end
     
     -- Fallback auf Standard-Werte
+    local defaultFuelType = GetDefaultFuelType(vehicle)
+    
     if Config.DebugMode then
-        print(string.format('[DEBUG] Nutze Standard-Werte: Tank: %dL | Verbrauch: %.1fx', 
-            Config.MaxFuel, Config.DefaultConsumptionMultiplier))
+        print(string.format('[DEBUG] Nutze Standard-Werte: Tank: %dL | Verbrauch: %.1fx | Kraftstoff: %s', 
+            Config.MaxFuel, Config.DefaultConsumptionMultiplier, defaultFuelType))
     end
     
     return {
         fuelCapacity = Config.MaxFuel,
-        consumptionMultiplier = Config.DefaultConsumptionMultiplier
+        consumptionMultiplier = Config.DefaultConsumptionMultiplier,
+        fuelType = defaultFuelType
     }
 end
 
@@ -163,9 +202,114 @@ function SetFuel(vehicle, percentage)
     SetFuelInLiters(vehicle, liters)
 end
 
+-- Funktion um aktuellen Kraftstofftyp im Tank zu erhalten
+local function GetCurrentFuelType(vehicle)
+    if not DoesEntityExist(vehicle) then return nil end
+    
+    local plate = GetVehicleNumberPlateText(vehicle)
+    if not plate then return nil end
+    
+    -- Prüfe Entity State
+    local savedType = Entity(vehicle).state.fuelType
+    if savedType then
+        VehicleCurrentFuelType[plate] = savedType
+        return savedType
+    end
+    
+    return VehicleCurrentFuelType[plate]
+end
+
+-- Funktion um Kraftstofftyp im Tank zu setzen
+local function SetCurrentFuelType(vehicle, fuelType)
+    if not DoesEntityExist(vehicle) then return end
+    
+    local plate = GetVehicleNumberPlateText(vehicle)
+    if not plate then return end
+    
+    VehicleCurrentFuelType[plate] = fuelType
+    Entity(vehicle).state:set('fuelType', fuelType, true)
+end
+
+-- Export: Tank reinigen (falschen Kraftstoff entfernen)
+function CleanFuelTank(vehicle)
+    if not DoesEntityExist(vehicle) then return false end
+    
+    local plate = GetVehicleNumberPlateText(vehicle)
+    if not plate then return false end
+    
+    -- Lösche falschen Kraftstofftyp
+    VehicleCurrentFuelType[plate] = nil
+    Entity(vehicle).state:set('fuelType', nil, true)
+    
+    -- Stoppe Timer
+    if VehicleWrongFuelTimer[plate] then
+        VehicleWrongFuelTimer[plate] = nil
+    end
+    
+    -- Repariere Fahrzeug
+    local playerPed = PlayerPedId()
+    if GetVehiclePedIsIn(playerPed, false) == vehicle then
+        SetVehicleEngineOn(vehicle, false, true, true)
+    end
+    SetVehicleUndriveable(vehicle, false)
+    SetVehicleEngineHealth(vehicle, 1000.0)
+    
+    if Config.DebugMode then
+        print(string.format('[DEBUG] Tank gereinigt für: %s', plate))
+    end
+    
+    lib.notify({
+        title = 'Tank gereinigt',
+        description = 'Der falsche Kraftstoff wurde entfernt!',
+        type = 'success'
+    })
+    
+    return true
+end
+
+-- Prüfe ob falscher Kraftstoff getankt wurde
+local function CheckWrongFuel(vehicle, newFuelType)
+    if not Config.EnableFuelTypes then return false end
+    if not DoesEntityExist(vehicle) then return false end
+    
+    local settings = GetVehicleSettings(vehicle)
+    local correctFuelType = settings.fuelType
+    
+    -- Prüfe ob Kraftstofftypen unterschiedlich sind
+    if newFuelType ~= correctFuelType then
+        return true, correctFuelType
+    end
+    
+    return false, correctFuelType
+end
+
+-- Starte Falschbetankung Timer
+local function StartWrongFuelTimer(vehicle, correctFuelType, wrongFuelType)
+    local plate = GetVehicleNumberPlateText(vehicle)
+    if not plate then return end
+    
+    -- Zufällige Zeit zwischen Min und Max
+    local damageTime = math.random(Config.WrongFuel.MinDriveTime, Config.WrongFuel.MaxDriveTime)
+    
+    VehicleWrongFuelTimer[plate] = {
+        timeLeft = damageTime,
+        correctType = correctFuelType,
+        wrongType = wrongFuelType,
+        lastWarning = 0
+    }
+    
+    if Config.DebugMode then
+        print(string.format('[DEBUG] Falschbetankung! Fahrzeug geht in %d Sekunden kaputt', damageTime))
+    end
+    
+    -- KEINE Benachrichtigung mehr beim Tanken!
+    -- Warnung kommt erst wenn Motor kaputt geht
+end
+
 -- Exports für andere Ressourcen
 exports('GetFuel', GetFuel)
 exports('SetFuel', SetFuel)
+exports('CleanFuelTank', CleanFuelTank)
 
 -- Fuel Verbrauch System
 Citizen.CreateThread(function()
@@ -184,8 +328,15 @@ Citizen.CreateThread(function()
                     if engineRunning then
                         local currentFuel = GetFuelInLiters(vehicle)
                         local settings = GetVehicleSettings(vehicle)
+                        local plate = string.gsub(GetVehicleNumberPlateText(vehicle), "%s+", "") -- Entferne Leerzeichen!
                         
-                        if currentFuel > 0 then
+                        -- Prüfe ob Fahrzeug gerade lädt (aus charging_client.lua)
+                        if ChargingVehicles[plate] then
+                            -- Fahrzeug lädt gerade, kein Verbrauch!
+                            if Config.DebugMode then
+                                print(string.format('[DEBUG] ⚡ Fahrzeug %s lädt gerade - Verbrauch deaktiviert ⚡', plate))
+                            end
+                        elseif currentFuel > 0 then
                             local fuelConsumption = 0.0
                             
                             -- Basis Verbrauch wenn Motor läuft
@@ -217,6 +368,69 @@ Citizen.CreateThread(function()
                                 description = 'Dein Tank ist leer! Du musst tanken.',
                                 type = 'error'
                             })
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- Falschbetankung Timer System
+Citizen.CreateThread(function()
+    while true do
+        Wait(1000) -- Jede Sekunde
+        
+        if Config.EnableFuelTypes then
+            local playerPed = PlayerPedId()
+            
+            if IsPedInAnyVehicle(playerPed, false) then
+                local vehicle = GetVehiclePedIsIn(playerPed, false)
+                
+                if GetPedInVehicleSeat(vehicle, -1) == playerPed then -- Fahrer
+                    local plate = GetVehicleNumberPlateText(vehicle)
+                    
+                    if plate and VehicleWrongFuelTimer[plate] then
+                        local timer = VehicleWrongFuelTimer[plate]
+                        timer.timeLeft = timer.timeLeft - 1
+                        
+                        -- Warnungen anzeigen
+                        if Config.WrongFuel.ShowWarnings then
+                            timer.lastWarning = timer.lastWarning + 1
+                            
+                            if timer.lastWarning >= Config.WrongFuel.WarningInterval then
+                                timer.lastWarning = 0
+                                
+                                lib.notify({
+                                    title = 'MOTORSCHADEN!',
+                                    description = string.format('Falscher Kraftstoff! Noch ca. %d Sekunden...', 
+                                        math.max(0, timer.timeLeft)),
+                                    type = 'error',
+                                    duration = 2000
+                                })
+                            end
+                        end
+                        
+                        -- Zeit abgelaufen - Fahrzeug kaputtmachen
+                        if timer.timeLeft <= 0 then
+                            SetVehicleEngineOn(vehicle, false, true, true)
+                            SetVehicleUndriveable(vehicle, true)
+                            
+                            if Config.WrongFuel.DamageEngine then
+                                SetVehicleEngineHealth(vehicle, 0.0)
+                            end
+                            
+                            lib.notify({
+                                title = 'TOTALAUSFALL!',
+                                description = string.format('Der Motor ist durch den falschen Kraftstoff (%s statt %s) ausgefallen!', 
+                                    Config.FuelTypes[timer.wrongType].name,
+                                    Config.FuelTypes[timer.correctType].name),
+                                type = 'error',
+                                duration = 10000
+                            })
+                            
+                            -- Timer entfernen
+                            VehicleWrongFuelTimer[plate] = nil
                         end
                     end
                 end
@@ -275,6 +489,22 @@ function IsNearGasStationProp(coords)
     return false
 end
 
+-- Hilfsfunktion: Prüft ob Fahrzeug elektrisch ist
+local function IsElectricVehicle(vehicle)
+    if not DoesEntityExist(vehicle) then return false end
+    
+    local model = GetEntityModel(vehicle)
+    
+    -- Prüfe gegen Elektrofahrzeug-Liste
+    for _, electricVehicle in ipairs(ChargingConfig.ElectricVehicles) do
+        if GetHashKey(electricVehicle) == model then
+            return true
+        end
+    end
+    
+    return false
+end
+
 -- OX_Target für Fahrzeuge hinzufügen
 exports.ox_target:addGlobalVehicle({
     {
@@ -319,8 +549,9 @@ exports.ox_target:addGlobalVehicle({
             OpenRefuelMenu(entity)
         end,
         canInteract = function(entity, distance, coords, name, bone)
-            -- Nur interagierbar wenn Motor aus ist
-            return not isRefueling and GetIsVehicleEngineRunning(entity) == false
+            -- Nur für nicht-elektrische Fahrzeuge anzeigen
+            -- E-Fahrzeuge haben ihre eigene Lade-Option über die Ladesäulen
+            return not isRefueling and GetIsVehicleEngineRunning(entity) == false and not IsElectricVehicle(entity)
         end
     }
 })
@@ -341,28 +572,124 @@ function OpenRefuelMenu(vehicle)
         return
     end
     
-    local cashPrice = math.floor(fuelNeeded * Config.PricePerLiter)
-    local cardPrice = math.floor(fuelNeeded * Config.PricePerLiter * Config.CardSurcharge)
-    
     -- Berechne Prozentsatz für Anzeige
     local fuelPercentage = (currentFuel / maxFuel) * 100
     
+    -- Wenn Kraftstoffarten aktiviert sind, zeige Auswahl
+    if Config.EnableFuelTypes then
+        lib.registerContext({
+            id = 'refuel_menu',
+            title = 'Tankstelle',
+            options = {
+                {
+                    title = 'Tank Status',
+                    description = string.format('Aktueller Tankstand: %.1f%% (%.1f/%.1fL)', 
+                        fuelPercentage, currentFuel, maxFuel),
+                    icon = 'gas-pump',
+                    readOnly = true
+                },
+                {
+                    title = 'Kraftstoffart wählen',
+                    description = 'Wähle den gewünschten Kraftstoff',
+                    icon = 'list',
+                    onSelect = function()
+                        OpenFuelTypeMenu(vehicle)
+                    end
+                }
+            }
+        })
+    else
+        -- Altes Menü ohne Kraftstoffarten
+        local cashPrice = math.floor(fuelNeeded * Config.PricePerLiter)
+        local cardPrice = math.floor(fuelNeeded * Config.PricePerLiter * Config.CardSurcharge)
+        
+        lib.registerContext({
+            id = 'refuel_menu',
+            title = 'Tankstelle',
+            options = {
+                {
+                    title = 'Tank Status',
+                    description = string.format('Aktueller Tankstand: %.1f%% (%.1f/%.1fL)', fuelPercentage, currentFuel, maxFuel),
+                    icon = 'gas-pump',
+                    readOnly = true
+                },
+                {
+                    title = 'Bar bezahlen',
+                    description = string.format('Volltanken für $%d (%.1fL)', cashPrice, fuelNeeded),
+                    icon = 'money-bill',
+                    onSelect = function()
+                        StartRefueling(vehicle, 'cash', cashPrice, fuelNeeded, nil)
+                    end
+                },
+                {
+                    title = 'Mit Karte bezahlen',
+                    description = string.format('Volltanken für $%d (%.1fL) (+10%%)', cardPrice, fuelNeeded),
+                    icon = 'credit-card',
+                    onSelect = function()
+                        StartRefueling(vehicle, 'bank', cardPrice, fuelNeeded, nil)
+                    end
+                },
+                {
+                    title = 'Benutzerdefinierte Menge',
+                    description = 'Wähle eine individuelle Menge',
+                    icon = 'sliders',
+                    onSelect = function()
+                        OpenCustomAmountMenu(vehicle)
+                    end
+                }
+            }
+        })
+    end
+    
+    lib.showContext('refuel_menu')
+end
+
+-- Kraftstoffarten Menü
+function OpenFuelTypeMenu(vehicle)
+    local options = {}
+    
+    for fuelType, data in pairs(Config.FuelTypes) do
+        table.insert(options, {
+            title = data.name,
+            description = 'Tanken mit ' .. data.name,
+            icon = data.icon,
+            onSelect = function()
+                OpenPaymentMenu(vehicle, fuelType)
+            end
+        })
+    end
+    
     lib.registerContext({
-        id = 'refuel_menu',
-        title = 'Tankstelle',
+        id = 'fuel_type_menu',
+        title = 'Kraftstoffart wählen',
+        menu = 'refuel_menu',
+        options = options
+    })
+    
+    lib.showContext('fuel_type_menu')
+end
+
+-- Zahlungsmenü für gewählten Kraftstoff
+function OpenPaymentMenu(vehicle, fuelType)
+    local currentFuel = GetFuelInLiters(vehicle)
+    local settings = GetVehicleSettings(vehicle)
+    local maxFuel = settings.fuelCapacity
+    local fuelNeeded = maxFuel - currentFuel
+    
+    local cashPrice = math.floor(fuelNeeded * Config.PricePerLiter)
+    local cardPrice = math.floor(fuelNeeded * Config.PricePerLiter * Config.CardSurcharge)
+    
+    lib.registerContext({
+        id = 'payment_menu',
+        title = Config.FuelTypes[fuelType].name .. ' tanken',
+        menu = 'fuel_type_menu',
         options = {
-            {
-                title = 'Tank Status',
-                description = string.format('Aktueller Tankstand: %.1f%% (%.1f/%.1fL)', fuelPercentage, currentFuel, maxFuel),
-                icon = 'gas-pump',
-                readOnly = true
-            },
             {
                 title = 'Bar bezahlen',
                 description = string.format('Volltanken für $%d (%.1fL)', cashPrice, fuelNeeded),
                 icon = 'money-bill',
                 onSelect = function()
-                    StartRefueling(vehicle, 'cash', cashPrice, fuelNeeded)
+                    StartRefueling(vehicle, 'cash', cashPrice, fuelNeeded, fuelType)
                 end
             },
             {
@@ -370,21 +697,13 @@ function OpenRefuelMenu(vehicle)
                 description = string.format('Volltanken für $%d (%.1fL) (+10%%)', cardPrice, fuelNeeded),
                 icon = 'credit-card',
                 onSelect = function()
-                    StartRefueling(vehicle, 'bank', cardPrice, fuelNeeded)
-                end
-            },
-            {
-                title = 'Benutzerdefinierte Menge',
-                description = 'Wähle eine individuelle Menge',
-                icon = 'sliders',
-                onSelect = function()
-                    OpenCustomAmountMenu(vehicle)
+                    StartRefueling(vehicle, 'bank', cardPrice, fuelNeeded, fuelType)
                 end
             }
         }
     })
     
-    lib.showContext('refuel_menu')
+    lib.showContext('payment_menu')
 end
 
 -- Benutzerdefiniertes Tankmenü
@@ -439,11 +758,17 @@ function OpenCustomAmountMenu(vehicle)
         price = math.floor(price * Config.CardSurcharge)
     end
     
-    StartRefueling(vehicle, paymentMethod, price, liters)
+    -- Wenn Kraftstoffarten aktiviert sind, verwende korrekten Typ
+    local fuelType = nil
+    if Config.EnableFuelTypes then
+        fuelType = GetVehicleSettings(vehicle).fuelType
+    end
+    
+    StartRefueling(vehicle, paymentMethod, price, liters, fuelType)
 end
 
 -- Tankvorgang starten
-function StartRefueling(vehicle, paymentMethod, price, liters)
+function StartRefueling(vehicle, paymentMethod, price, liters, fuelType)
     if isRefueling then return end
     
     -- Server anfragen ob Zahlung möglich ist
@@ -480,6 +805,16 @@ function StartRefueling(vehicle, paymentMethod, price, liters)
                 -- Erfolgreich getankt
                 SetFuelInLiters(vehicle, targetFuel)
                 ClearPedTasks(playerPed)
+                
+                -- Prüfe Kraftstofftyp und handle Falschbetankung
+                if fuelType and Config.EnableFuelTypes then
+                    SetCurrentFuelType(vehicle, fuelType)
+                    
+                    local isWrong, correctType = CheckWrongFuel(vehicle, fuelType)
+                    if isWrong then
+                        StartWrongFuelTimer(vehicle, correctType, fuelType)
+                    end
+                end
                 
                 -- Server-seitige Zahlung durchführen
                 TriggerServerEvent('darkroses_gasstation:payFuel', paymentMethod, price)

@@ -1,0 +1,133 @@
+ChargingConfig = {}
+
+-- ========================================
+-- LADESYSTEM EINSTELLUNGEN
+-- ========================================
+
+-- Debug-Modus für Ladesystem
+ChargingConfig.DebugMode = true
+
+-- Ladesystem aktivieren/deaktivieren
+ChargingConfig.EnableChargingSystem = true
+
+-- ========================================
+-- LADESÄULEN PROPS
+-- ========================================
+-- Hier kannst du alle Props hinzufügen, die als Ladesäulen erkannt werden sollen
+ChargingConfig.ChargingStationProps = {
+    -- Standard GTA V Props
+    {
+        prop = `ex_prop_adv_case_sm_03`,
+        label = "Standard Ladesäule",
+        chargeRate = 5.0,  -- Prozent pro Minute (wie schnell wird geladen)
+        icon = "fa-solid fa-charging-station"
+    },
+    {
+        prop = `rogal_pcharger_prop`,
+        label = "Schnellladesäule",
+        chargeRate = 10.0,  -- Prozent pro Minute
+        icon = "fa-solid fa-bolt"
+    },
+    {
+        prop = `prop_elecbox_01a`,
+        label = "Öffentliche Ladesäule",
+        chargeRate = 3.0,  -- Prozent pro Minute
+        icon = "fa-solid fa-charging-station"
+    },
+    {
+        prop = `prop_elecbox_02a`,
+        label = "Schnell-Ladestation",
+        chargeRate = 8.0,  -- Prozent pro Minute
+        icon = "fa-solid fa-charging-station"
+    },
+    
+    -- Füge hier weitere Props hinzu!
+    -- Beispiel:
+    -- {
+    --     prop = `dein_prop_name`,
+    --     label = "Name der Ladesäule",
+    --     chargeRate = 7.5,  -- Prozent pro Minute
+    --     icon = "fa-solid fa-charging-station"
+    -- },
+}
+
+-- ========================================
+-- LADESYSTEM EINSTELLUNGEN
+-- ========================================
+
+-- Maximale Distanz zwischen Fahrzeug und Ladesäule während des Ladens
+ChargingConfig.MaxChargingDistance = 7.0
+
+-- Preis pro Prozent Ladung (z.B. 0.50 = 50 Cent pro Prozent)
+ChargingConfig.PricePerPercent = 0.50
+
+-- Karten-Aufschlag für Kartenzahlung
+ChargingConfig.CardSurcharge = 1.10 -- 10% Aufschlag
+
+-- Ladegeschwindigkeit (wie schnell das Fahrzeug lädt, ähnlich wie beim Tanken)
+ChargingConfig.ChargeSpeed = 1.0 -- Pro Sekunde Multiplier
+
+-- Warnung bei niedrigem Batteriestand (Prozent)
+ChargingConfig.LowBatteryWarning = 15
+
+-- Minimaler Batteriestand bevor Fahrzeug ausgeht
+ChargingConfig.MinBatteryLevel = 0
+
+-- ========================================
+-- ELEKTROFAHRZEUG EINSTELLUNGEN
+-- ========================================
+-- Hier kannst du definieren welche Fahrzeuge elektrisch sind
+-- WICHTIG: Diese Fahrzeuge müssen auch in vehicle_config.lua eingetragen sein!
+-- Die Batterie wird über das normale Fuel-System (VehicleFuel) gespeichert
+
+ChargingConfig.ElectricVehicles = {
+    'neon',
+    'teslamodel3',
+    'teslamodelx',
+}
+
+-- ========================================
+-- BATTERIEVERBRAUCH EINSTELLUNGEN
+-- ========================================
+ChargingConfig.BatteryConsumption = {
+    BaseConsumption = 0.01,      -- Basis Verbrauch pro Sekunde wenn Motor läuft
+    SpeedMultiplier = 1000,      -- Teiler für Geschwindigkeits-Verbrauch
+    HighSpeedThreshold = 100,    -- Ab welcher Geschwindigkeit (km/h) extra Verbrauch
+    HighSpeedMultiplier = 1.5,   -- Multiplier bei hoher Geschwindigkeit
+    IdleConsumption = 0.001      -- Verbrauch im Leerlauf
+}
+
+-- ========================================
+-- UI EINSTELLUNGEN
+-- ========================================
+ChargingConfig.UI = {
+    -- Benachrichtigungen
+    Notifications = {
+        ChargingStarted = "Ladevorgang gestartet",
+        ChargingCompleted = "Fahrzeug vollständig geladen!",
+        ChargingStopped = "Ladevorgang abgebrochen",
+        VehicleTooFar = "Fahrzeug zu weit von Ladesäule entfernt!",
+        NotElectricVehicle = "Dies ist kein Elektrofahrzeug!",
+        AlreadyCharging = "Fahrzeug wird bereits geladen!",
+        LowBattery = "Niedriger Batteriestand! Bitte aufladen.",
+        InVehicle = "Du kannst nicht laden während du im Fahrzeug sitzt!",
+        NoElectricVehicleNearby = "Kein Elektrofahrzeug in der Nähe!",
+        PaymentSuccess = "Bezahlung erfolgreich",
+        NotEnoughMoney = "Nicht genug Geld!"
+    },
+    
+    -- Fortschrittsbalken Einstellungen
+    ProgressBar = {
+        duration = 3000,  -- Millisekunden für Start-Animation
+        label = "Verbinde mit Ladesäule...",
+        useWhileDead = false,
+        canCancel = true,
+        disable = {
+            car = true,
+            move = true,
+            combat = true
+        }
+    }
+}
+
+

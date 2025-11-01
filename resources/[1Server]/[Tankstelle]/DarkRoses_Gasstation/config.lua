@@ -23,6 +23,36 @@ Config.DefaultConsumptionMultiplier = 1.0
 -- Tankgeschwindigkeit (wie schnell das Fahrzeug tankt)
 Config.RefuelSpeed = 1.0 -- Pro Sekunde
 
+-- Kraftstoff-Arten System
+Config.EnableFuelTypes = true -- Aktiviert verschiedene Kraftstoffarten
+
+Config.FuelTypes = {
+    ['petrol'] = {
+        name = 'Benzin',
+        icon = 'gas-pump',
+        color = '#00ff00' -- Grün
+    },
+    ['diesel'] = {
+        name = 'Diesel',
+        icon = 'oil-can',
+        color = '#ffaa00' -- Orange
+    },
+    ['kerosene'] = {
+        name = 'Kerosin',
+        icon = 'plane',
+        color = '#0088ff' -- Blau
+    }
+}
+
+-- Falschbetankung Einstellungen
+Config.WrongFuel = {
+    MinDriveTime = 5,      -- Minimum Sekunden bis Fahrzeug kaputt geht
+    MaxDriveTime = 20,     -- Maximum Sekunden bis Fahrzeug kaputt geht
+    ShowWarnings = false,   -- Warnungen anzeigen
+    WarningInterval = 3,   -- Alle X Sekunden Warnung
+    DamageEngine = true    -- Motor beschädigen bei Falschbetankung
+}
+
 -- Fuel System Einstellungen
 Config.FuelConsumption = {
     BaseConsumption = 0.01,      -- Basis Verbrauch pro Sekunde wenn Motor läuft

@@ -17,6 +17,12 @@ Ein **vollständig eigenständiges** Tankstellen- und Fuel-Management-System fü
 - 💾 Persistente Speicherung des Tankstands pro Fahrzeug
 - 🔌 **Exports für andere Ressourcen** - vollständig kompatibel
 - 🛑 Motor geht aus wenn Tank leer ist
+- ⚠️ **NEUE FUNKTION: Verschiedene Kraftstoffarten!**
+  - 🟢 Benzin (Petrol) - Für Standard-Fahrzeuge
+  - 🟠 Diesel - Für LKWs, Busse, Notfall-Fahrzeuge
+  - 🔵 Kerosin - Für Flugzeuge und Helikopter
+  - ⚡ Falschbetankung führt zu Motorschaden nach 5-20 Sekunden!
+  - 🔧 Export zum Reinigen des Tanks
 
 ## Abhängigkeiten
 
@@ -121,6 +127,56 @@ Hilfreiche Commands zum Debuggen und Herausfinden von Fahrzeug-Namen:
 - Listet alle Fahrzeuge mit ihren Einstellungen auf
 - Nützlich um zu sehen welche Fahrzeuge Custom-Einstellungen haben
 
+## ⛽ Kraftstoffsystem
+
+Das System unterstützt drei verschiedene Kraftstoffarten:
+
+### Kraftstoffarten
+- **🟢 Benzin (Petrol)**: Für normale PKWs, Motorräder, Sportwagen
+- **🟠 Diesel**: Für LKWs, Busse, SUVs, Notfall-Fahrzeuge
+- **🔵 Kerosin**: Für Flugzeuge und Helikopter
+
+### Automatische Erkennung (Hintergrund)
+Das System erkennt automatisch welcher Kraftstoff für ein Fahrzeug benötigt wird:
+- Basierend auf Fahrzeugklasse (GTA V Vehicle Class)
+- Kann manuell in `vehicle_config.lua` überschrieben werden
+- **Wichtig:** Diese Info wird NICHT im Menü angezeigt! Spieler müssen selbst wissen welcher Kraftstoff richtig ist!
+
+### Falschbetankung - Realistisches Roleplay! 🎭
+Das System zeigt **keinerlei Warnungen beim Tanken** an - Spieler müssen selbst wissen welcher Kraftstoff richtig ist!
+
+**Was passiert bei Falschbetankung:**
+1. ✅ Du tankst ohne jegliche Warnung jeden Kraftstoff
+2. ✅ Beim Tanken passiert: **NICHTS** - keine Fehlermeldung!
+3. 🚗 Das Fahrzeug fährt normal los, alles scheint in Ordnung
+4. ⏱️ Nach 5-20 Sekunden (zufällig): Erste Warnungen beginnen
+5. ⚠️ Während der Fahrt: Warnungen "MOTORSCHADEN!"
+6. 💥 Motor fällt komplett aus und Fahrzeug kann nicht mehr fahren
+7. 🔧 Nur mit dem Export `CleanFuelTank(vehicle)` reparierbar (z.B. durch Mechaniker-Script)
+
+**Beispiel Roleplay-Szenario:**
+- Spieler tankt Diesel in Benzin-Auto
+- **KEINE Warnung!** Alles sieht normal aus
+- Zahlt, steigt ein, fährt los
+- Nach 5-20 Sekunden: "MOTORSCHADEN! Falscher Kraftstoff!"
+- Motor stottert, geht aus
+- Fahrzeug bleibt stehen
+- Spieler denkt: "Was ist passiert? Ach, falscher Kraftstoff!"
+- Muss Mechaniker rufen
+
+**Das macht das Roleplay interessant:**
+- Spieler müssen Fahrzeuge kennen
+- LKW-Fahrer wissen: "Diesel!"
+- Fehler haben Konsequenzen
+- Mechaniker haben mehr zu tun
+
+### Kraftstoffsystem deaktivieren
+In `config.lua` kannst du das Kraftstoffsystem deaktivieren:
+```lua
+Config.EnableFuelTypes = false
+```
+Dann funktioniert das System wie vorher ohne Kraftstoffarten.
+
 ## Zahlungsmethoden
 
 - **Bar**: Normaler Preis, Geld wird vom Bargeld abgezogen
@@ -160,6 +216,36 @@ exports['DarkRoses_Gasstation']:SetFuel(vehicle, 0)   -- Tank leeren
 - 100% = Voller Tank (egal ob 45L, 100L oder 150L)
 - 50% = Halber Tank
 - Der Wert wird automatisch auf 0-100 begrenzt
+
+### CleanFuelTank ⭐ NEU
+Reinigt den Tank eines Fahrzeugs (entfernt falschen Kraftstoff und repariert Motor nach Falschbetankung).
+
+```lua
+-- Beispiel Verwendung in einem Mechaniker-Script
+local vehicle = GetVehiclePedIsIn(PlayerPedId(), false)
+local success = exports['DarkRoses_Gasstation']:CleanFuelTank(vehicle)
+
+if success then
+    -- Tank wurde erfolgreich gereinigt
+    lib.notify({
+        title = 'Mechaniker',
+        description = 'Tank wurde gereinigt und Motor repariert!',
+        type = 'success'
+    })
+end
+```
+
+**Was macht dieser Export:**
+- ✅ Entfernt falschen Kraftstoff aus dem Tank
+- ✅ Stoppt Timer für Motorschaden
+- ✅ Repariert Motor (Engine Health auf 1000)
+- ✅ Setzt Fahrzeug wieder auf fahrbar
+- ✅ Gibt `true` zurück wenn erfolgreich, `false` wenn Fehler
+
+**Verwendung:**
+- Für Mechaniker-Scripts oder Reparatur-Systeme
+- Damit können Mechaniker falsch betankte Fahrzeuge reparieren
+- Kann mit ESX Job-Checks kombiniert werden
 
 ## Kompatibilität mit anderen Fuel-Systemen
 

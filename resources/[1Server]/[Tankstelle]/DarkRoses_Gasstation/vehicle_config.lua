@@ -20,7 +20,15 @@ VehicleConfig = {}
 VehicleConfig.Settings = {
     ['driftdominator10'] = {
         fuelCapacity = 45,
-        consumptionMultiplier = 0.3
+        consumptionMultiplier = 0.3,
+        fuelType = 'petrol'  -- Benzin
+    },
+
+    ['neon'] = {
+        fuelCapacity = 100,           -- Batterie-Größe (100%)
+        consumptionMultiplier = 0.8,  -- Wie schnell entlädt sich Batterie
+        fuelType = 'electric',        -- Für UI/HUD Anzeige
+        displayName = "Pfister Neon"  -- Name im Menü
     },
     
     -- ========================================
@@ -28,7 +36,8 @@ VehicleConfig.Settings = {
     -- ========================================
     ['adder'] = {
         fuelCapacity = 65,
-        consumptionMultiplier = 1.8
+        consumptionMultiplier = 1.8,
+        fuelType = 'petrol'  -- Benzin
     },
     ['t20'] = {
         fuelCapacity = 60,
@@ -235,8 +244,10 @@ VehicleConfig.Settings = {
         consumptionMultiplier = 0.3
     },
     ['neon'] = {
-        fuelCapacity = 100,
-        consumptionMultiplier = 0.3
+        fuelCapacity = 100,           -- Batterie-Kapazität für E-Fahrzeug
+        consumptionMultiplier = 0.8,  -- Batterie-Verbrauch (angepasst für Elektro)
+        fuelType = 'electric',        -- Markiert als Elektrofahrzeug
+        displayName = "Pfister Neon"  -- Anzeige-Name
     },
     ['cyclone'] = {
         fuelCapacity = 100,

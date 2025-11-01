@@ -8,16 +8,19 @@ version '1.0.0'
 shared_scripts {
     '@ox_lib/init.lua',
     'config.lua',
-    'vehicle_config.lua'
+    'vehicle_config.lua',
+    'charging_config.lua'
 }
 
 client_scripts {
-    'client/client.lua'
+    'client/client.lua',
+    'client/charging_client.lua'
 }
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
-    'server/server.lua'
+    'server/server.lua',
+    'server/charging_server.lua'
 }
 
 lua54 'yes'
