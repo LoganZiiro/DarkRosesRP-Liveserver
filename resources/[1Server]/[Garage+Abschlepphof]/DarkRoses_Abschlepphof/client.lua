@@ -621,10 +621,10 @@ function SpawnVehicle2(vehicle, plate, fuel, spawnCoords, deformation)
         end
 		if Config.useLegacyFuel then
             if fuel ~= nil then
-                exports['DarkRoses_Tankstelle']:SetFuel(callback_vehicle, fuel)
+                exports['DarkRoses_Gasstation']:SetFuel(callback_vehicle, fuel)
                 --print('set fuel to:' .. fuel)
             else
-                exports['LegacyFuel']:SetFuel(callback_vehicle, 60.0)
+                exports['DarkRoses_Gasstation']:SetFuel(callback_vehicle, fuel)
             end
 			
             --
