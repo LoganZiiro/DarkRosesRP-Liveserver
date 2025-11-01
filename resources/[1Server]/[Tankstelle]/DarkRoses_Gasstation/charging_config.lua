@@ -4,8 +4,8 @@ ChargingConfig = {}
 -- LADESYSTEM EINSTELLUNGEN
 -- ========================================
 
--- Debug-Modus für Ladesystem
-ChargingConfig.DebugMode = true
+-- Debug-Modus für Ladesystem (nur bei Problemen aktivieren)
+ChargingConfig.DebugMode = false
 
 -- Ladesystem aktivieren/deaktivieren
 ChargingConfig.EnableChargingSystem = true

@@ -333,9 +333,6 @@ Citizen.CreateThread(function()
                         -- Prüfe ob Fahrzeug gerade lädt (aus charging_client.lua)
                         if ChargingVehicles[plate] then
                             -- Fahrzeug lädt gerade, kein Verbrauch!
-                            if Config.DebugMode then
-                                print(string.format('[DEBUG] ⚡ Fahrzeug %s lädt gerade - Verbrauch deaktiviert ⚡', plate))
-                            end
                         elseif currentFuel > 0 then
                             local fuelConsumption = 0.0
                             

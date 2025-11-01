@@ -16,13 +16,11 @@ local chargingStartBattery = 0
 -- WICHTIG: VehicleFuel wird von client.lua als GLOBAL bereitgestellt!
 -- Wir nutzen das GLEICHE Array wie das Tanksystem!
 
--- Debug: Prüfe ob VehicleFuel verfügbar ist
+-- Prüfe ob VehicleFuel verfügbar ist
 CreateThread(function()
     Wait(100)
-    if VehicleFuel then
-        print('[CHARGING] ✓ VehicleFuel Array erfolgreich vom Hauptscript geladen')
-    else
-        print('[CHARGING] ✗ FEHLER: VehicleFuel Array nicht verfügbar!')
+    if not VehicleFuel then
+        print('[CHARGING] ^1FEHLER: VehicleFuel Array nicht verfügbar!^7')
     end
 end)
 
@@ -39,9 +37,6 @@ local function GetVehicleSpawnName(vehicle)
     -- Prüfe Vehicle Config
     for name, data in pairs(VehicleConfig.Settings) do
         if GetHashKey(name) == model then
-            if ChargingConfig.DebugMode then
-                print(string.format('[CHARGING DEBUG] Fahrzeug erkannt: %s (über VehicleConfig)', name))
-            end
             return name
         end
     end
@@ -49,14 +44,7 @@ local function GetVehicleSpawnName(vehicle)
     -- Fallback: Display Name
     local displayName = string.lower(GetDisplayNameFromVehicleModel(model))
     if VehicleConfig.Settings[displayName] then
-        if ChargingConfig.DebugMode then
-            print(string.format('[CHARGING DEBUG] Fahrzeug erkannt: %s (über DisplayName)', displayName))
-        end
         return displayName
-    end
-    
-    if ChargingConfig.DebugMode then
-        print(string.format('[CHARGING DEBUG] Fahrzeug NICHT erkannt - Model Hash: %s | DisplayName: %s', model, displayName))
     end
     
     return nil
@@ -64,42 +52,16 @@ end
 
 -- Prüft ob Fahrzeug elektrisch ist
 local function IsElectricVehicle(vehicle)
-    if not DoesEntityExist(vehicle) then 
-        if ChargingConfig.DebugMode then
-            print('[CHARGING DEBUG] IsElectricVehicle: Fahrzeug existiert nicht')
-        end
-        return false 
-    end
+    if not DoesEntityExist(vehicle) then return false end
     
     local spawnName = GetVehicleSpawnName(vehicle)
-    
-    if ChargingConfig.DebugMode then
-        print(string.format('[CHARGING DEBUG] IsElectricVehicle Check - SpawnName: %s', tostring(spawnName)))
-    end
-    
-    if not spawnName then 
-        if ChargingConfig.DebugMode then
-            print('[CHARGING DEBUG] IsElectricVehicle: Kein SpawnName gefunden')
-        end
-        return false 
-    end
+    if not spawnName then return false end
     
     -- Prüfe ob in der Liste der E-Fahrzeuge
     for _, electricVehicle in ipairs(ChargingConfig.ElectricVehicles) do
-        if ChargingConfig.DebugMode then
-            print(string.format('[CHARGING DEBUG] Vergleiche: "%s" == "%s"', spawnName, electricVehicle))
-        end
-        
         if spawnName == electricVehicle then
-            if ChargingConfig.DebugMode then
-                print(string.format('[CHARGING DEBUG] ✓ Fahrzeug ist elektrisch: %s', spawnName))
-            end
             return true
         end
-    end
-    
-    if ChargingConfig.DebugMode then
-        print(string.format('[CHARGING DEBUG] ✗ Fahrzeug ist NICHT elektrisch: %s', spawnName))
     end
     
     return false
@@ -109,19 +71,11 @@ end
 local function GetVehicleBattery(vehicle)
     if not DoesEntityExist(vehicle) then return 100 end
     
-    local plate = string.gsub(GetVehicleNumberPlateText(vehicle), "%s+", "")
-    
     -- Benutze die GetFuel Export Funktion (rechnet Liter → % korrekt um!)
     if exports and exports['DarkRoses_Gasstation'] then
-        local percentage = exports['DarkRoses_Gasstation']:GetFuel(vehicle)
-        
-        if ChargingConfig.DebugMode then
-            print(string.format('[CHARGING DEBUG] ⚡ GetVehicleBattery(%s) = %.1f%% (über GetFuel Export)', plate, percentage))
-        end
-        
-        return percentage
+        return exports['DarkRoses_Gasstation']:GetFuel(vehicle)
     else
-        print('[CHARGING ERROR] GetFuel Export nicht verfügbar!')
+        print('[CHARGING] ^1ERROR: GetFuel Export nicht verfügbar!^7')
         return 100
     end
 end
@@ -133,13 +87,8 @@ local function SetVehicleBattery(vehicle, level)
     -- Benutze die SetFuel Export Funktion (rechnet % → Liter korrekt um!)
     if exports and exports['DarkRoses_Gasstation'] then
         exports['DarkRoses_Gasstation']:SetFuel(vehicle, level)
-        
-        if ChargingConfig.DebugMode then
-            local plate = string.gsub(GetVehicleNumberPlateText(vehicle), "%s+", "")
-            print(string.format('[CHARGING DEBUG] ⚡ SetVehicleBattery(%s) = %.1f%% (über SetFuel Export)', plate, level))
-        end
     else
-        print('[CHARGING ERROR] SetFuel Export nicht verfügbar!')
+        print('[CHARGING] ^1ERROR: SetFuel Export nicht verfügbar!^7')
     end
 end
 
@@ -200,20 +149,11 @@ local function StartCharging(vehicle, station, paymentMethod)
         -- Markiere Fahrzeug als "lädt gerade" (damit Verbrauch deaktiviert wird)
         ChargingVehicles[plate] = true
         
-        if ChargingConfig.DebugMode then
-            print(string.format('[CHARGING DEBUG] ⚡ Fahrzeug %s in ChargingVehicles Liste eingetragen ⚡', plate))
-        end
-        
         lib.notify({
             title = 'Ladestation',
             description = ChargingConfig.UI.Notifications.ChargingStarted,
             type = 'success'
         })
-        
-        if ChargingConfig.DebugMode then
-            print(string.format('[CHARGING DEBUG] Ladevorgang gestartet - Plate: %s | Rate: %.1f%%/min | Aktuell: %.1f%%', 
-                plate, station.data.chargeRate, currentBattery))
-        end
     end
 end
 
@@ -223,11 +163,6 @@ local function StopCharging(paymentMethod)
     
     local currentBattery = GetVehicleBattery(currentChargingVehicle)
     local chargedAmount = currentBattery - chargingStartBattery
-    
-    if ChargingConfig.DebugMode then
-        print(string.format('[CHARGING DEBUG] Stoppe Ladevorgang - Start: %.1f%%, Aktuell: %.1f%%, Geladen: %.1f%%', 
-            chargingStartBattery, currentBattery, chargedAmount))
-    end
     
     -- Berechne Kosten nur wenn etwas geladen wurde
     if chargedAmount > 0.1 then -- Mindestens 0.1% geladen
@@ -281,16 +216,16 @@ local function StopCharging(paymentMethod)
             description = 'Ladevorgang beendet (keine Ladung erfolgt)',
             type = 'info'
         })
+        
+        if ChargingConfig.DebugMode then
+            print(string.format('[CHARGING DEBUG] Ladevorgang beendet - Geladen: 0%%'))
+        end
     end
     
     -- Entferne Fahrzeug aus "lädt gerade" Liste
     if currentChargingVehicle and DoesEntityExist(currentChargingVehicle) then
         local plate = string.gsub(GetVehicleNumberPlateText(currentChargingVehicle), "%s+", "")
         ChargingVehicles[plate] = nil
-        
-        if ChargingConfig.DebugMode then
-            print(string.format('[CHARGING DEBUG] ⚡ Fahrzeug %s aus ChargingVehicles Liste entfernt ⚡', plate))
-        end
     end
     
     isCharging = false
@@ -405,11 +340,6 @@ local function FindNearestElectricVehicle(coords, radius)
                 if IsElectricVehicle(vehicle) then
                     nearestDistance = distance
                     nearestVehicle = vehicle
-                    
-                    if ChargingConfig.DebugMode then
-                        local spawnName = GetVehicleSpawnName(vehicle)
-                        print(string.format('[CHARGING DEBUG] E-Fahrzeug gefunden: %s, Distanz: %.2fm', spawnName, distance))
-                    end
                 end
             end
         end
@@ -425,8 +355,6 @@ local function SetupChargingStations()
     for index, stationData in ipairs(ChargingConfig.ChargingStationProps) do
         local propModel = stationData.prop
         
-        print(string.format('[CHARGING DEBUG] Registriere Prop: %s (Index: %d)', stationData.label, index))
-        
         exports.ox_target:addModel(propModel, {
             {
                 name = 'charging_station_' .. index,
@@ -439,28 +367,15 @@ local function SetupChargingStations()
                     
                     -- Spieler darf NICHT im Fahrzeug sein
                     if IsPedInAnyVehicle(playerPed, false) then
-                        if ChargingConfig.DebugMode then
-                            print('[CHARGING DEBUG] canInteract: Spieler sitzt im Fahrzeug (muss aussteigen!)')
-                        end
                         return false
                     end
                     
                     -- Suche nach E-Fahrzeug im Radius
                     local vehicle, vehDistance = FindNearestElectricVehicle(playerCoords, ChargingConfig.MaxChargingDistance)
                     
-                    if ChargingConfig.DebugMode then
-                        if vehicle then
-                            print(string.format('[CHARGING DEBUG] canInteract: E-Fahrzeug gefunden, Distanz: %.2fm', vehDistance))
-                        else
-                            print('[CHARGING DEBUG] canInteract: Kein E-Fahrzeug im Radius')
-                        end
-                    end
-                    
                     return vehicle ~= nil
                 end,
                 onSelect = function(data)
-                    print('[CHARGING DEBUG] Ladesäule ausgewählt!')
-                    
                     local playerPed = PlayerPedId()
                     local playerCoords = GetEntityCoords(playerPed)
                     
@@ -486,11 +401,6 @@ local function SetupChargingStations()
                         return
                     end
                     
-                    if ChargingConfig.DebugMode then
-                        local spawnName = GetVehicleSpawnName(vehicle)
-                        print(string.format('[CHARGING DEBUG] Öffne Lade-Menü für: %s (Distanz: %.2fm)', spawnName, vehDistance))
-                    end
-                    
                     local station = {
                         entity = data.entity,
                         coords = GetEntityCoords(data.entity),
@@ -501,11 +411,7 @@ local function SetupChargingStations()
                 end
             }
         })
-        
-        print(string.format('[CHARGING] ✓ Target-Zone registriert: %s', stationData.label))
     end
-    
-    print('[CHARGING] Alle Ladesäulen-Props registriert!')
 end
 
 -- ========================================

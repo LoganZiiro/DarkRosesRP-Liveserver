@@ -2,7 +2,7 @@ Config = {}
 
 -- Debug-Modus (zeigt Fahrzeug-Erkennungen in der F8 Konsole)
 -- Setze auf true wenn du Fahrzeug-Namen herausfinden oder Probleme debuggen willst
-Config.DebugMode = true
+Config.DebugMode = false
 
 -- Fuel System aktivieren/deaktivieren
 -- Setze auf false wenn du ein anderes Fuel-System verwendest
