@@ -239,7 +239,7 @@ function ranger(vehicle, vehicleProps, parkmeter)
         TriggerServerEvent('DarkRoses_ParkMeter:deleteVehForAll', VehToNet(vehicle))
         TriggerServerEvent('DarkRoses_ParkMeter:modifystate', vehicleProps.plate, 2) -- false to remain compatible with parlings
         TriggerServerEvent('DarkRoses_ParkMeter:SaveVehicle', Coords, VehCoords, vehicleProps, heading)
-        exports['DarkRoses_Tankstelle']:GetFuel(vehicle)
+        exports['DarkRoses_Gasstation']:GetFuel(vehicle)
     end
 end
 
@@ -264,9 +264,9 @@ function SpawnVeh()
     
     local fuel = GetVehicleFuelLevel(vehicle)
     if fuel ~= nil then
-        exports['DarkRoses_Tankstelle']:SetFuel(vehicle, fuel)
+        exports['DarkRoses_Gasstation']:SetFuel(vehicle, fuel)
     else
-        exports['DarkRoses_Tankstelle']:SetFuel(vehicle, fuel)
+        exports['DarkRoses_Gasstation']:SetFuel(vehicle, fuel)
     end
 end
 
