@@ -510,8 +510,8 @@ Citizen.CreateThread(function()
                             -- Zeige nur bei Autos etc. den Seatbelt-Status an, nicht bei Motorrädern
                             local displaySeatbelt = canUseSeatbelt
                             
-                            -- Benutze DarkRoses_Tankstelle Export für Tankstand
-                            local fuel = exports['DarkRoses_Tankstelle']:GetFuel(vehicle)
+                            -- Benutze DarkRoses_Gasstation Export für Tankstand
+                            local fuel = exports['DarkRoses_Gasstation']:GetFuel(vehicle)
                             local fuelpercent = fuel -- Annahme: Der Export gibt bereits einen Prozentwert zurück
                             local speed = ESX.Math.Round((GetEntitySpeed(vehicle) * 3.6), 0)
                             
