@@ -84,33 +84,58 @@ const CoreProvider: FC = ({ children }) => {
   const [downloads, setDownloads] = useState<any>([]);
   const [uiPosition, setUIPosition] = useState({ x: 0, y: 0 });
 
-  function changeBackground(background: string) {
+  function changeBackground(background: string, save: boolean = true) {
     if (!background) return;
+    if (save) {
+      post("setSetting", { key: "background", value: background });
+    }
     setBackground(background);
   }
 
   function setSettings(settings: any, ringtones: any) {
-    setBackground("./backgrounds/default.jpg");
-    changeBackground(settings.background);
-    setDarkMode(settings.darkMode);
-    setAnimations(settings.animations);
-    setBrightness(settings.brightness);
-    setFlightmode(settings.flightMode);
-    setHideNumber(settings.hideNumber);
-    setNotifications(settings.notifications);
-    setVolume(settings.volume);
+    console.log("🔧 setSettings called with:", settings);
+    console.log("🎵 Available ringtones:", ringtones);
+    
+    // Force set background
+    if (settings.background) {
+      console.log("🖼️ Setting background to:", settings.background);
+      changeBackground(settings.background, false);
+    } else {
+      setBackground("./backgrounds/default.jpg");
+    }
+    
+    // Force set all settings with explicit logging
+    console.log("🌙 Setting darkMode to:", settings.darkMode);
+    setDarkMode(settings.darkMode === true || settings.darkMode === 1);
+    
+    console.log("✨ Setting animations to:", settings.animations);
+    setAnimations(settings.animations === true || settings.animations === 1);
+    
+    console.log("💡 Setting brightness to:", settings.brightness);
+    setBrightness(typeof settings.brightness === 'number' ? settings.brightness : 100);
+    
+    console.log("✈️ Setting flightMode to:", settings.flightMode);
+    setFlightmode(settings.flightMode === true || settings.flightMode === 1);
+    
+    console.log("🔇 Setting hideNumber to:", settings.hideNumber);
+    setHideNumber(settings.hideNumber === true || settings.hideNumber === 1);
+    
+    console.log("🔔 Setting notifications to:", settings.notifications);
+    setNotifications(settings.notifications === true || settings.notifications === 1);
+    
+    console.log("🔊 Setting volume to:", settings.volume);
+    setVolume(typeof settings.volume === 'number' ? settings.volume : 15);
+    
     setUIPosition(settings.uiPosition || { x: 0, y: 0 });
 
-    if (settings.ringtone) {
-      for (let i = 0; i < ringtones.length; i++) {
-        var ringtone = ringtones[i];
-
-        if (ringtone.id === settings.ringtone) {
-          setRingtone(ringtone);
-          break;
-        }
-
-        setRingtone(ringtone);
+    if (settings.ringtone && ringtones && ringtones.length > 0) {
+      const matchingRingtone = ringtones.find((rt: any) => rt.id === settings.ringtone);
+      if (matchingRingtone) {
+        setRingtone(matchingRingtone);
+        console.log("📱 Set ringtone to:", matchingRingtone);
+      } else {
+        console.warn("⚠️ Ringtone not found:", settings.ringtone);
+        setRingtone(ringtones[0]);
       }
     }
 
@@ -118,35 +143,9 @@ const CoreProvider: FC = ({ children }) => {
       post("setupFinished");
       setupAckRef.current = true;
     }
+    
+    console.log("✅ All settings applied!");
   }
-
-  // Load settings from database when component mounts
-  useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        const dbSettings = await post("settings:getSettings");
-        if (dbSettings && dbSettings.background) {
-          setBackground("./backgrounds/default.jpg");
-          changeBackground(dbSettings.background);
-          setDarkMode(dbSettings.darkMode);
-          setAnimations(dbSettings.animations);
-          setBrightness(dbSettings.brightness);
-          setFlightmode(dbSettings.flightMode);
-          setHideNumber(dbSettings.hideNumber);
-          setNotifications(dbSettings.notifications);
-          setVolume(dbSettings.volume);
-          setUIPosition(dbSettings.uiPosition || { x: 0, y: 0 });
-        }
-      } catch (error) {
-        console.error("Failed to load settings from database:", error);
-      }
-    };
-
-    // Only load settings if phone is loaded (not in character selection)
-    if (open) {
-      loadSettings();
-    }
-  }, [open]);
 
   useEffect(() => {
     if (!open) {

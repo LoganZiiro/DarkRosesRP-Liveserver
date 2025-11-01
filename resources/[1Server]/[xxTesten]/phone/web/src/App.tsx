@@ -162,6 +162,7 @@ const App = () => {
 
   const listener = ({ data }: any) => {
     if (data.type === "boot") {
+      console.log("🚀 Boot event received with settings:", data.settings);
       setRingtones(data.ringtones);
       setBackgrounds(data.backgrounds);
       setSettings(data.settings, data.ringtones);
@@ -177,8 +178,12 @@ const App = () => {
         });
       }
     } else if (data.type === "settingsUpdated") {
+      console.log("📲 Received settingsUpdated:", data.settings);
+      console.log("📲 Current ringtones state:", ringtones);
+      console.log("📲 Ringtones length:", ringtones ? ringtones.length : 0);
       if (data.settings) {
-        setSettings(data.settings, ringtones);
+        // Use ringtones from data if available, otherwise use current state
+        setSettings(data.settings, data.ringtones || ringtones);
       }
     } else if (data.type === "open") {
       setWeather(data.weather);

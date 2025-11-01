@@ -100,8 +100,23 @@ function OpenPhone()
 
   Phone.Apps = formattedApps
   setAppData(Phone.Apps)
+  
   TriggerEvent("phone:open")
   TriggerEvent('phone:checkWhitelistedApps')
+  
+  -- Reload settings from database when phone is opened to ensure they're up to date
+  Wait(100)
+  local dbSettings = LoadSettingsFromDatabase()
+  if dbSettings then
+    print('[^4Phone Client^7] Sending settingsUpdated to NUI')
+    SendNUIMessage({
+      type = 'settingsUpdated',
+      settings = dbSettings,
+      ringtones = Config.Ringtones
+    })
+  else
+    print('[^1Phone Client^7] dbSettings is nil, not sending to NUI!')
+  end
 end
 
 function setAppData(apps)
@@ -172,8 +187,9 @@ function ResetSettings()
   DeleteResourceKvp("ringtone")
 end
 
-function BootPhone()
-  local settings = GetSettings()
+function BootPhone(loadedSettings)
+  -- Use loaded settings if provided, otherwise get from KVP
+  local settings = loadedSettings or GetSettings()
 
   SendNUIMessage({
     type = "boot",
@@ -296,7 +312,7 @@ end
 
 function GetSettings()
   local settings = {
-    background = GetResourceKvpString('background'),
+    background = GetResourceKvpString('background') or './backgrounds/default.jpg',
     hideNumber = asBoolean(GetResourceKvpString('hideNumber'), false),
     flightMode = asBoolean(GetResourceKvpString('flightMode'), false),
     darkMode = asBoolean(GetResourceKvpString('darkMode'), true),
@@ -315,6 +331,15 @@ end
 function LoadSettingsFromDatabase()
   local dbSettings = Phone.API.TriggerServerEvent("settings:getSettings")
   if dbSettings then
+    print('[^4Phone Client^7] Received settings from server:')
+    print('  Dark Mode: ' .. tostring(dbSettings.darkMode) .. ' (type: ' .. type(dbSettings.darkMode) .. ')')
+    print('  Animations: ' .. tostring(dbSettings.animations) .. ' (type: ' .. type(dbSettings.animations) .. ')')
+    print('  Brightness: ' .. tostring(dbSettings.brightness))
+    print('  Notifications: ' .. tostring(dbSettings.notifications) .. ' (type: ' .. type(dbSettings.notifications) .. ')')
+    print('  Volume: ' .. tostring(dbSettings.volume))
+    print('  Hide Number: ' .. tostring(dbSettings.hideNumber) .. ' (type: ' .. type(dbSettings.hideNumber) .. ')')
+    print('  Flight Mode: ' .. tostring(dbSettings.flightMode) .. ' (type: ' .. type(dbSettings.flightMode) .. ')')
+    
     -- Update KVP with database values
     SetResourceKvp('background', dbSettings.background or './backgrounds/default.jpg')
     SetResourceKvp('darkMode', tostring(asBoolean(dbSettings.darkMode, true)))
@@ -330,6 +355,7 @@ function LoadSettingsFromDatabase()
     
     return dbSettings
   end
+  print('[^1Phone Client^7] Failed to load settings from database!')
   return nil
 end
 

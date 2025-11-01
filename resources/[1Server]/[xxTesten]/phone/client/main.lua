@@ -63,16 +63,24 @@ RegisterNetEvent("phone:loaded", function(data, balance)
   if data.accounts['main'] then
     Phone.SetupNeeded = false
     -- Load settings from database when phone is loaded
-    LoadSettingsFromDatabase()
+    local dbSettings = LoadSettingsFromDatabase()
+    
+    Phone.Data = data
+    Phone.Balance = balance
+    Phone.Loaded = true
+    Wait(250)
+    
+    -- Boot phone with loaded settings
+    BootPhone(dbSettings)
   else
     ResetSettings()
+    
+    Phone.Data = data
+    Phone.Balance = balance
+    Phone.Loaded = true
+    Wait(250)
+    BootPhone()
   end
-
-  Phone.Data = data
-  Phone.Balance = balance
-  Phone.Loaded = true
-  Wait(250)
-  BootPhone()
 end)
 
 RegisterNetEvent("phone:setPosition", function(position)

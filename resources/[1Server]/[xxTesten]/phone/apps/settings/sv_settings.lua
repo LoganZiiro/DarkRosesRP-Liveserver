@@ -81,22 +81,55 @@ Phone.API.RegisterServerEvent("settings:getSettings", function(source)
   
   if result and result[1] then
     local settings = result[1]
-    return {
+    
+    -- Debug: Print raw database values
+    print('[^4Phone Settings^7] Raw DB values for ' .. identifier .. ':')
+    print('  dark_mode (raw): ' .. tostring(settings.dark_mode) .. ' (type: ' .. type(settings.dark_mode) .. ')')
+    print('  animations (raw): ' .. tostring(settings.animations) .. ' (type: ' .. type(settings.animations) .. ')')
+    print('  notifications (raw): ' .. tostring(settings.notifications) .. ' (type: ' .. type(settings.notifications) .. ')')
+    print('  hide_number (raw): ' .. tostring(settings.hide_number) .. ' (type: ' .. type(settings.hide_number) .. ')')
+    print('  flight_mode (raw): ' .. tostring(settings.flight_mode) .. ' (type: ' .. type(settings.flight_mode) .. ')')
+    
+    -- Convert to boolean properly (handle both number and boolean types)
+    local function toBool(value)
+      if type(value) == "boolean" then
+        return value
+      elseif type(value) == "number" then
+        return value == 1 or value == true
+      elseif type(value) == "string" then
+        return value == "1" or value == "true"
+      end
+      return false
+    end
+    
+    local returnSettings = {
       background = settings.background or './backgrounds/default.jpg',
-      darkMode = settings.dark_mode == 1,
-      animations = settings.animations == 1,
+      darkMode = toBool(settings.dark_mode),
+      animations = toBool(settings.animations),
       brightness = settings.brightness or 100,
-      notifications = settings.notifications == 1,
+      notifications = toBool(settings.notifications),
       volume = settings.volume or 15,
       ringtone = settings.ringtone or 'default',
-      hideNumber = settings.hide_number == 1,
-      flightMode = settings.flight_mode == 1,
-      twitterMentions = settings.twitter_mentions == 1,
+      hideNumber = toBool(settings.hide_number),
+      flightMode = toBool(settings.flight_mode),
+      twitterMentions = toBool(settings.twitter_mentions),
       uiPosition = uiPosition
     }
+    
+    print('[^4Phone Settings^7] Converted settings:')
+    print('  Dark Mode: ' .. tostring(returnSettings.darkMode))
+    print('  Animations: ' .. tostring(returnSettings.animations))
+    print('  Brightness: ' .. tostring(returnSettings.brightness))
+    print('  Notifications: ' .. tostring(returnSettings.notifications))
+    print('  Volume: ' .. tostring(returnSettings.volume))
+    print('  Hide Number: ' .. tostring(returnSettings.hideNumber))
+    print('  Flight Mode: ' .. tostring(returnSettings.flightMode))
+    print('  Background: ' .. returnSettings.background)
+    
+    return returnSettings
   else
-    -- Return default settings if no settings found
-    return {
+    -- Create default settings in database for new users
+    local defaultSettings = {
       background = './backgrounds/default.jpg',
       darkMode = true,
       animations = true,
@@ -109,6 +142,30 @@ Phone.API.RegisterServerEvent("settings:getSettings", function(source)
       twitterMentions = true,
       uiPosition = uiPosition
     }
+    
+    -- Insert default settings into database
+    MySQL.Sync.execute([[
+      INSERT INTO homelands_phone_settings 
+      (identifier, background, dark_mode, animations, brightness, notifications, 
+       volume, ringtone, hide_number, flight_mode, twitter_mentions)
+      VALUES (@identifier, @background, @dark_mode, @animations, @brightness, 
+              @notifications, @volume, @ringtone, @hide_number, @flight_mode, 
+              @twitter_mentions)
+    ]], {
+      ["@identifier"] = identifier,
+      ["@background"] = defaultSettings.background,
+      ["@dark_mode"] = defaultSettings.darkMode and 1 or 0,
+      ["@animations"] = defaultSettings.animations and 1 or 0,
+      ["@brightness"] = defaultSettings.brightness,
+      ["@notifications"] = defaultSettings.notifications and 1 or 0,
+      ["@volume"] = defaultSettings.volume,
+      ["@ringtone"] = defaultSettings.ringtone,
+      ["@hide_number"] = defaultSettings.hideNumber and 1 or 0,
+      ["@flight_mode"] = defaultSettings.flightMode and 1 or 0,
+      ["@twitter_mentions"] = defaultSettings.twitterMentions and 1 or 0
+    })
+    
+    return defaultSettings
   end
 end)
 

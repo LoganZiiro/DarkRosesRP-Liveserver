@@ -30,6 +30,7 @@ const Notifications: FC<IPageElement> = ({ setPage }) => {
   const [ringtones, setRingtones] = useState(false);
 
   const handleToggle = (e: any) => {
+    post("setSetting", { key: "notifications", value: e.target.checked });
     setNotifications(e.target.checked);
   };
 
