@@ -144,11 +144,25 @@ RegisterCommand('toggleseatbelt', function()
                     if newStatus == 1 then
                         -- Angeschnallt
                         exports['Notifier']:ShowNotification("Anschnallsystem", Translation[Config.Locale]['SeatbeltOn'], "info", 5000) 
-                        TriggerEvent('InteractSound_CL:PlayOnOne', 'buckle', 0.5)
+                        --TriggerEvent('InteractSound_CL:PlayOnOne', 'buckle', 0.5)
+                        exports["high_3dsounds"]:Play3DEntity(
+                            NetworkGetNetworkIdFromEntity(PlayerPedId()),
+                            5.0,
+                            "buckle.ogg",
+                            0.5,
+                            false
+                        )
                     else
                         -- Abgeschnallt
                         exports['Notifier']:ShowNotification("Anschnallsystem", Translation[Config.Locale]['SeatbeltOff'], "info", 5000)
-                        TriggerEvent('InteractSound_CL:PlayOnOne', 'unbuckle', 0.5)
+                        --TriggerEvent('InteractSound_CL:PlayOnOne', 'unbuckle', 0.5)
+                        exports["high_3dsounds"]:Play3DEntity(
+                            NetworkGetNetworkIdFromEntity(PlayerPedId()),
+                            5.0,
+                            "unbuckle.ogg",
+                            0.5,
+                            false
+                        )
                     end
                 end
             end)
