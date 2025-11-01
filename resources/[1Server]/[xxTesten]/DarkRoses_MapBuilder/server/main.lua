@@ -195,6 +195,32 @@ local function normalizeObjectData(objects)
     local normalized = {}
     for _, obj in ipairs(objects) do
         -- Convert string numbers to actual numbers
+        -- Wichtig: hasCollision und isFrozen können 0 oder 1 sein, 0 ist gültig!
+        -- MySQL/MariaDB gibt TINYINT(1) manchmal als boolean zurück!
+        local hasCollision = 1
+        if obj.hasCollision ~= nil then
+            if type(obj.hasCollision) == "boolean" then
+                hasCollision = obj.hasCollision and 1 or 0
+            else
+                local temp = tonumber(obj.hasCollision)
+                if temp ~= nil then
+                    hasCollision = temp
+                end
+            end
+        end
+        
+        local isFrozen = 1
+        if obj.isFrozen ~= nil then
+            if type(obj.isFrozen) == "boolean" then
+                isFrozen = obj.isFrozen and 1 or 0
+            else
+                local temp = tonumber(obj.isFrozen)
+                if temp ~= nil then
+                    isFrozen = temp
+                end
+            end
+        end
+        
         local normalizedObj = {
             id = obj.id,
             model = obj.model,
@@ -211,12 +237,22 @@ local function normalizeObjectData(objects)
             created_at = obj.created_at,
             permission_type = obj.permission_type,
             permission_job = obj.permission_job,
-            created_by_job = obj.created_by_job
+            created_by_job = obj.created_by_job,
+            hasCollision = hasCollision,
+            isFrozen = isFrozen
         }
         
         -- Only add objects with valid coordinates
         if normalizedObj.posX ~= 0 or normalizedObj.posY ~= 0 or normalizedObj.posZ ~= 0 then
             table.insert(normalized, normalizedObj)
+            
+            -- Debug: Zeige Normalisierungs-Details
+            if Config.Debug then
+                DebugPrint(string.format("^3[DEBUG Server Normalize] Object ID %s (%s): hasCollision=%s (raw: %s, type: %s), isFrozen=%s (raw: %s, type: %s)^0",
+                    normalizedObj.id, normalizedObj.model,
+                    tostring(normalizedObj.hasCollision), tostring(obj.hasCollision), type(obj.hasCollision),
+                    tostring(normalizedObj.isFrozen), tostring(obj.isFrozen), type(obj.isFrozen)))
+            end
         else
             DebugPrint(string.format("^1[DEBUG Server] Skipping object with zero coordinates: ID=%s, Model=%s^0", obj.id, obj.model))
         end
@@ -277,9 +313,9 @@ lib.callback.register('glitch-spawnobjects:getAllObjects', function(source)
     end
 end)
 
-local function createSyncedObject(src, model, data, sceneType, duration, projectId)
-    DebugPrint(string.format("^3[DEBUG Server] createSyncedObject called: Model=%s, Data=%s, Scene=%s, Duration=%s, Project=%s^0",
-        tostring(model), data and "exists" or "nil", tostring(sceneType), tostring(duration), tostring(projectId)))
+local function createSyncedObject(src, model, data, sceneType, duration, projectId, hasCollision, isFrozen)
+    DebugPrint(string.format("^3[DEBUG Server] createSyncedObject called: Model=%s, Data=%s, Scene=%s, Duration=%s, Project=%s, Collision=%s, Frozen=%s^0",
+        tostring(model), data and "exists" or "nil", tostring(sceneType), tostring(duration), tostring(projectId), tostring(hasCollision), tostring(isFrozen)))
     
     local licenseIdentifier = nil
 
@@ -300,6 +336,19 @@ local function createSyncedObject(src, model, data, sceneType, duration, project
             local expiryTime = nil
             local project_id = (projectId and projectId > 0) and projectId or nil
             
+            -- Standardwerte aus Config wenn nicht angegeben
+            if hasCollision == nil then
+                hasCollision = Config.defaultObjectSettings.hasCollision and 1 or 0
+            else
+                hasCollision = hasCollision and 1 or 0
+            end
+            
+            if isFrozen == nil then
+                isFrozen = Config.defaultObjectSettings.isFrozen and 1 or 0
+            else
+                isFrozen = isFrozen and 1 or 0
+            end
+            
             if duration and duration > 0 then
                 expiryTime = os.time() + (duration * 60)
             end
@@ -308,11 +357,11 @@ local function createSyncedObject(src, model, data, sceneType, duration, project
                 sceneType = string.lower(sceneType)
             end
             
-            DebugPrint(string.format("^3[DEBUG Server] Inserting to DB: Model=%s, Pos=(%.2f, %.2f, %.2f), ProjectID=%s, SceneType=%s^0",
-                model, posX, posY, posZ, tostring(project_id), tostring(sceneType)))
+            DebugPrint(string.format("^3[DEBUG Server] Inserting to DB: Model=%s, Pos=(%.2f, %.2f, %.2f), ProjectID=%s, SceneType=%s, Collision=%s, Frozen=%s^0",
+                model, posX, posY, posZ, tostring(project_id), tostring(sceneType), tostring(hasCollision), tostring(isFrozen)))
 
-            MySQL.insert('INSERT INTO synced_objects (model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', {
-                model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id
+            MySQL.insert('INSERT INTO synced_objects (model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id, hasCollision, isFrozen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', {
+                model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id, hasCollision, isFrozen
             }, function(insertId)
                 if insertId then
                     DebugPrint(string.format("^2[DEBUG Server] Object inserted successfully! ID=%s^0", insertId))
@@ -329,7 +378,9 @@ local function createSyncedObject(src, model, data, sceneType, duration, project
                         rotZ = rotZ,
                         identifier = identifier,
                         expiryTime = expiryTime,
-                        project_id = project_id
+                        project_id = project_id,
+                        hasCollision = hasCollision,
+                        isFrozen = isFrozen
                     }
                     TriggerClientEvent("glitch-spawnobjects:addNewSyncedObject", -1, newProp)
                     
@@ -366,13 +417,13 @@ local function createSyncedObject(src, model, data, sceneType, duration, project
     end
 end
 
-RegisterNetEvent("glitch-spawnobjects:createNewSyncedObject", function(model, data, sceneType, duration, projectId)
+RegisterNetEvent("glitch-spawnobjects:createNewSyncedObject", function(model, data, sceneType, duration, projectId, hasCollision, isFrozen)
     local src = source
-    createSyncedObject(src, model, data, sceneType, duration, projectId)
+    createSyncedObject(src, model, data, sceneType, duration, projectId, hasCollision, isFrozen)
 end)
 
 -- Event for creating item-based objects with permissions
-RegisterNetEvent("glitch-spawnobjects:createItemObject", function(model, data, sceneType, duration, projectId, permissionType, permissionJob, createdByJob, itemName)
+RegisterNetEvent("glitch-spawnobjects:createItemObject", function(model, data, sceneType, duration, projectId, permissionType, permissionJob, createdByJob, itemName, hasCollision, isFrozen)
     local src = source
     
     DebugPrint(string.format("^3[DEBUG Server] createItemObject called: Model=%s, Permission=%s, Job=%s^0",
@@ -395,6 +446,19 @@ RegisterNetEvent("glitch-spawnobjects:createItemObject", function(model, data, s
         local expiryTime = nil
         local project_id = (projectId and projectId > 0) and projectId or nil
         
+        -- Standardwerte aus Config wenn nicht angegeben
+        if hasCollision == nil then
+            hasCollision = Config.defaultObjectSettings.hasCollision and 1 or 0
+        else
+            hasCollision = hasCollision and 1 or 0
+        end
+        
+        if isFrozen == nil then
+            isFrozen = Config.defaultObjectSettings.isFrozen and 1 or 0
+        else
+            isFrozen = isFrozen and 1 or 0
+        end
+        
         if duration and duration > 0 then
             expiryTime = os.time() + (duration * 60)
         end
@@ -403,11 +467,11 @@ RegisterNetEvent("glitch-spawnobjects:createItemObject", function(model, data, s
             sceneType = string.lower(sceneType)
         end
         
-        DebugPrint(string.format("^3[DEBUG Server] Inserting item object to DB: Model=%s, PermType=%s, PermJob=%s^0",
-            model, tostring(permissionType), tostring(permissionJob)))
+        DebugPrint(string.format("^3[DEBUG Server] Inserting item object to DB: Model=%s, PermType=%s, PermJob=%s, Collision=%s, Frozen=%s^0",
+            model, tostring(permissionType), tostring(permissionJob), tostring(hasCollision), tostring(isFrozen)))
 
-        MySQL.insert('INSERT INTO synced_objects (model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id, permission_type, permission_job, created_by_job) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', {
-            model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id, permissionType, permissionJob, createdByJob
+        MySQL.insert('INSERT INTO synced_objects (model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id, permission_type, permission_job, created_by_job, hasCollision, isFrozen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', {
+            model, posX, posY, posZ, rotX, rotY, rotZ, identifier, sceneType, expiryTime, project_id, permissionType, permissionJob, createdByJob, hasCollision, isFrozen
         }, function(insertId)
             if insertId then
                 DebugPrint(string.format("^2[DEBUG Server] Item object inserted successfully! ID=%s^0", insertId))
@@ -427,7 +491,9 @@ RegisterNetEvent("glitch-spawnobjects:createItemObject", function(model, data, s
                     project_id = project_id,
                     permission_type = permissionType,
                     permission_job = permissionJob,
-                    created_by_job = createdByJob
+                    created_by_job = createdByJob,
+                    hasCollision = hasCollision,
+                    isFrozen = isFrozen
                 }
                 TriggerClientEvent("glitch-spawnobjects:addNewSyncedObject", -1, newProp)
                 
@@ -737,8 +803,8 @@ CreateThread(function()
     end
 end)
 
-exports('createObject', function(src, model, data, sceneType, duration, projectId)
-    return createSyncedObject(src, model, data, sceneType, duration, projectId)
+exports('createObject', function(src, model, data, sceneType, duration, projectId, hasCollision, isFrozen)
+    return createSyncedObject(src, model, data, sceneType, duration, projectId, hasCollision, isFrozen)
 end)
 
 exports('updateObject', function(src, model, data, objectID)
@@ -775,4 +841,150 @@ RegisterNetEvent('glitch-spawnobjects:setObjectProject', function(objectId, proj
 			end
 		end)
 	end
+end)
+
+-- Toggle collision for an object
+RegisterNetEvent('glitch-spawnobjects:toggleObjectCollision', function(objectId)
+	local src = source
+	if not isAllowedAccess(src) then return end
+	
+	if not objectId then 
+		print("^1[DEBUG] toggleObjectCollision: No objectId provided!^0")
+		return 
+	end
+	
+	print(string.format("^3[DEBUG Server Toggle] Starting collision toggle for object %s^0", objectId))
+	
+	-- Get current collision state
+	MySQL.query('SELECT id, hasCollision FROM synced_objects WHERE id = ?', { objectId }, function(result)
+		if result and #result > 0 then
+			local currentCollision = result[1].hasCollision
+			print(string.format("^3[DEBUG Server Toggle] Current hasCollision from DB: %s (type: %s)^0", tostring(currentCollision), type(currentCollision)))
+			
+			-- Konvertiere zu Zahl und toggle (MySQL gibt manchmal boolean zurück!)
+			local currentCollisionNum = 1
+			if type(currentCollision) == "boolean" then
+				currentCollisionNum = currentCollision and 1 or 0
+			else
+				local temp = tonumber(currentCollision)
+				if temp ~= nil then
+					currentCollisionNum = temp
+				end
+			end
+			
+			local newCollision = currentCollisionNum == 1 and 0 or 1
+			print(string.format("^3[DEBUG Server Toggle] Toggling from %s to %s^0", currentCollisionNum, newCollision))
+			
+			-- Update in database
+			MySQL.update('UPDATE synced_objects SET hasCollision = ? WHERE id = ?', { newCollision, objectId }, function(rows)
+				print(string.format("^3[DEBUG Server Toggle] Update result: rows=%s^0", tostring(rows)))
+				
+				if rows and rows > 0 then
+					-- Verify the update by reading back
+					MySQL.query('SELECT hasCollision FROM synced_objects WHERE id = ?', { objectId }, function(verifyResult)
+						if verifyResult and #verifyResult > 0 then
+							print(string.format("^2[DEBUG Server Toggle] Verified DB value: %s^0", tostring(verifyResult[1].hasCollision)))
+						end
+					end)
+					
+					-- Broadcast to all clients
+					TriggerClientEvent('glitch-spawnobjects:updateObjectCollision', -1, objectId, newCollision)
+					
+					-- Notify player
+					local statusText = newCollision == 1 and 'aktiviert' or 'deaktiviert'
+					TriggerClientEvent('ox_lib:notify', src, {
+						title = '',
+						description = 'Kollision ' .. statusText,
+						type = 'success',
+						duration = 3000
+					})
+					
+					print(string.format("^2[DEBUG Server Toggle] Successfully toggled collision for object %s to %s (%s)^0", objectId, newCollision, statusText))
+				else
+					print(string.format("^1[DEBUG Server Toggle] UPDATE failed! Rows affected: %s^0", tostring(rows)))
+					TriggerClientEvent('ox_lib:notify', src, {
+						title = '',
+						description = 'Fehler beim Ändern der Kollision!',
+						type = 'error',
+						duration = 3000
+					})
+				end
+			end)
+		else
+			print(string.format("^1[DEBUG Server Toggle] Object %s not found in database!^0", objectId))
+		end
+	end)
+end)
+
+-- Toggle freeze for an object
+RegisterNetEvent('glitch-spawnobjects:toggleObjectFreeze', function(objectId)
+	local src = source
+	if not isAllowedAccess(src) then return end
+	
+	if not objectId then 
+		print("^1[DEBUG] toggleObjectFreeze: No objectId provided!^0")
+		return 
+	end
+	
+	print(string.format("^3[DEBUG Server Toggle] Starting freeze toggle for object %s^0", objectId))
+	
+	-- Get current freeze state
+	MySQL.query('SELECT id, isFrozen FROM synced_objects WHERE id = ?', { objectId }, function(result)
+		if result and #result > 0 then
+			local currentFrozen = result[1].isFrozen
+			print(string.format("^3[DEBUG Server Toggle] Current isFrozen from DB: %s (type: %s)^0", tostring(currentFrozen), type(currentFrozen)))
+			
+			-- Konvertiere zu Zahl und toggle (MySQL gibt manchmal boolean zurück!)
+			local currentFrozenNum = 1
+			if type(currentFrozen) == "boolean" then
+				currentFrozenNum = currentFrozen and 1 or 0
+			else
+				local temp = tonumber(currentFrozen)
+				if temp ~= nil then
+					currentFrozenNum = temp
+				end
+			end
+			
+			local newFrozen = currentFrozenNum == 1 and 0 or 1
+			print(string.format("^3[DEBUG Server Toggle] Toggling from %s to %s^0", currentFrozenNum, newFrozen))
+			
+			-- Update in database
+			MySQL.update('UPDATE synced_objects SET isFrozen = ? WHERE id = ?', { newFrozen, objectId }, function(rows)
+				print(string.format("^3[DEBUG Server Toggle] Update result: rows=%s^0", tostring(rows)))
+				
+				if rows and rows > 0 then
+					-- Verify the update by reading back
+					MySQL.query('SELECT isFrozen FROM synced_objects WHERE id = ?', { objectId }, function(verifyResult)
+						if verifyResult and #verifyResult > 0 then
+							print(string.format("^2[DEBUG Server Toggle] Verified DB value: %s^0", tostring(verifyResult[1].isFrozen)))
+						end
+					end)
+					
+					-- Broadcast to all clients
+					TriggerClientEvent('glitch-spawnobjects:updateObjectFreeze', -1, objectId, newFrozen)
+					
+					-- Notify player
+					local statusText = newFrozen == 1 and 'eingefroren (statisch)' or 'aufgetaut (Physik aktiv)'
+					TriggerClientEvent('ox_lib:notify', src, {
+						title = '',
+						description = 'Objekt ' .. statusText,
+						type = 'success',
+						duration = 3000
+					})
+					
+					print(string.format("^2[DEBUG Server Toggle] Successfully toggled freeze for object %s to %s (%s)^0", objectId, newFrozen, statusText))
+				else
+					print(string.format("^1[DEBUG Server Toggle] UPDATE failed! Rows affected: %s^0", tostring(rows)))
+					TriggerClientEvent('ox_lib:notify', src, {
+						title = '',
+						description = 'Fehler beim Ändern des Freeze-Status!',
+						type = 'error',
+						duration = 3000
+					})
+				end
+			end)
+		else
+			print(string.format("^1[DEBUG Server Toggle] Object %s not found in database!^0", objectId))
+		end
+	end)
 end)

@@ -159,6 +159,44 @@ local function createDatabaseTable()
                 end
             end)
             
+            -- Check for hasCollision column
+            MySQL.query([[
+                SELECT COLUMN_NAME 
+                FROM INFORMATION_SCHEMA.COLUMNS 
+                WHERE TABLE_SCHEMA = DATABASE() 
+                AND TABLE_NAME = 'synced_objects' 
+                AND COLUMN_NAME = 'hasCollision'
+            ]], {}, function(hasCollisionResult)
+                if hasCollisionResult and #hasCollisionResult == 0 then
+                    MySQL.query('ALTER TABLE synced_objects ADD COLUMN hasCollision TINYINT(1) DEFAULT 1', {}, function(alterResult)
+                        if alterResult then
+                            DebugPrint('^2['..resourceName..']^7 Added hasCollision column to existing table.')
+                        else
+                            DebugPrint('^1['..resourceName..']^7 Failed to add hasCollision column.')
+                        end
+                    end)
+                end
+            end)
+            
+            -- Check for isFrozen column
+            MySQL.query([[
+                SELECT COLUMN_NAME 
+                FROM INFORMATION_SCHEMA.COLUMNS 
+                WHERE TABLE_SCHEMA = DATABASE() 
+                AND TABLE_NAME = 'synced_objects' 
+                AND COLUMN_NAME = 'isFrozen'
+            ]], {}, function(isFrozenResult)
+                if isFrozenResult and #isFrozenResult == 0 then
+                    MySQL.query('ALTER TABLE synced_objects ADD COLUMN isFrozen TINYINT(1) DEFAULT 1', {}, function(alterResult)
+                        if alterResult then
+                            DebugPrint('^2['..resourceName..']^7 Added isFrozen column to existing table.')
+                        else
+                            DebugPrint('^1['..resourceName..']^7 Failed to add isFrozen column.')
+                        end
+                    end)
+                end
+            end)
+            
             -- Clean up any corrupt entries (objects with NULL coordinates)
             MySQL.query('DELETE FROM synced_objects WHERE posX IS NULL OR posY IS NULL OR posZ IS NULL', {}, function(cleanupResult)
                 if cleanupResult and cleanupResult.affectedRows and cleanupResult.affectedRows > 0 then

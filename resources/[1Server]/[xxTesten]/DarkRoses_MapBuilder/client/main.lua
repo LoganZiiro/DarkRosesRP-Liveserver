@@ -154,7 +154,21 @@ CreateThread(function()
                             SetEntityCoords(obj, object.posX, object.posY, object.posZ, false, false, false, false)
                             SetEntityRotation(obj, object.rotX, object.rotY, object.rotZ, 2, true)
                             SetEntityAlpha(obj, 0)
-                            FreezeEntityPosition(obj, true)
+                            
+                            -- Kollision einstellen (1 = an, 0 = aus)
+                            local hasCollision = object.hasCollision == nil and true or (object.hasCollision == 1)
+                            SetEntityCollision(obj, hasCollision, true)
+                            
+                            -- Freeze einstellen (1 = eingefroren, 0 = dynamisch)
+                            local isFrozen = object.isFrozen == nil and true or (object.isFrozen == 1)
+                            FreezeEntityPosition(obj, isFrozen)
+                            
+                            -- Debug: Zeige Spawn-Einstellungen
+                            DebugPrint(string.format("^2[DEBUG Spawn] Object %s (ID: %s)^0", object.model, object.id or "Unknown"))
+                            DebugPrint(string.format("^3  → hasCollision DB: %s (type: %s) → Bool: %s → SetEntityCollision(%s)^0",
+                                tostring(object.hasCollision), type(object.hasCollision), tostring(hasCollision), tostring(hasCollision)))
+                            DebugPrint(string.format("^3  → isFrozen DB: %s (type: %s) → Bool: %s → FreezeEntityPosition(%s)^0",
+                                tostring(object.isFrozen), type(object.isFrozen), tostring(isFrozen), tostring(isFrozen)))
 
                             object.isRendered = true
                             object.object = obj
@@ -239,6 +253,20 @@ end)
 RegisterNetEvent('glitch-spawnobjects:receiveSyncedObjects')
 AddEventHandler('glitch-spawnobjects:receiveSyncedObjects', function(props)
     objectList = props
+    
+    -- Debug: Zeige empfangene Objekte mit ihren Einstellungen
+    if Config.Debug and props and #props > 0 then
+        DebugPrint(string.format("^2[DEBUG Client] Received %d objects from server^0", #props))
+        -- Zeige ALLE Objekte die isFrozen=0 oder hasCollision=0 haben
+        for i = 1, #props do
+            local obj = props[i]
+            if obj.hasCollision == 0 or obj.isFrozen == 0 then
+                DebugPrint(string.format("^3[DEBUG Client Receive] Object %s (%s): hasCollision=%s (type: %s), isFrozen=%s (type: %s)^0", 
+                    obj.id, obj.model, tostring(obj.hasCollision), type(obj.hasCollision), 
+                    tostring(obj.isFrozen), type(obj.isFrozen)))
+            end
+        end
+    end
 end)
 
 -- Event to refresh projects cache
@@ -337,11 +365,94 @@ RegisterNetEvent('glitch-spawnobjects:updateObjectProject', function(objectId, p
 	end
 end)
 
+-- Update collision setting for an object
+RegisterNetEvent('glitch-spawnobjects:updateObjectCollision', function(objectId, hasCollision)
+	print(string.format("^3[DEBUG Client Update] Received updateObjectCollision: objectId=%s, hasCollision=%s (type: %s)^0", 
+		tostring(objectId), tostring(hasCollision), type(hasCollision)))
+	
+	local updatedObject = nil
+	for _, object in ipairs(objectList) do
+		if object.id == objectId then
+			print(string.format("^3[DEBUG Client Update] Old value: %s, New value: %s^0", 
+				tostring(object.hasCollision), tostring(hasCollision)))
+			
+			object.hasCollision = hasCollision
+			updatedObject = object
+			
+			-- Wenn das Objekt gerendert ist, Kollision sofort aktualisieren
+			if object.isRendered and DoesEntityExist(object.object) then
+				local hasCollisionBool = hasCollision == 1
+				SetEntityCollision(object.object, hasCollisionBool, true)
+				
+				print(string.format("^2[DEBUG Client Update] Applied collision to rendered object: SetEntityCollision(%s)^0", 
+					tostring(hasCollisionBool)))
+			else
+				print(string.format("^3[DEBUG Client Update] Object not rendered yet, will apply on spawn^0"))
+			end
+			break
+		end
+	end
+	
+	-- Menü aktualisieren falls es geöffnet ist
+	if updatedObject then
+		Wait(100)
+		-- Versuche das Menü zu aktualisieren
+		if lib.getOpenContextMenu() == 'syncedObject' then
+			openSyncObject(updatedObject)
+		end
+	end
+end)
+
+-- Update freeze setting for an object
+RegisterNetEvent('glitch-spawnobjects:updateObjectFreeze', function(objectId, isFrozen)
+	print(string.format("^3[DEBUG Client Update] Received updateObjectFreeze: objectId=%s, isFrozen=%s (type: %s)^0", 
+		tostring(objectId), tostring(isFrozen), type(isFrozen)))
+	
+	local updatedObject = nil
+	for _, object in ipairs(objectList) do
+		if object.id == objectId then
+			print(string.format("^3[DEBUG Client Update] Old value: %s, New value: %s^0", 
+				tostring(object.isFrozen), tostring(isFrozen)))
+			
+			object.isFrozen = isFrozen
+			updatedObject = object
+			
+			-- Wenn das Objekt gerendert ist, Freeze sofort aktualisieren
+			if object.isRendered and DoesEntityExist(object.object) then
+				local isFrozenBool = isFrozen == 1
+				FreezeEntityPosition(object.object, isFrozenBool)
+				
+				print(string.format("^2[DEBUG Client Update] Applied freeze to rendered object: FreezeEntityPosition(%s)^0", 
+					tostring(isFrozenBool)))
+			else
+				print(string.format("^3[DEBUG Client Update] Object not rendered yet, will apply on spawn^0"))
+			end
+			break
+		end
+	end
+	
+	-- Menü aktualisieren falls es geöffnet ist
+	if updatedObject then
+		Wait(100)
+		-- Versuche das Menü zu aktualisieren
+		if lib.getOpenContextMenu() == 'syncedObject' then
+			openSyncObject(updatedObject)
+		end
+	end
+end)
+
 function openSyncObject(object)
     local options = {}
     local closestObject = GetClosestObjectOfType(object.posX, object.posY, object.posZ, 3.0, object.model, false)
     local objectEntity = object.object or locale('unknown_entity')
     local sceneType = object.sceneType or locale('null')
+    local hasCollisionText = (object.hasCollision == 1) and "Ja" or "Nein"
+    local isFrozenText = (object.isFrozen == 1) and "Ja" or "Nein"
+    
+    -- Debug: Zeige Menü-Werte
+    DebugPrint(string.format("^5[DEBUG Menu] Object ID %s: hasCollision=%s (type: %s) → Text: %s, isFrozen=%s (type: %s) → Text: %s^0",
+        object.id, tostring(object.hasCollision), type(object.hasCollision), hasCollisionText,
+        tostring(object.isFrozen), type(object.isFrozen), isFrozenText))
 
     if closestObject ~= 0 then
         SetEntityDrawOutline(closestObject, true)
@@ -355,7 +466,33 @@ function openSyncObject(object)
     table.insert(options, {title = locale('scene_type'), description = sceneType, icon = 'box', onSelect = function() copyInfomation(closestObject, sceneType) end})
     table.insert(options, {title = locale('position'), description = object.posX..", "..object.posY..", "..object.posZ, icon = 'box', onSelect = function() copyInfomation(closestObject, object.posX..", "..object.posY..", "..object.posZ) end})
     table.insert(options, {title = locale('rotation_label'), description = object.rotX..", "..object.rotY..", "..object.rotZ, icon = 'box', onSelect = function() copyInfomation(closestObject, object.rotX..", "..object.rotY..", "..object.rotZ) end})
+    table.insert(options, {title = 'Kollision', description = hasCollisionText, icon = 'circle-check', onSelect = function() copyInfomation(closestObject, hasCollisionText) end})
+    table.insert(options, {title = 'Eingefroren', description = isFrozenText, icon = 'snowflake', onSelect = function() copyInfomation(closestObject, isFrozenText) end})
 	table.insert(options, {title = locale('move_synced_object'), description = "", icon = 'up-down-left-right', onSelect = function() moveSyncedObject(object) end})
+	
+	-- Kollision umschalten
+	table.insert(options, {
+		title = 'Kollision umschalten',
+		description = 'Kollision ' .. (object.hasCollision == 1 and 'deaktivieren' or 'aktivieren'),
+		icon = object.hasCollision == 1 and 'shield-xmark' or 'shield-check',
+		iconColor = object.hasCollision == 1 and 'red' or 'green',
+		onSelect = function()
+			SetEntityDrawOutline(closestObject, false)
+			TriggerServerEvent('glitch-spawnobjects:toggleObjectCollision', object.id)
+		end
+	})
+	
+	-- Freeze umschalten
+	table.insert(options, {
+		title = 'Freeze umschalten',
+		description = 'Objekt ' .. (object.isFrozen == 1 and 'auftauen (Physik)' or 'einfrieren (Statisch)'),
+		icon = object.isFrozen == 1 and 'fire' or 'snowflake',
+		iconColor = object.isFrozen == 1 and 'orange' or 'blue',
+		onSelect = function()
+			SetEntityDrawOutline(closestObject, false)
+			TriggerServerEvent('glitch-spawnobjects:toggleObjectFreeze', object.id)
+		end
+	})
 	-- Assign/move object to a project (disable outline immediately to avoid stuck highlight)
 	table.insert(options, {title = locale('assign_to_project'), description = locale('select_project'), icon = 'folder', onSelect = function() assignSyncedObjectProject(object, closestObject) end})
     table.insert(options, {title = locale('delete_synced_object'), description = "", icon = 'fa-solid fa-times', onSelect = function() deleteSyncedObject(object.id) end})
@@ -524,11 +661,28 @@ local function openSpawnObjectDialog()
         max = Config.maxDuration
     })
     
+    -- Spawn-Einstellungen wenn erlaubt
+    if Config.allowSpawnSettings then
+        table.insert(inputFields, {
+            type = 'checkbox',
+            label = 'Kollision aktivieren',
+            description = 'Wenn aktiviert, hat das Objekt Kollision',
+            checked = Config.defaultObjectSettings.hasCollision
+        })
+        
+        table.insert(inputFields, {
+            type = 'checkbox',
+            label = 'Objekt einfrieren',
+            description = 'Wenn aktiviert, ist das Objekt statisch (empfohlen)',
+            checked = Config.defaultObjectSettings.isFrozen
+        })
+    end
+    
     local input = lib.inputDialog(locale('synced_object_dialog'), inputFields)
 
     if not input then return end
 
-    local projectId, model, sceneType, duration
+    local projectId, model, sceneType, duration, hasCollision, isFrozen
     local fieldIndex = 1
     
     projectId = input[fieldIndex]
@@ -539,6 +693,11 @@ local function openSpawnObjectDialog()
         local manualModel = input[fieldIndex + 1]
         sceneType = input[fieldIndex + 2] or ""
         duration = input[fieldIndex + 3]
+        
+        if Config.allowSpawnSettings then
+            hasCollision = input[fieldIndex + 4]
+            isFrozen = input[fieldIndex + 5]
+        end
         
         if predefinedModel and predefinedModel ~= "" and manualModel and manualModel ~= "" then
             lib.notify({title = "", description = locale('both_model_fields_error'), type = "error"})
@@ -555,6 +714,11 @@ local function openSpawnObjectDialog()
         model = input[fieldIndex]
         sceneType = input[fieldIndex + 1] or ""
         duration = input[fieldIndex + 2]
+        
+        if Config.allowSpawnSettings then
+            hasCollision = input[fieldIndex + 3]
+            isFrozen = input[fieldIndex + 4]
+        end
     end
     
     -- Normalize sceneType: empty string becomes nil for database
@@ -581,10 +745,16 @@ local function openSpawnObjectDialog()
     SetModelAsNoLongerNeeded(GetHashKey(model))
 
     if data then
-        DebugPrint(string.format("^2[DEBUG] Sending object to server: Model=%s, Pos=(%.2f, %.2f, %.2f), Rot=(%.2f, %.2f, %.2f), Project=%s, Scene=%s^0",
+        -- Standardwerte verwenden wenn keine Einstellungen erlaubt
+        if not Config.allowSpawnSettings then
+            hasCollision = Config.defaultObjectSettings.hasCollision
+            isFrozen = Config.defaultObjectSettings.isFrozen
+        end
+        
+        DebugPrint(string.format("^2[DEBUG] Sending object to server: Model=%s, Pos=(%.2f, %.2f, %.2f), Rot=(%.2f, %.2f, %.2f), Project=%s, Scene=%s, Collision=%s, Frozen=%s^0",
             model, data.position.x, data.position.y, data.position.z, 
-            data.rotation.x, data.rotation.y, data.rotation.z, tostring(projectId), tostring(sceneType)))
-        TriggerServerEvent("glitch-spawnobjects:createNewSyncedObject", model, data, sceneType, duration, projectId)
+            data.rotation.x, data.rotation.y, data.rotation.z, tostring(projectId), tostring(sceneType), tostring(hasCollision), tostring(isFrozen)))
+        TriggerServerEvent("glitch-spawnobjects:createNewSyncedObject", model, data, sceneType, duration, projectId, hasCollision, isFrozen)
     end
 end
 
@@ -840,6 +1010,9 @@ showObjectsList = function(projectFilter)
             local isObjectRendered = isObjectRendered(object.posX, object.posY, object.posZ)
             local sceneType = object.sceneType or locale('null')
 
+            local hasCollisionText = (object.hasCollision == 1) and "Ja" or "Nein"
+            local isFrozenText = (object.isFrozen == 1) and "Ja" or "Nein"
+            
             table.insert(pageObjects, {
                 title = object.model,
                 description = string.format(locale('creator_rendered'), object.identifier, tostring(isObjectRendered)),
@@ -851,6 +1024,8 @@ showObjectsList = function(projectFilter)
                     {label = locale('scene_type'), value = sceneType},
                     {label = locale('position'), value = object.posX..", "..object.posY..", "..object.posZ},
                     {label = locale('rotation_label'), value = object.rotX..", "..object.rotY..", "..object.rotZ},
+                    {label = 'Kollision', value = hasCollisionText},
+                    {label = 'Eingefroren', value = isFrozenText},
                 },
                 onSelect = function() openSyncObject(object) end
             })
@@ -957,7 +1132,9 @@ end)
 --       save = false,              -- Soll das Objekt gespeichert werden? (Standard: false)
 --       projectId = 0,             -- Projekt-ID (0 = kein Projekt)
 --       sceneType = nil,           -- Scene Type (optional)
---       duration = nil             -- Dauer in Minuten (optional, nil = permanent)
+--       duration = nil,            -- Dauer in Minuten (optional, nil = permanent)
+--       hasCollision = nil,        -- Kollision aktivieren? (optional, nil = Config-Standard)
+--       isFrozen = nil             -- Objekt einfrieren? (optional, nil = Config-Standard)
 --     }
 -- Gibt zurück: table mit position, rotation, handle und objectId oder nil wenn abgebrochen
 -- ════════════════════════════════════════════════════════════════════════════════════
@@ -968,6 +1145,16 @@ exports('startBuildMode', function(objectModel, options)
     local projectId = options.projectId or 0
     local sceneType = options.sceneType or nil
     local duration = options.duration or nil
+    local hasCollision = options.hasCollision
+    local isFrozen = options.isFrozen
+    
+    -- Standardwerte aus Config wenn nicht angegeben
+    if hasCollision == nil then
+        hasCollision = Config.defaultObjectSettings.hasCollision
+    end
+    if isFrozen == nil then
+        isFrozen = Config.defaultObjectSettings.isFrozen
+    end
     
     -- Validierung des Objektmodells
     if not objectModel or objectModel == "" then
@@ -1020,10 +1207,10 @@ exports('startBuildMode', function(objectModel, options)
         
         -- Speichere das Objekt, wenn gewünscht
         if saveObject then
-            DebugPrint(string.format("^2[DEBUG Export] Saving object: Model=%s, Pos=(%.2f, %.2f, %.2f), Project=%s, Scene=%s^0",
-                objectModel, data.position.x, data.position.y, data.position.z, tostring(projectId), tostring(sceneType)))
+            DebugPrint(string.format("^2[DEBUG Export] Saving object: Model=%s, Pos=(%.2f, %.2f, %.2f), Project=%s, Scene=%s, Collision=%s, Frozen=%s^0",
+                objectModel, data.position.x, data.position.y, data.position.z, tostring(projectId), tostring(sceneType), tostring(hasCollision), tostring(isFrozen)))
             
-            TriggerServerEvent("glitch-spawnobjects:createNewSyncedObject", objectModel, data, sceneType, duration, projectId)
+            TriggerServerEvent("glitch-spawnobjects:createNewSyncedObject", objectModel, data, sceneType, duration, projectId, hasCollision, isFrozen)
             
             -- Warte kurz auf Server-Response (optional)
             Wait(100)

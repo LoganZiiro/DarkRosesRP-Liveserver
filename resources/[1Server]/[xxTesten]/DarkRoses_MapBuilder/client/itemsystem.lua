@@ -140,7 +140,7 @@ local function showPropSelectionMenu(itemName, itemGroup)
                     DebugPrint(string.format("^2[DEBUG] Item Placement: Model=%s, Pos=(%.2f, %.2f, %.2f), Permission=%s^0",
                         prop.model, data.position.x, data.position.y, data.position.z, permissions.permissionType))
                     
-                    -- Send to server with permissions
+                    -- Send to server with permissions and default spawn settings
                     TriggerServerEvent("glitch-spawnobjects:createItemObject", 
                         prop.model, 
                         data, 
@@ -150,7 +150,9 @@ local function showPropSelectionMenu(itemName, itemGroup)
                         permissions.permissionType,
                         permissions.permissionJob,
                         permissions.createdByJob,
-                        itemName
+                        itemName,
+                        Config.defaultObjectSettings.hasCollision, -- hasCollision
+                        Config.defaultObjectSettings.isFrozen -- isFrozen
                     )
                     
                     lib.notify({

@@ -139,6 +139,19 @@ Config.renderRate = {
 
 Config.enableItemSystem = true
 
+-- ════════════════════════════════════════════════════════════════════════════════════
+-- OBJECT SPAWN SETTINGS
+-- ════════════════════════════════════════════════════════════════════════════════════
+
+-- Standard-Einstellungen für neue Objekte
+Config.defaultObjectSettings = {
+    hasCollision = true,    -- Objekte haben standardmäßig Kollision
+    isFrozen = true         -- Objekte sind standardmäßig eingefroren (statisch)
+}
+
+-- Erlaubt Benutzern, Kollision und Freeze beim Spawnen einzustellen
+Config.allowSpawnSettings = true
+
 Config.itemGroups = {
     ["mapbuilder_ramp"] = {
         label = "Rampen",
