@@ -1,20 +1,26 @@
 fx_version 'cerulean'
 game 'gta5'
 
-author 'Logan'
-description 'Speichert verschiedene Sachen bei einem Crash'
-version '1.0.0'
+author 'DarkRosesRP'
+description 'Crash Recovery System - Teleportiert Spieler nach Crash zurück ins Fahrzeug'
+version '1.1.0'
+
+shared_scripts {
+    '@es_extended/locale.lua',
+    'config.lua'
+}
 
 server_scripts {
-    '@mysql-async/lib/MySQL.lua',
-    'server.lua'
+    '@oxmysql/lib/MySQL.lua',
+    'server/server.lua'
 }
 
 client_scripts {
-    'client.lua'
+    'client/client.lua'
 }
 
 dependencies {
     'es_extended',
-    'mysql-async'
+    'oxmysql'
 }
+
