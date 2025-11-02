@@ -191,10 +191,33 @@ function IsEmpty(CurrentParkMeter)
     return empty
 end
 
-function playerVeh(CurrentParkMeter) -- return stocked vehicle if is one of player's vehicle
+-- Überprüft, ob der Spieler einen Schlüssel für ein bestimmtes Fahrzeug hat
+function HasKeyForVehicle(plate)
+    local keys = exports["VehicleKeyChain"]:GetPlayerKeys()
+    
+    if keys then
+        -- Platte normalisieren (Leerzeichen entfernen und Großbuchstaben)
+        local normalizedPlate = string.upper(string.gsub(plate, " ", ""))
+        
+        for i = 1, #keys do
+            local keyPlate = string.upper(string.gsub(keys[i].plate, " ", ""))
+            if keyPlate == normalizedPlate then
+                return true
+            end
+        end
+    end
+    
+    return false
+end
+
+function playerVeh(CurrentParkMeter) -- return stocked vehicle if is one of player's vehicle or if player has key
     if identifier ~= nil and inVeh.identifier == identifier then
         return true
     else
+        -- Überprüfen, ob der Spieler einen Schlüssel für das Fahrzeug hat
+        if inVeh.vehicle and inVeh.vehicle.plate then
+            return HasKeyForVehicle(inVeh.vehicle.plate)
+        end
         return false
     end
 end
@@ -203,18 +226,34 @@ function StockVehicle(vehicle, parkmeter)
     local vehicleProps = ESX.Game.GetVehicleProperties(vehicle)
     local plate = vehicleProps.plate
     
-    ESX.TriggerServerCallback('DarkRoses_ParkMeter:StockVehicle', function(valid)
-        if (valid) then
-            if not isInTable(ParkMeters, plate) then --Anti doublons
-                ranger(vehicle, vehicleProps, parkmeter)
+    -- Zuerst prüfen, ob der Spieler Owner ist
+    local isKeyOwner = exports["VehicleKeyChain"]:IsKeyOwner(vehicle)
+    
+    -- Wenn er nicht Owner ist, prüfen ob er einen Schlüssel hat
+    local hasKey = false
+    if not isKeyOwner then
+        hasKey = HasKeyForVehicle(plate)
+    end
+    
+    -- Wenn der Spieler Owner ist oder einen Schlüssel hat, darf er einparken
+    if isKeyOwner or hasKey then
+        ESX.TriggerServerCallback('DarkRoses_ParkMeter:StockVehicle', function(valid)
+            if (valid) then
+                if not isInTable(ParkMeters, plate) then --Anti doublons
+                    TriggerServerEvent('DarkRoses_ParkMeter:pay', Config.Price)
+                    ranger(vehicle, vehicleProps, parkmeter)
+                else
+                    exports['DarkRoses_Notify']:Notify('Parksystem', 'Hier steht bereits ein Fahrzeug', 'warning', 8000, 'fa-solid fa-car')
+                end
             else
-                exports['DarkRoses_Notify']:Notify('Parksystem', 'Hier steht bereits ein Fahrzeug', 'warning', 8000, 'fa-solid fa-car')
+                exports['DarkRoses_Notify']:Notify('Parksystem', 'Dieses Fahrzeug gehört nicht dir', 'error', 8000, 'fa-solid fa-car')
             end
-        else
-            exports['DarkRoses_Notify']:Notify('Parksystem', 'Dieses Fahrzeug gehört nicht dir', 'error', 8000, 'fa-solid fa-car')
-        end
+            Stored = true
+        end, vehicleProps)
+    else
+        exports['DarkRoses_Notify']:Notify('Parksystem', 'Du hast keinen Schlüssel für dieses Fahrzeug', 'error', 8000, 'fa-solid fa-car')
         Stored = true
-    end, vehicleProps)
+    end
 end
 
 function isInTable(table, value)
@@ -260,7 +299,6 @@ function SpawnVeh()
     exports['DarkRoses_Notify']:Notify('Parksystem', 'Dein Fahrzeug wurde ausgeparkt', 'success', 8000, 'fa-solid fa-car')    
     TriggerServerEvent('DarkRoses_ParkMeter:modifystate', inVeh.vehicle.plate, 0)
     TriggerServerEvent('DarkRoses_ParkMeter:DelVehicle', inVeh.vehicle.plate)
-    TriggerServerEvent('DarkRoses_ParkMeter:pay', Config.Price)
     
     local fuel = GetVehicleFuelLevel(vehicle)
     if fuel ~= nil then

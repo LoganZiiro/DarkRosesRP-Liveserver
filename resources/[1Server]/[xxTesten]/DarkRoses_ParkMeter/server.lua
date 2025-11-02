@@ -70,27 +70,22 @@ ESX.RegisterServerCallback('DarkRoses_ParkMeter:StockVehicle', function(source, 
     local xPlayer = ESX.GetPlayerFromId(_source)
     local plate = trim(vehicleProps.plate):upper()  -- Leerzeichen trimmen und in Großbuchstaben umwandeln
     
-    -- Cache-Check für bessere Performance
-    local vehicles = getPlayerVehicles(xPlayer.identifier)
-    local isFound = false
+    -- Überprüfen, ob das Fahrzeug in der Datenbank existiert (unabhängig vom Owner)
+    local result = MySQL.Sync.fetchAll("SELECT * FROM owned_vehicles WHERE plate=@plate", {['@plate'] = plate})
     
-    for _, v in pairs(vehicles) do
-        local dbPlate = trim(v.plate):upper()
+    if result and #result > 0 then
+        -- Das Fahrzeug existiert in der Datenbank, Properties aktualisieren
+        local vehprop = json.encode(vehicleProps)
+        MySQL.Sync.execute("UPDATE owned_vehicles SET vehicle=@vehprop WHERE plate=@plate", {
+            ['@vehprop'] = vehprop,
+            ['@plate'] = plate
+        })
         
-        if plate == dbPlate then
-            -- Nur bei Übereinstimmung das Fahrzeug aktualisieren
-            local vehprop = json.encode(vehicleProps)
-            MySQL.Sync.execute("UPDATE owned_vehicles SET vehicle=@vehprop WHERE plate=@plate", {
-                ['@vehprop'] = vehprop,
-                ['@plate'] = dbPlate
-            })
-            
-            isFound = true
-            break
-        end
+        cb(true)
+    else
+        -- Das Fahrzeug existiert nicht in der Datenbank
+        cb(false)
     end
-    
-    cb(isFound)
 end)
 
 -- Optimierte Funktion zum Abrufen der Fahrzeuge eines Spielers mit Caching
