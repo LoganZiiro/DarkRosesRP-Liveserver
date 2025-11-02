@@ -421,3 +421,21 @@ ESX.RegisterServerCallback('myVehicleshop:checkIfVehicleHasSocietyIdentifier', f
 	
 end)
 
+
+
+
+RegisterServerEvent('vehiclekeys:buy:givekey')
+AddEventHandler('vehiclekeys:buy:givekey', function(plate, veh)
+    local count = Config.VehicleKeysCount
+    exports["VehicleKeyChain"]:AddKey(source, plate, count)
+end)
+
+RegisterServerEvent('vehiclekeys:testdrive:givekey')
+AddEventHandler('vehiclekeys:testdrive:givekey', function(plate, veh)
+    exports["VehicleKeyChain"]:AddTempKey(source, plate)
+end)
+
+RegisterServerEvent('vehiclekeys:testdrive:removekey')
+AddEventHandler('vehiclekeys:testdrive:removekey', function(plate, veh)
+    exports["VehicleKeyChain"]:RemoveTempKey(source, plate)
+end)

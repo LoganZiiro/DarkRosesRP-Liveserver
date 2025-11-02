@@ -52,6 +52,7 @@ local brandsSubMenu
 local isInTestDrive = false
 local remainingTestDriveTime = 0
 local testDriveVehicle
+local testDrivePlate
 
 local isNearSellZone = false
 local isAtSellZone = false
@@ -812,11 +813,12 @@ function spawnVehicle(modelHash, pos, forTestDrive, plate)
         SetEntityHeading(veh,  pos.rot+0.1)
 		if forTestDrive then
 			testDriveVehicle = veh
-			SetVehicleNumberPlateText(veh, 'TESTCAR1')
+			SetVehicleNumberPlateText(veh, plate)
+			TriggerServerEvent('vehiclekeys:testdrive:givekey', plate, veh)
 		else
 			SetVehicleNumberPlateText(veh, plate)
 
-			-- TriggerServerEvent('vehiclekeys:server:givekey', plate, model)
+			TriggerServerEvent('vehiclekeys:buy:givekey', plate, veh)
 
 			local vehicleProps = ESX.Game.GetVehicleProperties(veh)
 			TriggerServerEvent('myVehicleShop:updateVehicleProps', vehicleProps, plate)
@@ -1263,7 +1265,9 @@ function startDriveExp(model)
 		RenderScriptCams(false, true, 500, true, true)
 	end
 
-	spawnVehicle(GetHashKey(model), currentCardealer.vehicleSpawn, true)
+	math.randomseed(GetGameTimer())
+	testDrivePlate = "TEST " .. GetRandomNumber(3)
+	spawnVehicle(GetHashKey(model), currentCardealer.vehicleSpawn, true, testDrivePlate)
 	TriggerServerEvent('myVehicleshop:caution', 'remove', Config.testDriveCaution)
 end
 
@@ -1275,6 +1279,7 @@ function endDriveExp(atSeller)
 	if atSeller ~= nil and atSeller then
 		ShowNotification(Translation[Config.Locale]['test_drive_end_success'])
 		TriggerServerEvent('myVehicleshop:caution', 'give', Config.testDriveCaution)
+		TriggerServerEvent('vehiclekeys:testdrive:removekey', testDrivePlate, testDriveVehicle)
 	else
 		-- if currentCardealer ~= nil then
 		-- 	SetEntityCoords(PlayerPedId(), currentCardealer.sellZone.x, currentCardealer.sellZone.y, currentCardealer.sellZone.z)

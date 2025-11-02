@@ -10,6 +10,7 @@ Config.useCDGarage = false
 Config.AccessKey = 38
 -- If you want to enable this you have to use esx_license
 Config.DrivingLicenseRequired = true
+Config.VehicleKeysCount = 2
 
 -- Ox_Target Integration
 Config.useOxTarget = true -- Set to true to use Ox_Target instead of E key interaction
