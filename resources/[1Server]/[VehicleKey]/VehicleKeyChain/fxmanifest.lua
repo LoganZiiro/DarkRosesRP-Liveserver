@@ -15,7 +15,8 @@ escrow_ignore {
 
 	"client/client.lua",
 	"client/contextMenu.lua",
-	"client/nativeUI.lua"
+	"client/nativeUI.lua",
+	"client/oxTarget.lua"
 }
 
 server_scripts {
@@ -45,7 +46,8 @@ client_scripts {
 	"client/client.lua",
 
 	"client/contextMenu.lua",
-	"client/nativeUI.lua"
+	"client/nativeUI.lua",
+	"client/oxTarget.lua"
 }
 
 dependency '/assetpacks'

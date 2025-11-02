@@ -6,6 +6,9 @@ language = "de"
 useContextMenu = false
 useNativeUI = true
 
+-- use ox_target for keymaker interaction (requires ox_target resource)
+useOxTarget = true
+
 -- command text for (un)locking a vehicle
 --lockCommand = false
 

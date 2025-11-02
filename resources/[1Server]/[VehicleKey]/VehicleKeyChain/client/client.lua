@@ -168,9 +168,9 @@ if (useNativeUI) then
 		end
 	end
 
-	if (Controls.Interact) then
+	if (Controls.Interact and not useOxTarget) then
 		RegisterCommand("+interact", function()
-			if (distanceToKeymaker > 2.0) then return end
+			if (distanceToKeymaker > 4.0) then return end
 
 			OpenKeymakerMenu()
 		end, false)
@@ -194,7 +194,8 @@ if (useNativeUI) then
 					end
 				end
 
-				if (distanceToKeymaker < 2.0 and not menuPoolNativeUI:IsAnyMenuOpen()) then
+				-- Only show help text if not using ox_target
+				if (not useOxTarget and distanceToKeymaker < 4.0 and not menuPoolNativeUI:IsAnyMenuOpen()) then
 					ShowHelpText(Localization[Lang].helpText)
 				end
 
