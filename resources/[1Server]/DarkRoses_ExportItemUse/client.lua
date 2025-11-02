@@ -9,7 +9,7 @@ exports('DarkRosesOpenRadio', DarkRosesOpenRadio)
 
 function DarkRosesOpenFahrzeugSchlussel() -- exports['DarkRoses_ExportItemUse']:DarkRosesOpenFahrzeugSchlussel()
     --print("Export geöffnet")
-    exports["DarkRoses_Schlusselsystem"]:OpenInventory()
+    exports["VehicleKeyChain"]:OpenInventory()
     --print("Export geschlossen")
 end
 exports('DarkRosesOpenFahrzeugSchlussel', DarkRosesOpenFahrzeugSchlussel)
