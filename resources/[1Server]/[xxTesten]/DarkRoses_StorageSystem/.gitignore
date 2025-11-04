@@ -1,0 +1,15 @@
+# Logs
+*.log
+
+# Editor directories
+.vscode/
+.idea/
+
+# System Files
+.DS_Store
+Thumbs.db
+
+# Backup files
+*.bak
+*.tmp
+

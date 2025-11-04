@@ -1,0 +1,527 @@
+ESX = exports['es_extended']:getSharedObject()
+
+local currentLocationId = nil
+local spawnedNPCs = {}
+
+-- Funktion zum Spawnen eines NPCs
+local function SpawnStorageNPC(location, index)
+    local pedModel = `s_m_m_security_01` -- Security Guard Model
+    
+    RequestModel(pedModel)
+    while not HasModelLoaded(pedModel) do
+        Wait(100)
+    end
+    
+    -- Spawne den NPC
+    local npc = CreatePed(4, pedModel, location.coords.x, location.coords.y, location.coords.z - 1.0, location.heading, false, true)
+    
+    -- NPC Einstellungen
+    SetEntityAsMissionEntity(npc, true, true)
+    SetPedFleeAttributes(npc, 0, false)
+    SetPedDiesWhenInjured(npc, false)
+    SetPedKeepTask(npc, true)
+    SetBlockingOfNonTemporaryEvents(npc, true)
+    SetEntityInvincible(npc, true)
+    FreezeEntityPosition(npc, true)
+    
+    -- Speichere NPC
+    spawnedNPCs[index] = npc
+    
+    return npc
+end
+
+-- Initialisierung
+CreateThread(function()
+    -- Warte bis ox_target verfügbar ist
+    while not exports.ox_target do
+        Wait(100)
+    end
+    
+    Wait(500)
+    
+    print('^2[DarkRoses Storage]^7 Initialisiere Lagerstandorte mit NPCs...')
+    
+    -- Erstelle Blips und NPCs für alle Standorte
+    for i, location in ipairs(Config.StorageLocations) do
+        -- Erstelle Blip
+        if location.blip.enabled then
+            local blip = AddBlipForCoord(location.coords.x, location.coords.y, location.coords.z)
+            SetBlipSprite(blip, location.blip.sprite)
+            SetBlipDisplay(blip, 4)
+            SetBlipScale(blip, location.blip.scale)
+            SetBlipColour(blip, location.blip.color)
+            SetBlipAsShortRange(blip, true)
+            BeginTextCommandSetBlipName("STRING")
+            AddTextComponentString(location.name)
+            EndTextCommandSetBlipName(blip)
+        end
+        
+        -- Spawne NPC
+        local npc = SpawnStorageNPC(location, i)
+        local locationIndex = i  -- Speichere Index für Closure
+        
+        print('^3[DarkRoses Storage]^7 Spawne NPC an ' .. location.name .. ' (ID: ' .. npc .. ')')
+        
+        -- Füge ox_target zum NPC hinzu
+        exports.ox_target:addLocalEntity(npc, {
+            {
+                name = 'storage_npc_' .. i,
+                icon = location.target.icon,
+                label = _U('target_label'),
+                onSelect = function()
+                    print('^2[DarkRoses Storage]^7 NPC aktiviert: ' .. location.name)
+                    currentLocationId = locationIndex
+                    OpenStorageMainMenu()
+                end
+            }
+        })
+        
+        print('^2[DarkRoses Storage]^7 NPC erfolgreich erstellt an ' .. location.name)
+    end
+    
+    print('^2[DarkRoses Storage]^7 Alle ' .. #Config.StorageLocations .. ' NPCs erfolgreich gespawnt!')
+end)
+
+-- Cleanup beim Resource Stop
+AddEventHandler('onResourceStop', function(resourceName)
+    if GetCurrentResourceName() ~= resourceName then return end
+    
+    print('^3[DarkRoses Storage]^7 Resource wird gestoppt, lösche NPCs...')
+    
+    -- Lösche alle gespawnten NPCs
+    for i, npc in pairs(spawnedNPCs) do
+        if DoesEntityExist(npc) then
+            DeleteEntity(npc)
+            print('^3[DarkRoses Storage]^7 NPC ' .. i .. ' gelöscht')
+        end
+    end
+    
+    print('^2[DarkRoses Storage]^7 Cleanup abgeschlossen!')
+end)
+
+-- Hauptmenü öffnen
+function OpenStorageMainMenu()
+    lib.registerContext({
+        id = 'storage_main_menu',
+        title = _U('main_menu_title'),
+        options = {
+            {
+                title = _U('rent_new_storage'),
+                description = _U('rent_new_storage_desc'),
+                icon = 'box',
+                onSelect = function()
+                    OpenCreateStorageMenu()
+                end
+            },
+            {
+                title = _U('open_storage'),
+                description = _U('open_storage_desc'),
+                icon = 'lock-open',
+                onSelect = function()
+                    OpenAccessStorageMenu()
+                end
+            },
+            {
+                title = _U('manage_storages'),
+                description = _U('manage_storages_desc'),
+                icon = 'gear',
+                onSelect = function()
+                    OpenManageStoragesMenu()
+                end
+            }
+        }
+    })
+    
+    lib.showContext('storage_main_menu')
+end
+
+-- Neues Lager erstellen Menü
+function OpenCreateStorageMenu()
+    ESX.TriggerServerCallback('darkroses_storage:getStorageSizes', function(sizes)
+        local sizeOptions = {}
+        
+        for i, size in ipairs(sizes) do
+            table.insert(sizeOptions, {
+                title = size.label,
+                description = _U('price_per_week', size.pricePerWeek, _UCurrency()),
+                icon = 'box',
+                onSelect = function()
+                    SelectStorageWeeks(i)
+                end
+            })
+        end
+        
+        lib.registerContext({
+            id = 'storage_create_size',
+            title = _U('select_size'),
+            menu = 'storage_main_menu',
+            options = sizeOptions
+        })
+        
+        lib.showContext('storage_create_size')
+    end)
+end
+
+-- Wochen auswählen
+function SelectStorageWeeks(sizeIndex)
+    local input = lib.inputDialog(_U('select_weeks'), {
+        {
+            type = 'number',
+            label = _U('weeks_label', Config.MaxWeeksAdvance),
+            description = _U('weeks_description'),
+            required = true,
+            min = 1,
+            max = Config.MaxWeeksAdvance
+        }
+    })
+    
+    if not input then return end
+    
+    local weeks = tonumber(input[1])
+    if not weeks or weeks < 1 or weeks > Config.MaxWeeksAdvance then
+        Config.Notifications.error(_U('invalid_weeks'))
+        return
+    end
+    
+    SelectStoragePassword(sizeIndex, weeks)
+end
+
+-- Passwort setzen
+function SelectStoragePassword(sizeIndex, weeks)
+    local input = lib.inputDialog(_U('set_password'), {
+        {
+            type = 'input',
+            label = _U('password_label'),
+            description = _U('password_description'),
+            required = true,
+            min = 4,
+            max = 50
+        },
+        {
+            type = 'input',
+            label = _U('password_confirm'),
+            description = _U('password_confirm_desc'),
+            required = true,
+            min = 4,
+            max = 50
+        }
+    })
+    
+    if not input then return end
+    
+    if input[1] ~= input[2] then
+        Config.Notifications.error(_U('passwords_dont_match'))
+        return
+    end
+    
+    -- Erstelle Lager
+    ESX.TriggerServerCallback('darkroses_storage:createStorage', function(result)
+        if result.success then
+            Config.Notifications.success(result.message)
+        else
+            Config.Notifications.error(result.message)
+        end
+    end, {
+        sizeIndex = sizeIndex,
+        password = input[1],
+        locationId = currentLocationId,
+        weeks = weeks
+    })
+end
+
+-- Lager öffnen Menü
+function OpenAccessStorageMenu()
+    local input = lib.inputDialog(_U('open_storage_title'), {
+        {
+            type = 'input',
+            label = _U('storage_number'),
+            description = _U('storage_number_desc'),
+            required = true,
+            min = 6,
+            max = 6
+        },
+        {
+            type = 'input',
+            label = _U('password'),
+            description = _U('password_desc'),
+            required = true,
+            password = true
+        }
+    })
+    
+    if not input then return end
+    
+    local storageNumber = input[1]
+    local password = input[2]
+    
+    ESX.TriggerServerCallback('darkroses_storage:accessStorage', function(result)
+        if result.success then
+            Config.Notifications.success(_U('storage_opened'))
+            
+            -- Zeige Lager Info
+            Config.Notifications.info(_U('storage_info', result.storage.owner, result.storage.size))
+            
+            -- Öffne Inventory direkt vom Client (TGIANN Inventory Export)
+            local stashId = 'storage_' .. storageNumber
+            local stashData = result.storage.invData
+            
+            print('^3[DarkRoses Storage]^7 Öffne Inventory: ' .. stashId)
+            print('^3[DarkRoses Storage]^7 Slots: ' .. stashData.slots .. ' | Weight: ' .. stashData.maxweight)
+            
+            -- TGIANN Inventory Client Export
+            exports['tgiann-inventory']:OpenInventory('stash', stashId, stashData)
+            
+            -- Verwaltungsoptionen sind über "Meine Lager verwalten" verfügbar
+        else
+            Config.Notifications.error(result.message)
+        end
+    end, storageNumber, password)
+end
+
+-- Besitzer Optionen nach dem Öffnen
+function OpenOwnerOptionsMenu(storageNumber)
+    lib.registerContext({
+        id = 'storage_owner_options',
+        title = _U('owner_options'),
+        options = {
+            {
+                title = _U('change_password'),
+                description = _U('change_password_desc'),
+                icon = 'key',
+                onSelect = function()
+                    ChangeStoragePassword(storageNumber)
+                end
+            },
+            {
+                title = _U('anonymize_option'),
+                description = _U('anonymize_option_desc', Config.AnonymizeCost, _UCurrency(), Config.AnonymizeCooldown),
+                icon = 'user-secret',
+                onSelect = function()
+                    AnonymizeStorage(storageNumber)
+                end
+            }
+        }
+    })
+    
+    lib.showContext('storage_owner_options')
+end
+
+-- Passwort ändern
+function ChangeStoragePassword(storageNumber)
+    local input = lib.inputDialog(_U('change_password_title'), {
+        {
+            type = 'input',
+            label = _U('old_password'),
+            description = _U('old_password_desc'),
+            required = true,
+            password = true
+        },
+        {
+            type = 'input',
+            label = _U('new_password'),
+            description = _U('new_password_desc'),
+            required = true,
+            min = 4,
+            max = 50
+        },
+        {
+            type = 'input',
+            label = _U('new_password_confirm'),
+            description = _U('new_password_confirm_desc'),
+            required = true,
+            min = 4,
+            max = 50
+        }
+    })
+    
+    if not input then return end
+    
+    if input[2] ~= input[3] then
+        Config.Notifications.error(_U('new_passwords_dont_match'))
+        return
+    end
+    
+    ESX.TriggerServerCallback('darkroses_storage:changePassword', function(result)
+        if result.success then
+            Config.Notifications.success(result.message)
+        else
+            Config.Notifications.error(result.message)
+        end
+    end, storageNumber, input[1], input[2])
+end
+
+-- Lager anonymisieren
+function AnonymizeStorage(storageNumber)
+    local alert = lib.alertDialog({
+        header = _U('anonymize_title'),
+        content = _U('anonymize_content', Config.AnonymizeCost, _UCurrency(), Config.AnonymizeCooldown),
+        centered = true,
+        cancel = true
+    })
+    
+    if alert == 'confirm' then
+        ESX.TriggerServerCallback('darkroses_storage:anonymizeStorage', function(result)
+            if result.success then
+                Config.Notifications.success(result.message)
+            else
+                Config.Notifications.error(result.message)
+            end
+        end, storageNumber)
+    end
+end
+
+-- Eigene Lager verwalten
+function OpenManageStoragesMenu()
+    ESX.TriggerServerCallback('darkroses_storage:getOwnedStorages', function(storages)
+        if not storages or #storages == 0 then
+            Config.Notifications.error(_U('no_storages'))
+            return
+        end
+        
+        local options = {}
+        
+        for _, storage in ipairs(storages) do
+            local locationName = Config.StorageLocations[storage.location_id] and Config.StorageLocations[storage.location_id].name or _U('unknown_location')
+            local ownerDisplay = storage.is_anonymous == 1 and _U('hidden_name') or storage.owner_name
+            -- Verwende das bereits formatierte Datum vom Server
+            local formattedDate = storage.rent_paid_until_formatted or storage.rent_paid_until or "Unbekannt"
+            
+            table.insert(options, {
+                title = _U('storage_details', storage.storage_number),
+                description = _U('storage_location', locationName, storage.storage_size, ownerDisplay, formattedDate),
+                icon = 'box',
+                onSelect = function()
+                    OpenStorageManageOptions(storage)
+                end
+            })
+        end
+        
+        lib.registerContext({
+            id = 'storage_manage_list',
+            title = _U('my_storages'),
+            menu = 'storage_main_menu',
+            options = options
+        })
+        
+        lib.showContext('storage_manage_list')
+    end)
+end
+
+-- Einzelnes Lager verwalten
+function OpenStorageManageOptions(storage)
+    ESX.TriggerServerCallback('darkroses_storage:getStorageSizes', function(sizes)
+        -- Finde aktuelle Größe
+        local currentSize = nil
+        for _, size in ipairs(sizes) do
+            if size.name == storage.storage_size then
+                currentSize = size
+                break
+            end
+        end
+        
+        if not currentSize then
+            Config.Notifications.error(_U('storage_size_not_found'))
+            return
+        end
+        
+        lib.registerContext({
+            id = 'storage_manage_options',
+            title = _U('storage_details', storage.storage_number),
+            menu = 'storage_manage_list',
+            options = {
+                {
+                    title = _U('extend_rent'),
+                    description = _U('extend_rent_desc', currentSize.pricePerWeek, _UCurrency()),
+                    icon = 'calendar-plus',
+                    onSelect = function()
+                        ExtendStorageRent(storage.storage_number, currentSize.pricePerWeek)
+                    end
+                },
+                {
+                    title = _U('change_password'),
+                    description = _U('change_password_desc'),
+                    icon = 'key',
+                    onSelect = function()
+                        ChangeStoragePassword(storage.storage_number)
+                    end
+                },
+                {
+                    title = _U('anonymize'),
+                    description = _U('anonymize_desc', storage.is_anonymous == 1 and _U('anonymized') or _U('visible'), Config.AnonymizeCost, _UCurrency()),
+                    icon = 'user-secret',
+                    onSelect = function()
+                        AnonymizeStorage(storage.storage_number)
+                    end
+                }
+            }
+        })
+        
+        lib.showContext('storage_manage_options')
+    end)
+end
+
+-- Miete verlängern
+function ExtendStorageRent(storageNumber, pricePerWeek)
+    local input = lib.inputDialog(_U('extend_rent_title'), {
+        {
+            type = 'number',
+            label = _U('extend_weeks_label'),
+            description = _U('extend_weeks_desc', pricePerWeek, _UCurrency()),
+            required = true,
+            min = 1,
+            max = Config.MaxWeeksAdvance
+        }
+    })
+    
+    if not input then return end
+    
+    local weeks = tonumber(input[1])
+    if not weeks or weeks < 1 then
+        Config.Notifications.error(_U('invalid_weeks'))
+        return
+    end
+    
+    ESX.TriggerServerCallback('darkroses_storage:extendRent', function(result)
+        if result.success then
+            Config.Notifications.success(result.message)
+        else
+            Config.Notifications.error(result.message)
+        end
+    end, storageNumber, weeks)
+end
+
+-- Test Commands (können später entfernt werden)
+RegisterCommand('teststorage', function()
+    local playerPed = PlayerPedId()
+    local playerCoords = GetEntityCoords(playerPed)
+    print('^3[DarkRoses Storage Test]^7 Spieler Koordinaten: ' .. json.encode({
+        x = playerCoords.x,
+        y = playerCoords.y,
+        z = playerCoords.z
+    }))
+    
+    -- Prüfe alle Standorte
+    for i, location in ipairs(Config.StorageLocations) do
+        local distance = #(playerCoords - location.coords)
+        print('^3[DarkRoses Storage Test]^7 ' .. location.name .. ' - Entfernung: ' .. math.floor(distance) .. 'm')
+    end
+end, false)
+
+-- Direkter Test des Menüs (ohne ox_target)
+RegisterCommand('storagemenu', function()
+    print('^2[DarkRoses Storage]^7 Öffne Menü direkt (Test ohne ox_target)...')
+    currentLocationId = 1 -- Setze auf ersten Standort
+    OpenStorageMainMenu()
+end, false)
+
+-- Test: Zeige ox_target Debug Info
+RegisterCommand('targetdebug', function()
+    print('^3[DarkRoses Storage Debug]^7 ox_target Status:')
+    if exports.ox_target then
+        print('^2- ox_target ist verfügbar^0')
+    else
+        print('^1- ox_target ist NICHT verfügbar^0')
+    end
+end, false)
+
+print('^2[DarkRoses Storage]^7 Client erfolgreich gestartet^0')
