@@ -5,6 +5,7 @@ local isInGarage = false
 local currentGarage = nil
 local vehicleTargets = {} -- Track OX_Target IDs für Fahrzeuge
 local spawnedNPCs = {} -- Track gespawnte NPCs: {garageName = npcEntity}
+local garageZones = {} -- Track OX_Target Zone-IDs: {garageName = zoneId}
 
 -- Initialisierung
 CreateThread(function()
@@ -42,8 +43,11 @@ function LoadGarages()
         -- Entferne alte NPCs
         RemoveAllNPCs()
         
-        -- Entferne alte OX_Target Zonen
-        exports.ox_target:removeZone('darkroses_garage')
+        -- Entferne alle alten OX_Target Zonen
+        for garageName, zoneId in pairs(garageZones) do
+            exports.ox_target:removeZone(zoneId)
+        end
+        garageZones = {}
         
         -- Entferne alle alten Fahrzeug-Targets
         for entityId, tracked in pairs(vehicleTargets) do
@@ -57,8 +61,12 @@ function LoadGarages()
         for name, data in pairs(garages) do
             -- Prüfe ob Spieler Zugriff hat
             if HasAccessToGarage(data) then
+                -- Eindeutige Zone-ID für jede Garage
+                local zoneId = 'darkroses_garage_' .. name
+                
                 -- Erstelle OX_Target Zone nur für "Garage öffnen"
                 exports.ox_target:addSphereZone({
+                    id = zoneId,  -- WICHTIG: Eindeutige ID für jede Zone
                     coords = data.coords,
                     radius = 3.0,
                     debug = false,
@@ -76,6 +84,9 @@ function LoadGarages()
                         }
                     }
                 })
+                
+                -- Speichere Zone-ID für späteres Entfernen
+                garageZones[name] = zoneId
             end
             
             -- Spawne NPC für diese Garage (wenn aktiviert)
