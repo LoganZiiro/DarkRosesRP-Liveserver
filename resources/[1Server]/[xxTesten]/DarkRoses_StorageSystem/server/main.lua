@@ -214,8 +214,47 @@ ESX.RegisterServerCallback('darkroses_storage:accessStorage', function(source, c
     
     print('^3[DarkRoses Storage Debug]^7 Lager accessStorage: ' .. storageNumber .. ' | is_anonymous NORMALISIERT: ' .. storage.is_anonymous)
     
-    -- Prüfe Passwort
-    if not verifyPassword(password, storage.password) then
+    -- Normalisiere is_locked (MySQL gibt oft String zurück)
+    local rawLockValue = storage.is_locked
+    if type(rawLockValue) == "string" then
+        storage.is_locked = (rawLockValue == "1" or rawLockValue == "true") and 1 or 0
+    elseif type(rawLockValue) == "boolean" then
+        storage.is_locked = rawLockValue and 1 or 0
+    else
+        storage.is_locked = tonumber(rawLockValue) or 0
+    end
+    
+    print('^3[DarkRoses Storage Debug]^7 Lager accessStorage: ' .. storageNumber .. ' | is_locked NORMALISIERT: ' .. storage.is_locked .. ' (Typ: ' .. type(storage.is_locked) .. ')')
+    
+    -- Prüfe ob Spieler einen autorisierten Job hat (einmalig für alle Prüfungen)
+    local hasAuthorizedJob = false
+    local playerJob = xPlayer.job.name
+    for _, job in ipairs(Config.AuthorizedJobs) do
+        if playerJob == job then
+            hasAuthorizedJob = true
+            break
+        end
+    end
+    
+    print('^3[DarkRoses Storage Debug]^7 Spieler Job: ' .. playerJob .. ' | hasAuthorizedJob: ' .. tostring(hasAuthorizedJob))
+    
+    -- Prüfe ob Lager gesperrt ist (nur Behörden können auf gesperrte Lager zugreifen)
+    -- Extra sichere Prüfung mit tonumber() für den Fall dass die Normalisierung nicht geklappt hat
+    local isLocked = tonumber(storage.is_locked) or 0
+    if isLocked == 1 or storage.is_locked == 1 then
+        print('^1[DarkRoses Storage Debug]^7 Lager ist GESPERRT! Prüfe Zugriff...')
+        print('^1[DarkRoses Storage Debug]^7 isLocked Wert: ' .. tostring(isLocked) .. ' | storage.is_locked: ' .. tostring(storage.is_locked))
+        if not hasAuthorizedJob then
+            print('^1[DarkRoses Storage Debug]^7 Zugriff VERWEIGERT - Spieler hat keinen autorisierten Job')
+            cb({success = false, message = _U('storage_is_locked')})
+            return
+        else
+            print('^2[DarkRoses Storage Debug]^7 Zugriff ERLAUBT - Spieler hat autorisierten Job')
+        end
+    end
+    
+    -- Prüfe Passwort (außer bei autorisiertem Job mit leerem Passwort)
+    if not (hasAuthorizedJob and password == "") and not verifyPassword(password, storage.password) then
         cb({success = false, message = _U('wrong_password')})
         return
     end
@@ -232,7 +271,27 @@ ESX.RegisterServerCallback('darkroses_storage:accessStorage', function(source, c
     end
     
     -- Log Zugriff
-    logAccess(storageNumber, xPlayer.identifier, xPlayer.getName(), 'ZUGRIFF')
+    local accessType = (hasAuthorizedJob and password == "") and 'BEHÖRDENZUGRIFF' or 'ZUGRIFF'
+    logAccess(storageNumber, xPlayer.identifier, xPlayer.getName(), accessType)
+    
+    -- Benachrichtige Besitzer bei Behördenzugriff (nur wenn kein Passwort verwendet wurde)
+    if hasAuthorizedJob and password == "" and storage.is_anonymous == 0 then
+        -- Finde den Besitzer online
+        local allPlayers = ESX.GetExtendedPlayers()
+        for _, targetPlayer in ipairs(allPlayers) do
+            if targetPlayer.identifier == storage.owner_identifier then
+                -- Sende Benachrichtigung an Besitzer
+                TriggerClientEvent('darkroses_storage:notifyOwner', targetPlayer.source, {
+                    storageNumber = storageNumber,
+                    accessedBy = xPlayer.getName(),
+                    accessedByJob = xPlayer.job.label or xPlayer.job.name,
+                    time = os.date("%H:%M:%S")
+                })
+                print('^2[DarkRoses Storage]^7 Benachrichtige Besitzer über Behördenzugriff')
+                break
+            end
+        end
+    end
     
     -- Öffne Inventory
     local isOwner = storage.owner_identifier == xPlayer.identifier
@@ -585,6 +644,126 @@ CreateThread(function()
             )
         end
         print('[DarkRoses Storage] ' .. #result .. ' Lager wurden registriert')
+    end
+end)
+
+-- Event: Hole alle nicht-anonymen Lager für Behörden
+ESX.RegisterServerCallback('darkroses_storage:getAllStoragesForAuthority', function(source, cb)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    
+    if not xPlayer then
+        cb({})
+        return
+    end
+    
+    -- Prüfe ob Spieler einen autorisierten Job hat
+    local hasAuthorizedJob = false
+    local playerJob = xPlayer.job.name
+    for _, job in ipairs(Config.AuthorizedJobs) do
+        if playerJob == job then
+            hasAuthorizedJob = true
+            break
+        end
+    end
+    
+    if not hasAuthorizedJob then
+        cb({})
+        return
+    end
+    
+    -- Hole alle nicht-anonymen Lager mit Standort-Namen
+    local query = [[
+        SELECT 
+            s.*,
+            UNIX_TIMESTAMP(s.rent_paid_until) as rent_unix,
+            CASE 
+                WHEN s.location_id = 1 THEN 'Sandy Shores'
+                WHEN s.location_id = 2 THEN 'Paleto Bay'
+                WHEN s.location_id = 3 THEN 'La Mesa'
+                WHEN s.location_id = 4 THEN 'Vespucci Beach'
+                ELSE 'Unbekannt'
+            END as location_name
+        FROM darkroses_storage s
+        WHERE s.is_anonymous = 0
+        ORDER BY s.storage_number ASC
+    ]]
+    
+    local result = MySQL.query.await(query)
+    
+    if result and #result > 0 then
+        -- Normalisiere is_locked für alle Einträge
+        for _, storage in ipairs(result) do
+            local rawValue = storage.is_locked
+            if type(rawValue) == "string" then
+                storage.is_locked = (rawValue == "1" or rawValue == "true") and 1 or 0
+            elseif type(rawValue) == "boolean" then
+                storage.is_locked = rawValue and 1 or 0
+            else
+                storage.is_locked = tonumber(rawValue) or 0
+            end
+        end
+        cb(result)
+    else
+        cb({})
+    end
+end)
+
+-- Event: Sperre/Entsperre Lager (nur für Behörden)
+ESX.RegisterServerCallback('darkroses_storage:toggleStorageLock', function(source, cb, storageNumber, lock, reason)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    
+    if not xPlayer then
+        cb({success = false, message = _U('player_not_found')})
+        return
+    end
+    
+    -- Prüfe ob Spieler einen autorisierten Job hat
+    local hasAuthorizedJob = false
+    local playerJob = xPlayer.job.name
+    for _, job in ipairs(Config.AuthorizedJobs) do
+        if playerJob == job then
+            hasAuthorizedJob = true
+            break
+        end
+    end
+    
+    if not hasAuthorizedJob then
+        cb({success = false, message = _U('no_permission')})
+        return
+    end
+    
+    -- Hole Lager
+    local result = MySQL.query.await('SELECT * FROM darkroses_storage WHERE storage_number = ?', {storageNumber})
+    
+    if not result or #result == 0 then
+        cb({success = false, message = _U('storage_not_found')})
+        return
+    end
+    
+    local storage = result[1]
+    
+    if lock then
+        -- Sperre Lager
+        MySQL.execute('UPDATE darkroses_storage SET is_locked = 1, locked_by = ?, locked_at = NOW(), lock_reason = ? WHERE storage_number = ?', {
+            xPlayer.getName() .. ' (' .. xPlayer.job.label .. ')',
+            reason or 'Keine Angabe',
+            storageNumber
+        })
+        
+        -- Log Aktion
+        logAccess(storageNumber, xPlayer.identifier, xPlayer.getName(), 'GESPERRT')
+        
+        cb({success = true, message = _U('storage_locked_success')})
+    else
+        -- Entsperre Lager
+        MySQL.execute('UPDATE darkroses_storage SET is_locked = 0, locked_by = NULL, locked_at = NULL, lock_reason = NULL WHERE storage_number = ?', {
+            storageNumber
+        })
+        
+        -- Log Aktion
+        logAccess(storageNumber, xPlayer.identifier, xPlayer.getName(), 'ENTSPERRT')
+        
+        cb({success = true, message = _U('storage_unlocked_success')})
     end
 end)
 

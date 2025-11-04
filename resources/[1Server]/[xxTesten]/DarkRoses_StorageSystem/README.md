@@ -175,11 +175,24 @@ Andere Spieler können auf dein Lager zugreifen, wenn sie:
 - 48 Stunden Cooldown
 - Name wird als "███████" angezeigt
 - Schützt vor Identifizierung
+- Anonyme Lager sind vor Behördenzugriff geschützt
+
+### Behördenzugriff
+- Konfigurierbare Jobs können ohne Passwort auf Lager zugreifen
+- Nur bei nicht-anonymisierten Lagern möglich
+- Normaler Zugriff über "Lager öffnen" - Passwort wird immer abgefragt
+- Separates Behörden-Menü für erweiterte Funktionen:
+  - Übersicht: Alle nicht-anonymen Lager anzeigen
+  - Sperrfunktion: Lager temporär für normale Nutzer sperren
+- Besitzer erhält Benachrichtigung nur bei Zugriff ohne Passwort
+- Zeigt Name und Job des Zugreifenden an
+- Standardmäßig aktiviert für: Polizei, Rettungsdienst
 
 ### Zugriffsprotokolle
 - Jede Aktion wird protokolliert
 - Nachverfolgbar in der Datenbank
 - Tabelle: `darkroses_storage_access_log`
+- Behördenzugriffe werden speziell markiert
 
 ## Automatische Verwaltung
 
@@ -218,7 +231,27 @@ Bei Problemen oder Fragen:
 3. Stelle sicher, dass alle Abhängigkeiten installiert sind
 4. Überprüfe die Datenbank-Verbindung
 
+## Datenbank Update
+
+Für bestehende Installationen führe folgendes SQL aus:
+
+```sql
+ALTER TABLE `darkroses_storage` 
+ADD COLUMN `is_locked` TINYINT(1) NOT NULL DEFAULT 0 AFTER `last_anonymize`,
+ADD COLUMN `locked_by` VARCHAR(100) NULL DEFAULT NULL AFTER `is_locked`,
+ADD COLUMN `locked_at` TIMESTAMP NULL DEFAULT NULL AFTER `locked_by`,
+ADD COLUMN `lock_reason` VARCHAR(255) NULL DEFAULT NULL AFTER `locked_at`;
+```
+
 ## Changelog
+
+### Version 1.1.0
+- Behörden-Menü für erweiterte Funktionen
+- Übersicht aller nicht-anonymen Lager für Behörden
+- Temporäre Sperrfunktion für Lager
+- Behörden nutzen normales "Lager öffnen" mit Passwort
+- Benachrichtigung nur bei Behördenzugriff ohne Passwort
+- Verbesserte Sicherheitsmechanismen
 
 ### Version 1.0.0
 - Erste Release

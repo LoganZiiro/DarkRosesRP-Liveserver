@@ -127,6 +127,13 @@ Config.RentWarningDays = 2
 -- Nach wie vielen Tagen nach Ablauf wird das Lager gelöscht
 Config.DeleteAfterExpiredDays = 7
 
+-- Jobs mit Zugriff auf alle Lager (ohne Passwort)
+-- Diese Jobs können in alle nicht-anonymen Lager einsehen
+Config.AuthorizedJobs = {
+    'test',    -- Developer
+    -- Weitere Jobs können hier hinzugefügt werden
+}
+
 -- Benachrichtigungen
 Config.Notifications = {
     success = function(message)

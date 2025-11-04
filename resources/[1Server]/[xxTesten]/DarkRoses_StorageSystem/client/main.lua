@@ -99,37 +99,80 @@ AddEventHandler('onResourceStop', function(resourceName)
     print('^2[DarkRoses Storage]^7 Cleanup abgeschlossen!')
 end)
 
+-- Event: Benachrichtigung für Besitzer bei Behördenzugriff
+RegisterNetEvent('darkroses_storage:notifyOwner')
+AddEventHandler('darkroses_storage:notifyOwner', function(data)
+    lib.notify({
+        title = _U('authority_access_title'),
+        description = _U('authority_access_message', data.accessedBy, data.accessedByJob, data.storageNumber, data.time),
+        type = 'warning',
+        duration = 10000,
+        position = 'top',
+        icon = 'shield-halved'
+    })
+    
+    -- Optional: Spiele Sound ab
+    PlaySoundFrontend(-1, "TIMER_STOP", "HUD_MINI_GAME_SOUNDSET", true)
+end)
+
 -- Hauptmenü öffnen
 function OpenStorageMainMenu()
+    -- Prüfe ob Spieler einen autorisierten Job hat
+    local playerData = ESX.GetPlayerData()
+    local hasAuthorizedJob = false
+    
+    if playerData and playerData.job then
+        for _, job in ipairs(Config.AuthorizedJobs) do
+            if playerData.job.name == job then
+                hasAuthorizedJob = true
+                break
+            end
+        end
+    end
+    
+    local menuOptions = {
+        {
+            title = _U('rent_new_storage'),
+            description = _U('rent_new_storage_desc'),
+            icon = 'box',
+            onSelect = function()
+                OpenCreateStorageMenu()
+            end
+        },
+        {
+            title = _U('open_storage'),
+            description = _U('open_storage_desc'),
+            icon = 'lock-open',
+            onSelect = function()
+                OpenAccessStorageMenu()
+            end
+        },
+        {
+            title = _U('manage_storages'),
+            description = _U('manage_storages_desc'),
+            icon = 'gear',
+            onSelect = function()
+                OpenManageStoragesMenu()
+            end
+        }
+    }
+    
+    -- Füge Behörden-Menü hinzu, wenn autorisierter Job
+    if hasAuthorizedJob then
+        table.insert(menuOptions, {
+            title = _U('authority_menu'),
+            description = _U('authority_menu_desc'),
+            icon = 'shield-halved',
+            onSelect = function()
+                OpenAuthorityMenu()
+            end
+        })
+    end
+    
     lib.registerContext({
         id = 'storage_main_menu',
         title = _U('main_menu_title'),
-        options = {
-            {
-                title = _U('rent_new_storage'),
-                description = _U('rent_new_storage_desc'),
-                icon = 'box',
-                onSelect = function()
-                    OpenCreateStorageMenu()
-                end
-            },
-            {
-                title = _U('open_storage'),
-                description = _U('open_storage_desc'),
-                icon = 'lock-open',
-                onSelect = function()
-                    OpenAccessStorageMenu()
-                end
-            },
-            {
-                title = _U('manage_storages'),
-                description = _U('manage_storages_desc'),
-                icon = 'gear',
-                onSelect = function()
-                    OpenManageStoragesMenu()
-                end
-            }
-        }
+        options = menuOptions
     })
     
     lib.showContext('storage_main_menu')
@@ -231,7 +274,7 @@ end
 
 -- Lager öffnen Menü
 function OpenAccessStorageMenu()
-    local input = lib.inputDialog(_U('open_storage_title'), {
+    local dialogOptions = {
         {
             type = 'input',
             label = _U('storage_number'),
@@ -247,7 +290,9 @@ function OpenAccessStorageMenu()
             required = true,
             password = true
         }
-    })
+    }
+    
+    local input = lib.inputDialog(_U('open_storage_title'), dialogOptions)
     
     if not input then return end
     
@@ -514,6 +559,163 @@ function ExtendStorageRent(storageNumber, pricePerWeek)
             Config.Notifications.error(result.message)
         end
     end, storageNumber, weeks)
+end
+
+-- Behörden-Menü
+function OpenAuthorityMenu()
+    lib.registerContext({
+        id = 'authority_menu',
+        title = _U('authority_menu'),
+        menu = 'storage_main_menu',
+        options = {
+            {
+                title = _U('authority_list_all'),
+                description = _U('authority_list_all_desc'),
+                icon = 'list',
+                onSelect = function()
+                    OpenAuthorityStorageList()
+                end
+            }
+        }
+    })
+    
+    lib.showContext('authority_menu')
+end
+
+-- Behörden-Lagerliste
+function OpenAuthorityStorageList()
+    ESX.TriggerServerCallback('darkroses_storage:getAllStoragesForAuthority', function(storages)
+        if not storages or #storages == 0 then
+            Config.Notifications.error(_U('no_storages_found'))
+            return
+        end
+        
+        local storageOptions = {}
+        
+        for _, storage in ipairs(storages) do
+            local description = _U('authority_storage_info', 
+                storage.storage_size, 
+                storage.location_name or _U('unknown_location')
+            )
+            
+            if storage.is_locked == 1 then
+                description = description .. '\n' .. _U('storage_locked_info', storage.locked_by or 'Unbekannt')
+            end
+            
+            table.insert(storageOptions, {
+                title = '#' .. storage.storage_number .. ' - ' .. storage.owner_name,
+                description = description,
+                icon = storage.is_locked == 1 and 'lock' or 'box',
+                metadata = {
+                    {label = _U('owner'), value = storage.owner_name},
+                    {label = _U('size'), value = storage.storage_size},
+                    {label = _U('location'), value = storage.location_name or _U('unknown_location')},
+                    {label = _U('status'), value = storage.is_locked == 1 and _U('locked') or _U('unlocked')}
+                },
+                onSelect = function()
+                    OpenAuthorityStorageActions(storage)
+                end
+            })
+        end
+        
+        lib.registerContext({
+            id = 'authority_storage_list',
+            title = _U('authority_storage_list'),
+            menu = 'authority_menu',
+            options = storageOptions
+        })
+        
+        lib.showContext('authority_storage_list')
+    end)
+end
+
+-- Behörden-Lageraktionen
+function OpenAuthorityStorageActions(storage)
+    local actions = {
+        {
+            title = _U('authority_open_storage'),
+            description = _U('authority_open_storage_desc'),
+            icon = 'box-open',
+            onSelect = function()
+                -- Öffne Lager mit Behördenzugriff
+                ESX.TriggerServerCallback('darkroses_storage:accessStorage', function(result)
+                    if result.success then
+                        Config.Notifications.success(_U('storage_opened'))
+                        Config.Notifications.info(_U('storage_info', result.storage.owner, result.storage.size))
+                        
+                        -- Öffne Inventory direkt vom Client (TGIANN Inventory Export)
+                        local stashId = 'storage_' .. storage.storage_number
+                        local stashData = result.storage.invData
+                        
+                        print('^3[DarkRoses Storage]^7 Behördenzugriff - Öffne Inventory: ' .. stashId)
+                        print('^3[DarkRoses Storage]^7 Slots: ' .. stashData.slots .. ' | Weight: ' .. stashData.maxweight)
+                        
+                        -- TGIANN Inventory Client Export
+                        exports['tgiann-inventory']:OpenInventory('stash', stashId, stashData)
+                    else
+                        Config.Notifications.error(result.message)
+                    end
+                end, storage.storage_number, "") -- Leeres Passwort für Behörden
+            end
+        }
+    }
+    
+    -- Füge Sperr/Entsperr-Option hinzu
+    if storage.is_locked == 1 then
+        table.insert(actions, {
+            title = _U('authority_unlock_storage'),
+            description = _U('authority_unlock_storage_desc'),
+            icon = 'lock-open',
+            onSelect = function()
+                ESX.TriggerServerCallback('darkroses_storage:toggleStorageLock', function(result)
+                    if result.success then
+                        Config.Notifications.success(result.message)
+                        OpenAuthorityStorageList() -- Aktualisiere Liste
+                    else
+                        Config.Notifications.error(result.message)
+                    end
+                end, storage.storage_number, false)
+            end
+        })
+    else
+        table.insert(actions, {
+            title = _U('authority_lock_storage'),
+            description = _U('authority_lock_storage_desc'),
+            icon = 'lock',
+            onSelect = function()
+                local input = lib.inputDialog(_U('authority_lock_reason_title'), {
+                    {
+                        type = 'input',
+                        label = _U('authority_lock_reason_label'),
+                        description = _U('authority_lock_reason_desc'),
+                        required = true,
+                        min = 5,
+                        max = 255
+                    }
+                })
+                
+                if not input then return end
+                
+                ESX.TriggerServerCallback('darkroses_storage:toggleStorageLock', function(result)
+                    if result.success then
+                        Config.Notifications.success(result.message)
+                        OpenAuthorityStorageList() -- Aktualisiere Liste
+                    else
+                        Config.Notifications.error(result.message)
+                    end
+                end, storage.storage_number, true, input[1])
+            end
+        })
+    end
+    
+    lib.registerContext({
+        id = 'authority_storage_actions',
+        title = _U('authority_storage_actions_title', storage.storage_number),
+        menu = 'authority_storage_list',
+        options = actions
+    })
+    
+    lib.showContext('authority_storage_actions')
 end
 
 -- Test Commands (können später entfernt werden)

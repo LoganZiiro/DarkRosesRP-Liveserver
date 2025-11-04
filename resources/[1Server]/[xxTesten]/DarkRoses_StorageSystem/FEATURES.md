@@ -54,6 +54,7 @@
 - Besitzername wird als "███████" angezeigt
 - Schützt vor Identifizierung durch Polizei
 - Kosten: $10,000 (standard)
+- **NEU:** Schützt auch vor Behördenzugriff
 
 **Cooldown-System**
 - 48 Stunden zwischen Anonymisierungen
@@ -64,6 +65,36 @@
 - Kann jederzeit an/ausgeschaltet werden
 - Kostet bei jeder Änderung
 - Status wird gespeichert
+
+### 🚔 Behördenzugriff
+
+**Autorisierte Jobs**
+- Polizei, Rettungsdienst (Standard)
+- Weitere Jobs in Config hinzufügbar
+- Separates Behörden-Menü
+
+**Zugriffsmöglichkeiten**
+- Normaler Zugriff über "Lager öffnen" (mit Passwort)
+- Behördenzugriff über Lager-Übersicht (ohne Passwort)
+
+**Erweiterte Funktionen**
+- **Lager-Übersicht**: Alle nicht-anonymen Lager anzeigen
+- **Sperrfunktion**: Lager temporär sperren
+  - Grund der Sperrung erforderlich
+  - Nur Behörden können gesperrte Lager öffnen
+  - Sperrung kann jederzeit aufgehoben werden
+
+**Sicherheitsmechanismen**
+- Nur bei nicht-anonymisierten Lagern
+- Besitzer erhält Benachrichtigung nur bei Zugriff ohne Passwort
+- Name und Job des Zugreifenden wird angezeigt
+- Alle Zugriffe werden protokolliert
+
+**Transparenz**
+- Besitzer wird über Behördenzugriff informiert
+- Zeitstempel des Zugriffs
+- Grund des Zugriffs (Job-Name)
+- Sperrgrund wird dokumentiert
 
 ### 🗺️ Standorte
 
