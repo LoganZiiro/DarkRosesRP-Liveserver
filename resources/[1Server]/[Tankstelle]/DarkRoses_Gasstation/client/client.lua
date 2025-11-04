@@ -696,6 +696,14 @@ function OpenPaymentMenu(vehicle, fuelType)
                 onSelect = function()
                     StartRefueling(vehicle, 'bank', cardPrice, fuelNeeded, fuelType)
                 end
+            },
+            {
+                title = 'Benutzerdefinierte Menge',
+                description = 'Wähle eine individuelle Menge',
+                icon = 'sliders',
+                onSelect = function()
+                    OpenCustomAmountMenu(vehicle, fuelType)
+                end
             }
         }
     })
@@ -704,7 +712,7 @@ function OpenPaymentMenu(vehicle, fuelType)
 end
 
 -- Benutzerdefiniertes Tankmenü
-function OpenCustomAmountMenu(vehicle)
+function OpenCustomAmountMenu(vehicle, fuelType)
     local currentFuel = GetFuelInLiters(vehicle)
     local settings = GetVehicleSettings(vehicle)
     local maxFuel = settings.fuelCapacity
@@ -755,9 +763,8 @@ function OpenCustomAmountMenu(vehicle)
         price = math.floor(price * Config.CardSurcharge)
     end
     
-    -- Wenn Kraftstoffarten aktiviert sind, verwende korrekten Typ
-    local fuelType = nil
-    if Config.EnableFuelTypes then
+    -- Wenn kein fuelType übergeben wurde, verwende Standard vom Fahrzeug
+    if not fuelType and Config.EnableFuelTypes then
         fuelType = GetVehicleSettings(vehicle).fuelType
     end
     
