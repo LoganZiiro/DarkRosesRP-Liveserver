@@ -206,9 +206,11 @@ ESX.RegisterServerCallback('DarkRoses_ParkMeter:IsKeyOwner', function(source, cb
         return
     end
     
-    -- Erstelle ein temporäres Fahrzeug-Entity für IsKeyOwner (falls benötigt)
-    -- Alternativ: Direkt über VehicleKeyChain Export prüfen
-    local isOwner = exports["VehicleKeyChain"]:IsKeyOwner(xPlayer.source, vehicleProps)
+    -- Extrahiere die plate aus vehicleProps und normalisiere sie
+    local plate = trim(vehicleProps.plate):upper()
+    
+    -- VehicleKeyChain IsKeyOwner erwartet einen String (plate) als zweiten Parameter
+    local isOwner = exports["VehicleKeyChain"]:IsKeyOwner(xPlayer.source, plate)
     cb(isOwner or false)
 end)
 
