@@ -198,6 +198,22 @@ ESX.RegisterServerCallback('darkroses_storage:accessStorage', function(source, c
     
     local storage = result[1]
     
+    -- Debug: Zeige RAW Wert
+    print('^1[DarkRoses Storage Debug RAW]^7 Lager accessStorage: ' .. storageNumber .. ' | is_anonymous RAW: ' .. tostring(storage.is_anonymous) .. ' (Typ: ' .. type(storage.is_anonymous) .. ')')
+    
+    -- Normalisiere is_anonymous (MySQL gibt oft String zurück)
+    -- WICHTIG: MySQL TINYINT(1) kann als String "1" oder "0" zurückkommen
+    local rawValue = storage.is_anonymous
+    if type(rawValue) == "string" then
+        storage.is_anonymous = (rawValue == "1" or rawValue == "true") and 1 or 0
+    elseif type(rawValue) == "boolean" then
+        storage.is_anonymous = rawValue and 1 or 0
+    else
+        storage.is_anonymous = tonumber(rawValue) or 0
+    end
+    
+    print('^3[DarkRoses Storage Debug]^7 Lager accessStorage: ' .. storageNumber .. ' | is_anonymous NORMALISIERT: ' .. storage.is_anonymous)
+    
     -- Prüfe Passwort
     if not verifyPassword(password, storage.password) then
         cb({success = false, message = _U('wrong_password')})
@@ -220,6 +236,10 @@ ESX.RegisterServerCallback('darkroses_storage:accessStorage', function(source, c
     
     -- Öffne Inventory
     local isOwner = storage.owner_identifier == xPlayer.identifier
+    
+    -- Zeige anonymisierten Namen wenn anonymisiert (für ALLE, auch Besitzer)
+    local ownerDisplay = storage.is_anonymous == 1 and _U('hidden_name') or storage.owner_name
+    
     local stashLabel = 'Lager #' .. storageNumber .. ' (' .. storage.storage_size .. ')'
     
     cb({
@@ -227,9 +247,10 @@ ESX.RegisterServerCallback('darkroses_storage:accessStorage', function(source, c
         isOwner = isOwner,
         storage = {
             number = storage.storage_number,
-            owner = storage.is_anonymous == 1 and _U('hidden_name') or storage.owner_name,
+            owner = ownerDisplay,
             size = storage.storage_size,
             rentUntil = storage.rent_paid_until,
+            is_anonymous = storage.is_anonymous,
             invData = {
                 maxweight = storage.weight,
                 slots = storage.slots,
@@ -250,17 +271,60 @@ ESX.RegisterServerCallback('darkroses_storage:getOwnedStorages', function(source
         return
     end
     
-    local result = MySQL.query.await('SELECT *, UNIX_TIMESTAMP(rent_paid_until) as rent_unix FROM darkroses_storage WHERE owner_identifier = ?', {xPlayer.identifier})
+    local result = MySQL.query.await('SELECT *, UNIX_TIMESTAMP(rent_paid_until) as rent_unix, UNIX_TIMESTAMP(last_anonymize) as last_anonymize_unix FROM darkroses_storage WHERE owner_identifier = ?', {xPlayer.identifier})
     
     if result and #result > 0 then
-        -- Formatiere Datum für jedes Lager
+        local currentTime = os.time()
+        local cooldownSeconds = Config.AnonymizeCooldown * 60 * 60
+        
+        -- Formatiere Datum für jedes Lager und normalisiere is_anonymous
         for _, storage in ipairs(result) do
+            -- Debug: Zeige RAW Wert VOR Normalisierung
+            print('^1[DarkRoses Storage Debug RAW]^7 Lager ' .. storage.storage_number .. ' | is_anonymous RAW: ' .. tostring(storage.is_anonymous) .. ' (Typ: ' .. type(storage.is_anonymous) .. ')')
+            
             local timestamp = tonumber(storage.rent_unix) or 0
             if timestamp > 0 then
                 storage.rent_paid_until_formatted = os.date("%d.%m.%Y %H:%M", timestamp)
             else
                 storage.rent_paid_until_formatted = "Unbekannt"
             end
+            
+            -- Normalisiere is_anonymous (MySQL gibt oft String zurück)
+            -- WICHTIG: MySQL TINYINT(1) kann als String "1" oder "0" zurückkommen
+            local rawValue = storage.is_anonymous
+            if type(rawValue) == "string" then
+                storage.is_anonymous = (rawValue == "1" or rawValue == "true") and 1 or 0
+            elseif type(rawValue) == "boolean" then
+                storage.is_anonymous = rawValue and 1 or 0
+            else
+                storage.is_anonymous = tonumber(rawValue) or 0
+            end
+            
+            print('^3[DarkRoses Storage Debug]^7 Lager ' .. storage.storage_number .. ' | is_anonymous NORMALISIERT: ' .. storage.is_anonymous .. ' (Typ: ' .. type(storage.is_anonymous) .. ')')
+            
+            -- Prüfe ob Cooldown abgelaufen ist und automatisch de-anonymisieren
+            if storage.is_anonymous == 1 and storage.last_anonymize_unix then
+                local lastAnonymize = tonumber(storage.last_anonymize_unix) or 0
+                if lastAnonymize > 0 then
+                    local cooldownEnd = lastAnonymize + cooldownSeconds
+                    print('^3[DarkRoses Storage Debug]^7 Lager ' .. storage.storage_number .. ' | Cooldown-End: ' .. cooldownEnd .. ' | Aktuelle Zeit: ' .. currentTime)
+                    if currentTime >= cooldownEnd then
+                        -- Cooldown abgelaufen, automatisch de-anonymisieren
+                        MySQL.execute('UPDATE darkroses_storage SET is_anonymous = 0, last_anonymize = NULL WHERE storage_number = ?', {storage.storage_number})
+                        storage.is_anonymous = 0
+                        storage.last_anonymize_unix = nil
+                        print('^2[DarkRoses Storage]^7 Lager ' .. storage.storage_number .. ' automatisch de-anonymisiert für Besitzer')
+                    else
+                        -- Berechne verbleibende Cooldown-Zeit
+                        local hoursLeft = math.ceil((cooldownEnd - currentTime) / 3600)
+                        storage.anonymize_cooldown_hours = hoursLeft
+                        print('^3[DarkRoses Storage Debug]^7 Lager ' .. storage.storage_number .. ' | Cooldown noch aktiv: ' .. hoursLeft .. ' Stunden')
+                    end
+                end
+            end
+            
+            -- Für Besitzer: Zeige immer den echten Namen (auch wenn anonymisiert)
+            -- storage.owner_name bleibt unverändert für Besitzer
         end
         cb(result)
     else
@@ -406,18 +470,26 @@ ESX.RegisterServerCallback('darkroses_storage:anonymizeStorage', function(source
     
     local storage = result[1]
     
-    -- Prüfe Cooldown
-    if storage.last_anonymize and storage.last_anonymize_unix then
-        local lastAnonymize = tonumber(storage.last_anonymize_unix) or 0
-        
-        local currentTime = os.time()
-        local cooldownEnd = lastAnonymize + (Config.AnonymizeCooldown * 60 * 60)
-        
-        if currentTime < cooldownEnd then
-            local hoursLeft = math.ceil((cooldownEnd - currentTime) / 3600)
-            cb({success = false, message = _U('anonymize_cooldown', hoursLeft)})
-            return
-        end
+    -- Debug: Zeige RAW Wert
+    print('^1[DarkRoses Storage Debug RAW]^7 anonymizeStorage: ' .. storageNumber .. ' | is_anonymous RAW: ' .. tostring(storage.is_anonymous) .. ' (Typ: ' .. type(storage.is_anonymous) .. ')')
+    
+    -- Normalisiere is_anonymous (MySQL gibt oft String zurück)
+    -- WICHTIG: MySQL TINYINT(1) kann als String "1" oder "0" zurückkommen
+    local rawValue = storage.is_anonymous
+    if type(rawValue) == "string" then
+        storage.is_anonymous = (rawValue == "1" or rawValue == "true") and 1 or 0
+    elseif type(rawValue) == "boolean" then
+        storage.is_anonymous = rawValue and 1 or 0
+    else
+        storage.is_anonymous = tonumber(rawValue) or 0
+    end
+    
+    print('^3[DarkRoses Storage Debug]^7 anonymizeStorage: ' .. storageNumber .. ' | is_anonymous NORMALISIERT: ' .. storage.is_anonymous)
+    
+    -- Prüfe ob bereits anonymisiert - KEINE manuelle De-anonymisierung erlaubt!
+    if storage.is_anonymous == 1 then
+        cb({success = false, message = 'Das Lager ist bereits anonymisiert und kann nicht manuell de-anonymisiert werden. Es wird automatisch nach ' .. Config.AnonymizeCooldown .. ' Stunden wieder sichtbar.', is_anonymous = 1})
+        return
     end
     
     -- Prüfe Geld
@@ -426,22 +498,22 @@ ESX.RegisterServerCallback('darkroses_storage:anonymizeStorage', function(source
         return
     end
     
-    -- Toggle Anonymisierung
-    local newStatus = storage.is_anonymous == 1 and 0 or 1
+    -- Nur Anonymisieren erlaubt (kein De-anonymisieren)
+    MySQL.update.await('UPDATE darkroses_storage SET is_anonymous = 1, last_anonymize = NOW() WHERE storage_number = ?', {storageNumber})
     
-    MySQL.update.await('UPDATE darkroses_storage SET is_anonymous = ?, last_anonymize = NOW() WHERE storage_number = ?', {
-        newStatus,
-        storageNumber
-    })
-    
-    -- Zahlung durchführen
+    -- Zahlung
     xPlayer.removeMoney(Config.AnonymizeCost)
     
-    -- Log
-    logAccess(storageNumber, xPlayer.identifier, xPlayer.getName(), newStatus == 1 and 'ANONYMISIERT' or 'DEANONYMISIERT')
+    print('^3[DarkRoses Storage]^7 Anonymisierung: ' .. storageNumber .. ' wurde anonymisiert')
     
-    local message = newStatus == 1 and _U('storage_anonymized') or _U('storage_deanonymized')
-    cb({success = true, message = message})
+    -- Log
+    logAccess(storageNumber, xPlayer.identifier, xPlayer.getName(), 'ANONYMISIERT')
+    
+    cb({
+        success = true, 
+        message = _U('storage_anonymized'),
+        is_anonymous = 1
+    })
 end)
 
 -- Cron Job: Lösche abgelaufene Lager
@@ -457,6 +529,32 @@ CreateThread(function()
                     -- Lösche Lager
                     MySQL.execute('DELETE FROM darkroses_storage WHERE storage_number = ?', {storage.storage_number})
                     print('[DarkRoses Storage] Lager ' .. storage.storage_number .. ' wurde wegen abgelaufener Miete gelöscht')
+                end
+            end
+        end)
+    end
+end)
+
+-- Cron Job: Automatische De-Anonymisierung nach 48 Stunden
+CreateThread(function()
+    while true do
+        Wait(60 * 60 * 1000) -- Jede Stunde prüfen
+        
+        local currentTime = os.time()
+        local cooldownSeconds = Config.AnonymizeCooldown * 60 * 60
+        
+        MySQL.query('SELECT storage_number, UNIX_TIMESTAMP(last_anonymize) as last_anonymize_unix FROM darkroses_storage WHERE is_anonymous = 1 AND last_anonymize IS NOT NULL', {}, function(result)
+            if result and #result > 0 then
+                for _, storage in ipairs(result) do
+                    local lastAnonymize = tonumber(storage.last_anonymize_unix) or 0
+                    if lastAnonymize > 0 then
+                        local cooldownEnd = lastAnonymize + cooldownSeconds
+                        if currentTime >= cooldownEnd then
+                            -- Cooldown abgelaufen, de-anonymisieren
+                            MySQL.execute('UPDATE darkroses_storage SET is_anonymous = 0, last_anonymize = NULL WHERE storage_number = ?', {storage.storage_number})
+                            print('[DarkRoses Storage] Lager ' .. storage.storage_number .. ' wurde automatisch de-anonymisiert (Cooldown abgelaufen)')
+                        end
+                    end
                 end
             end
         end)

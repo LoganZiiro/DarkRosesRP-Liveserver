@@ -87,7 +87,9 @@ Locales['en'] = {
     ['visible'] = 'Visible',
     ['storage_anonymized'] = 'Storage has been anonymized',
     ['storage_deanonymized'] = 'Anonymization has been removed',
+    ['deanonymize'] = 'De-anonymize',
     ['anonymize_cooldown'] = 'You have to wait %s more hour(s)',
+    ['cooldown_active'] = 'Cooldown active',
     ['hidden_name'] = '███████',
     
     -- My Storages

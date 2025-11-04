@@ -87,7 +87,9 @@ Locales['de'] = {
     ['visible'] = 'Sichtbar',
     ['storage_anonymized'] = 'Lager wurde anonymisiert',
     ['storage_deanonymized'] = 'Anonymisierung wurde entfernt',
+    ['deanonymize'] = 'De-anonymisieren',
     ['anonymize_cooldown'] = 'Du musst noch %s Stunde(n) warten',
+    ['cooldown_active'] = 'Cooldown aktiv',
     ['hidden_name'] = '███████',
     
     -- Meine Lager

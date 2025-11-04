@@ -363,6 +363,9 @@ function AnonymizeStorage(storageNumber)
         ESX.TriggerServerCallback('darkroses_storage:anonymizeStorage', function(result)
             if result.success then
                 Config.Notifications.success(result.message)
+                -- Aktualisiere die Lager-Liste nach Anonymisierung
+                Wait(300)
+                OpenManageStoragesMenu()
             else
                 Config.Notifications.error(result.message)
             end
@@ -382,13 +385,27 @@ function OpenManageStoragesMenu()
         
         for _, storage in ipairs(storages) do
             local locationName = Config.StorageLocations[storage.location_id] and Config.StorageLocations[storage.location_id].name or _U('unknown_location')
+            -- Normalisiere is_anonymous (wichtig!)
+            storage.is_anonymous = tonumber(storage.is_anonymous) or 0
+            
+            -- Für Besitzer: Zeige anonymisierten Namen wenn anonymisiert
             local ownerDisplay = storage.is_anonymous == 1 and _U('hidden_name') or storage.owner_name
             -- Verwende das bereits formatierte Datum vom Server
             local formattedDate = storage.rent_paid_until_formatted or storage.rent_paid_until or "Unbekannt"
             
+            -- Füge Anonymisierungs-Status zur Beschreibung hinzu (wichtig für Besitzer)
+            local statusText = ""
+            if storage.is_anonymous == 1 then
+                if storage.anonymize_cooldown_hours and storage.anonymize_cooldown_hours > 0 then
+                    statusText = " | " .. _U('anonymized') .. " (" .. storage.anonymize_cooldown_hours .. "h verbleibend)"
+                else
+                    statusText = " | " .. _U('anonymized') .. " (wird automatisch sichtbar in " .. Config.AnonymizeCooldown .. "h)"
+                end
+            end
+            
             table.insert(options, {
                 title = _U('storage_details', storage.storage_number),
-                description = _U('storage_location', locationName, storage.storage_size, ownerDisplay, formattedDate),
+                description = _U('storage_location', locationName, storage.storage_size, ownerDisplay, formattedDate) .. statusText,
                 icon = 'box',
                 onSelect = function()
                     OpenStorageManageOptions(storage)
@@ -410,6 +427,9 @@ end
 -- Einzelnes Lager verwalten
 function OpenStorageManageOptions(storage)
     ESX.TriggerServerCallback('darkroses_storage:getStorageSizes', function(sizes)
+        -- Normalisiere is_anonymous
+        storage.is_anonymous = tonumber(storage.is_anonymous) or 0
+        
         -- Finde aktuelle Größe
         local currentSize = nil
         for _, size in ipairs(sizes) do
@@ -424,36 +444,42 @@ function OpenStorageManageOptions(storage)
             return
         end
         
+        local options = {
+            {
+                title = _U('extend_rent'),
+                description = _U('extend_rent_desc', currentSize.pricePerWeek, _UCurrency()),
+                icon = 'calendar-plus',
+                onSelect = function()
+                    ExtendStorageRent(storage.storage_number, currentSize.pricePerWeek)
+                end
+            },
+            {
+                title = _U('change_password'),
+                description = _U('change_password_desc'),
+                icon = 'key',
+                onSelect = function()
+                    ChangeStoragePassword(storage.storage_number)
+                end
+            }
+        }
+        
+        -- Nur Anonymisieren-Option hinzufügen wenn NICHT anonymisiert
+        if storage.is_anonymous == 0 then
+            table.insert(options, {
+                title = _U('anonymize'),
+                description = _U('anonymize_desc', _U('visible'), Config.AnonymizeCost, _UCurrency()),
+                icon = 'user-secret',
+                onSelect = function()
+                    AnonymizeStorage(storage.storage_number)
+                end
+            })
+        end
+        
         lib.registerContext({
             id = 'storage_manage_options',
             title = _U('storage_details', storage.storage_number),
             menu = 'storage_manage_list',
-            options = {
-                {
-                    title = _U('extend_rent'),
-                    description = _U('extend_rent_desc', currentSize.pricePerWeek, _UCurrency()),
-                    icon = 'calendar-plus',
-                    onSelect = function()
-                        ExtendStorageRent(storage.storage_number, currentSize.pricePerWeek)
-                    end
-                },
-                {
-                    title = _U('change_password'),
-                    description = _U('change_password_desc'),
-                    icon = 'key',
-                    onSelect = function()
-                        ChangeStoragePassword(storage.storage_number)
-                    end
-                },
-                {
-                    title = _U('anonymize'),
-                    description = _U('anonymize_desc', storage.is_anonymous == 1 and _U('anonymized') or _U('visible'), Config.AnonymizeCost, _UCurrency()),
-                    icon = 'user-secret',
-                    onSelect = function()
-                        AnonymizeStorage(storage.storage_number)
-                    end
-                }
-            }
+            options = options
         })
         
         lib.showContext('storage_manage_options')
