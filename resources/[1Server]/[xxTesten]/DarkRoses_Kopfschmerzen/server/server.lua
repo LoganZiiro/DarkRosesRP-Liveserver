@@ -221,5 +221,51 @@ RegisterNetEvent('darkroses_kopfschmerzen:recoveryFailed', function(reason)
     })
 end)
 
+-- Event: Überprüfe ob Fahrzeug einem Spieler gehört (für AdvancedParking)
+RegisterNetEvent('darkroses_kopfschmerzen:checkVehicleOwnership', function(plate)
+    local _source = source
+    local xPlayer = ESX.GetPlayerFromId(_source)
+    
+    if not xPlayer then 
+        DebugPrint('⚠ checkVehicleOwnership: xPlayer ist nil')
+        return 
+    end
+    
+    -- Bereinige das Kennzeichen (trim whitespace)
+    local cleanPlate = plate:gsub("^%s*(.-)%s*$", "%1")
+    
+    DebugPrint('========================================')
+    DebugPrint('FAHRZEUGBESITZ-PRÜFUNG gestartet')
+    DebugPrint('Original Kennzeichen: [' .. plate .. ']')
+    DebugPrint('Bereinigtes Kennzeichen: [' .. cleanPlate .. ']')
+    DebugPrint('========================================')
+    
+    -- Prüfe ob Fahrzeug in owned_vehicles existiert (Case-Insensitive)
+    MySQL.query('SELECT plate, owner FROM owned_vehicles WHERE TRIM(plate) = ? LIMIT 1', {
+        cleanPlate
+    }, function(result)
+        if result then
+            DebugPrint('MySQL Abfrage erfolgreich, Anzahl Ergebnisse: ' .. #result)
+            
+            if result[1] then
+                DebugPrint('✓ Fahrzeug [' .. cleanPlate .. '] gefunden in owned_vehicles')
+                DebugPrint('  - DB Kennzeichen: [' .. result[1].plate .. ']')
+                DebugPrint('  - Besitzer: ' .. (result[1].owner or 'Unbekannt'))
+                DebugPrint('  → AdvancedParking Update ERLAUBT')
+                TriggerClientEvent('darkroses_kopfschmerzen:vehicleOwnershipResult', _source, plate, true)
+            else
+                DebugPrint('✗ Fahrzeug [' .. cleanPlate .. '] NICHT gefunden in owned_vehicles')
+                DebugPrint('  → AdvancedParking Update VERWEIGERT')
+                TriggerClientEvent('darkroses_kopfschmerzen:vehicleOwnershipResult', _source, plate, false)
+            end
+        else
+            DebugPrint('⚠ MySQL Abfrage fehlgeschlagen oder result ist nil')
+            DebugPrint('  → Sicherheitshalber AdvancedParking Update VERWEIGERT')
+            TriggerClientEvent('darkroses_kopfschmerzen:vehicleOwnershipResult', _source, plate, false)
+        end
+        DebugPrint('========================================')
+    end)
+end)
+
 DebugPrint('Server geladen')
 

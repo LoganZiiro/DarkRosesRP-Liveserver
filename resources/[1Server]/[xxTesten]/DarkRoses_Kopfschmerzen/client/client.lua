@@ -6,6 +6,7 @@ local isInVehicle = false
 local updateThread = nil
 local crashRecoveryChecked = false -- Flag um sicherzustellen dass Recovery nur 1x getriggert wird
 local vehicleMonitorThread = nil -- Thread zur Fahrzeugüberwachung
+local ownershipCallbacks = {} -- Callbacks für Fahrzeugbesitz-Überprüfungen
 
 -- Funktion zum Debuggen
 local function DebugPrint(message)
@@ -33,6 +34,37 @@ local function GetVehicleData(vehicle)
         heading = heading
     }
 end
+
+-- Funktion zum Überprüfen ob Fahrzeug einem Spieler gehört
+local function CheckVehicleOwnership(plate, callback)
+    if not plate or plate == '' then
+        DebugPrint('⚠ CheckVehicleOwnership: Ungültiges Kennzeichen')
+        callback(false)
+        return
+    end
+    
+    -- Bereinige das Kennzeichen
+    local cleanPlate = plate:gsub("^%s*(.-)%s*$", "%1")
+    
+    DebugPrint('→ Prüfe Fahrzeugbesitz für: [' .. cleanPlate .. ']')
+    
+    ownershipCallbacks[cleanPlate] = callback
+    TriggerServerEvent('darkroses_kopfschmerzen:checkVehicleOwnership', cleanPlate)
+end
+
+-- Event: Ergebnis der Fahrzeugbesitz-Überprüfung
+RegisterNetEvent('darkroses_kopfschmerzen:vehicleOwnershipResult', function(plate, isOwned)
+    local cleanPlate = plate:gsub("^%s*(.-)%s*$", "%1")
+    
+    DebugPrint('← Fahrzeugbesitz-Ergebnis für [' .. cleanPlate .. ']: ' .. tostring(isOwned))
+    
+    if ownershipCallbacks[cleanPlate] then
+        ownershipCallbacks[cleanPlate](isOwned)
+        ownershipCallbacks[cleanPlate] = nil
+    else
+        DebugPrint('⚠ Kein Callback gefunden für Kennzeichen: [' .. cleanPlate .. ']')
+    end
+end)
 
 -- Funktion zum Starten der Fahrzeugüberwachung
 local function StartVehicleMonitoring()
@@ -84,20 +116,34 @@ local function StartVehicleMonitoring()
                             
                             if isInVehicle and currentVehicle and DoesEntityExist(currentVehicle) then
                                 local vehData = GetVehicleData(currentVehicle)
-                                TriggerServerEvent('darkroses_kopfschmerzen:updateVehiclePosition', vehData)
-                                DebugPrint('Position aktualisiert für: ' .. vehData.plate)
+                                local vehicleToUpdate = currentVehicle -- Speichere Referenz für Callback
                                 
-                                -- AdvancedParking Integration: Speichere Fahrzeug auch dort
+                                TriggerServerEvent('darkroses_kopfschmerzen:updateVehiclePosition', vehData)
+                                DebugPrint('>>> NEUE VERSION <<< Position aktualisiert für: ' .. vehData.plate)
+                                
+                                -- AdvancedParking Integration: Prüfe erst ob Fahrzeug einem Spieler gehört
                                 if Config.UseAdvancedParking and GetResourceState('AdvancedParking') == 'started' then
-                                    local success, errorMsg = pcall(function()
-                                        exports["AdvancedParking"]:UpdateVehicle(currentVehicle)
+                                    CheckVehicleOwnership(vehData.plate, function(isOwned)
+                                        -- Prüfe ob das Fahrzeug noch existiert und wir noch darin sitzen
+                                        if not DoesEntityExist(vehicleToUpdate) then
+                                            DebugPrint('⚠ AdvancedParking Update übersprungen: Fahrzeug existiert nicht mehr')
+                                            return
+                                        end
+                                        
+                                        if isOwned then
+                                            local success, errorMsg = pcall(function()
+                                                exports["AdvancedParking"]:UpdateVehicle(vehicleToUpdate)
+                                            end)
+                                            
+                                            if success then
+                                                DebugPrint('✓ AdvancedParking Update durchgeführt für: ' .. vehData.plate)
+                                            else
+                                                DebugPrint('⚠ AdvancedParking Update fehlgeschlagen: ' .. tostring(errorMsg))
+                                            end
+                                        else
+                                            DebugPrint('⚠ AdvancedParking Update übersprungen: Fahrzeug ' .. vehData.plate .. ' gehört keinem Spieler')
+                                        end
                                     end)
-                                    
-                                    if success then
-                                        DebugPrint('✓ AdvancedParking Update durchgeführt für: ' .. vehData.plate)
-                                    else
-                                        DebugPrint('⚠ AdvancedParking Update fehlgeschlagen: ' .. tostring(errorMsg))
-                                    end
                                 end
                             end
                         end
@@ -365,19 +411,33 @@ RegisterNetEvent('darkroses_kopfschmerzen:searchAndEnterVehicle', function(data)
             
             if isInVehicle and currentVehicle and DoesEntityExist(currentVehicle) then
                 local vehData = GetVehicleData(currentVehicle)
+                local vehicleToUpdate = currentVehicle -- Speichere Referenz für Callback
+                
                 TriggerServerEvent('darkroses_kopfschmerzen:updateVehiclePosition', vehData)
                 
-                -- AdvancedParking Integration: Speichere Fahrzeug auch dort
+                -- AdvancedParking Integration: Prüfe erst ob Fahrzeug einem Spieler gehört
                 if Config.UseAdvancedParking and GetResourceState('AdvancedParking') == 'started' then
-                    local success, errorMsg = pcall(function()
-                        exports["AdvancedParking"]:UpdateVehicle(currentVehicle)
+                    CheckVehicleOwnership(vehData.plate, function(isOwned)
+                        -- Prüfe ob das Fahrzeug noch existiert und wir noch darin sitzen
+                        if not DoesEntityExist(vehicleToUpdate) then
+                            DebugPrint('⚠ AdvancedParking Update übersprungen: Fahrzeug existiert nicht mehr')
+                            return
+                        end
+                        
+                        if isOwned then
+                            local success, errorMsg = pcall(function()
+                                exports["AdvancedParking"]:UpdateVehicle(vehicleToUpdate)
+                            end)
+                            
+                            if success then
+                                DebugPrint('✓ AdvancedParking Update durchgeführt für: ' .. vehData.plate)
+                            else
+                                DebugPrint('⚠ AdvancedParking Update fehlgeschlagen: ' .. tostring(errorMsg))
+                            end
+                        else
+                            DebugPrint('⚠ AdvancedParking Update übersprungen: Fahrzeug ' .. vehData.plate .. ' gehört keinem Spieler')
+                        end
                     end)
-                    
-                    if success then
-                        DebugPrint('✓ AdvancedParking Update durchgeführt')
-                    else
-                        DebugPrint('⚠ AdvancedParking Update fehlgeschlagen: ' .. tostring(errorMsg))
-                    end
                 end
             end
         end
