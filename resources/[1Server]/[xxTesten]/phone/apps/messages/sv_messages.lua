@@ -261,3 +261,146 @@ function RemoveMessageOffline(number, from, id)
       }, function() end)
   end)
 end
+
+-- Export für andere Resources: SMS an einen Spieler senden
+-- @param target - Spieler-ID (source) oder Telefonnummer (string)
+-- @param fromNumber - Absendernummer (optional, Standard: "System")
+-- @param message - Nachrichtentext
+-- @param gps - GPS-Koordinaten (optional, Format: {x, y, z})
+-- @param images - Bilder-Array (optional)
+-- @return boolean - true bei Erfolg, false bei Fehler
+exports('sendSMS', function(target, fromNumber, message, gps, images)
+  if not target or not message then
+    print("[^1Phone Export^7] Fehler: target und message sind erforderlich")
+    return false
+  end
+
+  -- Standard-Absendernummer wenn nicht angegeben
+  fromNumber = fromNumber or "System"
+  
+  -- Generiere eine eindeutige Nachrichten-ID
+  local messageId = "export_" .. os.time() .. "_" .. math.random(1000, 9999)
+  
+  -- Prüfe ob target eine source (Zahl) oder Telefonnummer (String) ist
+  local targetPhone = nil
+  local targetSource = nil
+  
+  if type(target) == "number" then
+    -- target ist eine Spieler-ID
+    targetSource = target
+    targetPhone = GetPlayerPhone(target)
+  else
+    -- target ist eine Telefonnummer
+    targetSource = GetPlayerFromPhone(tostring(target))
+    if targetSource then
+      targetPhone = GetPlayerPhone(targetSource)
+    end
+  end
+  
+  -- Wenn Spieler online ist
+  if targetPhone and targetSource then
+    local messageContent = message
+    local timestamp = os.time()
+    
+    -- Füge Nachricht hinzu
+    targetPhone.addMessage(
+      tostring(fromNumber),
+      tostring(fromNumber),
+      messageId,
+      messageContent,
+      gps or nil,
+      images or {},
+      false, -- nicht als gesendet markiert (empfangen)
+      timestamp,
+      nil -- kein Kontakt
+    )
+    
+    -- Aktualisiere UI
+    TriggerClientEvent("phone:refreshMessages", targetSource, fromNumber)
+    
+    -- Sende Benachrichtigung
+    local contactName = targetPhone.findContact(fromNumber).name
+    TriggerClientEvent("phone:notify", targetSource, {
+      app = "messages",
+      title = contactName,
+      content = messageContent,
+      sound = "notify.mp3",
+      data = { number = fromNumber }
+    })
+    
+    return true
+  else
+    -- Spieler ist offline, speichere in Datenbank
+    local targetNumber = nil
+    
+    if type(target) == "number" then
+      -- Wenn target eine source ist, versuche identifier zu holen
+      -- Wenn Spieler offline ist, funktioniert das nur mit Framework
+      local identifier = nil
+      
+      if Config.MultiCharacterSupport then
+        if Config.UsingESX then
+          local xPlayer = ESX.GetPlayerFromId(target)
+          if xPlayer then
+            identifier = xPlayer.getIdentifier()
+          end
+        elseif Config.UsingQB then
+          local player = QBCore.Functions.GetPlayer(target)
+          if player then
+            identifier = player.PlayerData.citizenid
+          end
+        end
+      end
+      
+      -- Fallback: Versuche GetUserLicense wenn Framework nicht funktioniert
+      if not identifier then
+        local identifiers = GetPlayerIdentifiers(target)
+        if identifiers then
+          for _, v in pairs(identifiers) do
+            if v:match('license:') then
+              identifier = v:gsub('license:', '')
+              break
+            end
+          end
+        end
+      end
+      
+      if identifier then
+        local p = promise.new()
+        MySQL.Async.fetchScalar("SELECT phone_number FROM homelands_phones WHERE identifier=@identifier", {
+          ["@identifier"] = identifier
+        }, function(number)
+          p:resolve(number)
+        end)
+        targetNumber = Citizen.Await(p)
+      else
+        print("[^1Phone Export^7] Warnung: Spieler ist offline und identifier konnte nicht ermittelt werden. Verwende Telefonnummer direkt als target.")
+        return false
+      end
+    else
+      -- target ist bereits eine Telefonnummer
+      targetNumber = tostring(target)
+    end
+    
+    if targetNumber then
+      UpdateMessagesOffline(
+        targetNumber,
+        fromNumber,
+        {
+          from = fromNumber,
+          id = messageId,
+          msg = message,
+          images = images or {},
+          contact = nil,
+          read = false,
+          timestamp = os.time(),
+          gps = gps
+        }
+      )
+      return true
+    else
+      print("[^1Phone Export^7] Fehler: Konnte Telefonnummer nicht finden")
+      return false
+    end
+  end
+end)

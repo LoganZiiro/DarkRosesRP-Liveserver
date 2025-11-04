@@ -1,5 +1,5 @@
 Config = {}
-Config.DebugMode = true
+Config.DebugMode = false
 
 -- Framework Features
 Config.UsingESX = true -- support for esx framework
