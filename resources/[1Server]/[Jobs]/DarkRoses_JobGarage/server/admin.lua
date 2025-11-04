@@ -7,6 +7,32 @@ if not garageCache then
     garageCache = {}
 end
 
+-- Hilfsfunktion: Konvertiere vector3 zu Table für JSON-Serialisierung
+local function vector3ToTable(vec)
+    if type(vec) == 'vector3' or (type(vec) == 'table' and vec.x and vec.y and vec.z) then
+        return {x = vec.x, y = vec.y, z = vec.z}
+    end
+    return vec
+end
+
+-- Hilfsfunktion: Konvertiere NPC-Config für JSON-Serialisierung
+local function serializeNPCConfig(npcConfig)
+    if not npcConfig then
+        return nil
+    end
+    
+    local serialized = {}
+    for k, v in pairs(npcConfig) do
+        if type(v) == 'vector3' or (type(v) == 'table' and v.x and v.y and v.z) then
+            serialized[k] = vector3ToTable(v)
+        else
+            serialized[k] = v
+        end
+    end
+    
+    return json.encode(serialized)
+end
+
 -- Prüfe Admin-Berechtigung
 function IsAdmin(source)
     local xPlayer = ESX.GetPlayerFromId(source)
@@ -41,6 +67,7 @@ ESX.RegisterServerCallback('darkroses_garage:admin:getGarages', function(source,
             allowedJobs = data.allowedJobs,
             allowedVehicles = data.allowedVehicles,
             spawnPoints = data.spawnPoints,
+            npc = data.npc,
             isCustom = false
         })
     end
@@ -57,6 +84,7 @@ ESX.RegisterServerCallback('darkroses_garage:admin:getGarages', function(source,
             allowedJobs = data.allowedJobs,
             allowedVehicles = data.allowedVehicles,
             spawnPoints = data.spawnPoints,
+            npc = data.npc,
             isCustom = true
         })
     end
@@ -77,8 +105,9 @@ AddEventHandler('darkroses_garage:admin:createGarage', function(garageData)
     local spawnPoints = json.encode(garageData.spawnPoints)
     local allowedJobs = json.encode(garageData.allowedJobs)
     local allowedVehicles = json.encode(garageData.allowedVehicles)
+    local npcConfig = serializeNPCConfig(garageData.npc)
     
-    MySQL.Async.execute('INSERT INTO darkroses_garages (name, label, coords, heading, radius, parking_timeout, allowed_jobs, allowed_vehicles, spawn_points) VALUES (@name, @label, @coords, @heading, @radius, @parkingTimeout, @allowedJobs, @allowedVehicles, @spawnPoints)', {
+    MySQL.Async.execute('INSERT INTO darkroses_garages (name, label, coords, heading, radius, parking_timeout, allowed_jobs, allowed_vehicles, spawn_points, npc_config) VALUES (@name, @label, @coords, @heading, @radius, @parkingTimeout, @allowedJobs, @allowedVehicles, @spawnPoints, @npcConfig)', {
         ['@name'] = garageData.name,
         ['@label'] = garageData.label,
         ['@coords'] = coords,
@@ -87,7 +116,8 @@ AddEventHandler('darkroses_garage:admin:createGarage', function(garageData)
         ['@parkingTimeout'] = garageData.parkingTimeout,
         ['@allowedJobs'] = allowedJobs,
         ['@allowedVehicles'] = allowedVehicles,
-        ['@spawnPoints'] = spawnPoints
+        ['@spawnPoints'] = spawnPoints,
+        ['@npcConfig'] = npcConfig
     }, function(affectedRows)
         if affectedRows > 0 then
             LoadCustomGarages()
@@ -109,8 +139,9 @@ AddEventHandler('darkroses_garage:admin:updateGarage', function(garageName, gara
     local spawnPoints = json.encode(garageData.spawnPoints)
     local allowedJobs = json.encode(garageData.allowedJobs)
     local allowedVehicles = json.encode(garageData.allowedVehicles)
+    local npcConfig = serializeNPCConfig(garageData.npc)
     
-    MySQL.Async.execute('UPDATE darkroses_garages SET label = @label, coords = @coords, heading = @heading, radius = @radius, parking_timeout = @parkingTimeout, allowed_jobs = @allowedJobs, allowed_vehicles = @allowedVehicles, spawn_points = @spawnPoints WHERE name = @name', {
+    MySQL.Async.execute('UPDATE darkroses_garages SET label = @label, coords = @coords, heading = @heading, radius = @radius, parking_timeout = @parkingTimeout, allowed_jobs = @allowedJobs, allowed_vehicles = @allowedVehicles, spawn_points = @spawnPoints, npc_config = @npcConfig WHERE name = @name', {
         ['@name'] = garageName,
         ['@label'] = garageData.label,
         ['@coords'] = coords,
@@ -119,7 +150,8 @@ AddEventHandler('darkroses_garage:admin:updateGarage', function(garageName, gara
         ['@parkingTimeout'] = garageData.parkingTimeout,
         ['@allowedJobs'] = allowedJobs,
         ['@allowedVehicles'] = allowedVehicles,
-        ['@spawnPoints'] = spawnPoints
+        ['@spawnPoints'] = spawnPoints,
+        ['@npcConfig'] = npcConfig
     }, function(affectedRows)
         LoadCustomGarages()
         TriggerClientEvent('darkroses_garage:client:notify', _source, _('garage_updated'), 'success')

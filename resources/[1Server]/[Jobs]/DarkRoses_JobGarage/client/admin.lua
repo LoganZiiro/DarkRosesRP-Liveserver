@@ -126,6 +126,14 @@ function EditGarageMenu(garage)
             onSelect = function()
                 ManageSpawnPoints(garage)
             end
+        },
+        {
+            title = _('manage_npc'),
+            description = _('manage_npc_desc'),
+            icon = 'user',
+            onSelect = function()
+                ManageNPC(garage)
+            end
         }
     }
     
@@ -334,6 +342,135 @@ function ManageSpawnPoints(garage)
     })
     
     lib.showContext('spawn_points_menu')
+end
+
+function ManageNPC(garage)
+    local elements = {
+        {
+            title = _('set_npc_extra_coords'),
+            description = _('set_npc_extra_coords_desc'),
+            icon = 'plus',
+            onSelect = function()
+                local playerPed = PlayerPedId()
+                local playerCoords = GetEntityCoords(playerPed)
+                
+                -- Hole bestehende NPC-Konfiguration oder erstelle neue
+                local npcConfig = garage.npc or {}
+                if not npcConfig.enabled then
+                    -- Wenn NPC nicht aktiviert, verwende Default-Werte
+                    npcConfig = {}
+                    for k, v in pairs(Config.DefaultNPC) do
+                        npcConfig[k] = v
+                    end
+                end
+                
+                -- Setze Extra-Koordinate
+                npcConfig.extraCoords = vector3(playerCoords.x, playerCoords.y, playerCoords.z)
+                npcConfig.enabled = true
+                
+                -- Update Garage
+                local garageData = {
+                    label = garage.label,
+                    coords = garage.coords,
+                    heading = garage.heading,
+                    radius = garage.radius,
+                    parkingTimeout = garage.parkingTimeout,
+                    allowedJobs = garage.allowedJobs or {},
+                    allowedVehicles = garage.allowedVehicles or {},
+                    spawnPoints = garage.spawnPoints,
+                    npc = npcConfig
+                }
+                
+                TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                ShowNotification(_('npc_extra_coords_set'), 'success')
+            end
+        }
+    }
+    
+    -- Zeige aktuelle Extra-Koordinate falls vorhanden
+    if garage.npc and garage.npc.extraCoords then
+        table.insert(elements, {
+            title = '───────────────',
+            description = '',
+            disabled = true
+        })
+        
+        table.insert(elements, {
+            title = _('npc_extra_coords_info', garage.npc.extraCoords.x, garage.npc.extraCoords.y, garage.npc.extraCoords.z),
+            description = _('teleport_to_npc_extra'),
+            icon = 'map-pin',
+            iconColor = 'blue',
+            onSelect = function()
+                local playerPed = PlayerPedId()
+                SetEntityCoords(playerPed, garage.npc.extraCoords.x, garage.npc.extraCoords.y, garage.npc.extraCoords.z, false, false, false, true)
+                ShowNotification(_('teleport_to_npc_extra'), 'info')
+            end
+        })
+        
+        table.insert(elements, {
+            title = _('remove_npc_extra_coords'),
+            description = 'Entferne die Extra-Koordinate',
+            icon = 'trash',
+            iconColor = 'red',
+            onSelect = function()
+                local alert = lib.alertDialog({
+                    header = _('remove_npc_extra_coords'),
+                    content = 'Möchtest du die NPC Extra-Koordinate wirklich entfernen?',
+                    centered = true,
+                    cancel = true,
+                    labels = {
+                        confirm = _('confirm'),
+                        cancel = _('cancel')
+                    }
+                })
+                
+                if alert == 'confirm' then
+                    -- Hole bestehende NPC-Konfiguration
+                    local npcConfig = garage.npc or {}
+                    if not npcConfig.enabled then
+                        npcConfig = {}
+                        for k, v in pairs(Config.DefaultNPC) do
+                            npcConfig[k] = v
+                        end
+                    end
+                    
+                    -- Entferne Extra-Koordinate
+                    npcConfig.extraCoords = nil
+                    
+                    -- Update Garage
+                    local garageData = {
+                        label = garage.label,
+                        coords = garage.coords,
+                        heading = garage.heading,
+                        radius = garage.radius,
+                        parkingTimeout = garage.parkingTimeout,
+                        allowedJobs = garage.allowedJobs or {},
+                        allowedVehicles = garage.allowedVehicles or {},
+                        spawnPoints = garage.spawnPoints,
+                        npc = npcConfig
+                    }
+                    
+                    TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                    ShowNotification(_('npc_extra_coords_removed'), 'success')
+                end
+            end
+        })
+    else
+        table.insert(elements, {
+            title = _('npc_extra_coords_none'),
+            description = '',
+            disabled = true
+        })
+    end
+    
+    lib.registerContext({
+        id = 'npc_menu',
+        title = _('manage_npc') .. ' - ' .. garage.label,
+        menu = 'admin_garage_menu',
+        options = elements
+    })
+    
+    lib.showContext('npc_menu')
 end
 
 print('[DarkRoses Garage] Admin-Client-Script erfolgreich geladen')

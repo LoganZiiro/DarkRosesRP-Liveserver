@@ -55,6 +55,18 @@ Locales['en'] = {
     ['spawn_point_info'] = '%s - %.1f, %.1f, %.1f',
     ['teleported_to_spawn'] = 'Teleported to spawn point %s',
     
+    -- NPC Management
+    ['manage_npc'] = 'Manage NPC',
+    ['manage_npc_desc'] = 'Manage NPC settings and coordinates',
+    ['set_npc_extra_coords'] = 'Set NPC Extra Coordinates',
+    ['set_npc_extra_coords_desc'] = 'Set the extra coordinates at your current position',
+    ['npc_extra_coords_set'] = 'NPC extra coordinates have been set',
+    ['npc_extra_coords_removed'] = 'NPC extra coordinates have been removed',
+    ['remove_npc_extra_coords'] = 'Remove NPC Extra Coordinates',
+    ['npc_extra_coords_info'] = 'Extra Coordinates: %.1f, %.1f, %.1f',
+    ['npc_extra_coords_none'] = 'No extra coordinates set',
+    ['teleport_to_npc_extra'] = 'Teleport to NPC Extra Coordinates',
+    
     -- Garage Menu
     ['vehicle_plate'] = 'Plate: %s',
     ['vehicle_plate_label'] = 'Plate',

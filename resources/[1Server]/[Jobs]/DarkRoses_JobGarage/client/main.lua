@@ -445,12 +445,25 @@ function SpawnNPCForGarage(garageName, garageData)
         return
     end
     
-    -- Berechne NPC-Position (Garage-Position + Offset)
-    local npcCoords = vector3(
-        garageData.coords.x + npcConfig.coords.x,
-        garageData.coords.y + npcConfig.coords.y,
-        garageData.coords.z + npcConfig.coords.z
-    )
+    -- Berechne NPC-Position
+    local npcCoords
+    if npcConfig.extraCoords then
+        -- Verwende Extra-Koordinate (absolute Position) falls vorhanden
+        -- Reduziere Z-Koordinate um 1, damit NPC auf dem Boden steht
+        npcCoords = vector3(
+            npcConfig.extraCoords.x,
+            npcConfig.extraCoords.y,
+            npcConfig.extraCoords.z - 1.0
+        )
+    else
+        -- Verwende normale Koordinate (Garage-Position + Offset)
+        -- Reduziere Z-Koordinate um 1, damit NPC auf dem Boden steht
+        npcCoords = vector3(
+            garageData.coords.x + (npcConfig.coords and npcConfig.coords.x or 0.0),
+            garageData.coords.y + (npcConfig.coords and npcConfig.coords.y or 0.0),
+            garageData.coords.z + (npcConfig.coords and npcConfig.coords.z or 0.0) - 1.0
+        )
+    end
     
     -- Lade NPC-Modell
     local modelHash = GetHashKey(npcConfig.model)

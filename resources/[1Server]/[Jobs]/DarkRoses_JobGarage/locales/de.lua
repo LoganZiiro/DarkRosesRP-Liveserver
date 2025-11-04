@@ -55,6 +55,18 @@ Locales['de'] = {
     ['spawn_point_info'] = '%s - %.1f, %.1f, %.1f',
     ['teleported_to_spawn'] = 'Zu Spawn-Punkt %s teleportiert',
     
+    -- NPC-Verwaltung
+    ['manage_npc'] = 'NPC verwalten',
+    ['manage_npc_desc'] = 'NPC-Einstellungen und Koordinaten verwalten',
+    ['set_npc_extra_coords'] = 'NPC Extra-Koordinate setzen',
+    ['set_npc_extra_coords_desc'] = 'Setze die Extra-Koordinate an deiner aktuellen Position',
+    ['npc_extra_coords_set'] = 'NPC Extra-Koordinate wurde gesetzt',
+    ['npc_extra_coords_removed'] = 'NPC Extra-Koordinate wurde entfernt',
+    ['remove_npc_extra_coords'] = 'NPC Extra-Koordinate entfernen',
+    ['npc_extra_coords_info'] = 'Extra-Koordinate: %.1f, %.1f, %.1f',
+    ['npc_extra_coords_none'] = 'Keine Extra-Koordinate gesetzt',
+    ['teleport_to_npc_extra'] = 'Zu NPC Extra-Koordinate teleportieren',
+    
     -- Garagen-Menü
     ['vehicle_plate'] = 'Kennzeichen: %s',
     ['vehicle_plate_label'] = 'Kennzeichen',

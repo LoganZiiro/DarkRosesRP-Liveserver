@@ -20,6 +20,20 @@ function LoadCustomGarages()
                 local spawnPoints = json.decode(garage.spawn_points)
                 local allowedJobs = garage.allowed_jobs and json.decode(garage.allowed_jobs) or {}
                 local allowedVehicles = garage.allowed_vehicles and json.decode(garage.allowed_vehicles) or {}
+                local npcConfig = nil
+                
+                -- Lade NPC-Konfiguration falls vorhanden
+                if garage.npc_config and garage.npc_config ~= '' then
+                    npcConfig = json.decode(garage.npc_config)
+                    -- Konvertiere extraCoords zu vector3 falls vorhanden
+                    if npcConfig.extraCoords and type(npcConfig.extraCoords) == 'table' then
+                        npcConfig.extraCoords = vector3(npcConfig.extraCoords.x, npcConfig.extraCoords.y, npcConfig.extraCoords.z)
+                    end
+                    -- Konvertiere coords zu vector3
+                    if npcConfig.coords and type(npcConfig.coords) == 'table' then
+                        npcConfig.coords = vector3(npcConfig.coords.x, npcConfig.coords.y, npcConfig.coords.z)
+                    end
+                end
                 
                 garageCache[garage.name] = {
                     label = garage.label,
@@ -29,7 +43,8 @@ function LoadCustomGarages()
                     parkingTimeout = garage.parking_timeout,
                     allowedJobs = allowedJobs,
                     allowedVehicles = allowedVehicles,
-                    spawnPoints = spawnPoints
+                    spawnPoints = spawnPoints,
+                    npc = npcConfig
                 }
             end
             print('[DarkRoses Garage] ' .. #results .. ' benutzerdefinierte Garagen geladen')
