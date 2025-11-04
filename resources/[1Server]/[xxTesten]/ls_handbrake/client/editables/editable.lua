@@ -27,8 +27,8 @@ end
 
 --Integration with kiminaze vehicle clamp
 function CanUseHandbrake(vehicle)
-    if GetResourceState('VehicleClamp') == 'started' then
-        local isAnyWheelClamped = exports["VehicleClamp"]:IsAnyWheelClamped(vehicle)
+    if GetResourceState('DarkRoses_Parkklammer') == 'started' then
+        local isAnyWheelClamped = exports["DarkRoses_Parkklammer"]:IsAnyWheelClamped(vehicle)
 
         if isAnyWheelClamped then
             return false

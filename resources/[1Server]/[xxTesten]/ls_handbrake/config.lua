@@ -1,6 +1,6 @@
 Config = {}
 
-Config.handbrake_alert = true
+Config.handbrake_alert = false
 
 -- Full control list is available here: https://docs.fivem.net/docs/game-references/controls/
 Config.handbrake_input = {
