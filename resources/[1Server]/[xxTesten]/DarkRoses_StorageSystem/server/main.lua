@@ -1106,7 +1106,9 @@ ESX.RegisterServerCallback('darkroses_storage:setStoragePassword', function(sour
     end
     
     -- Prüfe ob Passwort leer ist (nur bei übertragenen Lagern erlaubt)
-    if storage[1].password ~= '' then
+    local isTransferred = (storage[1].password == '')
+    
+    if not isTransferred then
         cb({success = false, message = 'Dieses Lager hat bereits ein Passwort!'})
         return
     end
@@ -1114,15 +1116,25 @@ ESX.RegisterServerCallback('darkroses_storage:setStoragePassword', function(sour
     -- Setze neues Passwort
     local hashedPassword = hashPassword(password)
     
-    MySQL.update.await('UPDATE darkroses_storage SET password = ? WHERE storage_number = ?', {
+    -- Wenn übertragenes Lager: Setze Passwort UND schenke 1 Woche Miete
+    local currentTime = os.time()
+    local newRentUntil = currentTime + (7 * 24 * 60 * 60) -- 1 Woche ab jetzt
+    
+    MySQL.update.await('UPDATE darkroses_storage SET password = ?, rent_paid_until = FROM_UNIXTIME(?) WHERE storage_number = ?', {
         hashedPassword,
+        newRentUntil,
         storageNumber
     })
     
     -- Log
-    logAccess(storageNumber, xPlayer.identifier, xPlayer.getName(), 'PASSWORT_GESETZT_NACH_TRANSFER')
+    logAccess(storageNumber, xPlayer.identifier, xPlayer.getName(), 'PASSWORT_GESETZT_NACH_TRANSFER_MIETE_GESCHENKT')
     
-    cb({success = true, message = _U('password_set_success', storageNumber)})
+    local newRentUntilFormatted = os.date("%d.%m.%Y %H:%M", newRentUntil)
+    cb({
+        success = true, 
+        message = _U('password_set_success', storageNumber) .. ' Du hast 1 Woche Miete geschenkt bekommen! (bis ' .. newRentUntilFormatted .. ')',
+        newRentUntil = newRentUntilFormatted
+    })
 end)
 
 print('^2[DarkRoses Storage]^7 Server erfolgreich gestartet^0')

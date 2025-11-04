@@ -994,6 +994,11 @@ function SetStoragePasswordAfterTransfer(storageNumber)
     ESX.TriggerServerCallback('darkroses_storage:setStoragePassword', function(result)
         if result.success then
             Config.Notifications.success(result.message)
+            -- Zeige zusätzliche Info über geschenkte Miete
+            if result.newRentUntil then
+                Wait(500)
+                Config.Notifications.info('Dein Lager ist bis ' .. result.newRentUntil .. ' bezahlt (1 Woche geschenkt)')
+            end
         else
             Config.Notifications.error(result.message)
             -- Versuche es nochmal bei Fehler
