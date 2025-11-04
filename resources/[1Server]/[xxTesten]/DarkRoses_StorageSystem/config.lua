@@ -124,8 +124,17 @@ Config.AnonymizeCooldown = 48
 -- Warnung bei ablaufender Miete (in Tagen)
 Config.RentWarningDays = 2
 
--- Nach wie vielen Tagen nach Ablauf wird das Lager gelöscht
-Config.DeleteAfterExpiredDays = 7
+-- Abrechnungssystem - Tage bis Sperrung nach Ablauf der Miete
+Config.OverdueDays = 2  -- Nach 2 Tagen wird das Lager gesperrt
+
+-- Abrechnungssystem - Tage bis Lager inaktiv wird (kann weitergegeben werden)
+Config.InactiveDays = 7  -- Nach 7 Tagen wird das Lager inaktiv
+
+-- Strafgebühr Multiplikator (z.B. 1.5 = 50% Zuschlag, 2.0 = 100% Zuschlag)
+Config.LateFeeMultiplier = 1.5  -- 50% Strafgebühr bei überfälliger Zahlung
+
+-- Nach wie vielen Tagen nach Ablauf wird das Lager gelöscht (nur wenn nicht übertragen)
+Config.DeleteAfterExpiredDays = 30  -- Erhöht auf 30 Tage, da wir jetzt ein Status-System haben
 
 -- Jobs mit Zugriff auf alle Lager (ohne Passwort)
 -- Diese Jobs können in alle nicht-anonymen Lager einsehen
@@ -133,6 +142,13 @@ Config.AuthorizedJobs = {
     'test',    -- Developer
     -- Weitere Jobs können hier hinzugefügt werden
 }
+
+-- Job der abgelaufene Lager weitergeben kann (Verlosung)
+-- Dieser Job kann Lager die nicht bezahlt wurden an Spieler in der Nähe weitergeben
+Config.StorageTransferJob = 'test'  -- Ändere dies zu deinem gewünschten Job (z.B. 'police', 'realestateagent', etc.)
+
+-- Maximale Entfernung für Spieler bei der Verlosung (in Metern)
+Config.TransferMaxDistance = 50.0
 
 -- Benachrichtigungen
 Config.Notifications = {

@@ -306,6 +306,11 @@ function OpenAccessStorageMenu()
             -- Zeige Lager Info
             Config.Notifications.info(_U('storage_info', result.storage.owner, result.storage.size))
             
+            -- Zeige Warnung wenn Lager überfällig ist
+            if result.status == 'overdue' then
+                Config.Notifications.error(_U('storage_status_overdue') .. ' - Bitte bezahle die überfällige Rechnung!')
+            end
+            
             -- Öffne Inventory direkt vom Client (TGIANN Inventory Export)
             local stashId = 'storage_' .. storageNumber
             local stashData = result.storage.invData
@@ -427,6 +432,7 @@ function OpenManageStoragesMenu()
         end
         
         local options = {}
+        local hasOverdueWarning = false
         
         for _, storage in ipairs(storages) do
             local locationName = Config.StorageLocations[storage.location_id] and Config.StorageLocations[storage.location_id].name or _U('unknown_location')
@@ -438,7 +444,12 @@ function OpenManageStoragesMenu()
             -- Verwende das bereits formatierte Datum vom Server
             local formattedDate = storage.rent_paid_until_formatted or storage.rent_paid_until or "Unbekannt"
             
-            -- Füge Anonymisierungs-Status zur Beschreibung hinzu (wichtig für Besitzer)
+            -- Status-Berechnung (vom Server kommt bereits storage.status)
+            local status = storage.status or 'active'
+            local statusIcon = 'box'
+            local statusColor = nil
+            
+            -- Status-spezifische Anzeige
             local statusText = ""
             if storage.is_anonymous == 1 then
                 if storage.anonymize_cooldown_hours and storage.anonymize_cooldown_hours > 0 then
@@ -448,14 +459,59 @@ function OpenManageStoragesMenu()
                 end
             end
             
+            -- Status-Information hinzufügen
+            if status == 'overdue' then
+                statusIcon = 'exclamation-triangle'
+                statusText = statusText .. " | " .. _U('storage_status_overdue')
+                hasOverdueWarning = true
+                -- Zeige Warnung für überfällige Lager
+                if storage.overdue_days and storage.overdue_days > 0 then
+                    local daysLeft = Config.OverdueDays - storage.overdue_days
+                    if daysLeft > 0 then
+                        statusText = statusText .. " (" .. daysLeft .. " Tage bis Sperrung)"
+                    end
+                end
+            elseif status == 'locked' then
+                statusIcon = 'lock'
+                statusText = statusText .. " | " .. _U('storage_status_locked')
+                hasOverdueWarning = true
+                -- Zeige überfällige Kosten
+                if storage.overdue_cost then
+                    statusText = statusText .. " | Kosten: " .. storage.overdue_cost .. _UCurrency()
+                end
+            elseif status == 'inactive' then
+                statusIcon = 'ban'
+                statusText = statusText .. " | " .. _U('storage_status_inactive')
+                hasOverdueWarning = true
+            end
+            
             table.insert(options, {
                 title = _U('storage_details', storage.storage_number),
                 description = _U('storage_location', locationName, storage.storage_size, ownerDisplay, formattedDate) .. statusText,
-                icon = 'box',
+                icon = statusIcon,
                 onSelect = function()
                     OpenStorageManageOptions(storage)
                 end
             })
+        end
+        
+        -- Zeige Warnung wenn überfällige Lager vorhanden sind
+        if hasOverdueWarning then
+            Wait(500)
+            for _, storage in ipairs(storages) do
+                local status = storage.status or 'active'
+                if status == 'overdue' and storage.overdue_days then
+                    local daysLeft = Config.OverdueDays - storage.overdue_days
+                    if daysLeft > 0 then
+                        Config.Notifications.error(_U('overdue_warning', storage.storage_number, daysLeft))
+                    end
+                elseif status == 'locked' then
+                    if storage.overdue_cost then
+                        Config.Notifications.error(_U('storage_locked_pay_first'))
+                        Config.Notifications.info(_U('overdue_cost_info', storage.overdue_cost, _UCurrency(), storage.late_fee or 0, _UCurrency()))
+                    end
+                end
+            end
         end
         
         lib.registerContext({
@@ -489,27 +545,53 @@ function OpenStorageManageOptions(storage)
             return
         end
         
-        local options = {
-            {
+        -- Status prüfen
+        local status = storage.status or 'active'
+        
+        local options = {}
+        
+        -- Wenn überfällig oder gesperrt: Option zum Bezahlen hinzufügen (mit Strafgebühr)
+        if status == 'overdue' or status == 'locked' then
+            local overdueCost = storage.overdue_cost or (currentSize.pricePerWeek * Config.LateFeeMultiplier)
+            local lateFee = storage.late_fee or (currentSize.pricePerWeek * (Config.LateFeeMultiplier - 1.0))
+            
+            table.insert(options, {
+                title = _U('overdue_bill'),
+                description = _U('overdue_bill_desc', overdueCost, _UCurrency()) .. ' (inkl. Strafgebühr: ' .. lateFee .. _UCurrency() .. ')',
+                icon = 'dollar-sign',
+                onSelect = function()
+                    PayOverdueBill(storage.storage_number)
+                end
+            })
+            -- Normale Miete verlängern ist bei überfälligen oder gesperrten Lagern NICHT verfügbar
+        end
+        
+        -- Miete verlängern (nur wenn nicht inactive, nicht überfällig und nicht gesperrt)
+        if status ~= 'inactive' and status ~= 'overdue' and status ~= 'locked' then
+            table.insert(options, {
                 title = _U('extend_rent'),
                 description = _U('extend_rent_desc', currentSize.pricePerWeek, _UCurrency()),
                 icon = 'calendar-plus',
                 onSelect = function()
                     ExtendStorageRent(storage.storage_number, currentSize.pricePerWeek)
                 end
-            },
-            {
+            })
+        end
+        
+        -- Passwort ändern (nur wenn nicht inactive)
+        if status ~= 'inactive' then
+            table.insert(options, {
                 title = _U('change_password'),
                 description = _U('change_password_desc'),
                 icon = 'key',
                 onSelect = function()
                     ChangeStoragePassword(storage.storage_number)
                 end
-            }
-        }
+            })
+        end
         
-        -- Nur Anonymisieren-Option hinzufügen wenn NICHT anonymisiert
-        if storage.is_anonymous == 0 then
+        -- Nur Anonymisieren-Option hinzufügen wenn NICHT anonymisiert und NICHT inactive
+        if storage.is_anonymous == 0 and status ~= 'inactive' then
             table.insert(options, {
                 title = _U('anonymize'),
                 description = _U('anonymize_desc', _U('visible'), Config.AnonymizeCost, _UCurrency()),
@@ -555,28 +637,69 @@ function ExtendStorageRent(storageNumber, pricePerWeek)
     ESX.TriggerServerCallback('darkroses_storage:extendRent', function(result)
         if result.success then
             Config.Notifications.success(result.message)
+            -- Aktualisiere die Lager-Liste
+            Wait(300)
+            OpenManageStoragesMenu()
         else
             Config.Notifications.error(result.message)
         end
     end, storageNumber, weeks)
 end
 
+-- Überfällige Rechnung bezahlen
+function PayOverdueBill(storageNumber)
+    ESX.TriggerServerCallback('darkroses_storage:payOverdueBill', function(result)
+        if result.success then
+            Config.Notifications.success(result.message)
+            if result.newRentUntil then
+                Config.Notifications.info('Neue Miete bis: ' .. result.newRentUntil)
+            end
+            -- Aktualisiere die Lager-Liste
+            Wait(300)
+            OpenManageStoragesMenu()
+        else
+            Config.Notifications.error(result.message)
+        end
+    end, storageNumber)
+end
+
 -- Behörden-Menü
 function OpenAuthorityMenu()
+    local playerData = ESX.GetPlayerData()
+    local hasTransferJob = false
+    
+    if playerData and playerData.job and playerData.job.name == Config.StorageTransferJob then
+        hasTransferJob = true
+    end
+    
+    local menuOptions = {
+        {
+            title = _U('authority_list_all'),
+            description = _U('authority_list_all_desc'),
+            icon = 'list',
+            onSelect = function()
+                OpenAuthorityStorageList()
+            end
+        }
+    }
+    
+    -- Füge Transfer-Menü hinzu, wenn Spieler den Transfer-Job hat
+    if hasTransferJob then
+        table.insert(menuOptions, {
+            title = _U('transfer_menu'),
+            description = _U('transfer_menu_desc'),
+            icon = 'gift',
+            onSelect = function()
+                OpenExpiredStoragesMenu()
+            end
+        })
+    end
+    
     lib.registerContext({
         id = 'authority_menu',
         title = _U('authority_menu'),
         menu = 'storage_main_menu',
-        options = {
-            {
-                title = _U('authority_list_all'),
-                description = _U('authority_list_all_desc'),
-                icon = 'list',
-                onSelect = function()
-                    OpenAuthorityStorageList()
-                end
-            }
-        }
+        options = menuOptions
     })
     
     lib.showContext('authority_menu')
@@ -642,6 +765,15 @@ function OpenAuthorityStorageActions(storage)
                     if result.success then
                         Config.Notifications.success(_U('storage_opened'))
                         Config.Notifications.info(_U('storage_info', result.storage.owner, result.storage.size))
+                        
+                        -- Zeige Status-Warnung wenn vorhanden
+                        if result.status == 'overdue' then
+                            Config.Notifications.info(_U('storage_status_overdue'))
+                        elseif result.status == 'locked' then
+                            Config.Notifications.info(_U('storage_status_locked'))
+                        elseif result.status == 'inactive' then
+                            Config.Notifications.info(_U('storage_status_inactive'))
+                        end
                         
                         -- Öffne Inventory direkt vom Client (TGIANN Inventory Export)
                         local stashId = 'storage_' .. storage.storage_number
@@ -716,6 +848,159 @@ function OpenAuthorityStorageActions(storage)
     })
     
     lib.showContext('authority_storage_actions')
+end
+
+-- Abgelaufene Lager Menü
+function OpenExpiredStoragesMenu()
+    ESX.TriggerServerCallback('darkroses_storage:getExpiredStorages', function(storages)
+        if not storages or #storages == 0 then
+            Config.Notifications.error(_U('no_expired_storages'))
+            return
+        end
+        
+        local storageOptions = {}
+        
+        for _, storage in ipairs(storages) do
+            table.insert(storageOptions, {
+                title = '#' .. storage.storage_number .. ' - ' .. storage.owner_name,
+                description = _U('expired_storage_info', 
+                    storage.storage_size, 
+                    storage.location_name or _U('unknown_location'),
+                    storage.expired_since or _U('expired_recently')
+                ),
+                icon = 'clock',
+                metadata = {
+                    {label = _U('owner'), value = storage.owner_name},
+                    {label = _U('size'), value = storage.storage_size},
+                    {label = _U('location'), value = storage.location_name or _U('unknown_location')},
+                    {label = 'Abgelaufen', value = storage.expired_since or _U('expired_recently')}
+                },
+                onSelect = function()
+                    OpenExpiredStorageActions(storage)
+                end
+            })
+        end
+        
+        lib.registerContext({
+            id = 'expired_storages_list',
+            title = _U('expired_storages'),
+            menu = 'authority_menu',
+            options = storageOptions
+        })
+        
+        lib.showContext('expired_storages_list')
+    end)
+end
+
+-- Aktionen für abgelaufenes Lager
+function OpenExpiredStorageActions(storage)
+    local actions = {
+        {
+            title = _U('transfer_storage'),
+            description = _U('transfer_storage_desc'),
+            icon = 'gift',
+            onSelect = function()
+                TransferStorage(storage.storage_number)
+            end
+        }
+    }
+    
+    lib.registerContext({
+        id = 'expired_storage_actions',
+        title = _U('transfer_title') .. ' - #' .. storage.storage_number,
+        menu = 'expired_storages_list',
+        options = actions
+    })
+    
+    lib.showContext('expired_storage_actions')
+end
+
+-- Lager weitergeben
+function TransferStorage(storageNumber)
+    local alert = lib.alertDialog({
+        header = _U('transfer_title'),
+        content = _U('transfer_confirm', storageNumber),
+        centered = true,
+        cancel = true
+    })
+    
+    if alert == 'confirm' then
+        Config.Notifications.info(_U('transfer_processing'))
+        
+        ESX.TriggerServerCallback('darkroses_storage:transferStorage', function(result)
+            if result.success then
+                Config.Notifications.success(result.message)
+                -- Aktualisiere die Liste
+                Wait(300)
+                OpenExpiredStoragesMenu()
+            else
+                Config.Notifications.error(result.message)
+            end
+        end, storageNumber)
+    end
+end
+
+-- Event: Spieler hat ein Lager zugewiesen bekommen
+RegisterNetEvent('darkroses_storage:storageTransferred')
+AddEventHandler('darkroses_storage:storageTransferred', function(data)
+    lib.notify({
+        title = _U('storage_transferred_to_you'),
+        description = _U('storage_transferred_message', data.storageNumber),
+        type = 'success',
+        duration = 10000,
+        position = 'top',
+        icon = 'gift'
+    })
+    
+    -- Warte kurz und öffne dann den Dialog für das neue Passwort
+    Wait(1000)
+    SetStoragePasswordAfterTransfer(data.storageNumber)
+end)
+
+-- Funktion: Neues Passwort für übertragenes Lager setzen
+function SetStoragePasswordAfterTransfer(storageNumber)
+    local input = lib.inputDialog(_U('new_password_for_storage', storageNumber), {
+        {
+            type = 'input',
+            label = _U('new_password_label'),
+            description = _U('new_password_desc'),
+            required = true,
+            min = 4,
+            max = 50
+        },
+        {
+            type = 'input',
+            label = _U('new_password_confirm_label'),
+            description = _U('new_password_confirm_desc'),
+            required = true,
+            min = 4,
+            max = 50
+        }
+    })
+    
+    if not input then
+        -- Wenn abgebrochen, versuche es später nochmal zu öffnen (optional)
+        return
+    end
+    
+    if input[1] ~= input[2] then
+        Config.Notifications.error(_U('passwords_dont_match'))
+        -- Versuche es nochmal
+        Wait(1000)
+        SetStoragePasswordAfterTransfer(storageNumber)
+        return
+    end
+    
+    ESX.TriggerServerCallback('darkroses_storage:setStoragePassword', function(result)
+        if result.success then
+            Config.Notifications.success(result.message)
+        else
+            Config.Notifications.error(result.message)
+            -- Versuche es nochmal bei Fehler
+            Wait(1000)
+            SetStoragePasswordAfterTransfer(storageNumber)
+        end
+    end, storageNumber, input[1])
 end
 
 -- Test Commands (können später entfernt werden)
