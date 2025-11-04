@@ -186,15 +186,48 @@ ESX.RegisterServerCallback('darkroses_garage:getVehicles', function(source, cb, 
         return
     end
     
-    MySQL.Async.fetchAll('SELECT * FROM darkroses_garage_vehicles WHERE owner = @owner AND garage = @garage AND state = 0', {
-        ['@owner'] = xPlayer.identifier,
+    -- Hole alle Fahrzeuge in der Garage
+    MySQL.Async.fetchAll('SELECT * FROM darkroses_garage_vehicles WHERE garage = @garage AND state = 0', {
         ['@garage'] = garageName
-    }, function(results)
-        if results then
-            cb(results)
-        else
+    }, function(allVehicles)
+        if not allVehicles then
             cb({})
+            return
         end
+        
+        -- Filtere Fahrzeuge: Nur die, für die Spieler Owner ist ODER einen Schlüssel hat
+        local accessibleVehicles = {}
+        local keys = exports["VehicleKeyChain"]:GetPlayerKeys(source)
+        
+        -- Erstelle eine Tabelle mit allen Plates, für die der Spieler einen Schlüssel hat
+        local keyPlates = {}
+        for i = 1, #keys do
+            keyPlates[keys[i][1]] = true
+        end
+        
+        for _, vehicle in ipairs(allVehicles) do
+            local hasAccess = false
+            
+            -- Prüfe ob Spieler Owner ist
+            if vehicle.owner == xPlayer.identifier then
+                hasAccess = true
+            -- Prüfe ob Spieler einen Schlüssel hat
+            elseif keyPlates[vehicle.plate] then
+                hasAccess = true
+            -- Prüfe auch über VehicleKeyChain ob Owner
+            else
+                local isOwner = exports["VehicleKeyChain"]:IsVehicleOwnerUsingIdentifier(xPlayer.identifier, vehicle.plate)
+                if isOwner then
+                    hasAccess = true
+                end
+            end
+            
+            if hasAccess then
+                table.insert(accessibleVehicles, vehicle)
+            end
+        end
+        
+        cb(accessibleVehicles)
     end)
 end)
 
@@ -229,14 +262,14 @@ ESX.RegisterServerCallback('darkroses_garage:spawnVehicle', function(source, cb,
         return
     end
     
-    MySQL.Async.fetchAll('SELECT * FROM darkroses_garage_vehicles WHERE id = @id AND owner = @owner', {
-        ['@id'] = vehicleId,
-        ['@owner'] = xPlayer.identifier
+    -- Hole Fahrzeug aus Garage (ohne Owner-Prüfung)
+    MySQL.Async.fetchAll('SELECT * FROM darkroses_garage_vehicles WHERE id = @id', {
+        ['@id'] = vehicleId
     }, function(results)
         if results and results[1] then
             local vehicle = results[1]
             
-            -- Prüfe ob Spieler einen Schlüssel für das Fahrzeug hat
+            -- Prüfe ob Spieler einen Schlüssel für das Fahrzeug hat ODER Owner ist
             local hasKey = HasVehicleKey(source, vehicle.plate)
             
             if not hasKey then
@@ -277,23 +310,61 @@ AddEventHandler('darkroses_garage:server:startTracking', function(vehicleProps, 
         return
     end
     
-    -- ⚠️ WICHTIG: Fahrzeug wird NICHT in darkroses_garage_vehicles gespeichert!
-    -- Es wird nur im Tracking gespeichert und erst nach Ablauf der Zeit
-    -- automatisch in die Garage (darkroses_garage_vehicles) verschoben.
+    -- ⚠️ WICHTIG: Ermittle den tatsächlichen Owner des Fahrzeugs anhand des Kennzeichens
+    -- Nicht den Einparker verwenden, sondern den echten Besitzer
+    local function GetVehicleOwner(plate, callback)
+        local vehicleOwner = nil
+        
+        -- Versuche den Owner über VehicleKeyChain zu ermitteln (falls verfügbar)
+        if exports["VehicleKeyChain"] and exports["VehicleKeyChain"].GetVehicleOwnerIdentifier then
+            vehicleOwner = exports["VehicleKeyChain"]:GetVehicleOwnerIdentifier(plate)
+            if vehicleOwner and vehicleOwner ~= '' then
+                callback(vehicleOwner)
+                return
+            end
+        end
+        
+        -- Prüfe ob der Einparker der Owner ist
+        local isOwner = exports["VehicleKeyChain"]:IsVehicleOwnerUsingIdentifier(xPlayer.identifier, plate)
+        if isOwner then
+            callback(xPlayer.identifier)
+            return
+        end
+        
+        -- Falls Einparker nicht Owner ist, versuche über ESX-Vehicle-Datenbank zu finden
+        -- (Falls vorhanden - z.B. owned_vehicles Tabelle)
+        MySQL.Async.fetchAll('SELECT owner FROM owned_vehicles WHERE plate = @plate LIMIT 1', {
+            ['@plate'] = plate
+        }, function(vehicleResult)
+            if vehicleResult and vehicleResult[1] and vehicleResult[1].owner then
+                callback(vehicleResult[1].owner)
+            else
+                -- Fallback: Verwende den Einparker (da er einen Schlüssel hat)
+                callback(xPlayer.identifier)
+            end
+        end)
+    end
     
-    -- Füge zum Tracking hinzu (Fahrzeug bleibt draußen)
-    MySQL.Async.execute('INSERT INTO darkroses_garage_tracking (plate, owner, garage, spawn_time, last_interaction, vehicle_data) VALUES (@plate, @owner, @garage, NOW(), NOW(), @vehicleData) ON DUPLICATE KEY UPDATE last_interaction = NOW(), vehicle_data = @vehicleData', {
-        ['@plate'] = plate,
-        ['@owner'] = xPlayer.identifier,
-        ['@garage'] = garageName,
-        ['@vehicleData'] = json.encode(vehicleProps)
-    })
-    
-    -- Hole Garage-spezifischen Timeout für korrekte Benachrichtigung
-    local garage = garageCache[garageName] or Config.Garages[garageName]
-    local parkingTimeout = (garage and garage.parkingTimeout) or Config.ParkingTimeout
-    local hours = math.floor(parkingTimeout / 3600)
-    TriggerClientEvent('darkroses_garage:client:notify', _source, _('vehicle_tracking_started', hours), 'success')
+    -- Ermittle Owner und starte Tracking
+    GetVehicleOwner(plate, function(vehicleOwner)
+        -- ⚠️ WICHTIG: Fahrzeug wird NICHT in darkroses_garage_vehicles gespeichert!
+        -- Es wird nur im Tracking gespeichert und erst nach Ablauf der Zeit
+        -- automatisch in die Garage (darkroses_garage_vehicles) verschoben.
+        
+        -- Füge zum Tracking hinzu (Fahrzeug bleibt draußen)
+        MySQL.Async.execute('INSERT INTO darkroses_garage_tracking (plate, owner, garage, spawn_time, last_interaction, vehicle_data) VALUES (@plate, @owner, @garage, NOW(), NOW(), @vehicleData) ON DUPLICATE KEY UPDATE last_interaction = NOW(), vehicle_data = @vehicleData', {
+            ['@plate'] = plate,
+            ['@owner'] = vehicleOwner,
+            ['@garage'] = garageName,
+            ['@vehicleData'] = json.encode(vehicleProps)
+        })
+        
+        -- Hole Garage-spezifischen Timeout für korrekte Benachrichtigung
+        local garage = garageCache[garageName] or Config.Garages[garageName]
+        local parkingTimeout = (garage and garage.parkingTimeout) or Config.ParkingTimeout
+        local hours = math.floor(parkingTimeout / 3600)
+        TriggerClientEvent('darkroses_garage:client:notify', _source, _('vehicle_tracking_started', hours), 'success')
+    end)
 end)
 
 -- ⚠️ Update-Interaktion wurde entfernt
