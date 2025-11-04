@@ -27,7 +27,14 @@ function LoadCustomGarages()
                     npcConfig = json.decode(garage.npc_config)
                     -- Konvertiere extraCoords zu vector3 falls vorhanden
                     if npcConfig.extraCoords and type(npcConfig.extraCoords) == 'table' then
-                        npcConfig.extraCoords = vector3(npcConfig.extraCoords.x, npcConfig.extraCoords.y, npcConfig.extraCoords.z)
+                        if npcConfig.extraCoords.coords then
+                            -- Neue Struktur: {coords = {...}, heading = ...}
+                            npcConfig.extraCoords.coords = vector3(npcConfig.extraCoords.coords.x, npcConfig.extraCoords.coords.y, npcConfig.extraCoords.coords.z)
+                            -- heading bleibt als Zahl
+                        elseif npcConfig.extraCoords.x then
+                            -- Alte Struktur: vector3 direkt
+                            npcConfig.extraCoords = vector3(npcConfig.extraCoords.x, npcConfig.extraCoords.y, npcConfig.extraCoords.z)
+                        end
                     end
                     -- Konvertiere coords zu vector3
                     if npcConfig.coords and type(npcConfig.coords) == 'table' then

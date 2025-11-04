@@ -19,7 +19,7 @@ Config.DefaultNPC = {
     enabled = true, -- NPC standardmäßig deaktiviert
     model = 'mp_m_waremech_01', -- NPC-Modell (z.B. 's_m_y_cop_01', 's_m_m_doctor_01', 's_m_y_construct_01')
     coords = vector3(0.0, 0.0, 0.0), -- Relativ zu Garage-Position (Offset)
-    extraCoords = nil, -- Zusätzliche Koordinate (absolute Position, optional)
+    extraCoords = nil, -- Zusätzliche Koordinate (absolute Position, optional) - Format: {coords = vector3(...), heading = ...}
     heading = 0.0, -- Blickrichtung des NPCs
     frozen = true, -- NPC einfrieren (kann sich nicht bewegen)
     invincible = true, -- NPC unverwundbar
@@ -52,7 +52,7 @@ Config.Garages = {
             enabled = true,
             model = 's_m_y_cop_01',
             coords = vector3(1.0, 0.0, 0.0), -- 1 Meter vor der Garage
-            extraCoords = nil, -- Zusätzliche Koordinate (absolute Position, optional)
+            extraCoords = nil, -- Zusätzliche Koordinate (absolute Position, optional) - Format: {coords = vector3(...), heading = ...}
             heading = 90.0,
             frozen = true,
             invincible = true,
@@ -80,7 +80,7 @@ Config.Garages = {
             enabled = true,
             model = 's_m_m_doctor_01',
             coords = vector3(1.5, 0.5, 0.0),
-            extraCoords = nil, -- Zusätzliche Koordinate (absolute Position, optional)
+            extraCoords = nil, -- Zusätzliche Koordinate (absolute Position, optional) - Format: {coords = vector3(...), heading = ...}
             heading = 70.0,
             frozen = true,
             invincible = true,
@@ -109,7 +109,7 @@ Config.Garages = {
             enabled = true,
             model = 's_m_y_construct_01',
             coords = vector3(2.0, 0.0, 0.0),
-            extraCoords = nil, -- Zusätzliche Koordinate (absolute Position, optional)
+            extraCoords = nil, -- Zusätzliche Koordinate (absolute Position, optional) - Format: {coords = vector3(...), heading = ...}
             heading = 160.0,
             frozen = true,
             invincible = true,
