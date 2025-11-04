@@ -81,16 +81,23 @@ function SetupParkMeterTargets()
             label = 'Fahrzeug parken',
             canInteract = function(entity, distance, coords, name)
                 if not IsPedInAnyVehicle(PlayerPedId(), false) and IsEmpty(entity) then
-                    local vehicle = GetPlayersLastVehicle()
-                    if DoesEntityExist(vehicle) and #(GetEntityCoords(PlayerPedId()) - GetEntityCoords(vehicle)) < 3.5 and not DoesEntityExist(GetPedInVehicleSeat(vehicle, -1)) then
+                    -- Prüfe auf alle Fahrzeuge in der Nähe, nicht nur das letzte Fahrzeug
+                    -- Flag 70 = Skip dead, on fire, not on all wheels, not on screen (aber erlaube Fahrzeuge mit/ohne Fahrer)
+                    local playerCoords = GetEntityCoords(PlayerPedId())
+                    local vehicle = GetClosestVehicle(playerCoords.x, playerCoords.y, playerCoords.z, 3.5, 0, 70)
+                    
+                    if DoesEntityExist(vehicle) and vehicle ~= 0 then
                         return true
                     end
                 end
                 return false
             end,
             onSelect = function(data)
-                local vehicle = GetPlayersLastVehicle()
-                if DoesEntityExist(vehicle) then
+                -- Finde das nächste Fahrzeug in der Nähe
+                local playerCoords = GetEntityCoords(PlayerPedId())
+                local vehicle = GetClosestVehicle(playerCoords.x, playerCoords.y, playerCoords.z, 3.5, 0, 70)
+                
+                if DoesEntityExist(vehicle) and vehicle ~= 0 then
                     ESX.TriggerServerCallback('DarkRoses_Parkmeter:getMoney', function(money)
                         if money >= Config.Price then
                             TaskTurnPedToFaceEntity(PlayerPedId(), data.entity, 1000)
@@ -101,6 +108,8 @@ function SetupParkMeterTargets()
                             exports['DarkRoses_Notify']:Notify('Parksystem', Config.Strings.NotEnoughCash, 'error', 5000, 'fa-solid fa-car')
                         end
                     end)
+                else
+                    exports['DarkRoses_Notify']:Notify('Parksystem', 'Kein Fahrzeug in der Nähe', 'error', 5000, 'fa-solid fa-car')
                 end
             end
         },
@@ -109,7 +118,9 @@ function SetupParkMeterTargets()
             icon = 'fas fa-car',
             label = 'Fahrzeug ausparken',
             canInteract = function(entity, distance, coords, name)
-                if not IsPedInAnyVehicle(PlayerPedId(), false) and not IsEmpty(entity) and playerVeh(entity) then
+                -- Zeige Option immer an, wenn ein Fahrzeug geparkt ist
+                -- Die tatsächliche Berechtigungsprüfung erfolgt serverseitig in onSelect
+                if not IsPedInAnyVehicle(PlayerPedId(), false) and not IsEmpty(entity) then
                     return true
                 end
                 return false

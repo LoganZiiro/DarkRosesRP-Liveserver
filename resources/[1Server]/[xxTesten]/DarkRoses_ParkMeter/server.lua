@@ -175,7 +175,7 @@ end)
 -- Server-Callback: Prüft, ob der Spieler einen Schlüssel für ein Fahrzeug hat
 ESX.RegisterServerCallback('DarkRoses_ParkMeter:HasKeyForVehicle', function(source, cb, plate)
     local xPlayer = ESX.GetPlayerFromId(source)
-    if not xPlayer then
+    if not xPlayer or not plate then
         cb(false)
         return
     end
@@ -184,13 +184,15 @@ ESX.RegisterServerCallback('DarkRoses_ParkMeter:HasKeyForVehicle', function(sour
     
     if keys then
         -- Platte normalisieren (Leerzeichen entfernen und Großbuchstaben)
-        local normalizedPlate = string.upper(string.gsub(plate, " ", ""))
+        local normalizedPlate = string.upper(string.gsub(plate or "", " ", ""))
         
         for i = 1, #keys do
-            local keyPlate = string.upper(string.gsub(keys[i].plate, " ", ""))
-            if keyPlate == normalizedPlate then
-                cb(true)
-                return
+            if keys[i] and keys[i].plate then
+                local keyPlate = string.upper(string.gsub(keys[i].plate, " ", ""))
+                if keyPlate == normalizedPlate then
+                    cb(true)
+                    return
+                end
             end
         end
     end
@@ -201,7 +203,7 @@ end)
 -- Server-Callback: Prüft, ob der Spieler Owner des Fahrzeugs ist
 ESX.RegisterServerCallback('DarkRoses_ParkMeter:IsKeyOwner', function(source, cb, vehicleProps)
     local xPlayer = ESX.GetPlayerFromId(source)
-    if not xPlayer then
+    if not xPlayer or not vehicleProps or not vehicleProps.plate then
         cb(false)
         return
     end
@@ -217,13 +219,17 @@ end)
 -- Server-Callback: Prüft, ob der Spieler ein Fahrzeug ausparken darf
 ESX.RegisterServerCallback('DarkRoses_ParkMeter:CanRetrieveVehicle', function(source, cb, plate, vehicleOwnerIdentifier)
     local xPlayer = ESX.GetPlayerFromId(source)
-    if not xPlayer then
+    if not xPlayer or not plate then
         cb(false)
         return
     end
     
-    -- Prüfen, ob der Spieler der Owner ist
-    if xPlayer.identifier == vehicleOwnerIdentifier then
+    -- Normalisiere die plate
+    local normalizedPlate = trim(plate):upper()
+    
+    -- Prüfen, ob der Spieler der Owner ist (über VehicleKeyChain Export)
+    local isKeyOwner = exports["VehicleKeyChain"]:IsKeyOwner(xPlayer.source, normalizedPlate)
+    if isKeyOwner then
         cb(true)
         return
     end
@@ -232,14 +238,13 @@ ESX.RegisterServerCallback('DarkRoses_ParkMeter:CanRetrieveVehicle', function(so
     local keys = exports["VehicleKeyChain"]:GetPlayerKeys(xPlayer.source)
     
     if keys then
-        -- Platte normalisieren (Leerzeichen entfernen und Großbuchstaben)
-        local normalizedPlate = string.upper(string.gsub(plate, " ", ""))
-        
         for i = 1, #keys do
-            local keyPlate = string.upper(string.gsub(keys[i].plate, " ", ""))
-            if keyPlate == normalizedPlate then
-                cb(true)
-                return
+            if keys[i] and keys[i].plate then
+                local keyPlate = string.upper(string.gsub(keys[i].plate, " ", ""))
+                if keyPlate == normalizedPlate then
+                    cb(true)
+                    return
+                end
             end
         end
     end
