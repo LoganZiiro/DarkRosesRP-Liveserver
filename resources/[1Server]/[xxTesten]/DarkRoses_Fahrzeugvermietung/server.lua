@@ -239,11 +239,9 @@ Citizen.CreateThread(function()
     StartExpiryCheckTimer()
 end)
 
--- Lade aktive Mieten aus Datenbank
+-- Lade aktive Mieten aus Datenbank (auch abgelaufene, damit Spieler weiterhin Zugriff hat)
 function LoadActiveRentalsFromDatabase()
-    MySQL.Async.fetchAll('SELECT * FROM darkroses_vehicle_rentals WHERE end_time > @currentTime', {
-        ['@currentTime'] = os.time()
-    }, function(results)
+    MySQL.Async.fetchAll('SELECT * FROM darkroses_vehicle_rentals', {}, function(results)
         local loadedCount = 0
         
         for i = 1, #results do
@@ -376,30 +374,21 @@ function StartExpiryCheckTimer()
         while true do
             Citizen.Wait(300000) -- Alle 5 Minuten
             
-            -- Bereinige abgelaufene Mieten aus Datenbank
+            -- Bereinige NUR abgelaufene Mieten aus Datenbank (nicht aus RAM, damit Spieler weiterhin Zugriff hat)
+            -- Nur für Mieten die bereits zurückgegeben wurden oder sehr alt sind
             CleanupExpiredRentals()
             
-            -- Prüfe aktive Mieten auf Ablauf
+            -- KEINE automatische Entfernung bei Ablauf - Spieler behält Zugriff
+            -- Nur Warnung senden wenn Mietzeit abgelaufen ist
             for playerId, rental in pairs(activeRentals) do
                 if os.time() > rental.endTime then
-                    -- Mietzeit abgelaufen
+                    -- Mietzeit abgelaufen, aber Spieler behält Zugriff
                     local xPlayer = ESX.GetPlayerFromId(playerId)
                     if xPlayer then
-                        TriggerClientEvent('darkroses_fahrzeugvermietung:rentalExpired', playerId, rental)
-                        
-                        -- DarkRoses_Schlusselsystem Schlüssel entfernen
-                        if GetResourceState("DarkRoses_Schlusselsystem") == "started" then
-                            exports["DarkRoses_Schlusselsystem"]:RemoveKey(playerId, rental.plate)
-                        end
+                        -- Nur einmalige Warnung senden (nicht jedes Mal)
+                        -- Das wird vom Client-Timer gehandhabt
                     end
-                    
-                    -- Aus RAM, Datenbank und owned_vehicles entfernen
-                    RemoveRentalFromDatabase(rental.playerIdentifier, rental.plate)
-                    activeRentals[playerId] = nil
-                    
-                    if Config.Debug then
-                        print("[Fahrzeugvermietung] Abgelaufene Miete bereinigt: " .. rental.playerName .. " (" .. rental.plate .. ")")
-                    end
+                    -- NICHT entfernen - Spieler behält Zugriff!
                 end
             end
         end
@@ -410,10 +399,9 @@ end
 AddEventHandler('esx:playerLoaded', function(playerId, xPlayer)
     Citizen.Wait(2000) -- Kurz warten bis Spieler vollständig geladen
     
-    -- Prüfe ob Spieler eine aktive Miete hat
-    MySQL.Async.fetchAll('SELECT * FROM darkroses_vehicle_rentals WHERE identifier = @identifier AND end_time > @currentTime', {
-        ['@identifier'] = xPlayer.identifier,
-        ['@currentTime'] = os.time()
+    -- Prüfe ob Spieler eine aktive Miete hat (auch abgelaufene, damit Spieler weiterhin Zugriff hat)
+    MySQL.Async.fetchAll('SELECT * FROM darkroses_vehicle_rentals WHERE identifier = @identifier', {
+        ['@identifier'] = xPlayer.identifier
     }, function(results)
         if #results > 0 then
             local row = results[1]
@@ -565,6 +553,14 @@ function ProcessRental(source, xPlayer, shopIndex, vehicleIndex, days, shop, veh
             -- In Datenbank speichern
             SaveRentalToDatabase(source, rental)
             
+            -- DarkRoses_Statistic: Fahrzeug gemietet
+            if GetResourceState("DarkRoses_Statistic") == "started" then
+                exports['DarkRoses_Statistic']:sendStats("Fahrzeuge gemietet", 1)
+                exports['DarkRoses_Statistic']:sendStats("Fahrzeug Mietdauer in Tagen", days)
+                exports['DarkRoses_Statistic']:sendStats("Fahrzeugvermietung Einnahmen", totalPrice)
+                exports['DarkRoses_Statistic']:sendStats("Fahrzeugvermietung Kautionen gezahlt", vehicle.deposit)
+            end
+            
             -- Client benachrichtigen
             TriggerClientEvent('darkroses_fahrzeugvermietung:rentalApproved', source, shopIndex, vehicleIndex, plate, days, paymentMethod)
             
@@ -673,11 +669,22 @@ AddEventHandler('darkroses_fahrzeugvermietung:returnVehicle', function(plate, da
     local shop = Config.Shops[rental.shopIndex]
     local vehicle = shop.vehicles[rental.vehicleIndex]
     
+    -- Prüfe ob Mietzeit abgelaufen ist
+    local isExpired = os.time() > rental.endTime
+    
     -- Schaden berechnen und von Kaution abziehen
     local damageDeduction = math.floor((damagePercent / 100) * rental.deposit)
     local refund = rental.deposit - damageDeduction
     
-    -- Rückerstattung je nach ursprünglicher Zahlungsmethode
+    -- Bei verspäteter Rückgabe (nach Ablauf): Keine Kaution zurückgeben
+    if isExpired then
+        refund = 0
+        if Config.Debug then
+            print("[Fahrzeugvermietung] Verspätete Rückgabe: Keine Kaution zurückgegeben (" .. rental.playerName .. ")")
+        end
+    end
+    
+    -- Rückerstattung je nach ursprünglicher Zahlungsmethode (nur wenn nicht abgelaufen)
     if refund > 0 then
         if rental.paymentMethod == 'cash' then
             xPlayer.addMoney(refund)
@@ -698,13 +705,33 @@ AddEventHandler('darkroses_fahrzeugvermietung:returnVehicle', function(plate, da
     RemoveRentalFromDatabase(rental.playerIdentifier, rental.plate)
     activeRentals[_source] = nil
     
-    -- Client benachrichtigen
-    TriggerClientEvent('darkroses_fahrzeugvermietung:returnComplete', _source, damagePercent, refund)
+    -- DarkRoses_Statistic: Fahrzeug zurückgegeben
+    if GetResourceState("DarkRoses_Statistic") == "started" then
+        exports['DarkRoses_Statistic']:sendStats("Mietfahrzeuge zurückgegeben", 1)
+        
+        if isExpired then
+            -- Verspätete Rückgabe
+            exports['DarkRoses_Statistic']:sendStats("Fahrzeug Miete überzogen", 1)
+            exports['DarkRoses_Statistic']:sendStats("Fahrzeugvermietung Kautionen einbehalten", rental.deposit)
+        end
+        
+        -- Schadenstatistik
+        exports['DarkRoses_Statistic']:sendStats("Fahrzeugvermietung Durchschnittlicher Schaden", math.floor(damagePercent))
+        
+        -- Rückerstattung (wenn nicht verspätet)
+        if refund > 0 then
+            exports['DarkRoses_Statistic']:sendStats("Fahrzeugvermietung Kautionen zurückgegeben", refund)
+        end
+    end
+    
+    -- Client benachrichtigen (mit Info ob verspätet)
+    TriggerClientEvent('darkroses_fahrzeugvermietung:returnComplete', _source, damagePercent, refund, isExpired)
     
     -- Log
     local paymentText = rental.paymentMethod == 'cash' and "Bargeld" or "Bankkonto"
+    local expiredText = isExpired and " (VERSPÄTET - Keine Kaution)" or ""
     if Config.Debug then
-        print("[Fahrzeugvermietung] " .. xPlayer.getName() .. " hat ein " .. vehicle.name .. " zurückgegeben. Schaden: " .. string.format("%.1f", damagePercent) .. "%, Rückerstattung: " .. Config.CurrencySymbol .. refund .. " auf " .. paymentText)
+        print("[Fahrzeugvermietung] " .. xPlayer.getName() .. " hat ein " .. vehicle.name .. " zurückgegeben. Schaden: " .. string.format("%.1f", damagePercent) .. "%, Rückerstattung: " .. Config.CurrencySymbol .. refund .. " auf " .. paymentText .. expiredText)
     end
 end)
 
@@ -735,18 +762,13 @@ ESX.RegisterServerCallback('darkroses_fahrzeugvermietung:checkRentalExpiry', fun
         local timeLeft = rental.endTime - os.time()
         
         if timeLeft <= 0 then
-            -- Mietzeit abgelaufen
-            cb({expired = true})
-            -- Rental bereinigen
-            if GetResourceState("DarkRoses_Schlusselsystem") == "started" then
-                exports["DarkRoses_Schlusselsystem"]:RemoveTempKey(_source, rental.plate)
-            end
-            RemoveRentalFromDatabase(rental.playerIdentifier, rental.plate)
-            activeRentals[_source] = nil
+            -- Mietzeit abgelaufen, aber Spieler behält Zugriff
+            cb({expired = true, warning = false})
+            -- NICHT bereinigen - Spieler behält Zugriff!
         elseif timeLeft <= Config.WarningTime / 1000 then
             -- Warnung senden
             local hoursLeft = math.ceil(timeLeft / 3600)
-            cb({warning = true, hoursLeft = hoursLeft})
+            cb({warning = true, hoursLeft = hoursLeft, expired = false})
         else
             -- Alles in Ordnung
             cb({expired = false, warning = false})

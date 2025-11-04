@@ -2,7 +2,7 @@ ESX = exports['es_extended']:getSharedObject()
 local PlayerData = {}
 local currentRental = nil
 local rentalBlips = {}
-local rentalMenus = {}
+local npcs = {}
 
 -- Warte bis Spielerdaten geladen sind
 Citizen.CreateThread(function()
@@ -24,8 +24,7 @@ AddEventHandler('esx:setJob', function(job)
     PlayerData.job = job
 end)
 
--- NativeUI Pool
-_menuPool = NativeUI.CreatePool()
+-- NativeUI Pool - ENTFERNT (OX_Lib verwendet kein Pool-System)
 
 -- Bessere Kennzeichen-Normalisierung
 function NormalizePlate(plateText)
@@ -53,222 +52,296 @@ Citizen.CreateThread(function()
     end
 end)
 
--- Zahlungsmenü erstellen
-function CreatePaymentMenu(shopIndex, vehicleIndex, days, totalPrice, totalCost, vehicleName)
-    local paymentMenu = NativeUI.CreateMenu("Zahlungsoptionen", vehicleName .. " - " .. days .. " Tag(e)")
-    _menuPool:Add(paymentMenu)
+-- NPCs erstellen und OX_Target einrichten
+Citizen.CreateThread(function()
+    Citizen.Wait(1000) -- Warte bis alles geladen ist
     
-    -- Bargeld Option
-    local cashItem = NativeUI.CreateItem("💵 Bargeld", "Bezahle mit Bargeld: " .. Config.CurrencySymbol .. totalCost)
-    cashItem.Activated = function(sender, item)
-        TriggerServerEvent('darkroses_fahrzeugvermietung:requestRental', shopIndex, vehicleIndex, days, 'cash')
-        paymentMenu:Visible(false)
-    end
-    paymentMenu:AddItem(cashItem)
-    
-    -- Karte Option
-    local cardItem = NativeUI.CreateItem("💳 Bankkarte", "Bezahle mit Bankkarte: " .. Config.CurrencySymbol .. totalCost)
-    cardItem.Activated = function(sender, item)
-        TriggerServerEvent('darkroses_fahrzeugvermietung:requestRental', shopIndex, vehicleIndex, days, 'bank')
-        paymentMenu:Visible(false)
-    end
-    paymentMenu:AddItem(cardItem)
-    
-    -- Zurück Button
-    local backItem = NativeUI.CreateItem("🔙 Zurück", "Zurück zur Fahrzeugauswahl")
-    backItem.Activated = function(sender, item)
-        paymentMenu:Visible(false)
-        -- Hauptmenü wieder öffnen
-        if rentalMenus[shopIndex] then
-            rentalMenus[shopIndex]:Visible(true)
+    for i, shop in ipairs(Config.Shops) do
+        local npcCoords = shop.npc.coords
+        
+        -- NPC Modell laden
+        local model = GetHashKey(shop.npc.model)
+        RequestModel(model)
+        while not HasModelLoaded(model) do
+            Citizen.Wait(10)
+        end
+        
+        -- NPC spawnen (Z-Koordinate -1 damit NPC nicht schwebt)
+        local npc = CreatePed(4, model, npcCoords.x, npcCoords.y, npcCoords.z - 1.0, npcCoords.w, false, true)
+        FreezeEntityPosition(npc, true)
+        SetEntityInvincible(npc, true)
+        SetBlockingOfNonTemporaryEvents(npc, true)
+        TaskStartScenarioInPlace(npc, "WORLD_HUMAN_STAND_MOBILE", 0, true)
+        
+        npcs[i] = npc
+        
+        -- OX_Target hinzufügen
+        exports.ox_target:addLocalEntity(npc, {
+            {
+                name = 'rental_menu_' .. i,
+                icon = 'fa-solid fa-car',
+                label = shop.name .. ' öffnen',
+                onSelect = function()
+                    OpenRentalMenu(i)
+                end
+            },
+            {
+                name = 'return_vehicle_' .. i,
+                icon = 'fa-solid fa-arrow-left',
+                label = 'Fahrzeug zurückgeben',
+                onSelect = function()
+                    ReturnVehicle(i)
+                end
+            }
+        })
+        
+        if Config.Debug then
+            print("[DEBUG] NPC für " .. shop.name .. " gespawnt: " .. npc)
         end
     end
-    paymentMenu:AddItem(backItem)
+end)
+
+-- Mietdauer-Menü erstellen
+function CreateDaysMenu(shopIndex, vehicleIndex)
+    local shop = Config.Shops[shopIndex]
+    local vehicle = shop.vehicles[vehicleIndex]
+    local options = {}
     
-    return paymentMenu
+    -- Erstelle Optionen für jede verfügbare Mietdauer
+    for days = 1, shop.maxRentalDays do
+        local totalPrice = vehicle.price + (vehicle.dailyPrice * (days - 1))  -- Erster Tag = Grundpreis
+        local totalCost = totalPrice + vehicle.deposit
+        local daysText = days .. " Tag" .. (days > 1 and "e" or "")
+        local description = "Preis: " .. Config.CurrencySymbol .. totalPrice .. " | Kaution: " .. Config.CurrencySymbol .. vehicle.deposit .. " | Gesamt: " .. Config.CurrencySymbol .. totalCost
+        
+        table.insert(options, {
+            title = daysText,
+            description = description,
+            onSelect = function()
+                -- Zahlungsmenü öffnen
+                CreatePaymentMenu(shopIndex, vehicleIndex, days, totalPrice, totalCost, vehicle.name)
+            end
+        })
+    end
+    
+    -- Zurück Button
+    table.insert(options, {
+        title = '🔙 Zurück',
+        description = 'Zurück zur Fahrzeugauswahl',
+        onSelect = function()
+            OpenRentalMenu(shopIndex)
+        end
+    })
+    
+    lib.registerContext({
+        id = 'days_menu_' .. shopIndex .. '_' .. vehicleIndex,
+        title = vehicle.name .. ' - Mietdauer',
+        options = options
+    })
+    
+    lib.showContext('days_menu_' .. shopIndex .. '_' .. vehicleIndex)
 end
 
--- Menü erstellen Funktion
-function CreateRentalMenu(shopIndex)
+-- Zahlungsmenü erstellen
+function CreatePaymentMenu(shopIndex, vehicleIndex, days, totalPrice, totalCost, vehicleName)
+    local options = {
+        {
+            title = '💵 Bargeld',
+            description = 'Bezahle mit Bargeld: ' .. Config.CurrencySymbol .. totalCost,
+            onSelect = function()
+                TriggerServerEvent('darkroses_fahrzeugvermietung:requestRental', shopIndex, vehicleIndex, days, 'cash')
+            end
+        },
+        {
+            title = '💳 Bankkarte',
+            description = 'Bezahle mit Bankkarte: ' .. Config.CurrencySymbol .. totalCost,
+            onSelect = function()
+                TriggerServerEvent('darkroses_fahrzeugvermietung:requestRental', shopIndex, vehicleIndex, days, 'bank')
+            end
+        },
+        {
+            title = '🔙 Zurück',
+            description = 'Zurück zur Mietdauer-Auswahl',
+            onSelect = function()
+                -- Zurück zum Tagesmenü
+                CreateDaysMenu(shopIndex, vehicleIndex)
+            end
+        }
+    }
+    
+    lib.registerContext({
+        id = 'payment_menu_' .. shopIndex .. '_' .. vehicleIndex .. '_' .. days,
+        title = 'Zahlungsoptionen',
+        options = options
+    })
+    
+    lib.showContext('payment_menu_' .. shopIndex .. '_' .. vehicleIndex .. '_' .. days)
+end
+
+-- Hauptmenü öffnen Funktion
+function OpenRentalMenu(shopIndex)
     local shop = Config.Shops[shopIndex]
-    local mainMenu = NativeUI.CreateMenu(shop.name, "Fahrzeugvermietung")
-    _menuPool:Add(mainMenu)
     
     -- Prüfe ob bereits ein Fahrzeug gemietet ist
     ESX.TriggerServerCallback('darkroses_fahrzeugvermietung:getRentalStatus', function(rental)
-        -- Menu Items leeren
-        mainMenu:Clear()
+        local options = {}
         
         if rental then
-            -- Fahrzeug ausparken Item
-            local spawnItem = NativeUI.CreateItem("Fahrzeug ausparken", "Parke dein gemietetes Fahrzeug aus")
-            spawnItem.Activated = function(sender, item)
-                TriggerServerEvent('darkroses_fahrzeugvermietung:spawnRentedVehicle', shopIndex)
-                mainMenu:Visible(false)
-            end
-            mainMenu:AddItem(spawnItem)
+            -- Fahrzeug zurückgeben Option
+            table.insert(options, {
+                title = 'Fahrzeug zurückgeben',
+                description = 'Gib dein gemietetes Fahrzeug zurück',
+                onSelect = function()
+                    ReturnVehicle()
+                end
+            })
             
-            -- Fahrzeug zurückgeben Item
-            local returnItem = NativeUI.CreateItem("Fahrzeug zurückgeben", "Gib dein gemietetes Fahrzeug zurück")
-            returnItem.Activated = function(sender, item)
-                ReturnVehicle()
-                mainMenu:Visible(false)
-            end
-            mainMenu:AddItem(returnItem)
-            
-            -- Mietinfo Item - Hole Zeitinformationen vom Server
+            -- Mietinfo Option - Hole Zeitinformationen vom Server
             ESX.TriggerServerCallback('darkroses_fahrzeugvermietung:getRentalTimeLeft', function(timeInfo)
                 local timeText = "Verbleibende Zeit wird geladen..."
                 if timeInfo then
                     timeText = "Verbleibende Zeit: " .. timeInfo.hoursLeft .. " Stunden"
                 end
                 
-                local infoItem = NativeUI.CreateItem("Mietinformationen", timeText)
-                mainMenu:AddItem(infoItem)
-                mainMenu:RefreshIndex()
+                -- Optionen für Menü mit Info aktualisieren
+                local menuOptions = {
+                    {
+                        title = 'Fahrzeug zurückgeben',
+                        description = 'Gib dein gemietetes Fahrzeug zurück',
+                        onSelect = function()
+                            ReturnVehicle(shopIndex)
+                        end
+                    },
+                    {
+                        title = 'Mietinformationen',
+                        description = timeText,
+                        disabled = true
+                    }
+                }
+                
+                -- Menü mit Info registrieren und anzeigen
+                lib.registerContext({
+                    id = 'rental_menu_' .. shopIndex,
+                    title = shop.name,
+                    options = menuOptions
+                })
+                
+                lib.showContext('rental_menu_' .. shopIndex)
             end)
         else
-            -- Vehicle Auswahl Items - nur wenn kein Fahrzeug gemietet
+            -- Vehicle Auswahl Options - nur wenn kein Fahrzeug gemietet
+            -- Jetzt nur die Fahrzeuge ohne Tagesauswahl
             for i, vehicle in ipairs(shop.vehicles) do
-                -- Erstelle ein einfaches Item für jedes Fahrzeug mit direkter Tage-Auswahl
-                for days = 1, shop.maxRentalDays do
-                    local totalPrice = vehicle.price + (vehicle.dailyPrice * (days - 1))  -- Erster Tag = Grundpreis
-                    local totalCost = totalPrice + vehicle.deposit
-                    local itemName = vehicle.name .. " (" .. days .. " Tag" .. (days > 1 and "e" or "") .. ")"
-                    local description = "Preis: " .. Config.CurrencySymbol .. totalPrice .. " | Kaution: " .. Config.CurrencySymbol .. vehicle.deposit .. " | Gesamt: " .. Config.CurrencySymbol .. totalCost
-                    
-                    local vehicleItem = NativeUI.CreateItem(itemName, description)
-                    vehicleItem.Activated = function(sender, item)
-                        -- Zahlungsmenü öffnen
-                        local paymentMenu = CreatePaymentMenu(shopIndex, i, days, totalPrice, totalCost, vehicle.name)
-                        mainMenu:Visible(false)
-                        paymentMenu:Visible(true)
+                local minPrice = vehicle.price
+                local minCost = minPrice + vehicle.deposit
+                local description = "Ab " .. Config.CurrencySymbol .. minCost .. " | Grundpreis: " .. Config.CurrencySymbol .. vehicle.price .. " | Kaution: " .. Config.CurrencySymbol .. vehicle.deposit
+                
+                table.insert(options, {
+                    title = vehicle.name,
+                    description = description,
+                    onSelect = function()
+                        -- Öffne Mietdauer-Menü
+                        CreateDaysMenu(shopIndex, i)
                     end
-                    mainMenu:AddItem(vehicleItem)
-                end
+                })
             end
             
-            -- Menu neu laden
-            mainMenu:RefreshIndex()
+            -- Menü registrieren und anzeigen
+            lib.registerContext({
+                id = 'rental_menu_' .. shopIndex,
+                title = shop.name,
+                options = options
+            })
+            
+            lib.showContext('rental_menu_' .. shopIndex)
         end
     end)
-    
-    return mainMenu
 end
 
--- Fahrzeug zurückgeben (Verbesserte Version)
-function ReturnVehicle()
-    local playerPed = PlayerPedId()
-    local vehicle = GetVehiclePedIsIn(playerPed, false)
-    
-    if vehicle == 0 then
-        exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Du musst in einem Fahrzeug sitzen!", "error", 3000, "fa-car", "error.ogg")
-        return
-    end
-    
-    -- Prüfe ob es ein Mietfahrzeug ist (MV Kennzeichen)
-    local plate = GetVehicleNumberPlateText(vehicle)
-    local normalizedPlate = NormalizePlate(plate)
-    local expectedPrefix = NormalizePlate(Config.PlatePrefix)
-    
-    if Config.Debug then
-        print("[DEBUG] Original Kennzeichen: '" .. plate .. "'")
-        print("[DEBUG] Normalisiertes Kennzeichen: '" .. normalizedPlate .. "'")
-        print("[DEBUG] Erwartet Prefix: '" .. expectedPrefix .. "'")
-        print("[DEBUG] Hat Prefix: " .. tostring(string.sub(normalizedPlate, 1, #expectedPrefix) == expectedPrefix))
-    end
-    
-    -- Prüfe ob das normalisierte Kennzeichen mit dem Prefix beginnt
-    if string.sub(normalizedPlate, 1, #expectedPrefix) ~= expectedPrefix then
-        exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Das ist kein Mietfahrzeug!", "error", 3000, "fa-car", "error.ogg")
-        return
-    end
-    
-    -- Schaden berechnen
-    local engineHealth = GetVehicleEngineHealth(vehicle)
-    local bodyHealth = GetVehicleBodyHealth(vehicle)
-    local maxHealth = 1000.0
-    
-    local engineDamage = math.max(0, (maxHealth - engineHealth) / maxHealth * 100)
-    local bodyDamage = math.max(0, (maxHealth - bodyHealth) / maxHealth * 100)
-    local totalDamage = math.min(Config.MaxDamagePercent, (engineDamage + bodyDamage) / 2)
-    
-    if Config.Debug then
-        print("[DEBUG] Engine Health: " .. engineHealth .. ", Body Health: " .. bodyHealth)
-        print("[DEBUG] Total Damage: " .. totalDamage .. "%")
-        print("[DEBUG] Sende Rückgabe-Request mit normalisiertem Kennzeichen: '" .. normalizedPlate .. "'")
-    end
-    
-    -- Server benachrichtigen mit normalisiertem Kennzeichen
-    TriggerServerEvent('darkroses_fahrzeugvermietung:returnVehicle', normalizedPlate, totalDamage)
-    
-    -- Fahrzeug entfernen
-    ESX.Game.DeleteVehicle(vehicle)
-    currentRental = nil
-end
-
--- Rental Menüs erstellen
-Citizen.CreateThread(function()
-    Citizen.Wait(1000) -- Warte bis ESX geladen ist
-    for i, shop in ipairs(Config.Shops) do
-        rentalMenus[i] = CreateRentalMenu(i)
-    end
-end)
-
--- Haupt-Thread für Menü-Interaktion
-Citizen.CreateThread(function()
-    while true do
-        Citizen.Wait(0)
-        _menuPool:ProcessMenus()
+-- Fahrzeug zurückgeben (Sucht im Radius)
+function ReturnVehicle(shopIndex)
+    ESX.TriggerServerCallback('darkroses_fahrzeugvermietung:getRentalStatus', function(rental)
+        if not rental then
+            exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Du hast kein gemietetes Fahrzeug!", "error", 3000, "fa-car", "error.ogg")
+            return
+        end
         
-        local playerCoords = GetEntityCoords(PlayerPedId())
+        local playerPed = PlayerPedId()
+        local playerCoords = GetEntityCoords(playerPed)
+        local expectedPrefix = NormalizePlate(Config.PlatePrefix)
+        local rentalPlate = NormalizePlate(rental.plate)
+        local foundVehicle = nil
         
-        for i, shop in ipairs(Config.Shops) do
-            local distance = #(playerCoords - shop.coords)
+        -- Suche nach Fahrzeug im Radius
+        local vehicles = ESX.Game.GetVehicles()
+        
+        for i = 1, #vehicles do
+            local vehicle = vehicles[i]
+            local vehicleCoords = GetEntityCoords(vehicle)
+            local distance = #(playerCoords - vehicleCoords)
             
-            if distance < Config.DrawDistance then
-                -- 3D Text anzeigen
-                ESX.Game.Utils.DrawText3D(shop.coords, "[E] " .. shop.name, 0.4)
+            -- Prüfe ob Fahrzeug im Radius ist
+            if distance <= Config.ReturnRadius then
+                local plate = GetVehicleNumberPlateText(vehicle)
+                local normalizedPlate = NormalizePlate(plate)
                 
-                if distance < Config.InteractionDistance and IsControlJustPressed(0, 38) then -- E Taste
-                    -- Menü neu erstellen um aktuelle Daten zu laden
-                    rentalMenus[i] = CreateRentalMenu(i)
-                    if rentalMenus[i] then
-                        rentalMenus[i]:Visible(true)
+                -- Prüfe ob es das gemietete Fahrzeug ist
+                if normalizedPlate == rentalPlate then
+                    foundVehicle = vehicle
+                    
+                    -- Schaden berechnen
+                    local engineHealth = GetVehicleEngineHealth(vehicle)
+                    local bodyHealth = GetVehicleBodyHealth(vehicle)
+                    local maxHealth = 1000.0
+                    
+                    local engineDamage = math.max(0, (maxHealth - engineHealth) / maxHealth * 100)
+                    local bodyDamage = math.max(0, (maxHealth - bodyHealth) / maxHealth * 100)
+                    local totalDamage = math.min(Config.MaxDamagePercent, (engineDamage + bodyDamage) / 2)
+                    
+                    if Config.Debug then
+                        print("[DEBUG] Fahrzeug gefunden im Radius: " .. plate)
+                        print("[DEBUG] Engine Health: " .. engineHealth .. ", Body Health: " .. bodyHealth)
+                        print("[DEBUG] Total Damage: " .. totalDamage .. "%")
                     end
+                    
+                    -- Server benachrichtigen mit normalisiertem Kennzeichen
+                    TriggerServerEvent('darkroses_fahrzeugvermietung:returnVehicle', normalizedPlate, totalDamage)
+                    
+                    -- Fahrzeug entfernen
+                    ESX.Game.DeleteVehicle(vehicle)
+                    currentRental = nil
+                    break
                 end
             end
         end
-    end
-end)
+        
+        -- Wenn kein Fahrzeug gefunden wurde
+        if not foundVehicle then
+            exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Kein Mietfahrzeug im Umkreis von " .. Config.ReturnRadius .. "m gefunden!", "error", 3000, "fa-car", "error.ogg")
+        end
+    end)
+end
+
+
 
 -- Timer für Mietzeit
 Citizen.CreateThread(function()
+    local lastExpiredWarning = 0 -- Verhindere zu häufige Warnungen
+    
     while true do
         Citizen.Wait(300000) -- Alle 5 Minuten prüfen
         
         ESX.TriggerServerCallback('darkroses_fahrzeugvermietung:checkRentalExpiry', function(expiryInfo)
             if expiryInfo then
                 if expiryInfo.expired then
-                    exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Deine Mietzeit ist abgelaufen!", "warning", 5000, "fa-clock", "warning.ogg")
-                    
-                    -- Prüfe ob Spieler in Mietfahrzeug sitzt
-                    local playerPed = PlayerPedId()
-                    local vehicle = GetVehiclePedIsIn(playerPed, false)
-                    
-                    if vehicle ~= 0 then
-                        local plate = GetVehicleNumberPlateText(vehicle)
-                        local normalizedPlate = NormalizePlate(plate)
-                        local expectedPrefix = NormalizePlate(Config.PlatePrefix)
-                        
-                        if string.sub(normalizedPlate, 1, #expectedPrefix) == expectedPrefix then
-                            TaskLeaveVehicle(playerPed, vehicle, 0)
-                            Citizen.Wait(2000)
-                            ESX.Game.DeleteVehicle(vehicle)
-                        end
+                    -- Mietzeit abgelaufen, aber Spieler behält Zugriff
+                    -- Nur einmal pro Stunde warnen
+                    local currentTime = GetGameTimer()
+                    if currentTime - lastExpiredWarning > 3600000 then -- 1 Stunde
+                        exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Deine Mietzeit ist abgelaufen! Bitte gib das Fahrzeug zurück. Bei verspäteter Rückgabe wird die Kaution einbehalten.", "warning", 5000, "fa-clock", "warning.ogg")
+                        lastExpiredWarning = currentTime
                     end
-                    
-                    currentRental = nil
+                    -- NICHT automatisch löschen - Spieler behält Zugriff!
                 elseif expiryInfo.warning then
                     local hoursLeft = expiryInfo.hoursLeft
                     exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Warnung: Deine Mietzeit läuft in " .. hoursLeft .. " Stunden ab!", "warning", 4000, "fa-clock", "warning.ogg")
@@ -283,11 +356,11 @@ RegisterNetEvent('darkroses_fahrzeugvermietung:rentalApproved')
 AddEventHandler('darkroses_fahrzeugvermietung:rentalApproved', function(shopIndex, vehicleIndex, plate, days, paymentMethod)
     local shop = Config.Shops[shopIndex]
     local vehicle = shop.vehicles[vehicleIndex]
+    local spawnCoords = shop.spawnPoint.coords
     
-    -- Fahrzeug spawnen
-    ESX.Game.SpawnVehicle(vehicle.model, shop.coords, shop.heading, function(spawnedVehicle)
+    -- Fahrzeug am Spawnpunkt spawnen
+    ESX.Game.SpawnVehicle(vehicle.model, vector3(spawnCoords.x, spawnCoords.y, spawnCoords.z), spawnCoords.w, function(spawnedVehicle)
         SetVehicleNumberPlateText(spawnedVehicle, plate)
-        TaskWarpPedIntoVehicle(PlayerPedId(), spawnedVehicle, -1)
         
         -- Rental Info speichern
         currentRental = {
@@ -305,24 +378,7 @@ AddEventHandler('darkroses_fahrzeugvermietung:rentalApproved', function(shopInde
         
         if Config.Debug then
             print("[DEBUG] Fahrzeug gemietet: " .. vehicle.name .. " (" .. plate .. ") für " .. days .. " Tage. Bezahlung: " .. paymentText)
-        end
-    end)
-end)
-
-RegisterNetEvent('darkroses_fahrzeugvermietung:vehicleSpawned')
-AddEventHandler('darkroses_fahrzeugvermietung:vehicleSpawned', function(shopIndex, vehicleIndex, plate)
-    local shop = Config.Shops[shopIndex]
-    local vehicle = shop.vehicles[vehicleIndex]
-    
-    -- Fahrzeug spawnen
-    ESX.Game.SpawnVehicle(vehicle.model, shop.coords, shop.heading, function(spawnedVehicle)
-        SetVehicleNumberPlateText(spawnedVehicle, plate)
-        TaskWarpPedIntoVehicle(PlayerPedId(), spawnedVehicle, -1)
-        
-        exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Fahrzeug ausgeparkt!", "success", 3000, "fa-car", "chime.ogg")
-        
-        if Config.Debug then
-            print("[DEBUG] Fahrzeug ausgeparkt: " .. vehicle.name .. " (" .. plate .. ")")
+            print("[DEBUG] Fahrzeug gespawnt bei: " .. spawnCoords.x .. ", " .. spawnCoords.y .. ", " .. spawnCoords.z)
         end
     end)
 end)
@@ -333,37 +389,27 @@ AddEventHandler('darkroses_fahrzeugvermietung:rentalDenied', function(reason)
 end)
 
 RegisterNetEvent('darkroses_fahrzeugvermietung:returnComplete')
-AddEventHandler('darkroses_fahrzeugvermietung:returnComplete', function(damagePercent, refund)
-    exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Fahrzeug zurückgegeben! Schaden: " .. string.format("%.1f", damagePercent) .. "% | Rückerstattung: " .. Config.CurrencySymbol .. refund, "success", 5000, "fa-money-bill", "money.ogg")
+AddEventHandler('darkroses_fahrzeugvermietung:returnComplete', function(damagePercent, refund, isExpired)
+    local message = "Fahrzeug zurückgegeben! Schaden: " .. string.format("%.1f", damagePercent) .. "%"
+    
+    if isExpired then
+        message = message .. " | Verspätete Rückgabe: Kaution einbehalten (" .. Config.CurrencySymbol .. refund .. ")"
+        exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", message, "warning", 5000, "fa-money-bill", "warning.ogg")
+    else
+        message = message .. " | Rückerstattung: " .. Config.CurrencySymbol .. refund
+        exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", message, "success", 5000, "fa-money-bill", "money.ogg")
+    end
+    
     currentRental = nil
-end)
-
-RegisterNetEvent('darkroses_fahrzeugvermietung:spawnDenied')
-AddEventHandler('darkroses_fahrzeugvermietung:spawnDenied', function(reason)
-    exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", reason, "error", 4000, "fa-times", "error.ogg")
 end)
 
 RegisterNetEvent('darkroses_fahrzeugvermietung:rentalExpired')
 AddEventHandler('darkroses_fahrzeugvermietung:rentalExpired', function(rental)
-    exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Deine Mietzeit ist abgelaufen!", "warning", 5000, "fa-clock", "warning.ogg")
+    -- Mietzeit abgelaufen, aber Spieler behält Zugriff
+    exports['DarkRoses_Notify']:Notify("Fahrzeugvermietung", "Deine Mietzeit ist abgelaufen! Bitte gib das Fahrzeug zurück. Bei verspäteter Rückgabe wird die Kaution einbehalten.", "warning", 5000, "fa-clock", "warning.ogg")
     
-    -- Prüfe ob Spieler in Mietfahrzeug sitzt
-    local playerPed = PlayerPedId()
-    local vehicle = GetVehiclePedIsIn(playerPed, false)
-    
-    if vehicle ~= 0 then
-        local plate = GetVehicleNumberPlateText(vehicle)
-        local normalizedPlate = NormalizePlate(plate)
-        local expectedPrefix = NormalizePlate(Config.PlatePrefix)
-        
-        if string.sub(normalizedPlate, 1, #expectedPrefix) == expectedPrefix then
-            TaskLeaveVehicle(playerPed, vehicle, 0)
-            Citizen.Wait(2000)
-            ESX.Game.DeleteVehicle(vehicle)
-        end
-    end
-    
-    currentRental = nil
+    -- NICHT automatisch löschen - Spieler behält Zugriff!
+    -- currentRental bleibt gesetzt, damit Spieler weiterhin Zugriff hat
 end)
 
 -- Cleanup beim Resource Stop
@@ -373,9 +419,21 @@ AddEventHandler('onResourceStop', function(resourceName)
             ESX.Game.DeleteVehicle(currentRental.vehicle)
         end
         
+        -- Blips entfernen
         for i, blip in ipairs(rentalBlips) do
             if DoesBlipExist(blip) then
                 RemoveBlip(blip)
+            end
+        end
+        
+        -- NPCs entfernen
+        for i, npc in pairs(npcs) do
+            if DoesEntityExist(npc) then
+                DeleteEntity(npc)
+            end
+            -- OX_Target entfernen
+            if exports.ox_target then
+                exports.ox_target:removeLocalEntity(npc)
             end
         end
     end

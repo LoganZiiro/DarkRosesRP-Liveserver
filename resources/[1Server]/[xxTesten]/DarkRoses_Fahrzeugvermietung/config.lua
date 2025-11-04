@@ -3,35 +3,47 @@ Config = {}
 -- Rental Shops Konfiguration
 Config.Shops = {
     {
-        name = "Downtown Car Rental",
-        coords = vector3(-1042.4, -2745.8, 21.4),
-        heading = 240.0,
+        name = "Fahrradvermietung",
+        coords = vector3(-1034.8732, -2732.7148, 20.1693),
+        heading = 164.1454,
+        npc = {
+            model = "s_m_y_cop_01",  -- NPC Modell
+            coords = vector4(-1034.8732, -2732.7148, 20.1693, 162.1516), -- NPC Position (x, y, z, heading)
+        },
+        spawnPoint = {
+            coords = vector4(-1033.6326, -2730.1741, 19.4642, 238.0104),  -- Fahrzeug-Spawnpunkt (x, y, z, heading)
+        },
         blip = {
             sprite = 326, 
             color = 3, 
-            scale = 0.8
+            scale = 0.7
         },
-        requireLicense = true,  -- Führerschein erforderlich
-        licenseType = "drive",  -- ESX License Type
+        requireLicense = false,  -- Führerschein erforderlich
+        licenseType = nil,  -- ESX License Type
         maxRentalDays = 7,      -- Maximale Mietdauer in Tagen
         vehicles = {
-            {model = "sultan", name = "Sultan", price = 500, deposit = 1000, dailyPrice = 100},
-            {model = "blista", name = "Blista", price = 300, deposit = 600, dailyPrice = 60},
-            {model = "comet2", name = "Comet", price = 1200, deposit = 2500, dailyPrice = 250},
-            {model = "kuruma", name = "Kuruma", price = 800, deposit = 1500, dailyPrice = 160},
+            {model = "scorcher", name = "Scorcher", price = 18, deposit = 100, dailyPrice = 5},
+            {model = "bmx", name = "BMX", price = 20, deposit = 125, dailyPrice = 6},
         }
     },
     {
         name = "Airport Car Rental",
         coords = vector3(-1035.0, -2731.4, 20.2),
         heading = 60.0,
+        npc = {
+            model = "s_m_y_cop_01",
+            coords = vector4(-1035.0, -2731.4, 20.2, 60.0),
+        },
+        spawnPoint = {
+            coords = vector4(-1040.0, -2735.0, 20.2, 60.0),
+        },
         blip = {
             sprite = 326, 
             color = 5, 
-            scale = 0.8
+            scale = 0.7
         },
-        requireLicense = false, -- Kein Führerschein erforderlich
-        licenseType = nil,
+        requireLicense = true, -- Kein Führerschein erforderlich
+        licenseType = "drive",
         maxRentalDays = 3,      -- Nur bis zu 3 Tage
         vehicles = {
             {model = "asea", name = "Asea", price = 250, deposit = 500, dailyPrice = 50},
@@ -44,10 +56,17 @@ Config.Shops = {
         name = "Beach Car Rental",
         coords = vector3(-1266.6, -3014.1, -48.5),
         heading = 90.0,
+        npc = {
+            model = "s_m_y_cop_01",
+            coords = vector4(-1266.6, -3014.1, -48.5, 90.0),
+        },
+        spawnPoint = {
+            coords = vector4(-1270.0, -3010.0, -48.5, 90.0),
+        },
         blip = {
             sprite = 326, 
             color = 1, 
-            scale = 0.8
+            scale = 0.7
         },
         requireLicense = true,  -- Führerschein erforderlich
         licenseType = "drive",
@@ -70,9 +89,8 @@ Config.MaxDamagePercent = 90
 -- Warnung vor Ablauf der Mietzeit (in Millisekunden)
 Config.WarningTime = 3600000 -- 1 Stunde Warnung
 
--- Interaktionsdistanz zu Shops
-Config.InteractionDistance = 2.0
-Config.DrawDistance = 5.0
+-- Suchradius für Fahrzeug-Rückgabe (in Metern)
+Config.ReturnRadius = 50.0
 
 -- Währungsformat
 Config.CurrencySymbol = "$"
