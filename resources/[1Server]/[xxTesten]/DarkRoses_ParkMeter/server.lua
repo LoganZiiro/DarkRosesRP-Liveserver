@@ -171,3 +171,76 @@ ESX.RegisterServerCallback('DarkRoses_Parkmeter:getMoney', function(src, cb)
     local xPlayer = ESX.GetPlayerFromId(src)
     cb(xPlayer.getMoney())
 end)
+
+-- Server-Callback: Prüft, ob der Spieler einen Schlüssel für ein Fahrzeug hat
+ESX.RegisterServerCallback('DarkRoses_ParkMeter:HasKeyForVehicle', function(source, cb, plate)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if not xPlayer then
+        cb(false)
+        return
+    end
+    
+    local keys = exports["VehicleKeyChain"]:GetPlayerKeys(xPlayer.source)
+    
+    if keys then
+        -- Platte normalisieren (Leerzeichen entfernen und Großbuchstaben)
+        local normalizedPlate = string.upper(string.gsub(plate, " ", ""))
+        
+        for i = 1, #keys do
+            local keyPlate = string.upper(string.gsub(keys[i].plate, " ", ""))
+            if keyPlate == normalizedPlate then
+                cb(true)
+                return
+            end
+        end
+    end
+    
+    cb(false)
+end)
+
+-- Server-Callback: Prüft, ob der Spieler Owner des Fahrzeugs ist
+ESX.RegisterServerCallback('DarkRoses_ParkMeter:IsKeyOwner', function(source, cb, vehicleProps)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if not xPlayer then
+        cb(false)
+        return
+    end
+    
+    -- Erstelle ein temporäres Fahrzeug-Entity für IsKeyOwner (falls benötigt)
+    -- Alternativ: Direkt über VehicleKeyChain Export prüfen
+    local isOwner = exports["VehicleKeyChain"]:IsKeyOwner(xPlayer.source, vehicleProps)
+    cb(isOwner or false)
+end)
+
+-- Server-Callback: Prüft, ob der Spieler ein Fahrzeug ausparken darf
+ESX.RegisterServerCallback('DarkRoses_ParkMeter:CanRetrieveVehicle', function(source, cb, plate, vehicleOwnerIdentifier)
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if not xPlayer then
+        cb(false)
+        return
+    end
+    
+    -- Prüfen, ob der Spieler der Owner ist
+    if xPlayer.identifier == vehicleOwnerIdentifier then
+        cb(true)
+        return
+    end
+    
+    -- Prüfen, ob der Spieler einen Schlüssel hat
+    local keys = exports["VehicleKeyChain"]:GetPlayerKeys(xPlayer.source)
+    
+    if keys then
+        -- Platte normalisieren (Leerzeichen entfernen und Großbuchstaben)
+        local normalizedPlate = string.upper(string.gsub(plate, " ", ""))
+        
+        for i = 1, #keys do
+            local keyPlate = string.upper(string.gsub(keys[i].plate, " ", ""))
+            if keyPlate == normalizedPlate then
+                cb(true)
+                return
+            end
+        end
+    end
+    
+    cb(false)
+end)
