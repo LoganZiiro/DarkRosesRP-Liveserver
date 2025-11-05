@@ -1,0 +1,806 @@
+^2Scanning resources.^7
+^3Warning: Noch%20einf%C3%BCgen does not have a resource manifest (fxmanifest.lua)^7
+^2Found 186 resources.^7
+^31 warning was encountered.^7
+Authenticating server license key...
+Server license key authentication succeeded. Welcome!
+Creating script environments for monitor
+^5[txAdmin]^0 Resource v8.0.1 threads and commands set up. All Ready.^0
+network thread hitch warning: timer interval of 159 milliseconds
+Started resource monitor
+Creating script environments for chat
+Started resource chat
+Creating script environments for hardcap
+Started resource hardcap
+Started resource DarkRoses_Loadingscreen
+Creating script environments for oxmysql
+Started resource oxmysql
+Creating script environments for ox_lib
+Started resource ox_lib
+Creating script environments for ox_target
+Started resource ox_target
+Started resource bob74_ipl
+Creating script environments for rockstar-editor
+Started resource rockstar-editor
+Creating script environments for rcore_report
+Started resource rcore_report
+Creating script environments for cron
+Started resource cron
+Creating script environments for es_extended
+Started resource es_extended
+Creating script environments for esx_status
+Started resource esx_status
+Creating script environments for esx_basicneeds
+Started resource esx_basicneeds
+Creating script environments for esx_license
+Started resource esx_license
+Creating script environments for esx_notify
+Started resource esx_notify
+Creating script environments for tgiann-core
+[32m[TGIANN-CORE:SUCCESS][0m Started withs;
+[32m[TGIANN-CORE:SUCCESS][0m Language Setting: de
+[32m[TGIANN-CORE:SUCCESS][0m es_extended
+[32m[TGIANN-CORE:SUCCESS][0m oxmysql
+[32m[TGIANN-CORE:SUCCESS][0m ox_target
+[32m[TGIANN-CORE:SUCCESS][0m oxlib
+[32m[TGIANN-CORE:SUCCESS][0m tgiann-inventory
+Started resource tgiann-core
+Creating script environments for PolyZone
+Started resource PolyZone
+Started resource NativeUI
+Started resource NativeUILua_Reloaded
+Creating script environments for kimi_callbacks
+Started resource kimi_callbacks
+Creating script environments for yarn
+Started resource yarn
+Creating script environments for webpack
+Started resource webpack
+Creating script environments for screenshot-basic
+Started resource screenshot-basic
+Started resource DarkRoses_Notify
+Started resource DarkRoses_Progressbar
+Started resource ContextMenu
+Creating script environments for high_3dsounds
+Started resource high_3dsounds
+Creating script environments for kq_link
+Started resource kq_link
+Started resource lockpick
+Creating script environments for object_gizmo
+Started resource object_gizmo
+Started resource clothes_images
+Started resource inventory_images
+Started resource cfx_onx_mp_faces
+Creating script environments for tgiann-multichar
+Started resource tgiann-multichar
+Creating script environments for tgiann-clothing
+Started resource tgiann-clothing
+Creating script environments for tgiann-inventory
+Started resource tgiann-inventory
+Creating script environments for DarkRoses_Mulleimer
+Started resource DarkRoses_Mulleimer
+Creating script environments for tgiann-self-storage-v2
+Started resource tgiann-self-storage-v2
+Creating script environments for DarkRoses_ItemCreator
+^2[ItemCreator] Item Creator System geladen^0
+Started resource DarkRoses_ItemCreator
+Creating script environments for AdvancedParking
+Started resource AdvancedParking
+Started resource DarkRoses_AquaPlaning
+Creating script environments for DarkRoses_Parkklammer
+Started resource DarkRoses_Parkklammer
+Creating script environments for rpemotes
+OFFICAL RPEMOTES BY TAYMCKENZIENZ BUYMEACOFFEE
+NOT ASSOCIATED WITH PRINCEALBERT / POPCORNRP
+Started resource rpemotes
+Creating script environments for DarkRoses_Ausweise
+Started resource DarkRoses_Ausweise
+^3Warning: could not find file `carcols_gen9.meta` (defined in fxmanifest.lua:9)^7
+Started resource DarkRoses_AddonTuningTeile (1 warning)
+^3Warning: could not find file `data/**/vehiclelayouts.meta` (defined in fxmanifest.lua:5)^7
+^3Warning: could not find file `data/**/vehiclelayouts_jmbearcat.meta` (defined in fxmanifest.lua:5)^7
+Started resource DarkRoses_VanillaCars (2 warnings)
+Started resource DarkRoses_CarSounds
+^3Warning: could not find client_script `vehicle_names.lua` (defined in fxmanifest.lua:23)^7
+^3Warning: could not find file `data/**/vehiclelayouts.meta` (defined in fxmanifest.lua:5)^7
+^3Warning: could not find file `data/**/vehiclelayouts_jmbearcat.meta` (defined in fxmanifest.lua:5)^7
+^1Asset DarkRoses_AddonCars/amg.ytd uses 128.0 MiB of physical memory. Oversized assets can and WILL lead to streaming issues (such as models not loading/rendering).^7
+^4Asset DarkRoses_AddonCars/amg_1.ytd uses 17.2 MiB of physical memory.^7
+Started resource DarkRoses_AddonCars (5 warnings)
+^3Couldn't find resource category [Custom].^7
+Creating script environments for DarkRoses_Banking
+Error parsing script @DarkRoses_Banking/server/events/atm_events.lua in resource DarkRoses_Banking: @DarkRoses_Banking/server/events/atm_events.lua:77: unexpected symbol near ''System''
+Failed to load script server/events/atm_events.lua.
+^2[DarkRoses Banking]^7 Dauerauftrag Events geladen!
+^2[DarkRoses Banking]^7 System geladen und bereit!
+^3Warning: could not find file `client/nui/atm.js` (defined in fxmanifest.lua:57)^7
+Started resource DarkRoses_Banking (1 warning)
+Creating script environments for DarkRoses_Vehicleshop
+Started resource DarkRoses_Vehicleshop
+Creating script environments for DarkRoses_Armdruecken
+Started resource DarkRoses_Armdruecken
+Started resource DarkRoses_Basketball_Assets
+Creating script environments for DarkRoses_Basketball
+Started resource DarkRoses_Basketball
+Creating script environments for DarkRoses_Bierpong
+Started resource DarkRoses_Bierpong
+Creating script environments for DarkRoses_Billiard
+Started resource DarkRoses_Billiard
+Creating script environments for DarkRoses_Bowling
+Started resource DarkRoses_Bowling
+Creating script environments for DarkRoses_Darts
+Started resource DarkRoses_Darts
+Creating script environments for DarkRoses_Tennis
+Started resource DarkRoses_Tennis
+Creating script environments for t3_lib
+Started resource t3_lib
+Creating script environments for DarkRoses_Tradingcards
+Started resource DarkRoses_Tradingcards
+Creating script environments for DarkRoses_Airhockey
+Started resource DarkRoses_Airhockey
+Started resource DarkRoses_Graffiti_Assets
+Creating script environments for DarkRoses_Graffiti
+Started resource DarkRoses_Graffiti
+Creating script environments for DarkRoses_Gasstation
+[CHARGING] Server-seitiges Ladesystem geladen
+[CHARGING] Nutzt bestehende Bezahlsystem-Callbacks von server.lua
+[CHARGING] Batterie wird über VehicleFuel System gespeichert
+Started resource DarkRoses_Gasstation
+Creating script environments for VehicleDeformation
+Started resource VehicleDeformation
+Creating script environments for VehicleKeyChain
+^3[WARNING] Missing parameter "Controls". Defaulting to "table: 0000022B5F60B080".
+Something might not work as expected.^0
+Started resource VehicleKeyChain
+Creating script environments for DarkRoses_JobGarage
+^2===========================================^0
+^3DarkRoses Job Garage System^0
+^2Version: ^01.0.0
+^2Datum: ^02024-11-02
+^2===========================================^0
+[DarkRoses Garage] Server-Script erfolgreich geladen
+[DarkRoses Garage] Admin-Server-Script erfolgreich geladen
+Started resource DarkRoses_JobGarage
+Creating script environments for DarkRoses_Abschlepphof
+Started resource DarkRoses_Abschlepphof
+Creating script environments for qs-housing
+Started resource qs-housing
+Started resource K4MB1-StarterShells
+Started resource KawaiixQuasar_props
+Started resource KillstorexQuasar_props
+Started resource housing-island
+Started resource housing-sign
+Started resource lunaticstudio_promo001
+Started resource murm_dec_pack
+Started resource DarkRoses_DoorHUD
+Creating script environments for DarkRoses_HUD
+Started resource DarkRoses_HUD
+Started resource DarkRoses_Location_HUD
+Creating script environments for DarkRoses_Mileage
+Started resource DarkRoses_Mileage
+Creating script environments for DarkRoses_Tempomat
+Started resource DarkRoses_Tempomat
+Creating script environments for intersystems_current_weather
+Started resource intersystems_current_weather
+Creating script environments for sqz_duty
+[sqz_duty]: ^2Resource started successfuly^0
+Started resource sqz_duty
+Creating script environments for emergencydispatch
+ESX gefunden!
+Started resource emergencydispatch
+Creating script environments for emergencydispatch_platzampel
+Started resource emergencydispatch_platzampel
+Creating script environments for visn_are
+Started resource visn_are
+Creating script environments for DarkRoses_Abschleppseil
+Started resource DarkRoses_Abschleppseil
+Creating script environments for DarkRoses_BikeJump
+Started resource DarkRoses_BikeJump
+Creating script environments for DarkRoses_BrakeOverheat
+Started resource DarkRoses_BrakeOverheat
+Creating script environments for DarkRoses_DriftSmoke
+Started resource DarkRoses_DriftSmoke
+Creating script environments for DarkRoses_OffroadHandlingRealistic
+Started resource DarkRoses_OffroadHandlingRealistic
+Creating script environments for DarkRoses_Roofboxes
+Started resource DarkRoses_Roofboxes
+Started resource DarkRoses_ZiviPack_1
+Creating script environments for DarkRoses_KollisionFinder
+Started resource DarkRoses_KollisionFinder
+Creating script environments for DarkRoses_VehicleLoader
+Started resource DarkRoses_VehicleLoader
+Started resource kq_shellbuilder_props
+Creating script environments for kq_shellbuilder
+Started resource kq_shellbuilder
+Creating script environments for DarkRoses_MapBuilder
+^2[MapBuilder Bridge]^0 Loading tgiann-inventory integration...
+^2[MapBuilder Bridge]^0 ESX detected, using ESX.RegisterUsableItem
+^2[MapBuilder Bridge]^0 Successfully registered 2 items via ESX.RegisterUsableItem!
+^3Warning: could not find file `stream/**.ymap` (defined in fxmanifest.lua:30)^7
+Started resource DarkRoses_MapBuilder (1 warning)
+Argument count mismatch (passed 0, wanted 1)
+Argument count mismatch (passed 0, wanted 1)
+Argument count mismatch (passed 0, wanted 1)
+Argument count mismatch (passed 0, wanted 1)
+Argument count mismatch (passed 0, wanted 1)
+Argument count mismatch (passed 0, wanted 1)
+Argument count mismatch (passed 0, wanted 1)
+Creating script environments for DarkRoses_Shops
+Started resource DarkRoses_Shops
+Creating script environments for DarkRoses_Sternenanzeige
+Started resource DarkRoses_Sternenanzeige
+Creating script environments for DarkRoses_WeatherSync
+Started resource DarkRoses_WeatherSync
+Creating script environments for DarkRoses_DoorCreator
+^3Warning: could not find server_script `_modules/**/sv_*.lua` (defined in fxmanifest.lua:54)^7
+Started resource DarkRoses_DoorCreator (1 warning)
+Creating script environments for DarkRoses_Elevators
+Trying to load files...
+nil
+[debug] First run:
+[debug] { } 
+^3Warning: could not find client_script `config.lua` (defined in fxmanifest.lua:14)^7
+^3Warning: could not find file `nui/**/*.png` (defined in fxmanifest.lua:25)^7
+^3Warning: could not find file `nui/**/*.jpg` (defined in fxmanifest.lua:25)^7
+^3Warning: could not find file `stream/**/*.ytd` (defined in fxmanifest.lua:25)^7
+Started resource DarkRoses_Elevators (4 warnings)
+Creating script environments for DarkRoses_FahrzeugInteraktion
+Started resource DarkRoses_FahrzeugInteraktion
+Started resource yaca-ui
+Creating script environments for yaca-voice
+~g~ --> YaCA: Server loaded
+[YaCA] SaltyChat bridge loaded
+Started resource yaca-voice
+^3Warning: could not find file `stream/CayoPericoRadar/int3232302352.gfx` (defined in fxmanifest.lua:8)^7
+^1Asset DarkRoses_Maps/art.ytd uses 72.0 MiB of physical memory. Oversized assets can and WILL lead to streaming issues (such as models not loading/rendering).^7
+^4Asset DarkRoses_Maps/bkr_biker_dlc_int_ware01_txd.ytd uses 23.0 MiB of physical memory.^7
+^4Asset DarkRoses_Maps/bkr_dlc_int_ware02_txd.ytd uses 23.0 MiB of physical memory.^7
+^4Asset DarkRoses_Maps/fluorine4305_cityholl.ytd uses 20.2 MiB of physical memory.^7
+^4Asset DarkRoses_Maps/fluorine4305_cityholl_citymodel.ydr uses 21.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/fluorine4305_cityholl_garage_shell.ydr uses 19.0 MiB of physical memory.^7
+^4Asset DarkRoses_Maps/fluorine4305_cityholl_plant.ydr uses 20.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/gabz_pillbox_textures_01.ytd uses 27.5 MiB of physical memory.^7
+^3Asset DarkRoses_Maps/motorshop_shell.ydr uses 34.0 MiB of physical memory.^7
+^1Asset DarkRoses_Maps/nx_plage_decat_txd.ytd uses 65.0 MiB of physical memory. Oversized assets can and WILL lead to streaming issues (such as models not loading/rendering).^7
+^1Asset DarkRoses_Maps/nx_plage_decat_txd2.ytd uses 96.0 MiB of physical memory. Oversized assets can and WILL lead to streaming issues (such as models not loading/rendering).^7
+^4Asset DarkRoses_Maps/prop_palm_fan_03_a.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_fan_03_b.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_fan_03_c.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_fan_03_c_graff.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_fan_03_d.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_fan_03_d_graff.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_fan_04_a.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_fan_04_b.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_fan_04_c.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_fan_04_d.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_med_01a.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_med_01b.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_med_01c.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_med_01d.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_sm_01a.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_sm_01d.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_sm_01e.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_palm_sm_01f.ydr uses 25.0 MiB of virtual memory.^7
+^4Asset DarkRoses_Maps/prop_streetlight_03c.ydr uses 24.0 MiB of physical memory.^7
+^4Asset DarkRoses_Maps/slb2k11_vinewood_garage_detail_3.ydr uses 24.0 MiB of physical memory.^7
+^4Asset DarkRoses_Maps/slb2k11_vinewood_garage_pipe.ytd uses 30.0 MiB of physical memory.^7
+^4Asset DarkRoses_Maps/tihulu_bowling_shell.ydr uses 32.0 MiB of physical memory.^7
+^4Asset DarkRoses_Maps/vinewood_main.ytd uses 25.5 MiB of physical memory.^7
+Started resource DarkRoses_Maps (35 warnings)
+^1Asset GlamStudioV2/pisoinferior_40.ytd uses 185.0 MiB of physical memory. Oversized assets can and WILL lead to streaming issues (such as models not loading/rendering).^7
+^3Asset GlamStudioV2/pisoinferior_41.ytd uses 58.0 MiB of physical memory. Oversized assets can and WILL lead to streaming issues (such as models not loading/rendering).^7
+^4Asset GlamStudioV2/pisoinferior_42.ytd uses 20.0 MiB of physical memory.^7
+^4Asset GlamStudioV2/pisoinferior_7.ydr uses 19.5 MiB of virtual memory.^7
+Started resource GlamStudioV2 (4 warnings)
+Started resource cfx-nteam-river
+Started resource fs_benefactor
+Started resource fs_dmv
+Started resource rfc_los_santos_airport_fix
+^3Asset rfc_los_santos_customs/rfc_los_santos_customs_props.ytd uses 32.1 MiB of physical memory.^7
+^3Asset rfc_los_santos_customs/rfc_los_santos_customs_tex.ytd uses 38.5 MiB of physical memory.^7
+Started resource rfc_los_santos_customs (2 warnings)
+Started resource rjz_treehouse
+Started resource rogal_pfisterp_station
+^4Asset tstudio_bennys_racetrack/turbosaif_bennys_racetrack_txt.ytd uses 21.8 MiB of physical memory.^7
+Started resource tstudio_bennys_racetrack (1 warning)
+Started resource western_sandy_hospital
+Started resource western_sandy_sheriff
+Creating script environments for DarkRoses_Crafting
+^3[CRAFTING] Initialisiere Datenbank...^7
+^3[CRAFTING DB] Starte Datenbank-Initialisierung...^7
+Started resource DarkRoses_Crafting
+Creating script environments for DarkRoses_Fahrschule
+^2[DMV]^7 Server startet...
+^2[DMV]^7 ESX geladen via exports
+Started resource DarkRoses_Fahrschule
+Creating script environments for DarkRoses_Fahrzeugvermietung
+Started resource DarkRoses_Fahrzeugvermietung
+Creating script environments for DarkRoses_Kopfschmerzen
+[DarkRoses_Kopfschmerzen] Server geladen
+Started resource DarkRoses_Kopfschmerzen
+Creating script environments for DarkRoses_MDT
+[Polizeisystem] Dispatch/Leitstelle Event-Handler geladen
+Started resource DarkRoses_MDT
+Creating script environments for DarkRoses_ParkMeter
+Started resource DarkRoses_ParkMeter
+Creating script environments for DarkRoses_PedScale
+Started resource DarkRoses_PedScale
+Creating script environments for DarkRoses_Shop
+Started resource DarkRoses_Shop
+Creating script environments for DarkRoses_Statistic
+^2[DarkRoses_Statistic]^7 Server-Script geladen!
+Started resource DarkRoses_Statistic
+Creating script environments for DarkRoses_StorageSystem
+^2[DarkRoses Storage]^7 Server erfolgreich gestartet^0
+Started resource DarkRoses_StorageSystem
+Creating script environments for DarkRoses_Trolling
+Started resource DarkRoses_Trolling
+Creating script environments for TrustedSystem
+Started resource TrustedSystem
+Started resource dual_wield
+Started resource ls_handbrake
+Creating script environments for phone
+Started resource phone
+Creating script environments for DarkRoses_Phone
+^3Warning: could not find file `html/modules/**/style.css` (defined in fxmanifest.lua:28)^7
+^3Warning: could not find file `html/modules/**/script.js` (defined in fxmanifest.lua:28)^7
+Started resource DarkRoses_Phone (2 warnings)
+^3Warning: could not find server_script `server.lua` (defined in fxmanifest.lua:14)^7
+Started resource DarkRoses_ExportItemUse (1 warning)
+^3Couldn't find resource fivem-yaca-lua-version.^7
+Creating script environments for Notifier
+Started resource Notifier
+^3New version available for qs-housing!^0
+^3You have version 4.2.7, upgrade to version 4.4.24!^0
+[DarkRoses_Mulleimer] DEBUG: Clear muellverbrennungsanlage script started
+[DarkRoses_Mulleimer] DEBUG: Starting stash processing
+[DarkRoses_Mulleimer] DEBUG: Scanning for new items in muellverbrennungsanlage
+DarkRoses_WeatherSync: Server initialisiert
+Wetter-Modus: 3
+Zeit-Modus: 2
+Lichter-Modus: 1
+It would be appreciated using ^5doors_creator^7 as name of the resource
+^2Doors models loaded^7
+[debug] Second run:
+[debug] { } 
+^2DarkRoses_Crafting Craftingsystem mit Haltbarkeitssystem gestartet^7
+^2[DMV]^7 ESX Server erfolgreich initialisiert
+^2[DMV]^7 Registriere Server-Callbacks und Events...
+^2[DMV]^7 Alle Server-Callbacks und Events registriert
+^2[DMV]^7 =================================
+^2[DMV]^7 Deutsche DMV Fahrschule geladen
+^2[DMV]^7 Version: 1.4 (FIXED)
+^2[DMV]^7 Entwickelt für: DarkRoses_Fahrschule
+^2[DMV]^7 ESX Status: Verbunden und funktionsfähig
+^2[DMV]^7 Debug-Modus: AUS
+^2[DMV]^7 Praktische Prüfung 24h Cooldown: AKTIVIERT
+^2[DMV]^7 Erweiterte Features: ALLE AKTIV
+^2[DMV]^7 - Detaillierte Route mit Geschwindigkeitszonen
+^2[DMV]^7 - NPC Prüfer für Auto/LKW
+^2[DMV]^7 - Folge-Fahrzeug für Motorrad
+^2[DMV]^7 - Spawn-Platz Prüfung mit Backup
+^2[DMV]^7 - Alle 3 Sekunden Geschwindigkeitsprüfung
+^2[DMV]^7 - Fahrzeugschaden-Erkennung
+^2[DMV]^7 - Fahrer-Validierung
+^2[DMV]^7 PROBLEM BEHOBEN: TriggerServerCallback entfernt
+^2[DMV]^7 =================================
+^2[DMV]^7 Route geladen: 2 Wegpunkte
+server thread hitch warning: timer interval of 217 milliseconds
+^5[11.8.3-MariaDB-0+deb13u1 from Debian] ^2Database server connection established!^0
+^1        fff                          
+^1  cccc ff   xx  xx     rr rr    eee  
+^1cc     ffff   xx       rrr  r ee   e 
+^1cc     ff     xx   ... rr     eeeee  
+^1 ccccc ff   xx  xx ... rr      eeeee 
+                                     ^7
+^2Authenticated with cfx.re Nucleus: ^7https://dark-roses-rp-37o7lo.users.cfx.re/
+[DarkRoses_Mulleimer] DEBUG: Starting cleanup of old items
+^0
+                       _                                 _     
+                      (_)                               ( )    
+ __   _____ _ __ _   _ _ _ __  ___  __ _ _ __   ___  ___|/ ___ 
+ \ \ / / _ \ '__| | | | | '_ \/ __|/ _` | '_ \ / _ \/ _ \ / __|
+  \ V /  __/ |  | |_| | | | | \__ \ (_| | | | |  __/  __/ \__ \
+   \_/ \___|_|   \__, |_|_| |_|___/\__,_|_| |_|\___|\___| |___/
+                  __/ |          ^5Advanced Roleplay Environment^7 
+                 |___/               ^4   4a0c6ad3 (May 25 2024)
+^7
+^2[CRAFTING DB] ✓ Tabelle 'player_recipes' erstellt/geprüft^7
+^2[CRAFTING DB] ✓ Tabelle 'placed_workbenches' erstellt/geprüft^7
+8 players loaded
+^5[DEBUG]^7	Initialized house objects	[]
+^3Setting up database (it may take few seconds)...^7
+^2Loaded in 1 shells. ^3[Shell creator by KuzQuality.com]^0
+^3[CRAFTING DB] 📊 Gespeicherte Rezepte: 0^7
+^3[CRAFTING DB] 📊 Aktive platzierte Werkbänke: 2^7
+^3[CRAFTING DB] 📊 Kaputte Werkbänke: 0^7
+[DarkRoses_Kopfschmerzen] Alte Spieler-Einträge wurden bereinigt
+^2[CRAFTING] 2 platzierte Werkbänke aus Datenbank geladen^7
+^7
+^7[^5Information^7] 	Framework [^2ES_EXTENDED^0] has been detected.
+^7[^5Information^7] 	Language Deutsch (script/languages/de.json) from Marcel135 has been loaded.
+^7[^5Information^7] 	Script has been initialized. All Ready.
+[32m[TGIANN-CORE:SUCCESS][0m Successful connection to Guild : Dark Roses Roleplay (1325212825634734272)
+[DarkRoses_Kopfschmerzen] Alte Fahrzeug-Einträge wurden bereinigt
+[DarkRoses_Mulleimer] DEBUG: No items to remove
+[DarkRoses_Mulleimer] DEBUG: Starting cleanup of tracking table
+[^2INFO^7] ESX ^5Legacy 1.12.4^0 initialized!
+^5[DEBUG]^7	Initialized houses	12
+[DarkRoses_Mulleimer] DEBUG: Stash processing complete
+[DarkRoses Storage] 3 Lager wurden registriert
+^5[INFO] Found 3 saved vehicles in database.^0
+^5[INFO] Cleanup complete. Removed 0 saved vehicles. Removed 0 other vehicles.^0
+^2Database ready^7
+
+^2Config loaded successfully^7
+^7[^5tgiann_plugin:^0server^7] 	^2Loaded plugin ^0[tgiann_plugin: 1.0] ^2by ^0LoganZiro^2.^0
+^7[^5yaca_plugin:^0server^7] 	Yaca-Voice ARE Plugin loaded
+^7[^5yaca_plugin:^0server^7] 	^2Loaded plugin ^0[yaca_plugin: 1.0] ^2by ^0LoganZiro^2.^0
+Echtzeit-Wetter für alle Zonen abgerufen
+Nächstes Echtzeit-Wetter-Update in 30 Minuten
+Nächste dynamische Wetter-Variation in 7 Minuten
+Echtzeit aktualisiert: 04:17
+^2[CRAFTING] Usable Item registriert: werkbank_waffen^7
+^2[CRAFTING] Usable Item registriert: werkbank_chemie^7
+[DarkRoses Garage] 2 benutzerdefinierte Garagen geladen
+[DarkRoses Sound] Item sound_item_1 registriert für Sound: Sound 1
+[DarkRoses Sound] Item sound_item_2 registriert für Sound: Sound 2
+[DarkRoses Music] Item music_cd_1 registriert für Track: Track 1
+[^3sqz_duty^0]: ^5Convertion is done, all tasks were done.^0
+^2Buildings loaded^7
+Zone cayo (Stadt: Havana) Wetter auf CLOUDS gesetzt (OpenWeather ID: 803, Kategorie: CLOUDS, Intensität: heavy, Beschreibung: broken clouds)
+Zone city (Stadt: Elmshorn) Wetter auf CLOUDS gesetzt (OpenWeather ID: 804, Kategorie: CLOUDS, Intensität: heavy, Beschreibung: overcast clouds)
+Zone paleto (Stadt: Saas-Fee) Wetter auf CLEAR gesetzt (OpenWeather ID: 800, Kategorie: CLEAR, Intensität: medium, Beschreibung: clear sky)
+^2Doors loaded^7
+server thread hitch warning: timer interval of 225 milliseconds
+^1----------------------------------------------------------------^0
+^1WARNING: Your intersystems_current_weather version is outdated!^0
+^1SCRIPT ERROR: ?:-1: attempt to concatenate a nil value (upvalue '?')^7
+^3[WARNING] There is a new version available! Latest version: 4.11.1 (2025-07-29) - Your version: 4.11.0
+^0Latest patch notes:
+- Fixed client side convar defaults not matching server side.
+- Fixed nil value error when cleanup was running at a specified time without a defined day.^0
+^1------ UPDATE AVAILABLE T3_TRADINGCARDS ------^0
+^1SCRIPT ERROR: ?:-1: attempt to concatenate a nil value^7
+^1------ UPDATE AVAILABLE FOR GRADING ------^0
+^1SCRIPT ERROR: ?:-1: attempt to concatenate a nil value^7
+^3[DarkRoses Banking]^7 Initialisiere Datenbanktabellen...
+^2[DarkRoses Banking]^7 Datenbanktabellen erfolgreich initialisiert
+[DarkRoses Garage] SERVER - Geladene Locales:
+  - en: 90 Übersetzungen
+  - de: 90 Übersetzungen
+[DarkRoses Garage] SERVER - Aktive Sprache: de
+========================================
+[BLACKLIST] ^2System gestartet^7
+[BLACKLIST] Modus: ^3API-Abfrage^7
+[BLACKLIST] API: ^3http://45.84.196.208:3091^7
+========================================
+[BLACKLIST] Cache aktiviert (Refresh: 300s)
+[BLACKLIST] Aktive Kategorien:
+  ^2✓^7 HL_GlobalBan
+  ^2✓^7 troller
+  ^2✓^7 cheater
+  ^2✓^7 spammer
+  ^2✓^7 privatliste
+  ^2✓^7 leaker
+[BLACKLIST] ^2Sicherheitsmodus: Kein Join bei API-Fehler^7
+========================================
+[BLACKLIST] Befehle:
+  blacklist_reload   - Cache neu laden
+  blacklist_status   - Status anzeigen
+  blacklist_showid   - Identifier anzeigen
+  blacklist_apitest  - API-Verbindung testen
+========================================
+^2[DarkRoses_Phone] ^7Anrufkosten-System: ~g~AKTIVIERT
+^2[DarkRoses_Phone] ^7Kosten pro Minute: ~y~0.25$
+^2[DarkRoses_Phone] ^7Verwende '/callcoststats' für detaillierte Informationen
+^2[DarkRoses_Phone] ^7Phone_calls Tabelle überprüft/erstellt
+^2[DarkRoses Banking]^7 9 IBANs in Cache geladen
+^2[DarkRoses_Phone] ^7Alle Telefon-Guthaben aus der Datenbank geladen.
+[BLACKLIST] ^2Cache aktualisiert: 8 Einträge geladen^7
+^3[DarkRoses Banking]^7 Initialisiere ATM-Datenbanktabellen...
+^2[DarkRoses_Phone] ^7YACA Voice Integration: ~g~AKTIV
+^2[DarkRoses_Phone] ^7YACA Lautsprecher-System: ~g~AKTIVIERT
+^2[DarkRoses Banking]^7 ATM-Datenbanktabellen erfolgreich initialisiert
+^3Loaded in 0 roofboxes^0
+^3[DarkRoses Banking]^7 Initialisiere Dauerauftrag-Datenbanktabellen...
+^2[DarkRoses Banking]^7 0 neue ATMs registriert
+^2[DarkRoses Banking]^7 Insgesamt 0 ATMs im Cache
+^3[DarkRoses Banking ATM Debug]^7
+^3[DEBUG] ^7Überprüfe phone_contacts Tabelle...
+^2[DarkRoses Banking]^7 Dauerauftrag-Datenbanktabellen erfolgreich initialisiert
+^3[DEBUG] ^7phone_contacts Tabelle geprüft/erstellt
+[Fahrzeugvermietung] 0 aktive Mieten aus Datenbank geladen
+^3[DEBUG][phone_contacts Schema] ^7CREATE TABLE `phone_contacts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `owner` varchar(50) NOT NULL,
+  `name` varchar(50) NOT NULL,
+  `number` varchar(10) NOT NULL,
+  `favorite` tinyint(1) DEFAULT 0,
+  `avatar` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+^3[DEBUG] ^7avatar-Spalte existiert bereits
+sync thread hitch warning: timer interval of 122 milliseconds
+[DarkRoses_Mulleimer] DEBUG: Starting stash processing
+[DarkRoses_Mulleimer] DEBUG: Scanning for new items in muellverbrennungsanlage
+[DarkRoses_Mulleimer] DEBUG: Starting cleanup of old items
+[DarkRoses_Mulleimer] DEBUG: No items to remove
+[DarkRoses_Mulleimer] DEBUG: Starting cleanup of tracking table
+[DarkRoses_Mulleimer] DEBUG: Stash processing complete
+^2[sqz_duty]: Your are running current version!^0
+network thread hitch warning: timer interval of 159 milliseconds
+sync thread hitch warning: timer interval of 107 milliseconds
+Echtzeit aktualisiert: 04:18
+network thread hitch warning: timer interval of 193 milliseconds
+sync thread hitch warning: timer interval of 142 milliseconds
+sync thread hitch warning: timer interval of 228 milliseconds
+sync thread hitch warning: timer interval of 183 milliseconds
+sync thread hitch warning: timer interval of 161 milliseconds
+sync thread hitch warning: timer interval of 111 milliseconds
+sync thread hitch warning: timer interval of 107 milliseconds
+sync thread hitch warning: timer interval of 167 milliseconds
+sync thread hitch warning: timer interval of 108 milliseconds
+sync thread hitch warning: timer interval of 106 milliseconds
+sync thread hitch warning: timer interval of 148 milliseconds
+sync thread hitch warning: timer interval of 159 milliseconds
+sync thread hitch warning: timer interval of 132 milliseconds
+sync thread hitch warning: timer interval of 291 milliseconds
+sync thread hitch warning: timer interval of 116 milliseconds
+sync thread hitch warning: timer interval of 189 milliseconds
+sync thread hitch warning: timer interval of 138 milliseconds
+sync thread hitch warning: timer interval of 161 milliseconds
+Echtzeit aktualisiert: 04:19
+sync thread hitch warning: timer interval of 381 milliseconds
+sync thread hitch warning: timer interval of 105 milliseconds
+sync thread hitch warning: timer interval of 174 milliseconds
+sync thread hitch warning: timer interval of 173 milliseconds
+sync thread hitch warning: timer interval of 106 milliseconds
+sync thread hitch warning: timer interval of 114 milliseconds
+sync thread hitch warning: timer interval of 338 milliseconds
+sync thread hitch warning: timer interval of 211 milliseconds
+sync thread hitch warning: timer interval of 334 milliseconds
+sync thread hitch warning: timer interval of 687 milliseconds
+sync thread hitch warning: timer interval of 166 milliseconds
+sync thread hitch warning: timer interval of 127 milliseconds
+sync thread hitch warning: timer interval of 130 milliseconds
+sync thread hitch warning: timer interval of 626 milliseconds
+sync thread hitch warning: timer interval of 133 milliseconds
+sync thread hitch warning: timer interval of 386 milliseconds
+sync thread hitch warning: timer interval of 269 milliseconds
+sync thread hitch warning: timer interval of 439 milliseconds
+sync thread hitch warning: timer interval of 214 milliseconds
+sync thread hitch warning: timer interval of 205 milliseconds
+sync thread hitch warning: timer interval of 356 milliseconds
+network thread hitch warning: timer interval of 167 milliseconds
+sync thread hitch warning: timer interval of 165 milliseconds
+sync thread hitch warning: timer interval of 364 milliseconds
+sync thread hitch warning: timer interval of 108 milliseconds
+network thread hitch warning: timer interval of 157 milliseconds
+sync thread hitch warning: timer interval of 220 milliseconds
+sync thread hitch warning: timer interval of 156 milliseconds
+sync thread hitch warning: timer interval of 213 milliseconds
+sync thread hitch warning: timer interval of 3717 milliseconds
+sync thread hitch warning: timer interval of 3215 milliseconds
+sync thread hitch warning: timer interval of 569 milliseconds
+network thread hitch warning: timer interval of 210 milliseconds
+sync thread hitch warning: timer interval of 123 milliseconds
+sync thread hitch warning: timer interval of 209 milliseconds
+sync thread hitch warning: timer interval of 104 milliseconds
+Connecting: .^7
+sync thread hitch warning: timer interval of 181 milliseconds
+sync thread hitch warning: timer interval of 419 milliseconds
+sync thread hitch warning: timer interval of 469 milliseconds
+sync thread hitch warning: timer interval of 125 milliseconds
+sync thread hitch warning: timer interval of 121 milliseconds
+sync thread hitch warning: timer interval of 185 milliseconds
+sync thread hitch warning: timer interval of 489 milliseconds
+sync thread hitch warning: timer interval of 188 milliseconds
+sync thread hitch warning: timer interval of 110 milliseconds
+sync thread hitch warning: timer interval of 110 milliseconds
+sync thread hitch warning: timer interval of 171 milliseconds
+sync thread hitch warning: timer interval of 131 milliseconds
+sync thread hitch warning: timer interval of 159 milliseconds
+sync thread hitch warning: timer interval of 107 milliseconds
+network thread hitch warning: timer interval of 168 milliseconds
+sync thread hitch warning: timer interval of 130 milliseconds
+sync thread hitch warning: timer interval of 109 milliseconds
+sync thread hitch warning: timer interval of 147 milliseconds
+server thread hitch warning: timer interval of 176 milliseconds
+sync thread hitch warning: timer interval of 130 milliseconds
+server thread hitch warning: timer interval of 182 milliseconds
+sync thread hitch warning: timer interval of 143 milliseconds
+sync thread hitch warning: timer interval of 126 milliseconds
+sync thread hitch warning: timer interval of 147 milliseconds
+sync thread hitch warning: timer interval of 170 milliseconds
+sync thread hitch warning: timer interval of 150 milliseconds
+sync thread hitch warning: timer interval of 114 milliseconds
+sync thread hitch warning: timer interval of 105 milliseconds
+sync thread hitch warning: timer interval of 198 milliseconds
+sync thread hitch warning: timer interval of 107 milliseconds
+sync thread hitch warning: timer interval of 236 milliseconds
+sync thread hitch warning: timer interval of 103 milliseconds
+sync thread hitch warning: timer interval of 141 milliseconds
+sync thread hitch warning: timer interval of 231 milliseconds
+sync thread hitch warning: timer interval of 116 milliseconds
+sync thread hitch warning: timer interval of 156 milliseconds
+sync thread hitch warning: timer interval of 130 milliseconds
+sync thread hitch warning: timer interval of 214 milliseconds
+sync thread hitch warning: timer interval of 216 milliseconds
+sync thread hitch warning: timer interval of 105 milliseconds
+sync thread hitch warning: timer interval of 158 milliseconds
+sync thread hitch warning: timer interval of 135 milliseconds
+sync thread hitch warning: timer interval of 149 milliseconds
+sync thread hitch warning: timer interval of 315 milliseconds
+sync thread hitch warning: timer interval of 369 milliseconds
+sync thread hitch warning: timer interval of 120 milliseconds
+sync thread hitch warning: timer interval of 120 milliseconds
+sync thread hitch warning: timer interval of 112 milliseconds
+sync thread hitch warning: timer interval of 127 milliseconds
+sync thread hitch warning: timer interval of 102 milliseconds
+Echtzeit aktualisiert: 04:20
+sync thread hitch warning: timer interval of 402 milliseconds
+network thread hitch warning: timer interval of 308 milliseconds
+sync thread hitch warning: timer interval of 242 milliseconds
+sync thread hitch warning: timer interval of 154 milliseconds
+sync thread hitch warning: timer interval of 192 milliseconds
+sync thread hitch warning: timer interval of 214 milliseconds
+sync thread hitch warning: timer interval of 268 milliseconds
+server thread hitch warning: timer interval of 183 milliseconds
+server thread hitch warning: timer interval of 264 milliseconds
+sync thread hitch warning: timer interval of 255 milliseconds
+sync thread hitch warning: timer interval of 202 milliseconds
+sync thread hitch warning: timer interval of 309 milliseconds
+network thread hitch warning: timer interval of 244 milliseconds
+sync thread hitch warning: timer interval of 184 milliseconds
+sync thread hitch warning: timer interval of 123 milliseconds
+sync thread hitch warning: timer interval of 798 milliseconds
+sync thread hitch warning: timer interval of 317 milliseconds
+network thread hitch warning: timer interval of 2433 milliseconds
+network thread hitch warning: timer interval of 201 milliseconds
+sync thread hitch warning: timer interval of 781 milliseconds
+network thread hitch warning: timer interval of 174 milliseconds
+network thread hitch warning: timer interval of 309 milliseconds
+network thread hitch warning: timer interval of 361 milliseconds
+sync thread hitch warning: timer interval of 102 milliseconds
+sync thread hitch warning: timer interval of 149 milliseconds
+network thread hitch warning: timer interval of 176 milliseconds
+sync thread hitch warning: timer interval of 105 milliseconds
+sync thread hitch warning: timer interval of 192 milliseconds
+sync thread hitch warning: timer interval of 467 milliseconds
+network thread hitch warning: timer interval of 221 milliseconds
+sync thread hitch warning: timer interval of 210 milliseconds
+sync thread hitch warning: timer interval of 137 milliseconds
+sync thread hitch warning: timer interval of 120 milliseconds
+sync thread hitch warning: timer interval of 115 milliseconds
+sync thread hitch warning: timer interval of 143 milliseconds
+sync thread hitch warning: timer interval of 108 milliseconds
+sync thread hitch warning: timer interval of 119 milliseconds
+sync thread hitch warning: timer interval of 103 milliseconds
+sync thread hitch warning: timer interval of 200 milliseconds
+sync thread hitch warning: timer interval of 260 milliseconds
+sync thread hitch warning: timer interval of 177 milliseconds
+sync thread hitch warning: timer interval of 321 milliseconds
+sync thread hitch warning: timer interval of 131 milliseconds
+sync thread hitch warning: timer interval of 344 milliseconds
+sync thread hitch warning: timer interval of 107 milliseconds
+sync thread hitch warning: timer interval of 206 milliseconds
+sync thread hitch warning: timer interval of 114 milliseconds
+sync thread hitch warning: timer interval of 129 milliseconds
+sync thread hitch warning: timer interval of 155 milliseconds
+sync thread hitch warning: timer interval of 125 milliseconds
+sync thread hitch warning: timer interval of 138 milliseconds
+sync thread hitch warning: timer interval of 120 milliseconds
+sync thread hitch warning: timer interval of 109 milliseconds
+sync thread hitch warning: timer interval of 144 milliseconds
+sync thread hitch warning: timer interval of 116 milliseconds
+sync thread hitch warning: timer interval of 193 milliseconds
+Spieler 1 verbunden, Standard-Zone: city
+^1Keine xPlayer-Instanz für ID 1^7
+server thread hitch warning: timer interval of 784 milliseconds
+server thread hitch warning: timer interval of 359 milliseconds
+sync thread hitch warning: timer interval of 271 milliseconds
+server thread hitch warning: timer interval of 342 milliseconds
+sync thread hitch warning: timer interval of 320 milliseconds
+sync thread hitch warning: timer interval of 112 milliseconds
+sync thread hitch warning: timer interval of 306 milliseconds
+Spieler 1 fordert Wetter für Zone city an
+Spieler 1 hat die Zeit angefordert
+Spieler 1 hat den Lichtstatus angefordert
+sync thread hitch warning: timer interval of 122 milliseconds
+server thread hitch warning: timer interval of 632 milliseconds
+sync thread hitch warning: timer interval of 135 milliseconds
+sync thread hitch warning: timer interval of 103 milliseconds
+sync thread hitch warning: timer interval of 194 milliseconds
+sync thread hitch warning: timer interval of 122 milliseconds
+sync thread hitch warning: timer interval of 209 milliseconds
+sync thread hitch warning: timer interval of 229 milliseconds
+sync thread hitch warning: timer interval of 103 milliseconds
+sync thread hitch warning: timer interval of 124 milliseconds
+sync thread hitch warning: timer interval of 108 milliseconds
+sync thread hitch warning: timer interval of 106 milliseconds
+sync thread hitch warning: timer interval of 125 milliseconds
+sync thread hitch warning: timer interval of 146 milliseconds
+sync thread hitch warning: timer interval of 137 milliseconds
+sync thread hitch warning: timer interval of 215 milliseconds
+sync thread hitch warning: timer interval of 201 milliseconds
+sync thread hitch warning: timer interval of 135 milliseconds
+sync thread hitch warning: timer interval of 218 milliseconds
+sync thread hitch warning: timer interval of 114 milliseconds
+sync thread hitch warning: timer interval of 107 milliseconds
+[Admin][Debug] isUserAdmin called for src:	1
+[Admin][Debug] sessionUser:	nil
+[Admin][Debug] No session user found
+sync thread hitch warning: timer interval of 103 milliseconds
+Echtzeit aktualisiert: 04:21
+sync thread hitch warning: timer interval of 680 milliseconds
+sync thread hitch warning: timer interval of 272 milliseconds
+sync thread hitch warning: timer interval of 289 milliseconds
+sync thread hitch warning: timer interval of 297 milliseconds
+sync thread hitch warning: timer interval of 247 milliseconds
+sync thread hitch warning: timer interval of 125 milliseconds
+sync thread hitch warning: timer interval of 253 milliseconds
+sync thread hitch warning: timer interval of 113 milliseconds
+sync thread hitch warning: timer interval of 104 milliseconds
+sync thread hitch warning: timer interval of 115 milliseconds
+sync thread hitch warning: timer interval of 128 milliseconds
+sync thread hitch warning: timer interval of 113 milliseconds
+server thread hitch warning: timer interval of 168 milliseconds
+sync thread hitch warning: timer interval of 201 milliseconds
+sync thread hitch warning: timer interval of 207 milliseconds
+sync thread hitch warning: timer interval of 137 milliseconds
+sync thread hitch warning: timer interval of 150 milliseconds
+sync thread hitch warning: timer interval of 204 milliseconds
+^5[DEBUG]^7	PlayerLoaded	Player Loaded: 	1
+^5[DEBUG]^7	housing:playerConnected	1
+sync thread hitch warning: timer interval of 287 milliseconds
+sync thread hitch warning: timer interval of 237 milliseconds
+sync thread hitch warning: timer interval of 139 milliseconds
+sync thread hitch warning: timer interval of 131 milliseconds
+sync thread hitch warning: timer interval of 220 milliseconds
+sync thread hitch warning: timer interval of 131 milliseconds
+sync thread hitch warning: timer interval of 111 milliseconds
+sync thread hitch warning: timer interval of 116 milliseconds
+[^2INFO^0] Player ^5"Jayden Specter"^0 has connected to the server. ID: ^51^7
+server thread hitch warning: timer interval of 280 milliseconds
+^3[CRAFTING] Sende 2 platzierte Werkbänke an Spieler 1^7
+^7[^6DebugLog^7] 	Loaded health buffer for char1:348766314585915404 (/database/char1_348766314585915404) | unconscious-state: 	false
+sync thread hitch warning: timer interval of 369 milliseconds
+^3Sende 0 Rezepte an Spieler 1^7
+[^4Phone^7] Phone Loaded ^5"555874717^7"
+[^4Phone Settings^7] Raw DB values for char1:348766314585915404:
+  dark_mode (raw): true (type: boolean)
+  animations (raw): true (type: boolean)
+  notifications (raw): true (type: boolean)
+  hide_number (raw): false (type: boolean)
+  flight_mode (raw): false (type: boolean)
+[^4Phone Settings^7] Converted settings:
+  Dark Mode: true
+  Animations: true
+  Brightness: 100
+  Notifications: true
+  Volume: 30
+  Hide Number: false
+  Flight Mode: false
+  Background: ./backgrounds/ride.gif
+sync thread hitch warning: timer interval of 298 milliseconds
+sync thread hitch warning: timer interval of 174 milliseconds
+^3Sende 0 Rezepte an Spieler 1^7
+^3Sende 0 Rezepte an Spieler 1^7
+sync thread hitch warning: timer interval of 167 milliseconds
+sync thread hitch warning: timer interval of 182 milliseconds
+^5[DEBUG]^7	qb-houses:GetInside: 	
+[DarkRoses_Kopfschmerzen] ========================================
+[DarkRoses_Kopfschmerzen] CRASH RECOVERY CHECK gestartet
+[DarkRoses_Kopfschmerzen] Spieler: Jayden Specter (char1:348766314585915404)
+[DarkRoses_Kopfschmerzen] ========================================
+[DarkRoses_Kopfschmerzen] ✓ Kein Crash Recovery nötig (Spieler war nicht im Fahrzeug)
+[DarkRoses_Kopfschmerzen] ========================================
+sync thread hitch warning: timer interval of 110 milliseconds
+sync thread hitch warning: timer interval of 206 milliseconds
+sync thread hitch warning: timer interval of 263 milliseconds
+sync thread hitch warning: timer interval of 238 milliseconds
+sync thread hitch warning: timer interval of 157 milliseconds
+sync thread hitch warning: timer interval of 247 milliseconds
+[BLACKLIST] ^2Cache aktualisiert: 8 Einträge geladen^7
+^7[^5Information^7] 	1 players saved.
+sync thread hitch warning: timer interval of 318 milliseconds
