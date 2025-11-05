@@ -74,7 +74,7 @@ Config.vehicleShops = {
         location = {x = -57.88, y = -1096.43, z = 26.42},
         notificationPicture = 'CHAR_CARSITE',
         banner = {dict = 'cardealerbanner', bannername = 'motorsportbanner'}, -- nil means default
-        useMarker = true,
+        useMarker = false,
 
         useNPC = true,
         npc = {x = -56.69, y = -1098.84, z = 26.42, rot = 16.11}, -- only when useNPC = true
@@ -125,7 +125,7 @@ Config.vehicleShops = {
            location = {x = 1224.7668, y = 2732.0276, z = 37.9767},
            notificationPicture = 'CHAR_CARSITE',
            banner = {dict = 'cardealerbanner', bannername = 'motorsportbanner'}, -- nil means default
-           useMarker = true,
+           useMarker = false,
       
            useNPC = true,
            npc = {x = 1224.4327, y = 2733.6221, z = 37.9767, rot = 184.6758}, -- only when useNPC = true 

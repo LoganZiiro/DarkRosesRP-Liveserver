@@ -22,9 +22,8 @@ end)
 _menuPool = NativeUI.CreatePool()
 
 local isNearCardealer = false
-local isAtCardealer = false
-local isNearShowroom = false
-local currentCardealer 
+local currentCardealer
+local wasMenuOpen = false 
 
 local isNPCLoaded = false
 local NPCPed
@@ -53,9 +52,6 @@ local isInTestDrive = false
 local remainingTestDriveTime = 0
 local testDriveVehicle
 local testDrivePlate
-
-local isNearSellZone = false
-local isAtSellZone = false
 
 local mapBlips = {}
 local itemsAddedFor = {}
@@ -155,10 +151,6 @@ Citizen.CreateThread(function()
 		local playerLocation = GetEntityCoords(playerPed)
 
 		isNearCardealer = false
-		isAtCardealer = false
-		isNearShowroom = false
-		isNearSellZone = false
-		isAtSellZone = false
 
 		local closestDistance = 10000
 		isNearAnyShop = false
@@ -173,41 +165,20 @@ Citizen.CreateThread(function()
 				currentCardealer.id = k
 			end
 
-			-- Performance-Optimierung: Nur weitere Berechnungen wenn in der Nähe
-			if distance < 25.0 then -- Erweitert um 5 Einheiten für bessere Performance
-				local distanceShowroom = Vdist(playerLocation, v.showroom.x, v.showroom.y, v.showroom.z)
-				local distanceSellZone = Vdist(playerLocation, v.sellZone.x, v.sellZone.y, v.sellZone.z)
-				
-				if distance < 20.0 or distanceSellZone < 20.0 or distanceShowroom < 5.0 then
+			-- Nur NPC-Loading/Unloading basierend auf Distanz (Ox_Target macht die Interaktion)
+			if distance < 25.0 then
+				local hasJobAccess = false
+				if v.requiredJob ~= nil and #v.requiredJob > 0 then
+					for k2, v2 in pairs(v.requiredJob) do
+						if ESX.PlayerData ~= nil and ESX.PlayerData.job ~= nil and ESX.PlayerData.job.name == v2 then
+							hasJobAccess = true
+							break
+						end
+					end
+				end
+				if (v.requiredJob == nil) or (hasJobAccess) then
+					isNearCardealer = true
 					isNearAnyShop = true
-					local hasJobAccess = false
-					if v.requiredJob ~= nil and #v.requiredJob > 0 then
-						for k2, v2 in pairs(v.requiredJob) do
-							if ESX.PlayerData ~= nil and ESX.PlayerData.job ~= nil and ESX.PlayerData.job.name == v2 then
-								hasJobAccess = true
-								break
-							end
-						end
-					end
-					if (v.requiredJob == nil) or (hasJobAccess) then
-						if distanceShowroom < 5.0 then
-							isNearShowroom = true
-						end
-
-						if distanceSellZone < 2.5 then
-							isNearSellZone = true
-							isAtSellZone = true
-						elseif distanceSellZone < 20.0 then
-							isNearSellZone = true
-						end
-
-						if distance < 1.5 then
-							isNearCardealer = true
-							isAtCardealer = true
-						elseif distance < 20.0 then
-							isNearCardealer = true
-						end
-					end
 				end
 			end
 		end
@@ -275,121 +246,37 @@ end)
 
 Citizen.CreateThread(function()
 	while true do
-		-- Performance-Optimierung: Nur ausführen wenn in der Nähe von Shops oder Menüs offen sind
-		local shouldProcess = isNearCardealer or isNearShowroom or isNearSellZone or _menuPool:IsAnyMenuOpen() or isInTestDrive or (spawnedVehicle ~= nil)
+		-- Performance-Optimierung: Nur ausführen wenn Menüs offen sind oder TestDrive aktiv
+		local shouldProcess = _menuPool:IsAnyMenuOpen() or isInTestDrive or (spawnedVehicle ~= nil)
 
 		if shouldProcess then
-			if isNearCardealer then
-				if currentCardealer.useMarker then
-					DrawMarker(27, currentCardealer.location.x, currentCardealer.location.y, currentCardealer.location.z - 0.98, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0*1.2, 1.0*1.2, 1.0, 255, 50, 0, 75, false, false, 2, false, false, false, false)
-				end
-			end
-
-			if isNearSellZone then
-				DrawMarker(1, currentCardealer.sellZone.x, currentCardealer.sellZone.y, currentCardealer.sellZone.z - 0.98, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0*2.75, 1.0*2.75, 1.0, 255, 50, 0, 75, false, false, 2, false, false, false, false)
-			end
-
-			if isAtCardealer then
-				-- Zeige nur Infobar wenn Ox_Target nicht verwendet wird
-				if not Config.useOxTarget then
-					showInfobar(Translation[Config.Locale]['infobar_npc'])
-					if IsControlJustReleased(0, Config.AccessKey) then
-						openCardealerMenu()
-					end
-				end
-			end
-
-			if isNearShowroom and Config.openCardealerInShowroom then
-				-- Zeige nur Infobar wenn Ox_Target nicht verwendet wird
-				if not Config.useOxTarget then
-					showInfobar(Translation[Config.Locale]['infobar_npc'])
-					if IsControlJustReleased(0, Config.AccessKey) then
-						openCardealerMenu()
-					end
-				end
-			end
-
-			if isAtSellZone then
-				if isInTestDrive then
-					showInfobar(Translation[Config.Locale]['end_testdrive'])
-					if IsControlJustReleased(0, 38) then
-						endDriveExp(true)
-					end
-				else
-					if IsPedInAnyVehicle(PlayerPedId(), true) then
-						showInfobar(Translation[Config.Locale]['sell_vehicle'])
-						if IsControlJustReleased(0, 38) then
-							ESX.TriggerServerCallback('myVehicleshop:checkIfVehicleIsYours', function(isOwned)
-
-								local differentOwner = nil
-								local awaitingResult
-			
-								awaitingResult = true
-								ESX.TriggerServerCallback('myVehicleshop:checkIfVehicleHasSocietyIdentifier', function(hasSocietyIdentifier, societyIdentifier)
-									if hasSocietyIdentifier then
-										ESX.TriggerServerCallback('myVehicleshop:getJob', function(jobname)
-											local jobSociety = 'society_' .. jobname
-											--print(societyIdentifier .. ' ' .. jobSociety)
-											if societyIdentifier == jobSociety then
-												isOwned = true
-												differentOwner = societyIdentifier
-											end
-											awaitingResult = false
-										end)
-									else
-										awaitingResult = false
-									end
-								end, GetVehicleNumberPlateText(GetVehiclePedIsIn(PlayerPedId())))
-								
-								while awaitingResult do
-									Citizen.Wait(50)
-								end
-			
-								if isOwned then
-									-- open sell menu
-									openVehicleSellMenu(differentOwner)
-								else
-									ShowNotification(Translation[Config.Locale]['vehicle_is_not_yours'])
-								end
-							end, GetVehicleNumberPlateText(GetVehiclePedIsIn(PlayerPedId())))
-						end
-					end
-				end
-			end
-
 			-- NativeUI Process menus
-			if _menuPool:IsAnyMenuOpen() then
+			local isMenuOpen = _menuPool:IsAnyMenuOpen()
+			if isMenuOpen then
 				_menuPool:ProcessMenus()
-
-				if cardealerMenu ~= nil and cardealerMenu:Visible() and not isAtCardealer and not isNearShowroom then
-					_menuPool:CloseAllMenus()
-				end
 			end
 			
-
-			-- disable the cam when player is not in selection
-			--if cardealerMenu ~= nil and favouriteVehicles ~= nil and categorySubMenu ~= nil and brandsSubMenu ~= nil then
-			if cardealerMenu ~= nil then
-				--if (not (favouriteVehicles.SubMenu:Visible() or categorySubMenu.SubMenu:Visible() or brandsSubMenu.SubMenu:Visible())) then -- deckt die category submenus etc. nicht mit ab
-				if cardealerMenu:Visible() then
-					if cam ~= nil and IsCamActive(cam) then
-						SetCamActive(cam, false)
-						DestroyCam(cam, true)
-						RenderScriptCams(false, true, 500, true, true)
-					end
-
-					if spawnedVehicle ~= nil then
-						deleteVehicle(spawnedVehicle)
-					end
-
-					if Config.teleportBackOnExit then
-						if not isAtCardealer then
-							local teleportLocation = currentCardealer.teleportBackLocation or currentCardealer.npc or currentCardealer.location
-							SetEntityCoords(PlayerPedId(), teleportLocation.x, teleportLocation.y, teleportLocation.z)
-						end
+			-- Prüfe ob Menü gerade geschlossen wurde und teleportiere Spieler zurück
+			if wasMenuOpen and not isMenuOpen and currentCardealer ~= nil then
+				if Config.teleportBackOnExit then
+					local teleportLocation = currentCardealer.teleportBackLocation or currentCardealer.npc or currentCardealer.location
+					SetEntityCoords(PlayerPedId(), teleportLocation.x, teleportLocation.y, teleportLocation.z)
+					if teleportLocation.rot then
+						SetEntityHeading(PlayerPedId(), teleportLocation.rot)
 					end
 				end
+				-- Räume auf wenn Menü geschlossen wird
+				if spawnedVehicle ~= nil then
+					deleteVehicle(spawnedVehicle)
+					spawnedVehicle = nil
+				end
+				if cam ~= nil and IsCamActive(cam) then
+					SetCamActive(cam, false)
+					DestroyCam(cam, true)
+					RenderScriptCams(false, true, 500, true, true)
+				end
 			end
+			wasMenuOpen = isMenuOpen
 
 			-- check if player leaves vehicle
 			if _menuPool:IsAnyMenuOpen() and IsDisabledControlPressed(0, 75) then
@@ -401,14 +288,13 @@ Citizen.CreateThread(function()
 
 				if spawnedVehicle ~= nil then
 					deleteVehicle(spawnedVehicle)
+					spawnedVehicle = nil
 				end
-
-				if Config.teleportBackOnExit then
-					if not isAtCardealer then
-						local teleportLocation = currentCardealer.teleportBackLocation or currentCardealer.npc or currentCardealer.location
-						SetEntityCoords(PlayerPedId(), teleportLocation.x, teleportLocation.y, teleportLocation.z)
-					end
-				end
+			end
+			
+			-- Prüfe ob spawnedVehicle noch existiert, wenn nicht setze auf nil
+			if spawnedVehicle ~= nil and not DoesEntityExist(spawnedVehicle) then
+				spawnedVehicle = nil
 			end
 			--
 			
