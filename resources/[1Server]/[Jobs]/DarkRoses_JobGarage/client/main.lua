@@ -5,7 +5,6 @@ local isInGarage = false
 local currentGarage = nil
 local vehicleTargets = {} -- Track OX_Target IDs für Fahrzeuge
 local spawnedNPCs = {} -- Track gespawnte NPCs: {garageName = npcEntity}
-local garageZones = {} -- Track OX_Target Zone-IDs: {garageName = zoneId}
 
 -- Initialisierung
 CreateThread(function()
@@ -40,14 +39,8 @@ function LoadGarages()
     ESX.TriggerServerCallback('darkroses_garage:getGarages', function(allGarages)
         garages = allGarages
         
-        -- Entferne alte NPCs
+        -- Entferne alte NPCs (inkl. OX_Target wird automatisch entfernt)
         RemoveAllNPCs()
-        
-        -- Entferne alle alten OX_Target Zonen
-        for garageName, zoneId in pairs(garageZones) do
-            exports.ox_target:removeZone(zoneId)
-        end
-        garageZones = {}
         
         -- Entferne alle alten Fahrzeug-Targets
         for entityId, tracked in pairs(vehicleTargets) do
@@ -57,39 +50,10 @@ function LoadGarages()
         end
         vehicleTargets = {}
         
-        -- Erstelle OX_Target Zonen und NPCs
+        -- Spawne NPCs für alle Garagen (OX_Target wird direkt am NPC gekoppelt)
         for name, data in pairs(garages) do
-            -- Prüfe ob Spieler Zugriff hat
-            if HasAccessToGarage(data) then
-                -- Eindeutige Zone-ID für jede Garage
-                local zoneId = 'darkroses_garage_' .. name
-                
-                -- Erstelle OX_Target Zone nur für "Garage öffnen"
-                exports.ox_target:addSphereZone({
-                    id = zoneId,  -- WICHTIG: Eindeutige ID für jede Zone
-                    coords = data.coords,
-                    radius = 3.0,
-                    debug = false,
-                    options = {
-                        {
-                            name = 'garage_' .. name,
-                            icon = 'fas fa-warehouse',
-                            label = _('open_garage'),
-                            onSelect = function()
-                                OpenGarageMenu(name, data)
-                            end,
-                            canInteract = function()
-                                return HasAccessToGarage(data)
-                            end
-                        }
-                    }
-                })
-                
-                -- Speichere Zone-ID für späteres Entfernen
-                garageZones[name] = zoneId
-            end
-            
             -- Spawne NPC für diese Garage (wenn aktiviert)
+            -- OX_Target wird direkt am NPC erstellt
             SpawnNPCForGarage(name, data)
         end
         
@@ -445,16 +409,29 @@ function SpawnNPCForGarage(garageName, garageData)
         return
     end
     
-    -- Berechne NPC-Position
+    -- Berechne NPC-Position und Heading
     local npcCoords
+    local npcHeading
     if npcConfig.extraCoords then
         -- Verwende Extra-Koordinate (absolute Position) falls vorhanden
         -- Reduziere Z-Koordinate um 1, damit NPC auf dem Boden steht
-        npcCoords = vector3(
-            npcConfig.extraCoords.x,
-            npcConfig.extraCoords.y,
-            npcConfig.extraCoords.z - 1.0
-        )
+        if type(npcConfig.extraCoords) == 'table' and npcConfig.extraCoords.coords then
+            -- Neue Struktur: extraCoords = {coords = vector3(...), heading = ...}
+            npcCoords = vector3(
+                npcConfig.extraCoords.coords.x,
+                npcConfig.extraCoords.coords.y,
+                npcConfig.extraCoords.coords.z - 1.0
+            )
+            npcHeading = npcConfig.extraCoords.heading or npcConfig.heading or 0.0
+        else
+            -- Alte Struktur: extraCoords = vector3(...) (für Kompatibilität)
+            npcCoords = vector3(
+                npcConfig.extraCoords.x,
+                npcConfig.extraCoords.y,
+                npcConfig.extraCoords.z - 1.0
+            )
+            npcHeading = npcConfig.heading or 0.0
+        end
     else
         -- Verwende normale Koordinate (Garage-Position + Offset)
         -- Reduziere Z-Koordinate um 1, damit NPC auf dem Boden steht
@@ -463,6 +440,7 @@ function SpawnNPCForGarage(garageName, garageData)
             garageData.coords.y + (npcConfig.coords and npcConfig.coords.y or 0.0),
             garageData.coords.z + (npcConfig.coords and npcConfig.coords.z or 0.0) - 1.0
         )
+        npcHeading = npcConfig.heading or 0.0
     end
     
     -- Lade NPC-Modell
@@ -474,7 +452,7 @@ function SpawnNPCForGarage(garageName, garageData)
     end
     
     -- Spawne NPC
-    local npc = CreatePed(4, modelHash, npcCoords.x, npcCoords.y, npcCoords.z, npcConfig.heading or 0.0, false, true)
+    local npc = CreatePed(4, modelHash, npcCoords.x, npcCoords.y, npcCoords.z, npcHeading, false, true)
     
     if DoesEntityExist(npc) then
         -- Setze NPC-Eigenschaften
@@ -499,6 +477,24 @@ function SpawnNPCForGarage(garageName, garageData)
             TaskStartScenarioInPlace(npc, npcConfig.scenario, 0, true)
         end
         
+        -- Prüfe ob Spieler Zugriff auf Garage hat
+        if HasAccessToGarage(garageData) then
+            -- Kopple OX_Target direkt an den NPC
+            exports.ox_target:addLocalEntity(npc, {
+                {
+                    name = 'garage_' .. garageName,
+                    icon = 'fas fa-warehouse',
+                    label = _('open_garage'),
+                    onSelect = function()
+                        OpenGarageMenu(garageName, garageData)
+                    end,
+                    canInteract = function()
+                        return HasAccessToGarage(garageData)
+                    end
+                }
+            })
+        end
+        
         -- Speichere NPC
         spawnedNPCs[garageName] = npc
         
@@ -509,7 +505,11 @@ end
 -- Entferne NPC für eine Garage
 function RemoveNPCForGarage(garageName)
     if spawnedNPCs[garageName] and DoesEntityExist(spawnedNPCs[garageName]) then
-        DeleteEntity(spawnedNPCs[garageName])
+        local npc = spawnedNPCs[garageName]
+        -- Entferne OX_Target vom NPC
+        exports.ox_target:removeLocalEntity(npc)
+        -- Lösche NPC
+        DeleteEntity(npc)
         spawnedNPCs[garageName] = nil
     end
 end
@@ -518,6 +518,9 @@ end
 function RemoveAllNPCs()
     for garageName, npc in pairs(spawnedNPCs) do
         if DoesEntityExist(npc) then
+            -- Entferne OX_Target vom NPC
+            exports.ox_target:removeLocalEntity(npc)
+            -- Lösche NPC
             DeleteEntity(npc)
         end
     end

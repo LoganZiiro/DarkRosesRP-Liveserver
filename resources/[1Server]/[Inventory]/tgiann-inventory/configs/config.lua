@@ -241,10 +241,10 @@ config.rare = {
 -- the buttons at the top when you open the inventory.
 config.topHeaderIcons = {
 	{
-		icon = "qrcode",             -- fontawasome icon name (https://fontawesome.com/icons)
-		click = "headerClickMainFunction", -- u can edit this function from topHeader.lua
+		icon = "bug",             -- fontawasome icon name (https://fontawesome.com/icons)
+		click = "headerClickReportFunction", -- u can edit this function from topHeader.lua
 		style = {                    -- css style
-			color = "#ffffff7f"      -- icon color
+			color = "#ff00007f"      -- icon color
 		}
 	},
 	{
@@ -252,13 +252,6 @@ config.topHeaderIcons = {
 		click = "headerClickCraftFunction", -- u can edit this function from topHeader.lua
 		style = {                     -- css style
 			color = "var(--green)"    -- icon color
-		}
-	},
-	{
-		icon = "cart-shopping",   -- fontawasome icon name (https://fontawesome.com/icons)
-		webpage = "https://tgiann.com", -- u can edit this function from topHeader.lua
-		style = {                 -- css style
-			color = "#fce93dd9"   -- icon color
 		}
 	},
 	--[[

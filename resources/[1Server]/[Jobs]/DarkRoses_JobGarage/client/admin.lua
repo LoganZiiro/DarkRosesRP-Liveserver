@@ -364,8 +364,12 @@ function ManageNPC(garage)
                     end
                 end
                 
-                -- Setze Extra-Koordinate
-                npcConfig.extraCoords = vector3(playerCoords.x, playerCoords.y, playerCoords.z)
+                -- Setze Extra-Koordinate mit Heading
+                local playerHeading = GetEntityHeading(playerPed)
+                npcConfig.extraCoords = {
+                    coords = vector3(playerCoords.x, playerCoords.y, playerCoords.z),
+                    heading = playerHeading
+                }
                 npcConfig.enabled = true
                 
                 -- Update Garage
@@ -395,14 +399,30 @@ function ManageNPC(garage)
             disabled = true
         })
         
+        -- Zeige Extra-Koordinate Info (kompatibel mit alter und neuer Struktur)
+        local extraCoords = garage.npc.extraCoords
+        local coordsDisplay, headingDisplay
+        if type(extraCoords) == 'table' and extraCoords.coords then
+            -- Neue Struktur
+            coordsDisplay = string.format('%.1f, %.1f, %.1f', extraCoords.coords.x, extraCoords.coords.y, extraCoords.coords.z)
+            headingDisplay = extraCoords.heading or 0.0
+        else
+            -- Alte Struktur (Kompatibilität)
+            coordsDisplay = string.format('%.1f, %.1f, %.1f', extraCoords.x, extraCoords.y, extraCoords.z)
+            headingDisplay = garage.npc.heading or 0.0
+        end
+        
         table.insert(elements, {
-            title = _('npc_extra_coords_info', garage.npc.extraCoords.x, garage.npc.extraCoords.y, garage.npc.extraCoords.z),
+            title = _('npc_extra_coords_info', extraCoords.coords and extraCoords.coords.x or extraCoords.x, extraCoords.coords and extraCoords.coords.y or extraCoords.y, extraCoords.coords and extraCoords.coords.z or extraCoords.z, headingDisplay),
             description = _('teleport_to_npc_extra'),
             icon = 'map-pin',
             iconColor = 'blue',
             onSelect = function()
                 local playerPed = PlayerPedId()
-                SetEntityCoords(playerPed, garage.npc.extraCoords.x, garage.npc.extraCoords.y, garage.npc.extraCoords.z, false, false, false, true)
+                local coords = extraCoords.coords or extraCoords
+                local heading = extraCoords.heading or garage.npc.heading or 0.0
+                SetEntityCoords(playerPed, coords.x, coords.y, coords.z, false, false, false, true)
+                SetEntityHeading(playerPed, heading)
                 ShowNotification(_('teleport_to_npc_extra'), 'info')
             end
         })
@@ -463,6 +483,55 @@ function ManageNPC(garage)
         })
     end
     
+    -- Trennlinie
+    table.insert(elements, {
+        title = '───────────────',
+        description = '',
+        disabled = true
+    })
+    
+    -- NPC-Modell ändern
+    table.insert(elements, {
+        title = _('edit_npc_model'),
+        description = _('edit_npc_model_desc'),
+        icon = 'user',
+        onSelect = function()
+            EditNPCModel(garage)
+        end
+    })
+    
+    -- NPC-Szenario ändern
+    table.insert(elements, {
+        title = _('edit_npc_scenario'),
+        description = _('edit_npc_scenario_desc'),
+        icon = 'hand',
+        onSelect = function()
+            EditNPCScenario(garage)
+        end
+    })
+    
+    -- Zeige aktuelles Modell und Szenario
+    if garage.npc then
+        table.insert(elements, {
+            title = '───────────────',
+            description = '',
+            disabled = true
+        })
+        
+        table.insert(elements, {
+            title = _('npc_model_current', garage.npc.model or Config.DefaultNPC.model),
+            description = '',
+            disabled = true
+        })
+        
+        local scenarioText = garage.npc.scenario or _('npc_scenario_none')
+        table.insert(elements, {
+            title = _('npc_scenario_current', scenarioText),
+            description = '',
+            disabled = true
+        })
+    end
+    
     lib.registerContext({
         id = 'npc_menu',
         title = _('manage_npc') .. ' - ' .. garage.label,
@@ -471,6 +540,283 @@ function ManageNPC(garage)
     })
     
     lib.showContext('npc_menu')
+end
+
+-- Häufig verwendete NPC-Modelle
+local CommonNPCModels = {
+    'mp_m_waremech_01',
+    's_m_y_cop_01',
+    's_m_m_doctor_01',
+    's_m_y_construct_01',
+    's_m_y_construct_02',
+    's_m_m_securoguard_01',
+    's_m_y_ammucity_01',
+    's_m_y_autopsy_01',
+    's_m_y_barman_01',
+    's_m_y_busboy_01',
+    's_m_y_chef_01',
+    's_m_y_clown_01',
+    's_m_y_dockwork_01',
+    's_m_y_factory_01',
+    's_m_y_garbage',
+    's_m_y_marine_01',
+    's_m_y_marine_02',
+    's_m_y_marine_03',
+    's_m_y_pilot_01',
+    's_m_y_pilot_02',
+    's_m_y_prismuscl_01',
+    's_m_y_robber_01',
+    's_m_y_sheriff_01',
+    's_m_y_swat_01',
+    's_m_y_waretech_01',
+    's_m_m_autoshop_01',
+    's_m_m_autoshop_02',
+    's_m_m_dockwork_01',
+    's_m_m_fiboffice_01',
+    's_m_m_fiboffice_02',
+    's_m_m_highsec_01',
+    's_m_m_highsec_02',
+    's_m_m_lathandy_01',
+    's_m_m_lifeinvad_01',
+    's_m_m_linecook',
+    's_m_m_lsmetro_01',
+    's_m_m_movprem_01',
+    's_m_m_postal_01',
+    's_m_m_postal_02',
+    's_m_m_scientist_01',
+    's_m_m_security_01',
+    's_m_m_trucker_01',
+    's_m_m_ups_01',
+    's_m_m_ups_02',
+}
+
+-- Häufig verwendete NPC-Szenarien
+local CommonNPCScenarios = {
+    {value = nil, label = _('npc_scenario_none')},
+    {value = 'WORLD_HUMAN_STAND_IMPATIENT', label = 'Stand Impatient'},
+    {value = 'WORLD_HUMAN_CLIPBOARD', label = 'Clipboard'},
+    {value = 'WORLD_HUMAN_GUARD_STAND', label = 'Guard Stand'},
+    {value = 'WORLD_HUMAN_COP_IDLES', label = 'Cop Idle'},
+    {value = 'WORLD_HUMAN_AA_COFFEE', label = 'Coffee'},
+    {value = 'WORLD_HUMAN_SMOKING', label = 'Smoking'},
+    {value = 'WORLD_HUMAN_DRINKING', label = 'Drinking'},
+    {value = 'WORLD_HUMAN_MOBILE_FILM_SHOCKING', label = 'Mobile Phone'},
+    {value = 'WORLD_HUMAN_BINOCULARS', label = 'Binoculars'},
+    {value = 'WORLD_HUMAN_CHEERING', label = 'Cheering'},
+    {value = 'WORLD_HUMAN_CONST_DRILL', label = 'Drilling'},
+    {value = 'WORLD_HUMAN_HAMMERING', label = 'Hammering'},
+    {value = 'WORLD_HUMAN_WELDING', label = 'Welding'},
+    {value = 'WORLD_HUMAN_GARDENER_LEAF_BLOWER', label = 'Leaf Blower'},
+    {value = 'WORLD_HUMAN_GARDENER_PLANT', label = 'Planting'},
+    {value = 'WORLD_HUMAN_JANITOR', label = 'Janitor'},
+    {value = 'WORLD_HUMAN_MAID_CLEAN', label = 'Cleaning'},
+    {value = 'WORLD_HUMAN_MUSICIAN', label = 'Musician'},
+    {value = 'WORLD_HUMAN_PAPARAZZI', label = 'Paparazzi'},
+    {value = 'WORLD_HUMAN_PICNIC', label = 'Picnic'},
+    {value = 'WORLD_HUMAN_STAND_MOBILE', label = 'Stand Mobile'},
+    {value = 'WORLD_HUMAN_TOURIST_MAP', label = 'Tourist Map'},
+}
+
+function EditNPCModel(garage)
+    local currentModel = (garage.npc and garage.npc.model) or Config.DefaultNPC.model
+    
+    local modelOptions = {}
+    for _, model in ipairs(CommonNPCModels) do
+        table.insert(modelOptions, {
+            title = model,
+            description = model == currentModel and '✓ Aktuell' or '',
+            icon = model == currentModel and 'check' or 'user',
+            onSelect = function()
+                -- Hole bestehende NPC-Konfiguration
+                local npcConfig = garage.npc or {}
+                if not npcConfig.enabled then
+                    npcConfig = {}
+                    for k, v in pairs(Config.DefaultNPC) do
+                        npcConfig[k] = v
+                    end
+                end
+                
+                -- Setze neues Modell
+                npcConfig.model = model
+                npcConfig.enabled = true
+                
+                -- Update Garage
+                local garageData = {
+                    label = garage.label,
+                    coords = garage.coords,
+                    heading = garage.heading,
+                    radius = garage.radius,
+                    parkingTimeout = garage.parkingTimeout,
+                    allowedJobs = garage.allowedJobs or {},
+                    allowedVehicles = garage.allowedVehicles or {},
+                    spawnPoints = garage.spawnPoints,
+                    npc = npcConfig
+                }
+                
+                TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                ShowNotification(_('npc_model_updated'), 'success')
+            end
+        })
+    end
+    
+    -- Option: Eigenes Modell eingeben
+    table.insert(modelOptions, {
+        title = '───────────────',
+        description = '',
+        disabled = true
+    })
+    
+    table.insert(modelOptions, {
+        title = 'Eigenes Modell eingeben',
+        description = 'Gib einen NPC-Modell-Namen ein',
+        icon = 'edit',
+        onSelect = function()
+            local input = lib.inputDialog(_('npc_model'), {
+                {type = 'input', label = 'NPC-Modell', default = currentModel, required = true, description = 'z.B. s_m_y_cop_01'}
+            })
+            
+            if input and input[1] then
+                -- Hole bestehende NPC-Konfiguration
+                local npcConfig = garage.npc or {}
+                if not npcConfig.enabled then
+                    npcConfig = {}
+                    for k, v in pairs(Config.DefaultNPC) do
+                        npcConfig[k] = v
+                    end
+                end
+                
+                -- Setze neues Modell
+                npcConfig.model = input[1]
+                npcConfig.enabled = true
+                
+                -- Update Garage
+                local garageData = {
+                    label = garage.label,
+                    coords = garage.coords,
+                    heading = garage.heading,
+                    radius = garage.radius,
+                    parkingTimeout = garage.parkingTimeout,
+                    allowedJobs = garage.allowedJobs or {},
+                    allowedVehicles = garage.allowedVehicles or {},
+                    spawnPoints = garage.spawnPoints,
+                    npc = npcConfig
+                }
+                
+                TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                ShowNotification(_('npc_model_updated'), 'success')
+            end
+        end
+    })
+    
+    lib.registerContext({
+        id = 'npc_model_menu',
+        title = _('edit_npc_model'),
+        menu = 'npc_menu',
+        options = modelOptions
+    })
+    
+    lib.showContext('npc_model_menu')
+end
+
+function EditNPCScenario(garage)
+    local currentScenario = (garage.npc and garage.npc.scenario) or nil
+    
+    local scenarioOptions = {}
+    for _, scenario in ipairs(CommonNPCScenarios) do
+        table.insert(scenarioOptions, {
+            title = scenario.label,
+            description = (scenario.value == currentScenario) and '✓ Aktuell' or '',
+            icon = (scenario.value == currentScenario) and 'check' or 'hand',
+            onSelect = function()
+                -- Hole bestehende NPC-Konfiguration
+                local npcConfig = garage.npc or {}
+                if not npcConfig.enabled then
+                    npcConfig = {}
+                    for k, v in pairs(Config.DefaultNPC) do
+                        npcConfig[k] = v
+                    end
+                end
+                
+                -- Setze neues Szenario
+                npcConfig.scenario = scenario.value
+                npcConfig.enabled = true
+                
+                -- Update Garage
+                local garageData = {
+                    label = garage.label,
+                    coords = garage.coords,
+                    heading = garage.heading,
+                    radius = garage.radius,
+                    parkingTimeout = garage.parkingTimeout,
+                    allowedJobs = garage.allowedJobs or {},
+                    allowedVehicles = garage.allowedVehicles or {},
+                    spawnPoints = garage.spawnPoints,
+                    npc = npcConfig
+                }
+                
+                TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                ShowNotification(_('npc_scenario_updated'), 'success')
+            end
+        })
+    end
+    
+    -- Option: Eigenes Szenario eingeben
+    table.insert(scenarioOptions, {
+        title = '───────────────',
+        description = '',
+        disabled = true
+    })
+    
+    table.insert(scenarioOptions, {
+        title = 'Eigenes Szenario eingeben',
+        description = 'Gib einen Szenario-Namen ein',
+        icon = 'edit',
+        onSelect = function()
+            local input = lib.inputDialog(_('npc_scenario'), {
+                {type = 'input', label = 'NPC-Szenario', default = currentScenario or '', required = false, description = 'z.B. WORLD_HUMAN_STAND_IMPATIENT (leer = kein Szenario)'}
+            })
+            
+            if input then
+                -- Hole bestehende NPC-Konfiguration
+                local npcConfig = garage.npc or {}
+                if not npcConfig.enabled then
+                    npcConfig = {}
+                    for k, v in pairs(Config.DefaultNPC) do
+                        npcConfig[k] = v
+                    end
+                end
+                
+                -- Setze neues Szenario (nil wenn leer)
+                npcConfig.scenario = (input[1] and input[1] ~= '') and input[1] or nil
+                npcConfig.enabled = true
+                
+                -- Update Garage
+                local garageData = {
+                    label = garage.label,
+                    coords = garage.coords,
+                    heading = garage.heading,
+                    radius = garage.radius,
+                    parkingTimeout = garage.parkingTimeout,
+                    allowedJobs = garage.allowedJobs or {},
+                    allowedVehicles = garage.allowedVehicles or {},
+                    spawnPoints = garage.spawnPoints,
+                    npc = npcConfig
+                }
+                
+                TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                ShowNotification(_('npc_scenario_updated'), 'success')
+            end
+        end
+    })
+    
+    lib.registerContext({
+        id = 'npc_scenario_menu',
+        title = _('edit_npc_scenario'),
+        menu = 'npc_menu',
+        options = scenarioOptions
+    })
+    
+    lib.showContext('npc_scenario_menu')
 end
 
 print('[DarkRoses Garage] Admin-Client-Script erfolgreich geladen')
