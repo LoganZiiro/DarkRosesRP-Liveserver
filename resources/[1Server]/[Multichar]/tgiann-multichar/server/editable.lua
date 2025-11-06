@@ -1,14 +1,30 @@
 local tgiCore = tgiCoreExports:getCore()
-tgiCore.VersionCheck('tgiann-core', '4.16.1')
+tgiCore.VersionCheck('tgiann-core', '4.32.1')
 
+local function formatBirthDate(day, month, year)
+    local dd = string.format("%02d", tonumber(day))
+    local mm = string.format("%02d", tonumber(month))
+    local yyyy = tostring(year)
+
+    local formatted = config.databaseBirthDayFormat
+    formatted = formatted:gsub("DD", dd)
+    formatted = formatted:gsub("MM", mm)
+    formatted = formatted:gsub("YYYY", yyyy)
+
+    return formatted
+end
+
+---@param src number
+---@param sub? boolean
+---@return string
 local function getPlayerLicense(src, sub)
     local isType2 = false
-    local license = GetPlayerIdentifierByType(src, config.identifier.type)
+    local license = GetPlayerIdentifierByType(tostring(src), config.identifier.type)
     if not license then
         isType2 = true
-        license = GetPlayerIdentifierByType(src, "discord")
+        license = GetPlayerIdentifierByType(tostring(src), "license")
     end
-    return sub and license:gsub(string.format("%s:", isType2 and "discord" or config.identifier.type), "") or license
+    return sub and license:gsub(string.format("%s:", isType2 and "license" or config.identifier.type), "") or license
 end
 
 local function GiveStarterItems(src)
@@ -68,11 +84,13 @@ local function loadHouseData(src)
     TriggerClientEvent("qb-houses:client:setHouseConfig", src, Houses)
 end
 
-tgiCore.Callback.Register('tgiann-multichar:spawnselector:getOwnedHouses', function(_, cid)
+lib.callback.register('tgiann-multichar:spawnselector:getOwnedHouses', function(_, cid)
     local houses = MySQL.query.await('SELECT * FROM player_houses WHERE citizenid = ?', { cid })
     return houses
 end)
 
+---@param identifier string
+---@return {model: number, skin: table} | nil
 local function getSkinData(identifier)
     local skinData
     if config.tgiann_clothing then
@@ -101,7 +119,7 @@ local function getSkinData(identifier)
             }
         end
     elseif config.framework == "qb" then -- CRM Using same table as qb-clothing
-        local result = MySQL.single.await('SELECT `skin`, `model` FROM playerskins WHERE citizenid = ? AND active = ?', { identifier, 1 })
+        local result = MySQL.single.await('SELECT `skin`, `model` FROM playerskins WHERE citizenid = ? AND active = 1', { identifier })
         skinData = {
             model = result?.model or `mp_m_freemode_01`,
             skin = result?.skin and json.decode(result.skin) or {}
@@ -142,27 +160,29 @@ function getPlayerChars(src)
                     uiData = {
                         {
                             icon = "bank.svg",
-                            label = lang.bank,
-                            value = tgiCore.FormatNum(data.accounts.bank) .. "$"
+                            label = "bank",
+                            value = data.accounts.bank,
+                            isMoney = true
                         },
                         {
                             icon = "money.svg",
-                            label = lang.money,
-                            value = tgiCore.FormatNum(data.accounts.money) .. "$"
+                            label = "money",
+                            value = data.accounts.money,
+                            isMoney = true
                         },
                         {
                             icon = "dob.svg",
-                            label = lang.dateOfBirth,
+                            label = "dateOfBirth",
                             value = data.dateofbirth
                         },
                         {
                             icon = "sex.svg",
-                            label = lang.sex,
-                            value = data.sex == "m" and lang.sexMale or lang.sexFemale
+                            label = "sex",
+                            value = data.sex == "m" and "sexMale" or "sexFemale"
                         },
                         {
                             icon = "height.svg",
-                            label = lang.height,
+                            label = "height",
                             value = data.height .. "cm"
                         },
                     }
@@ -200,23 +220,25 @@ function getPlayerChars(src)
                 uiData = {
                     {
                         icon = "bank.svg",
-                        label = lang.bank,
-                        value = tgiCore.FormatNum(data.money.bank) .. "$"
+                        label = "bank",
+                        value = data.money.bank,
+                        isMoney = true
                     },
                     {
                         icon = "money.svg",
-                        label = lang.money,
-                        value = tgiCore.FormatNum(data.money.cash) .. "$"
+                        label = "money",
+                        value = data.money.cash,
+                        isMoney = true
                     },
                     {
                         icon = "dob.svg",
-                        label = lang.dateOfBirth,
+                        label = "dateOfBirth",
                         value = data.charinfo.birthdate
                     },
                     {
                         icon = "sex.svg",
-                        label = lang.sex,
-                        value = data.charinfo.gender == 0 and lang.sexMale or lang.sexFemale
+                        label = "sex",
+                        value = data.charinfo.gender == 0 and "sexMale" or "sexFemale"
                     },
                 }
             }
@@ -230,7 +252,8 @@ function getPlayerChars(src)
     return charData
 end
 
-function getPlayerCharAmounts(src)
+---@return number, string ---Character Amount, Player Identifier
+function getPlayerCharAmount(src)
     local identifier = getPlayerLicense(src)
     if config.framework == "esx" then
         local esxIdentifier = identifier:gsub(string.format("%s:", config.identifier.type), "")
@@ -238,10 +261,10 @@ function getPlayerCharAmounts(src)
     elseif config.framework == "qb" then
         result = MySQL.single.await('SELECT COUNT(*) FROM players WHERE `' .. config.identifier.column .. '` = ?', { identifier })
     end
-    return result["COUNT(*)"]
+    return result["COUNT(*)"], identifier
 end
 
-tgiCore.Callback.Register("tgiann-multichar:multichar:deleteChar", function(source, playerData)
+lib.callback.register("tgiann-multichar:multichar:deleteChar", function(source, playerData)
     local src = source
     local playerIdentifier = getPlayerLicense(src)
 
@@ -284,12 +307,12 @@ end)
 RegisterNetEvent("tgiann-multichar:multichar:createChar")
 AddEventHandler("tgiann-multichar:multichar:createChar", function(charData)
     local src = source
-    if config.changePlayerBucketWhenCreatingChar then SetPlayerRoutingBucket(src, src) end
+
     if config.framework == "esx" then
         local data = {
             firstname = charData.firstName,
             lastname = charData.lastName,
-            dateofbirth = string.format("%s/%s/%s", charData.day, charData.month, charData.year),
+            dateofbirth = formatBirthDate(charData.day, charData.month, charData.year),
             sex = charData.isMale and "m" or "f",
             height = charData.height
         }
@@ -298,12 +321,13 @@ AddEventHandler("tgiann-multichar:multichar:createChar", function(charData)
         TriggerClientEvent("tgiann-multichar:multichar:esxCharCreated", src)
     elseif config.framework == "qb" then
         local newData = {}
+
         newData.cid = charData.createCharIndex
         newData.charinfo = {
             firstname = charData.firstName,
             lastname = charData.lastName,
             nationality = "",
-            birthdate = string.format("%s/%s/%s", charData.day, charData.month, charData.year),
+            birthdate = formatBirthDate(charData.day, charData.month, charData.year),
             gender = charData.isMale and 0 or 1,
             height = charData.height,
             cid = charData.createCharIndex
@@ -324,7 +348,7 @@ AddEventHandler("tgiann-multichar:multichar:createChar", function(charData)
     GiveStarterItems(src)
 end)
 
-tgiCore.Callback.Register("tgiann-multichar:spawnselector:CharacterChosen", function(source, identifier)
+lib.callback.register("tgiann-multichar:spawnselector:CharacterChosen", function(source, identifier)
     local src = source
     if config.framework == "esx" then
         TriggerEvent("esx:onPlayerJoined", src, removeAfterDelimiter(identifier, ":"))
@@ -354,17 +378,26 @@ end)
 exports("Logout", playerLogout)
 
 -- the player increases the character unlock slot by one with each purchase
+-- https://docs.tgiann.com/scripts/tgiann-multicharacter-+-spawn-selector/guides/tebex-integration
 RegisterCommand("tbx_multichar_limit", function(source, args)
     if source > 0 then return end
     local tbxId = args[1]
+    assert(tbxId, "tbx_multichar_limit Command: Invalid tbxId provided")
+
     local customerId = args[2]
+    assert(customerId, "tbx_multichar_limit Command: No customerId provided")
+
     local serverId = tonumber(args[3])
+    assert(serverId, "tbx_multichar_limit Command: No serverId provided")
+
     local identifier = getPlayerLicense(serverId)
+    assert(identifier, "tbx_multichar_limit Command: No identifier found for serverId " .. serverId)
 
     MySQL.insert('INSERT INTO tgiann_multichar (identifier, customerId) VALUES (?, ?) ON DUPLICATE KEY UPDATE `limit`=`limit`+1', {
         identifier,
         customerId,
     })
+    print(("[^2INFO^7] Tebex Customer ^5%s^7 (tbxId: ^5%s^7) has purchased an additional character slot on identifier ^5%s^7"):format(customerId, tbxId, identifier))
 end)
 
 if config.framework == "esx" then
@@ -375,23 +408,23 @@ if config.framework == "esx" then
         deferrals.defer()
         local src = source
         local identifier = removeBeforeDelimiter(getPlayerLicense(src), ":")
-    
+
         if not identifier then
-            return deferrals.done(("Unable to retrieve player identifier.\nIdentifier type: %s\nMake sure Discord is running and connected."):format(config.identifier.type))  -- ERWEITERE ERROR MESSAGE
+            return deferrals.done(("Unable to retrieve player identifier.\nIdentifier type: %s"):format(config.identifier.type))
         end
-    
+
         if oneSyncState == "off" or oneSyncState == "legacy" then
             return deferrals.done(("[ESX] ESX Requires Onesync Infinity to work. This server currently has Onesync set to: %s"):format(oneSyncState))
         end
-    
+
         if not esxEnableDebug and tgiCore.core.Players[identifier] then
-            return deferrals.done(("[TGIANN Multichar] A player is already connected to the server with this Discord ID.\nYour identifier: %s:%s"):format(config.identifier.type, identifier))  -- ÄNDERE "identifier" zu "Discord ID"
+            return deferrals.done(("[TGIANN Multichar] A player is already connected to the server with this identifier.\nYour identifier: %s:%s"):format(config.identifier.type, identifier))
         end
-    
+
         deferrals.done()
     end)
 elseif config.framework == "qb" then
-    tgiCore.Callback.Register('tgiann-multichar:apartments:GetOwnedApartment', function(src, cid)
+    lib.callback.register('tgiann-multichar:apartments:GetOwnedApartment', function(src, cid)
         if cid then
             local result = MySQL.query.await('SELECT * FROM apartments WHERE citizenid = ?', { cid })
             return result[1]
@@ -404,13 +437,13 @@ elseif config.framework == "qb" then
 end
 
 if config.nolag_properties then
-    tgiCore.Callback.Register("tgiann-multichar:nolag_properties:GetAllProperties", function(_, identifier)
+    lib.callback.register("tgiann-multichar:nolag_properties:GetAllProperties", function(_, identifier)
         return exports.nolag_properties:GetAllProperties(identifier, "user")
     end)
 end
 
 if config.ps_housing then
-    tgiCore.Callback.Register("tgiann-multichar:ps_housing:getPlayerHousesAndApart", function(_, identifier)
-        return MySQL.query.await('SELECT * FROM properties WHERE owner_citizenid = ?', { cid })
+    lib.callback.register("tgiann-multichar:ps_housing:getPlayerHousesAndApart", function(_, identifier)
+        return MySQL.query.await('SELECT * FROM properties WHERE owner_citizenid = ?', { identifier })
     end)
 end

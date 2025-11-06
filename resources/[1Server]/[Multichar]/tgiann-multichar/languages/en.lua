@@ -59,4 +59,5 @@ config.langs.en = {
     animationsdesc = "Change your animations/poses and stand out more in the Picture",
 
     charLimitError = "You do not have the authority to unlock a character, please contact the server administrators!",
+    blackListNameError = "You cannot use this name, please choose another name! (%s)",
 }

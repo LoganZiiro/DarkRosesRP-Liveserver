@@ -1,9 +1,10 @@
 fx_version "cerulean"
 game "gta5"
 lua54 "yes"
-version "1.3.1"
+version "1.6.1"
 
 dependencies {
+	"ox_lib",
 	"tgiann-core",
 }
 
@@ -25,8 +26,11 @@ escrow_ignore {
 }
 
 shared_scripts {
+	"@ox_lib/init.lua",
+	"@qb-apartments/config.lua", -- if you are using esx delete this line
 	"configs/*.lua",
 	"languages/*.lua",
+	"shared/*.lua",
 }
 
 client_scripts {
@@ -35,6 +39,7 @@ client_scripts {
 
 server_scripts {
 	"@oxmysql/lib/MySQL.lua",
+	"@tgiann-core/server/databaseCreator/main.lua",
 	"server/*.lua",
 }
 

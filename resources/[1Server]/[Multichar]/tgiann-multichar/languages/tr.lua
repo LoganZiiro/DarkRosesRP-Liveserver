@@ -59,4 +59,5 @@ config.langs.tr = {
     animationsdesc = "Hareketlerini değiştir ve fotoğrafta daha fazla ön plana çık",
 
     charLimitError = "Karakter açmak için yetkin yok lütfen sunucu yetkilileri ile iletişime geç!",
+    blackListNameError = "Bu ismi kullanamazsın, lütfen başka bir isim seç! (%s)",
 }

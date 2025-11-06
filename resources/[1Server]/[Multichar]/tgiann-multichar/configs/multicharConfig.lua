@@ -21,6 +21,8 @@ config.discordPermChartersLimit = {
 }
 
 config.starterItems = {
+    { item = "bread", amount = 5 },
+    { item = "water", amount = 5 },
 }
 
 config.charMinLenght = {
@@ -112,6 +114,7 @@ if config.tgiann_clothing then
     }
     config.deleteTables.esx[#config.deleteTables.esx + 1] = data
     config.deleteTables.qb[#config.deleteTables.qb + 1] = data
+    config.changePlayerBucketWhenCreatingChar = true
 end
 
 if GetResourceState("tgiann-inventory") ~= "missing" then

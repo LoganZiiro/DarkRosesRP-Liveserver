@@ -1,3 +1,4 @@
+config.spawnSelectorEnable = false
 config.showLastLocation = true
 config.lastLocationIcon = "lastLocation.svg"
 

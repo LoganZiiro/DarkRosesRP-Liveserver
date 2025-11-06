@@ -15,6 +15,9 @@ function newCharOpened(spawnData)
             TriggerEvent('qb-clothes:client:CreateFirstCharacter')
         end
     end
+    if not config.changePlayerBucketWhenCreatingChar then
+        exports["tgiann-core"]:SetPlayerRoutingBucket(0)
+    end
 end
 
 function loadPedClothing(skinData, charPed)
@@ -48,69 +51,67 @@ function multiCharMenuOpened()
 end
 
 function spawnChar(isNewChar, selectedCharData, spawnCoords, spawnData)
-    spawnCharBefore()
+    spawnCharBefore(false)
     if config.framework == "esx" then -- I Hate ESX
         local skinData = selectedCharData?.skinData
-        tgiCore.Callback.NoAwait("tgiann-multichar:spawnselector:CharacterChosen", function()
-            SetPlayerInvincible(PlayerPedId(), false)
-            SetEntityCoordsNoOffset(PlayerPedId(), spawnCoords.x, spawnCoords.y, spawnCoords.z, false, false, false, true)
-            NetworkResurrectLocalPlayer(spawnCoords.x, spawnCoords.y, spawnCoords.z, spawnCoords.w or 0.0, true, true, false)
-            TriggerEvent('playerSpawned', { -- OLD ESX Support
-                x = spawnCoords.x,
-                y = spawnCoords.y,
-                z = spawnCoords.z,
-                heaidng = spawnCoords.w or 0.0,
-                model = skinData?.model,
-            })
+        lib.callback.await("tgiann-multichar:spawnselector:CharacterChosen", false, selectedCharData.playerData.identifier)
+        SetPlayerInvincible(PlayerPedId(), false)
+        SetEntityCoordsNoOffset(PlayerPedId(), spawnCoords.x, spawnCoords.y, spawnCoords.z, false, false, false)
+        NetworkResurrectLocalPlayer(spawnCoords.x, spawnCoords.y, spawnCoords.z, spawnCoords.w or 0.0, 0, true)
+        TriggerEvent('playerSpawned', { -- OLD ESX Support
+            x = spawnCoords.x,
+            y = spawnCoords.y,
+            z = spawnCoords.z,
+            heaidng = spawnCoords.w or 0.0,
+            model = skinData?.model,
+        })
 
-            if config.tgiann_clothing or config.rcore_clothing then
-                return
-            end
-            if skinData then
-                if not skinData.model then
-                    if skinData.sex == "female" then
-                        skin.sex = 1
-                    else
-                        skin.sex = 0
-                    end
+        if config.tgiann_clothing or config.rcore_clothing then
+            return
+        end
+        if skinData then
+            if not skinData.model then
+                if skinData.sex == "female" then
+                    skin.sex = 1
+                else
+                    skin.sex = 0
                 end
-                TriggerEvent("skinchanger:loadSkin", skin)
             end
-        end, selectedCharData.playerData.identifier)
+            TriggerEvent("skinchanger:loadSkin", skin)
+        end
     elseif config.framework == "qb" then
         if isNewChar then
             newCharOpened(spawnData)
         else
             teleportPlayer(spawnCoords)
-            tgiCore.Callback.NoAwait("tgiann-multichar:spawnselector:CharacterChosen", function()
-                local PlayerData = tgiCore.core.Functions.GetPlayerData()
-                local insideMeta = PlayerData.metadata?.inside
-                if spawnData?.isLast and insideMeta then -- last location
-                    if insideMeta.house ~= nil then
-                        local houseId = insideMeta.house
-                        TriggerEvent('qb-houses:client:LastLocationHouse', houseId)
-                    elseif insideMeta.apartment.apartmentType ~= nil or insideMeta.apartment.apartmentId ~= nil then
-                        local apartmentType = insideMeta.apartment.apartmentType
-                        local apartmentId = insideMeta.apartment.apartmentId
-                        TriggerEvent('qb-apartments:client:LastLocationHouse', apartmentType, apartmentId)
-                    end
-                elseif spawnData?.isHouse then
-                    TriggerEvent('qb-houses:client:enterOwnedHouse', spawnCoords)
-                    TriggerServerEvent('qb-houses:server:SetInsideMeta', 0, false)
-                    TriggerServerEvent('qb-apartments:server:SetInsideMeta', 0, 0, false)
-                else
-                    TriggerServerEvent('qb-houses:server:SetInsideMeta', 0, false)
-                    TriggerServerEvent('qb-apartments:server:SetInsideMeta', 0, 0, false)
+            lib.callback.await("tgiann-multichar:spawnselector:CharacterChosen", false, selectedCharData.playerData.citizenid)
+            local PlayerData = tgiCore.core.Functions.GetPlayerData()
+            local insideMeta = PlayerData.metadata?.inside
+            if spawnData?.isLast and insideMeta then -- last location
+                if insideMeta.house ~= nil then
+                    local houseId = insideMeta.house
+                    TriggerEvent('qb-houses:client:LastLocationHouse', houseId)
+                elseif insideMeta.apartment.apartmentType ~= nil or insideMeta.apartment.apartmentId ~= nil then
+                    local apartmentType = insideMeta.apartment.apartmentType
+                    local apartmentId = insideMeta.apartment.apartmentId
+                    TriggerEvent('qb-apartments:client:LastLocationHouse', apartmentType, apartmentId)
                 end
-                TriggerServerEvent('QBCore:Server:OnPlayerLoaded')
-                TriggerEvent('QBCore:Client:OnPlayerLoaded')
-            end, selectedCharData.playerData.citizenid)
+            elseif spawnData?.isHouse then
+                TriggerEvent('qb-houses:client:enterOwnedHouse', spawnCoords)
+                TriggerServerEvent('qb-houses:server:SetInsideMeta', 0, false)
+                TriggerServerEvent('qb-apartments:server:SetInsideMeta', 0, 0, false)
+            else
+                TriggerServerEvent('qb-houses:server:SetInsideMeta', 0, false)
+                TriggerServerEvent('qb-apartments:server:SetInsideMeta', 0, 0, false)
+            end
+            TriggerServerEvent('QBCore:Server:OnPlayerLoaded')
+            TriggerEvent('QBCore:Client:OnPlayerLoaded')
         end
     end
 end
 
 function setEntityCoords(ped, x, y, z)
-    SetEntityCoords(ped, x + 0.0, y + 0.0, z + 0.0)
+    SetEntityCoords(ped, x + 0.0, y + 0.0, z + 0.0, false, false, false, false)
 end
 
 function setEntityHeading(ped, heading)
@@ -118,12 +119,12 @@ function setEntityHeading(ped, heading)
 end
 
 function teleportPlayer(coords)
-    SetEntityCoords(PlayerPedId(), coords.x + 0.0, coords.y + 0.0, coords.z + 0.0)
+    SetEntityCoords(cache.ped, coords.x + 0.0, coords.y + 0.0, coords.z + 0.0, false, false, false, false)
 end
 
 function takeScreenShoot()
-    local url = tgiCore.Callback.Await("tgiann-multichar:multichar:getScreenshotURL")
-    TriggerEvent("tgiann-multichar:notif", lang.photoUrlCopied, "success", 2500)
+    local url = lib.callback.await("tgiann-multichar:multichar:getScreenshotURL", false)
+    Notify("photoUrlCopied", "success", 2500)
     return url
 end
 
@@ -131,7 +132,7 @@ function getExtraSpawnLocations(selectedCharData)
     local data = {}
     if config.framework == "qb" then
         if config.qb_houses then
-            local houses = tgiCore.Callback.Await('tgiann-multichar:spawnselector:getOwnedHouses', selectedCharData.playerData.citizenid)
+            local houses = lib.callback.await('tgiann-multichar:spawnselector:getOwnedHouses', false, selectedCharData.playerData.citizenid)
             for i = 1, #houses do
                 data[#data + 1] = {
                     label = Houses[houses[i].house].adress,
@@ -146,7 +147,7 @@ function getExtraSpawnLocations(selectedCharData)
         end
 
         if config.qb_apartments then
-            local result = tgiCore.Callback.Await('tgiann-multichar:apartments:GetOwnedApartment', selectedCharData.playerData.citizenid)
+            local result = lib.callback.await('tgiann-multichar:apartments:GetOwnedApartment', false, selectedCharData.playerData.citizenid)
             if result then
                 local apartData = Apartments.Locations[result.type]
                 data[#data + 1] = {
@@ -167,7 +168,7 @@ function getExtraSpawnLocations(selectedCharData)
     end
 
     if config.qs_housing then
-        local result = tgiCore.Callback.Await('tgiann-multichar:spawnselector:getQsHousing', selectedCharData.playerData.citizenid or selectedCharData.playerData.identifier)
+        local result = lib.callback.await('tgiann-multichar:spawnselector:getQsHousing', false, selectedCharData.playerData.citizenid or selectedCharData.playerData.identifier)
         if result then
             for i = 1, #result do
                 local houseData = result[i]
@@ -183,7 +184,7 @@ function getExtraSpawnLocations(selectedCharData)
     end
 
     if config.tgiann_house then
-        local result = tgiCore.Callback.Await('tgiann-house:getPlayerHouses', selectedCharData.playerData.citizenid or selectedCharData.playerData.identifier)
+        local result = tgiCore.Callback.Await('tgiann-house:getPlayerHouses', false, selectedCharData.playerData.citizenid or selectedCharData.playerData.identifier)
         if result then
             for i = 1, #result do
                 local houseData = exports["tgiann-house"]:getHouseData(result[i].name)
@@ -214,7 +215,7 @@ function getExtraSpawnLocations(selectedCharData)
 
     if config.nolag_properties then
         ---{id: number, label: string, price: number, type: string, doorLocked: boolean, coords: vector3|vector4, hasKey: boolean} The properties that are owned by the specified owner.
-        local result = tgiCore.Callback.Await('tgiann-multichar:nolag_properties:GetAllProperties', selectedCharData.playerData.citizenid or selectedCharData.playerData.identifier)
+        local result = lib.callback.await('tgiann-multichar:nolag_properties:GetAllProperties', false, selectedCharData.playerData.citizenid or selectedCharData.playerData.identifier)
         if result then
             for i = 1, #result do
                 local propertyData = result[i]
@@ -229,7 +230,7 @@ function getExtraSpawnLocations(selectedCharData)
     end
 
     if config.ps_housing then
-        local houses = tgiCore.Callback.Await('tgiann-multichar:spawnselector:getOwnedHouses', selectedCharData.playerData.citizenid)
+        local houses = lib.callback.await('tgiann-multichar:spawnselector:getOwnedHouses', false, selectedCharData.playerData.citizenid)
         if houses then
             for i = 1, #houses do
                 ---{id: number, label: string, price: number, type: string, doorLocked: boolean, coords: vector3|vector4, hasKey: boolean} The properties that are owned by the specified owner.
@@ -275,7 +276,7 @@ AddEventHandler("tgiann-multichar:multichar:qbCharCreated", function()
         end
         setupSpawns(apartSpawnmLocations, false)
     else
-        spawnCharBefore()
+        spawnCharBefore(true)
         newCharOpened()
         TriggerServerEvent('qb-houses:server:SetInsideMeta', 0, false)
         TriggerServerEvent('qb-apartments:server:SetInsideMeta', 0, 0, false)
@@ -284,6 +285,6 @@ end)
 
 RegisterNetEvent("tgiann-multichar:multichar:esxCharCreated")
 AddEventHandler("tgiann-multichar:multichar:esxCharCreated", function()
-    spawnCharBefore()
+    spawnCharBefore(true)
     newCharOpened()
 end)
