@@ -1,6 +1,6 @@
 Config = {}
 
-Config.Locale = 'de';
+Config.Locale = 'en';
 
 -- Position configuration: 'right' or 'left'
 Config.Position = 'right'
@@ -173,7 +173,7 @@ Config.Themes = {
     }
 }
 
-Config.NuiFocus = 'F11';
+Config.NuiFocus = 'F10';
 Config.History = 'H';
 
 Config.Theme = 'night'
