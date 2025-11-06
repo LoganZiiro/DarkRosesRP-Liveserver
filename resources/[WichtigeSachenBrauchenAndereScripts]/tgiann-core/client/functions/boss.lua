@@ -6,6 +6,7 @@ end
 
 --- Open boss menu for player job
 tgiCore.OpenBossMenu = function()
+    if not tgiCore.isBoss() then return end
     if config.tgiannServer then
         TriggerEvent('esx_society:openBossMenu', PlayerData.job.name, function(_, menu)
             menu.close()

@@ -49,42 +49,37 @@ end)
 
 local function updateUiClientData()
     sendNuiMessage("updateClientData", {
-        lang = langs[config.lang],
         config = {
-            textUiLocation = config.textUiLocation
+            textUiLocation = configCore.textUiLocation,
+            locale = config.locale
         },
-        defaultColor = config.defaultColor
+        defaultColor = config.defaultColor,
+        defaultLang = config.lang,
     })
 end
-
-local playerLoadedEvent = custom.playerLoadedEvent.active and custom.playerLoadedEvent.event or 'tgiCore:Client:OnPlayerLoaded'
-AddEventHandler(playerLoadedEvent, updateUiClientData)
-AddEventHandler('onResourceStart', function(resourceName)
-    if GetCurrentResourceName() ~= resourceName then return end
-    Wait(2000)
-    updateUiClientData()
-end)
 
 AddEventHandler('onResourceStop', function(resourceName)
     if not PlayerData then return end
     if GetCurrentResourceName() == resourceName then return end
     if not string.find(resourceName, "tgiann") then return end
     while GetResourceState(resourceName) ~= "started" do Wait(100) end
-    Wait(1000)
-    TriggerEvent("tgiCore:Client:OnPlayerLoaded", PlayerData)
+    SetTimeout(1000, function()
+        TriggerEvent("tgiCore:Client:OnPlayerLoaded", PlayerData)
+        TriggerEvent("tgiann:changeLanguage", config.lang)
+    end)
 end)
 
-if custom.deadReviveEvent.active then
-    RegisterNetEvent(custom.deadReviveEvent.deadEvent)
-    AddEventHandler(custom.deadReviveEvent.deadEvent, function(data)
+if configCore.custom.deadReviveEvent.active then
+    RegisterNetEvent(configCore.custom.deadReviveEvent.deadEvent)
+    AddEventHandler(configCore.custom.deadReviveEvent.deadEvent, function(data)
         TriggerEvent("tgiCore:playerdead", data ~= nil and data or true)
     end)
-    RegisterNetEvent(custom.deadReviveEvent.reviveEvent)
-    AddEventHandler(custom.deadReviveEvent.reviveEvent, function(data)
+    RegisterNetEvent(configCore.custom.deadReviveEvent.reviveEvent)
+    AddEventHandler(configCore.custom.deadReviveEvent.reviveEvent, function(data)
         TriggerEvent("tgiCore:playerdead", data ~= nil and data or false)
     end)
 elseif config.wasabi_ambulance then
-    AddStateBagChangeHandler("dead", ('player:%s'):format(GetPlayerServerId(PlayerId())), function(bagName, key, value)
+    AddStateBagChangeHandler("dead", ('player:%s'):format(GetPlayerServerId(PlayerId())), function(bagName, _, value)
         local entity = GetEntityFromStateBagName(bagName)
         if entity == 0 then return end
         TriggerEvent("tgiCore:playerdead", value)
@@ -94,4 +89,9 @@ end
 RegisterNetEvent("tgiann-lumihud:setLumiHudColor")
 AddEventHandler("tgiann-lumihud:setLumiHudColor", function(color)
     sendNuiMessage("setLumiHudColor", color)
+end)
+
+RegisterNuiCallback("uiReady", function(_, cb)
+    updateUiClientData()
+    cb("")
 end)

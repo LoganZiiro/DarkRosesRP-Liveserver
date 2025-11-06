@@ -1,4 +1,3 @@
-local lang = langs[config.lang]
 local esxDuty = nil
 
 --- @return boolean @true if on duty, false if off duty
@@ -34,10 +33,11 @@ function tgiCore.ToggleDuty()
                 esxDuty = false
             else
                 local p = promise.new()
+                -- ESX'in callback sistemi gerekli! ox lib'in callback'i ile çalışmaz!
                 tgiCore.core.TriggerServerCallback('esx_service:enableService', function(canTakeService, maxInService, inServiceCount)
                     esxDuty = canTakeService
                     if not canTakeService then
-                        tgiCore.notif(lang.dutyFull, "error")
+                        Notify("dutyFull", "error")
                         return p:resolve("dutyFull")
                     end
                     p:resolve("onDuty")

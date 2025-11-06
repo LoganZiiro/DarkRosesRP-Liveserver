@@ -1,4 +1,4 @@
-screenshot = {
+configCore.screenshot = {
     fivemanage     = {  -- https://fivemanage.com
         active = false, -- Set to true to enable fivemanage
         api = '',       -- Fivemmanage API Key
