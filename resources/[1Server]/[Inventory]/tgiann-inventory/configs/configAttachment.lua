@@ -1,5 +1,6 @@
 config.attachment = {}
-config.attachment.enable = true -- adds attachments menu to right click menu
+config.attachment.enable = true             -- adds attachments menu to right click menu
+config.attachment.closeWhenInvClosed = true -- closes attachment menu when inventory is closed
 config.attachment.location = {
     enable = true,
     locations = {

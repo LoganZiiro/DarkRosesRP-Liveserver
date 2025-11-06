@@ -23,6 +23,8 @@ config.langs.tr = {
     dontHaveAmountNecessaryItem = "Yeteri Kadar Sayıda Eşyaya Sahip Değilsin",
     itemCrafted = "Eşya Üretildi",
     notSuccesCraft = "Tüh Üretim Yandı",
+    craftingItem = "%s Üretiliyor",
+    openCraftingBench = "Üretim Tezgahını Aç",
     cantOpenFromBackSeat = "Arka Koltuktan Torpidoyu Açamazsın!",
     trunkLocked = "Bagaj Kilitli",
     noTrunk = "Bu Aracın Bagajı Yok",
@@ -47,6 +49,7 @@ config.langs.tr = {
     customImgUrlPlaceholder = "Yeni Resim Linki",
     customLabelPlaceholder = "Yeni Eşya İsmi",
     cantChangeOnHandWeapon = "Elindeki Silahın Yerini Değiştiremezsin!",
+    cantGiveHandWeapon = "Elindeki Silahı Veremezsin!",
     cantChangeOtherPlayerOnHandWeapon = "Başka Oyuncunun Elindeki Silahın Yerini Değiştiremezsin",
     isNotUrCar = "Bu Araç Sana Ait Değil",
     uCantStoreItem = "Bu eşyayı bu envanterde depolayamazsın",
@@ -71,10 +74,9 @@ config.langs.tr = {
     ammoFull = "Silahın Mermisi Zaten Dolu",
     wrongAmmo = "Bu Silaha Bu Mermiyi Doldurmazsın",
     noWeaponHand = "Elinde Silah Yok!",
-    weaponHand = "Silahı Eline Aldın; ",
-    removeWeaponHand = "Silahı Elinden Bıraktın; ",
+    weaponHand = "Silahı Eline Aldın; %s",
+    removeWeaponHand = "Silahı Elinden Bıraktın; %s",
 
-    cantPickupGround = "Alamazsın",
     pickUpGround = "Yerden Al",
     pickUpGroundMoney = "Yerden Parayı Al",
     pickUpGorundItems = "Yerden Eşyayı Al",
@@ -83,6 +85,9 @@ config.langs.tr = {
     takeOffArmor = "Zırhı Çıkar",
     wearingArmor = "Zırhı Giyiyorsun...",
     takeOffArmorSlotFull = "Çıkarmak istediğin slot dolu",
+    noArmorForPlate = "Zırh Plakası için giydiğin bir zırh yok! Önce bir zırh giymelisin",
+    armorFullForPlate = "Zırh Plakası için giydiğin zırhda yer yok!",
+    wearingPlate = "Zırh Plakası Zırha Yerleştiriliyor...",
 
     -- Settings
     settingsHeader = "Envanter Ayarlar",
@@ -127,10 +132,11 @@ config.langs.tr = {
     escClose = "<b>ESC</b> İle Kapat",
     added = "Eklendi",
     removed = "Silindi",
+    copySerialNumber = "Seri Numarasını Kopyala",
+    serialNumberCopied = "Seri Numarası Kopyalandı",
 
     -- Info Menu
     infoInventory = "Envanter",
-    infoMouseRight = "Bırak/Al/Kullan",
     info2xMouseLeft = "Çift Tıklayarak Hızlı Kullan",
     infoShiftMouseRight = "Hızlı Taşı",
     infoShop = "Mağaza",
@@ -139,6 +145,12 @@ config.langs.tr = {
     infoCraft = "Üretim",
     infoCraftMouseRight = "Üret",
     infoCraftShiftMouseRight = "Hızlı Üret",
+    infoShiftSplitMove = "Taşırken yarısını al",
+    infotAltOne = "Taşırken 1 adet al",
+    infoMouseLeft = "Sol Fare",
+    infoMouseRight = "Sağ Fare",
+    infoKeyboardShift = "Sol Shift",
+    infoKeyboardAlt = "Sol Alt",
 
     -- Clothe Box
     c_helmet = "Şapka",
@@ -253,5 +265,7 @@ config.langs.tr = {
     banRemoveMinusAmount = "Eksi Değerde Eşya Silme | İtem: %s Adet: %s",
     banCustomShop = "Configde Olmayan Shop Açımı! Shop: %s",
     banOpeningOtherPlayerInventoryFromDistance = "Uzak Mesafeden Oyuncunun Envanterini Açmak | Envanterin Sahibnin ID'si: %s | Mesafe: %s",
-    banClientOpenInventory = "Client'dan Envanter Açımı"
+    banClientOpenInventory = "Client'dan Envanter Açımı",
+    banOpeningInventoryFromDistance = "Uzak Mesafeden Envanter Açımı | Envanter: %s",
+    banOpeningInventoryWithoutJob = "İzinsiz Job Envanteri Açımı | Envanter: %s | Meslek: %s",
 }

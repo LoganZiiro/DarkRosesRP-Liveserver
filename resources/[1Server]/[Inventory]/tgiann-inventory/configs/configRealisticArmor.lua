@@ -1,20 +1,68 @@
 --[[
-    Update Video: https://youtu.be/q4L8zVDOIus
-    To ensure the system works, add the default item list to the items.lua file or configure the settings below. Make sure the item is unique and usable.
+    Update Video: https://youtu.be/Frs-YMCIiaU
+    To ensure the system works, add the default item list to the items.lua file or configure the settings below. Make sure the item is usable.
 
-    t_armor_heavy = { name = 't_armor_heavy', label = 'Heavy Armor', weight = 100, type = 'item', image = 't_armor_heavy.png', unique = true, useable = true, shouldClose = true, description = '' },
-    t_armor_light = { name = 't_armor_light', label = 'Light Armor', weight = 100, type = 'item', image = 't_armor_light.png', unique = true, useable = true, shouldClose = true, description = '' },
+    t_armor_heavy = { name = 't_armor_heavy', label = 'Heavy Armor', weight = 100, type = 'item', image = 't_armor_heavy.png', useable = true, shouldClose = true, description = '' },
+    t_armor_light = { name = 't_armor_light', label = 'Light Armor', weight = 100, type = 'item', image = 't_armor_light.png', useable = true, shouldClose = true, description = '' },
+
+    t_armor_plate_heavy = { name = 't_armor_plate_heavy', label = 'Heavy Armor Plate', weight = 100, type = 'item', image = 't_armor_plate_heavy.png', useable = true, shouldClose = true, description = '' },
+    t_armor_plate_light = { name = 't_armor_plate_light', label = 'Light Armor Plate', weight = 100, type = 'item', image = 't_armor_plate_light.png', useable = true, shouldClose = true, description = '' },
 ]]
+
+---@type ConfigRealisticArmor
 config.realisticArmor = {
-    active = true,                      -- If set to `true`, this system will be activated.
-    checkClothe = true,                 -- If true, if the player has no armor value and is wearing armor as an outfit, it will remove this outfit
-    items = {
-        t_armor_heavy = {               -- Item name
-            armor = 100,                -- The armor value that will be added when the player equips armor.
+    active = true,      -- If set to `true`, this system will be activated.
+    checkClothe = true, -- If true, if the player has no armor value and is wearing armor as an outfit, it will remove this outfit
+    armorPlateItems = {
+        {
+            itemName = 't_armor_plate_heavy', -- Item name
+            addArmor = 50,                    -- The armor value that will be added when the player equips armor plate.
+            progressbar = {
+                active = true,
+                label = "wearingPlate", -- u can change from language file
+                time = 4000,
+                anims = {
+                    animDict = "missmic4",
+                    anim = "michael_tux_fidget",
+                    flags = 49,
+                },
+                disables = {
+                    disableMovement = false,
+                    disableCarMovement = true,
+                    disableMouse = false,
+                    disableCombat = true,
+                }
+            }
+        },
+        {
+            itemName = 't_armor_plate_light', -- Item name
+            addArmor = 25,                    -- The armor value that will be added when the player equips armor plate.
+            progressbar = {
+                active = true,
+                label = "wearingPlate", -- u can change from language file
+                time = 2100,
+                anims = {
+                    animDict = "missmic4",
+                    anim = "michael_tux_fidget",
+                    flags = 49,
+                },
+                disables = {
+                    disableMovement = false,
+                    disableCarMovement = true,
+                    disableMouse = false,
+                    disableCombat = true,
+                }
+            }
+        }
+    },
+    armorItems = {
+        {                               -- Item name
+            itemName = 't_armor_heavy',
+            maxArmor = 100,             -- The armor value that will be added when the player equips armor.
             progressbar = {
                 active = true,          -- If set to `true`, a progress bar will be displayed when the player equips armor.
                 label = "wearingArmor", -- u can change from language file
-                time = 1500,            -- Progress bar time
+                time = 8000,            -- Progress bar time
                 anims = {
                     animDict = "missmic4",
                     anim = "michael_tux_fidget",
@@ -62,12 +110,13 @@ config.realisticArmor = {
                 }
             }
         },
-        t_armor_light = {
-            armor = 50,
+        {
+            itemName = 't_armor_light',
+            maxArmor = 50,
             progressbar = {
                 active = true,
                 label = "wearingArmor", -- u can change from language file
-                time = 1500,
+                time = 5000,
                 anims = {
                     animDict = "missmic4",
                     anim = "michael_tux_fidget",

@@ -12,15 +12,20 @@ config.throwableWeapons = {
     weapon_acidpackage = true
 }
 
--- Required for police weapons. If the police weapon is added in your items.lua, the assigned jobs can use this weapon.
+config.removeWeaponWhenEnteringVehicle = false -- Remove the weapon when entering the vehicle
+config.weaponNotif = true                      -- Notification when the weapon is using or deusing
+
+-- Required for police weapons. If the police weapon is added in your items.lua, the assigned jobs can use this weapon. (Police weapons are automatically added to your item list.)
 -- Normal weapon: weapon_pistol
 -- Police weapon: weapon_police_pistol
-config.weaponPoliceJobs = { "police" }
-config.disableWeaponWhip = true       -- Disabling weapon whipping (if you use qb you can make it false)
-config.disableWeaponAnimation = false -- if true, the holster animation is active
-config.disableWeaponsAnimation = {    -- Holster animation is disabled for weapons added to the list
+config.weaponPoliceJobs = { "police" } -- Jobs that can use police weapons
+
+config.disableWeaponWhip = true        -- Disabling weapon whipping
+config.disableWeaponAnimation = false  -- Make this true if you want to disable the holster animation
+config.disableWeaponsAnimation = {     -- Holster animation is disabled for weapons added to the list
     weapon_snowball = true,
 }
+
 config.weaponAnimation = {
     police = {  -- Job name
         add = { -- Animation of grabbing the weapon in hand and duration (in ms)

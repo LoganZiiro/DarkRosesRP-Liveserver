@@ -1,9 +1,9 @@
 ---@param src number
----@param banLogType "banOpenOtherPlayerInventory" | "banGiveItemSelf" | "banGiveMinusAmount" | "banRemoveMinusAmount" | "banCustomShop" | "banOpeningOtherPlayerInventoryFromDistance" | "banClientOpenInventory"
+---@param banLogType "banOpenOtherPlayerInventory" | "banGiveItemSelf" | "banGiveMinusAmount" | "banRemoveMinusAmount" | "banCustomShop" | "banOpeningOtherPlayerInventoryFromDistance" | "banClientOpenInventory" | "banOpeningInventoryFromDistance" | "banOpeningInventoryWithoutJob"
 ---@param msg string
 function ban(src, banLogType, msg)
 	banLog(src, banLogType, msg)
-	if config.kickPlayerWhenHackingDatected then DropPlayer(src, "Cheating For Inventory System") end
+	if config.kickPlayerWhenHackingDatected then DropPlayer(tostring(src), "Cheating For Inventory System") end
 	--[[ 	
 	-- Example ban event
 	TriggerClientEvent("tgiann-anticheat:ban", src, { -- Example Code
@@ -11,6 +11,19 @@ function ban(src, banLogType, msg)
 		ban = 131487,
 		kickMessage = "Cheating!"
 	}) ]]
+end
+
+---@param src number
+---@param job table
+---@diagnostic disable-next-line: unused-local
+function getPlayerJob(src, job)
+	return {
+		name = job.name,
+		label = job.label,
+		grade = config.framework == "esx" and tonumber(job.grade) or tonumber(job.grade.level),
+		gradeLabel = job.grade_label,
+		onduty = job.onduty,
+	}
 end
 
 ---@param plate string
@@ -26,12 +39,14 @@ end
 ---@return boolean
 function isAdmin(src)
 	if config.framework == "qb" then
-		return IsPlayerAceAllowed(src, "command") -- refarance: https://github.com/qbcore-framework/qb-adminmenu/blob/main/server/server.lua#L52
+		return IsPlayerAceAllowed(tostring(src), "command") -- refarance: https://github.com/qbcore-framework/qb-adminmenu/blob/main/server/server.lua#L52
 	else
 		local xPlayer = tgiCore.getPlayer(src)
 		return xPlayer.getGroup(src) == "admin"
 	end
 end
+
+lib.callback.register("tgiann-inventory:server:isAdmin", isAdmin)
 
 --- @param moneyType string
 --- @return boolean, string | nil
@@ -74,6 +89,7 @@ end
 ---@param src number
 ---@param itemData table
 ---@param itemSharedData table
+---@diagnostic disable-next-line: unused-local
 function useItemEditable(src, itemData, itemSharedData)
 	local decayableItemsData = IsDecayableItem(itemData.name)
 	if decayableItemsData then
@@ -82,7 +98,7 @@ function useItemEditable(src, itemData, itemSharedData)
 			if config.removeDecayableItem then
 				RemoveItem(src, itemData.name, 1, itemData.slot)
 			end
-			tgiCore.notif(src, lang.cantUseThisItem, "error")
+			Notify(src, "cantUseThisItem", "error")
 			return false
 		end
 	end
@@ -102,9 +118,10 @@ function addItemDetect(src, itemData, amount)
 	if not itemData then return end
 
 	itemData.itemAddRemoveLog = "added"
-	TriggerClientEvent("tgiann-inventory:itemAddRemoveLog", src, itemData, amount)
+	triggerLatentClientEvent("tgiann-inventory:itemAddRemoveLog", src, itemData, amount)
 
-	if string.match(itemData.name:lower(), "weapon") then
+	local itemName = itemData.name:lower()
+	if string.match(itemName, "weapon") then
 		TriggerClientEvent('inventory:client:addWeapon', src, true, true, itemData.slot)
 	else
 		if config.moneyAsItem.active then setMoney(src, itemData.name) end
@@ -119,18 +136,20 @@ function removeItemDetect(src, itemData, amount)
 	if not itemData then return end
 
 	itemData.itemAddRemoveLog = "removed"
-	TriggerClientEvent("tgiann-inventory:itemAddRemoveLog", src, itemData, amount)
+	triggerLatentClientEvent("tgiann-inventory:itemAddRemoveLog", src, itemData, amount)
 
-	if string.match(itemData.name:lower(), "weapon") then
+	local itemName = itemData.name:lower()
+
+	if string.match(itemName, "weapon") then
 		TriggerClientEvent('inventory:client:removeWeapon', src, true, true, itemData.slot)
-	elseif itemData.name:lower() == "kemer" then
+	elseif itemName == "kemer" then
 		TriggerClientEvent('tgiann-hud:removeKemer', src)
-	elseif itemData.name:lower() == "megaphone" then
+	elseif itemName == "megaphone" then
 		TriggerClientEvent('tgiann-megaphone:drop', src)
-	elseif itemData.name:lower() == "scooter" then
+	elseif itemName == "scooter" then
 		TriggerClientEvent('tgiann-scooter:drop', src)
 	else
-		if config.moneyAsItem then setMoney(src, itemData.name) end
+		if config.moneyAsItem then setMoney(src, itemName) end
 		TriggerClientEvent('tgiann-inventory:dropItem', src, itemData.name)
 	end
 end
@@ -142,7 +161,7 @@ function itemBought(payload)
 	if config.tgiannServer and payload.shopType == "police" then
 		local itemName = payload.itemName
 		if string.find(itemName, "weapon") then
-			local label = itemList[itemName].label
+			local label = Items(itemName).label
 			local xPlayer = tgiCore.getPlayer(payload.source)
 			if not xPlayer then return end
 			MySQL.insert('INSERT INTO tgiann_mdt_shop (name, itemname, itemserial, time) VALUES (?, ?, ?, ?) ', { xPlayer.PlayerData.charinfo.firstname .. " " .. xPlayer.PlayerData.charinfo.lastname, label, payload.metadata.serie or "Eşya", os.time() })
@@ -151,21 +170,25 @@ function itemBought(payload)
 end
 
 ---@param itemData table
----@param info table
----@param Player table
+---@param info? table
+---@param Player? table
 local function setQbItemInfo(itemData, info, Player)
 	if config.framework == "esx" then return info end
 	if itemData.name == "id_card" then
-		info.citizenid = Player.PlayerData.citizenid
-		info.firstname = Player.PlayerData.charinfo.firstname
-		info.lastname = Player.PlayerData.charinfo.lastname
-		info.birthdate = Player.PlayerData.charinfo.birthdate
-		info.gender = Player.PlayerData.charinfo.gender
-		info.nationality = Player.PlayerData.charinfo.nationality
+		if Player then
+			info.citizenid = Player.PlayerData.citizenid
+			info.firstname = Player.PlayerData.charinfo.firstname
+			info.lastname = Player.PlayerData.charinfo.lastname
+			info.birthdate = Player.PlayerData.charinfo.birthdate
+			info.gender = Player.PlayerData.charinfo.gender
+			info.nationality = Player.PlayerData.charinfo.nationality
+		end
 	elseif itemData.name == "driver_license" then
-		info.firstname = Player.PlayerData.charinfo.firstname
-		info.lastname = Player.PlayerData.charinfo.lastname
-		info.birthdate = Player.PlayerData.charinfo.birthdate
+		if Player then
+			info.firstname = Player.PlayerData.charinfo.firstname
+			info.lastname = Player.PlayerData.charinfo.lastname
+			info.birthdate = Player.PlayerData.charinfo.birthdate
+		end
 		info.type = "Class C Driver License"
 	elseif itemData.name == "harness" then
 		info.uses = 20
@@ -179,11 +202,12 @@ local function setQbItemInfo(itemData, info, Player)
 	return info
 end
 
----@param itemData table
----@param info table
----@param Player table
-function setItemInfo(itemData, info, Player)
+---@param name string
+---@param info? table
+---@param Player? table
+function setItemInfo(name, info, Player)
 	if not info or info == "" or (type(info) == "table" and not next(info)) then
+		local itemData = Items(name)
 		info = {}
 		local decayableItemsData = IsDecayableItem(itemData.name)
 		if itemData.name == config.jerryCan.item then
@@ -204,8 +228,8 @@ function setItemInfo(itemData, info, Player)
 		elseif config.maxUseAmount[itemData.name] then
 			info.type = "maxUseAmount"
 			info.maxUseAmount = config.maxUseAmount[itemData.name].amount
-		elseif config.realisticArmor.active and config.realisticArmor.items[itemData.name] then
-			info.durabilityPercent = config.realisticArmor.items[itemData.name].armor
+		elseif config.realisticArmor.active and getRealisticArmor(itemData.name) then
+			info.durabilityPercent = 0
 			info.realisticArmor = true
 		else
 			info = setQbItemInfo(itemData, info, Player)
@@ -214,12 +238,18 @@ function setItemInfo(itemData, info, Player)
 	return info
 end
 
+---@param playerPed number
+---@param value number
+function setPedArmour(playerPed, value)
+	SetPedArmour(playerPed, value)
+end
+
 for i = 1, #config.itemStash do
 	local stashData = config.itemStash[i]
 	tgiCore.CreateUseableItem(stashData.item, function(source, item)
 		local src = source
 		if openedAnySecondaryInventory(src) then
-			return tgiCore.notif(src, lang.closeInventoryFirst, "error", 5000)
+			return Notify(src, "closeInventoryFirst", "error", 5000)
 		end
 		if not item.info.id then
 			local xPlayer = tgiCore.getPlayer(src)

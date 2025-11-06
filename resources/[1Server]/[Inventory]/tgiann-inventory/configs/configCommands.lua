@@ -29,9 +29,10 @@ config.commands = {
         }
     },
     convert = {
-        convertqb = "convertqb",
-        convertox = "convertox",
-        convertqsinv = "convertqsinv",
-        convertcodeminv = "convertcodeminv",
+        convertItemsFile = "convertitems",   -- imports qb items.lua and esx items table into enventerin's items table
+        convertqb = "convertqb",             -- convert inventory data such as player, stash, glovebox to tgiann inventory
+        convertox = "convertox",             -- convert inventory data such as player, stash, glovebox to tgiann inventory
+        convertqsinv = "convertqsinv",       -- convert inventory data such as player, stash, glovebox to tgiann inventory
+        convertcodeminv = "convertcodeminv", -- convert inventory data such as player, stash, glovebox to tgiann inventory
     }
 }

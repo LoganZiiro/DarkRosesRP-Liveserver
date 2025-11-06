@@ -1,6 +1,22 @@
+local admin = nil
+
 ---@return boolean
 function isPlayerAdmin()
-    return PlayerData?.perm and PlayerData.perm ~= "user" or false
+    if admin == nil then
+        admin = lib.callback.await("tgiann-inventory:server:isAdmin", false)
+    end
+    return admin
+end
+
+function getPlayerJob()
+    local job = PlayerData.job
+    return {
+        name = job.name,
+        label = job.label,
+        grade = config.framework == "esx" and tonumber(job.grade) or tonumber(job.grade.level),
+        gradeLabel = job.grade_label,
+        onduty = job.onduty,
+    }
 end
 
 ---@param job string
@@ -22,7 +38,8 @@ end
 ---@return boolean
 function canOpen()
     if not PlayerData then PlayerData = exports["tgiann-core"]:getPlayerData() end
-    return not IsNuiFocused() and not IsDisabledControlPressed(0, 19) and inventoryActive and not isDead and not IsPauseMenuActive() and playerLoaded and not PlayerData.metadata.kelepce and not PlayerData.metadata.pkelepce
+    return not IsNuiFocused() and not IsDisabledControlPressed(0, 19) and client.inventoryActive and not client.isDead and not IsPauseMenuActive() and client.playerLoaded and
+        not PlayerData.metadata.kelepce and not PlayerData.metadata.pkelepce and not PlayerData.metadata.ishandcuffed
 end
 
 ---@param text string
@@ -82,10 +99,6 @@ end
 
 ---@return boolean
 function removeWeaponCustom()
-    --[[ if exports["tgiann-pvpinventory"]:isActive() then
-        SetCurrentWeapon()
-        return true
-    end ]]
     return false
 end
 
@@ -139,7 +152,9 @@ function editableRemoveCarryItem(carryItem)
 end
 
 ---@return boolean
-function canUseRealisticArmor()
+---@param typeName "armor" | "plate"
+---@param metadata? table only for armor
+function canUseRealisticArmor(typeName, metadata)
     return true
 end
 
@@ -147,7 +162,7 @@ end
 ---@param targetPlayerServerId number PlayerServerId
 function canRobTarget(targetPlayerPed, targetPlayerServerId)
     local isDead = tgiCore.IsTargetDead(targetPlayerServerId)
-    if isDead then return config.searchPlayer.deadPlayer, lang.robDeadError end
+    if isDead then return config.searchPlayer.deadPlayer, "robDeadError" end
 
     if not config.searchPlayer.animation.active then return true end
 
@@ -158,12 +173,12 @@ function canRobTarget(targetPlayerPed, targetPlayerServerId)
         end
     end
 
-    return false, lang.robAnimationError
+    return false, "robAnimationError"
 end
 
 ---@param enable boolean
 function setFastSlotsEnable(enable)
-    fastSlotsEnable = enable
+    client.fastSlotsEnable = enable
 end
 
 exports("SetFastSlotsEnable", setFastSlotsEnable)

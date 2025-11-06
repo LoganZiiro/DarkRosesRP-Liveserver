@@ -7,6 +7,7 @@ config.ammoSystem = 2                   -- 1 or 2
 
 config.clearAnimationWhenReload = false -- when true, the animation will be cleared when reloading
 config.disableStunGunAmmo = false       -- when true, stungun works like in gta
+config.autoReload = true                -- when true, it will automatically reload when the weapon is out of ammo
 
 config.reloadProgressbarBar = {
     time = 2000,
@@ -21,7 +22,7 @@ config.reloadProgressbarBar = {
 config.ammo = {
     {
         ammoType = "AMMO_STUNGUN",
-        item = "stungun_ammo",
+        item = "police_stungun_ammo",
         ammo = 2,            -- Only works on ammoSystem 1
         maxAmmoInWeapon = 2, -- Only works on ammoSystem 1
         isStunGun = true,
@@ -64,7 +65,7 @@ config.ammo = {
     },
     -- POLICE
     {
-        ammoType = "AMMO_STUNGUN",
+        ammoType = "AMMO_POLICE_STUNGUN",
         item = "police_stungun_ammo",
         ammo = 2,            -- Only works on ammoSystem 1
         maxAmmoInWeapon = 2, -- Only works on ammoSystem 1

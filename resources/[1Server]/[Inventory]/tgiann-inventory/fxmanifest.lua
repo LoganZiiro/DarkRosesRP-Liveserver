@@ -1,10 +1,11 @@
 fx_version "cerulean"
 game "gta5"
 lua54 "yes"
-version '1.23.0'
+version '1.43.2'
 
 dependencies {
 	"/server:10488",
+	"ox_lib",
 	"tgiann-core",
 	"clothes_images",
 	"inventory_images",
@@ -29,19 +30,23 @@ escrow_ignore {
 	"server/webhooks.lua",
 	"server/commands.lua",
 	"server/convert.lua",
+	"shared/type.lua",
 	"items/*.lua"
 }
 
 shared_scripts {
+	"@ox_lib/init.lua",
 	"items/*.lua",
 	"configs/config.lua",
 	"languages/*.lua",
+	"shared/shared.lua",
 	"configs/configAmmo.lua",
 	"configs/configAntiSwimingItems.lua",
 	"configs/configAttachment.lua",
 	"configs/configAttachmentName.lua",
 	"configs/configBlockItems.lua",
 	"configs/configCarryItems.lua",
+	"configs/configClothe.lua",
 	"configs/configClotheBackpack.lua",
 	"configs/configCommands.lua",
 	"configs/configCraft.lua",
@@ -56,35 +61,36 @@ shared_scripts {
 	"configs/configShop.lua",
 	"configs/configStashes.lua",
 	"configs/configThrowableItems.lua",
+	"configs/configVehicle.lua",
 	"configs/configVendingMachine.lua",
 	"configs/configWeapon.lua",
 	"configs/configMaxStack.lua",
 	"configs/configMetadata.lua",
-	"shared/shared.lua"
 }
 
 client_scripts {
 	"shared/itemList.lua",
-	"configs/configMetadataAdvance.js",
+	"configs/configMetadataAdvance.lua",
 	"client/exports.lua",
 	"client/dev.lua",
 	"client/client.lua",
 	"client/ammo.lua",
 	"client/attachments.lua",
 	"client/craft.lua",
-	"client/dropWhenDie.lua",
+	"client/dropGround.lua",
 	"client/playerRender.lua",
 	"client/topHeader.lua",
 	"client/useItem.lua",
 	"client/metadata.lua",
 	"client/editable.lua",
-	"client/weapdraw.lua",
+	"client/weapon.lua",
 	"client/stungunAmmo.lua",
 	"client/clothing.lua",
 	"client/throwItem.lua",
 	"client/drop.lua",
 	"client/carryItems.lua",
 	"client/realisticArmor.lua",
+	"client/shop.lua",
 	"client/commands.lua",
 	"client/vendingMachine.lua",
 	"client/stashes.lua",
@@ -93,14 +99,17 @@ client_scripts {
 
 server_scripts {
 	"@oxmysql/lib/MySQL.lua",
+	'@tgiann-core/server/databaseCreator/main.lua',
+	"server/database.lua",
 	"shared/itemList.lua",
 	"server/hooks.lua",
 	"server/webhooks.lua",
 	"server/server.lua",
+	"server/inventory.lua",
 	"server/commands.lua",
 	"server/attachments.lua",
 	"server/carryItems.lua",
-	"server/dropWhenDie.lua",
+	"server/dropGround.lua",
 	"server/craft.lua",
 	"server/FWFunctions.lua",
 	"server/utils.lua",
@@ -113,7 +122,7 @@ server_scripts {
 	"server/vendingMachine.lua",
 	"server/stashes.lua",
 	"server/dumpsterSearch.lua",
-	"server/bridge/*.lua"
+	"server/bridge/*.lua",
 }
 
 dependency '/assetpacks'

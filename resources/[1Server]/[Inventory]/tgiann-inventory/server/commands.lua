@@ -5,7 +5,7 @@ tgiCore.CommandsAdd(config.commands.admin.giveitem, "Give An Item (Admin Only)",
 	local id = tonumber(args[1])
 	local Player = config.tgiannServer and tgiCore.getPlayerById(id) or tgiCore.getPlayer(id)
 	local amount = tonumber(args[3]) or 1
-	local itemData = itemList[tostring(args[2]):lower()]
+	local itemData = Items(tostring(args[2]):lower())
 	if not Player then return tgiCore.notif(src, "Player Offline", "error") end
 	local targetSrc = tgiCore.getSource(Player)
 	if not itemData then return tgiCore.notif(src, "There is no such item", "error") end
@@ -20,7 +20,7 @@ tgiCore.CommandsAdd(config.commands.admin.setitem, "Set An Item (Admin Only)", {
 	local id = tonumber(args[1])
 	local Player = config.tgiannServer and tgiCore.getPlayerById(id) or tgiCore.getPlayer(id)
 	local amount = tonumber(args[3]) or 1
-	local itemData = itemList[tostring(args[2]):lower()]
+	local itemData = Items(tostring(args[2]):lower())
 	if not Player then return tgiCore.notif(src, "Player Offline", "error") end
 	local targetSrc = tgiCore.getSource(Player)
 	local pInventory = GetInventory(targetSrc, "player")
@@ -61,27 +61,46 @@ tgiCore.CommandsAdd(config.commands.admin.clearinv, 'Clear Players Inventory (Ad
 	end
 end, adminPerm)
 
-tgiCore.CommandsAdd(config.commands.admin.backpack, "Set Backpack Level", { { name = "id", help = "Player ID" }, { name = "level", help = "1-2-3" } }, true, function(source, args)
-	local src = source
-	local backpack = tonumber(args[2])
-	if not backpack then return tgiCore.notif(src, "You Have To Write a Level", "error") end
-	local max = #config.backpack
-	if backpack <= 0 and backpack > max then return tgiCore.notif(src, string.format("Backpack Level Can Be Max %s Min 1", max), "error") end
-	local xPlayer = config.tgiannServer and tgiCore.getPlayerById(tonumber(args[1])) or tgiCore.getPlayer(tonumber(args[1]))
-	if not xPlayer then return tgiCore.notif(src, "Player Offline", "error") end
+function setPlayerBackPackLvl(src, lvl)
+	local xPlayer = tgiCore.getPlayer(src)
+	if not xPlayer then return end
 	local targetSrc = tgiCore.getSource(xPlayer)
+
 	MySQL.insert('INSERT INTO tgiann_inventory_player (citizenid, lvl) VALUES (:citizenid, :lvl) ON DUPLICATE KEY UPDATE citizenid = :citizenid, lvl = :lvl', {
 		citizenid = tgiCore.getCid(xPlayer),
-		lvl = backpack,
+		lvl = lvl,
 	})
+
 	local pInventory = GetInventory(targetSrc, "player")
-	if pInventory then
-		local data = config.backpack[backpack]
-		pInventory.Functions.UpdateData({
-			MaxSlots = data.slots,
-			MaxWeight = data.weight
-		})
-	end
+	if not pInventory then return false end
+
+	local data = config.backpack[lvl]
+	if not data then return false end
+
+	pInventory.Functions.UpdateData({
+		MaxSlots = data.slots,
+		MaxWeight = data.weight
+	})
+
+	return true
+end
+
+exports("SetPlayerBackPackLvl", setPlayerBackPackLvl)
+
+tgiCore.CommandsAdd(config.commands.admin.backpack, "Set Backpack Level", { { name = "id", help = "Player ID" }, { name = "level", help = "1-2-3" } }, true, function(source, args)
+	local src = source
+
+	local backpack = tonumber(args[2])
+	if not backpack then return tgiCore.notif(src, "You Have To Write a Level", "error") end
+
+	local max = #config.backpack
+	if backpack <= 0 or backpack > max then return tgiCore.notif(src, string.format("Backpack Level Can Be Max %s Min 1", max), "error") end
+
+	local xPlayer = tgiCore.getPlayer(tonumber(args[1]))
+	if not xPlayer then return tgiCore.notif(src, "Player Offline", "error") end
+
+	local targetSrc = tgiCore.getSource(xPlayer)
+	setPlayerBackPackLvl(targetSrc, backpack)
 	tgiCore.notif(src, "Backpack Level Seted", "success")
 	TriggerEvent("tgiann-core:discordLog", webhooks.adminLog, string.format("/backpack %s %s", args[1], backpack), src, targetSrc)
 end, adminPerm)
@@ -130,7 +149,7 @@ tgiCore.CommandsAdd(config.commands.admin.checkitem, "Checks One Item in All Inv
 	local findAmount = tonumber(args[2])
 	local src = source
 	checkItemTotalAmount = 0
-	if itemList[findItem] then
+	if Items(findItem) then
 		local result = MySQL.query.await('SELECT inventory, citizenid, citizenid FROM tgiann_inventory_player')
 		if result then
 			for i = 1, #result do
@@ -220,24 +239,24 @@ if config.commands.player.givecash.active then
 		local playerPed = GetPlayerPed(src)
 		local playerCoords = GetEntityCoords(playerPed)
 		local tPlayer = tgiCore.getPlayer(tonumber(args[1]))
-		if not tPlayer then return tgiCore.notif(src, lang.giveCashNoUser, 'error') end
+		if not tPlayer then return Notify(src, "giveCashNoUser", 'error') end
 		local targetPed = GetPlayerPed(tonumber(args[1]))
 		local targetCoords = GetEntityCoords(targetPed)
 		local amount = tonumber(args[2])
-		if not amount then return tgiCore.notif(src, lang.giveCashInvalidAmount, 'error') end
-		if amount <= 0 then return tgiCore.notif(src, lang.giveCashInvalidAmount, 'error') end
-		if #(playerCoords - targetCoords) > 5 then return tgiCore.notif(src, lang.giveCashToofar, 'error') end
-		if tgiCore.getMoney(xPlayer, "cash") < amount then return tgiCore.notif(src, lang.giveCashNoMoney, 'error') end
+		if not amount then return Notify(src, "giveCashInvalidAmount", 'error') end
+		if amount <= 0 then return Notify(src, "giveCashInvalidAmount", 'error') end
+		if #(playerCoords - targetCoords) > 5 then return Notify(src, "giveCashToofar", 'error') end
+		if tgiCore.getMoney(xPlayer, "cash") < amount then return Notify(src, "giveCashNoMoney", 'error') end
 		tgiCore.removeMoney(xPlayer, 'cash', amount, 'cash transfer')
 		tgiCore.addMoney(tPlayer, 'cash', amount, 'cash transfer')
-		tgiCore.notif(src, string.format(lang.giveCashSuccesGive, amount), 'success')
-		tgiCore.notif(tgiCore.getSource(tPlayer), string.format(lang.giveCashSuccesGet, amount), 'success')
+		Notify(src, "giveCashSuccesGive", 'success', nil, amount)
+		Notify(tgiCore.getSource(tPlayer), "giveCashSuccesGet", 'success', nil, amount)
 	end)
 end
 
 if config.commands.player.rob.active then
 	tgiCore.CommandsAdd(config.commands.player.rob.command, 'Rob Closest Player', {}, false, function(source, args)
-		local targetPlayer = tgiCore.Callback.Await("tgiann-inventory:robPlayer", source)
+		local targetPlayer = lib.callback.await("tgiann-inventory:robPlayer", source)
 		if not targetPlayer then return end
 		OpenInventoryById(source, targetPlayer, true)
 	end)

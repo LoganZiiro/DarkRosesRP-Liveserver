@@ -23,6 +23,8 @@ config.langs.en = {
     dontHaveAmountNecessaryItem = "You don't have the necessary amount of the item",
     itemCrafted = "Item crafted",
     notSuccesCraft = "Shit, crafting went wrong",
+    craftingItem = "Crafting %s",
+    openCraftingBench = "Open Crafing Bench",
     cantOpenFromBackSeat = "You can't open the Glovebox while sitting in the backseat!",
     trunkLocked = "Trunk locked",
     noTrunk = "This car doesn't have a trunk",
@@ -47,6 +49,7 @@ config.langs.en = {
     customImgUrlPlaceholder = "New IMG Url",
     customLabelPlaceholder = "New Item Label",
     cantChangeOnHandWeapon = "You cannot change the slot of the weapon in your hand!",
+    cantGiveHandWeapon = "You cannot give the weapon in your hand!",
     cantChangeOtherPlayerOnHandWeapon = "You cannot change the slot of another player's weapon in their hand!",
     isNotUrCar = "This vehicle doesn't belong to you",
     uCantStoreItem = "You cannot store this item in this inventory",
@@ -71,9 +74,8 @@ config.langs.en = {
     ammoFull = "Your Ammo is already full",
     wrongAmmo = "You can't load this type of Ammo to this weapon",
     noWeaponHand = "You don't have a Weapon in your hands!",
-    weaponHand = "Took Weapon in your Hand; ",
-    removeWeaponHand = "You put away the Weapon from your hands; ",
-    cantPickupGround = "You can't pick it up",
+    weaponHand = "Took Weapon in your Hand; %s",
+    removeWeaponHand = "You put away the Weapon from your hands; %s",
     pickUpGround = "Pick up",
     pickUpGroundMoney = "Pick Up the Money",
     pickUpGorundItems = "Take the Item",
@@ -82,6 +84,9 @@ config.langs.en = {
     takeOffArmor = "Take off Armor",
     wearingArmor = "Putting on the body armour...",
     takeOffArmorSlotFull = "There is an item in the slot where you want to remove the armor.",
+    noArmorForPlate = "You are not wearing any armor for the armor plate! You must wear armor first",
+    armorFullForPlate = "There is no space in the armor you are wearing for the armor plate!",
+    wearingPlate = "Armor Plate Being Placed on Armor...",
 
     -- Settings
     settingsHeader = "Inventory Settings",
@@ -126,10 +131,11 @@ config.langs.en = {
     escClose = "<b>ESC</b> to close",
     added = "Added",
     removed = "Removed",
+    copySerialNumber = "Copy Serial Number",
+    serialNumberCopied = "Serial Number Copied",
 
     -- Info Menu
     infoInventory = "Inventory",
-    infoMouseRight = "Leave/Take/Use",
     info2xMouseLeft = "Double click to use quick",
     infoShiftMouseRight = "Move fast",
     infoShop = "Shop",
@@ -138,6 +144,12 @@ config.langs.en = {
     infoCraft = "Crafting",
     infoCraftMouseRight = "Craft",
     infoCraftShiftMouseRight = "Craft fast",
+    infoShiftSplitMove = "Takes half when dragging",
+    infotAltOne = "Takes 1 when dragging",
+    infoMouseLeft = "Mouse Left",
+    infoMouseRight = "Mouse Right",
+    infoKeyboardShift = "Left Shift",
+    infoKeyboardAlt = "Left Alt",
 
     -- Clothe Box
     c_helmet = "Hat",
@@ -253,4 +265,6 @@ config.langs.en = {
     banCustomShop = "Opening shop that is not in config! Shop: %s",
     banOpeningOtherPlayerInventoryFromDistance = "Opening a Player's Inventory from a Distance | Inventory Owner's ID: %s | Distance: %s",
     banClientOpenInventory = "Opening Inventory from Client",
+    banOpeningInventoryFromDistance = "Opening Inventory from a Distance | Inventory: %s",
+    banOpeningInventoryWithoutJob = "Opening Inventory without permission | Inventory: %s | Job: %s",
 }
