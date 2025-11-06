@@ -276,7 +276,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(1685.8996582031, 4830.1655273438),
         playerOwnable = {
-            active = true,                                   -- if true players can buy the shop
+            active = false,                                   -- if true players can buy the shop
             shopUniqueName = "clotheshop1",                  -- must be unique
             earnPercent = 0.1,                               -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(1695.4460, 4822.9800, 42.0631), -- Control menu coords
@@ -334,7 +334,7 @@ config.Stores = {
         clotheList = "global",
         blipCoords = vector2(-710.86645507812, -165.10945129395),
         playerOwnable = {
-            active = true,                                   -- if true players can buy the shop
+            active = false,                                   -- if true players can buy the shop
             shopUniqueName = "clotheshop2",                  -- must be unique
             earnPercent = 0.1,                               -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(-708.3435, -152.3480, 37.4152), -- Control menu coords
@@ -365,7 +365,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(-1200.5401611328, -784.46215820312),
         playerOwnable = {
-            active = true,                                    -- if true players can buy the shop
+            active = false,                                    -- if true players can buy the shop
             shopUniqueName = "clotheshop3",                   -- must be unique
             earnPercent = 0.1,                                -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(-1194.2552, -766.9985, 17.3159), -- Control menu coords
@@ -404,7 +404,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(418.61126708984, -812.64849853516),
         playerOwnable = {
-            active = true,                                  -- if true players can buy the shop
+            active = false,                                  -- if true players can buy the shop
             shopUniqueName = "clotheshop4",                 -- must be unique
             earnPercent = 0.1,                              -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(427.1133, -806.0663, 29.4911), -- Control menu coords
@@ -433,7 +433,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(-153.64421081543, -295.70358276367),
         playerOwnable = {
-            active = true,                                   -- if true players can buy the shop
+            active = false,                                   -- if true players can buy the shop
             shopUniqueName = "clotheshop5",                  -- must be unique
             earnPercent = 0.1,                               -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(-164.7215, -302.0441, 39.7333), -- Control menu coords
@@ -464,7 +464,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(82.339218139648, -1401.2438964844),
         playerOwnable = {
-            active = true,                                  -- if true players can buy the shop
+            active = false,                                  -- if true players can buy the shop
             shopUniqueName = "clotheshop6",                 -- must be unique
             earnPercent = 0.1,                              -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(73.7905, -1393.1294, 29.3762), -- Control menu coords
@@ -493,7 +493,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(-813.35583496094, -1076.3732910156),
         playerOwnable = {
-            active = true,                                    -- if true players can buy the shop
+            active = false,                                    -- if true players can buy the shop
             shopUniqueName = "clotheshop7",                   -- must be unique
             earnPercent = 0.1,                                -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(-823.0413, -1072.2094, 11.3281), -- Control menu coords
@@ -521,7 +521,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(-1462.1739501953, -240.29034423828),
         playerOwnable = {
-            active = true,                                    -- if true players can buy the shop
+            active = false,                                    -- if true players can buy the shop
             shopUniqueName = "clotheshop8",                   -- must be unique
             earnPercent = 0.1,                                -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(-1449.2899, -238.5736, 49.8135), -- Control menu coords
@@ -552,7 +552,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(-4.6165046691895, 6513.1479492188),
         playerOwnable = {
-            active = true,                                -- if true players can buy the shop
+            active = false,                                -- if true players can buy the shop
             shopUniqueName = "clotheshop9",               -- must be unique
             earnPercent = 0.1,                            -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(5.6997, 6510.9980, 31.8778), -- Control menu coords
@@ -580,7 +580,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(612.39031982422, 2747.03125),
         playerOwnable = {
-            active = true,                                  -- if true players can buy the shop
+            active = false,                                  -- if true players can buy the shop
             shopUniqueName = "clotheshop10",                -- must be unique
             earnPercent = 0.1,                              -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(612.8135, 2762.8042, 42.0881), -- Control menu coords
@@ -616,7 +616,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(1188.3782958984, 2716.5703125),
         playerOwnable = {
-            active = true,                                   -- if true players can buy the shop
+            active = false,                                   -- if true players can buy the shop
             shopUniqueName = "clotheshop11",                 -- must be unique
             earnPercent = 0.1,                               -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(1197.0264, 2711.8413, 38.2226), -- Control menu coords
@@ -644,7 +644,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(-3172.2329101562, 1061.6895751953),
         playerOwnable = {
-            active = true,                                    -- if true players can buy the shop
+            active = false,                                    -- if true players can buy the shop
             shopUniqueName = "clotheshop12",                  -- must be unique
             earnPercent = 0.1,                                -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(-3169.2822, 1043.0983, 20.8632), -- Control menu coords
@@ -680,7 +680,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(-1091.9829101562, 2709.6491699219),
         playerOwnable = {
-            active = true,                                    -- if true players can buy the shop
+            active = false,                                    -- if true players can buy the shop
             shopUniqueName = "clotheshop13",                  -- must be unique
             earnPercent = 0.1,                                -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(-1102.5118, 2711.6528, 19.1078), -- Control menu coords
@@ -709,7 +709,7 @@ config.Stores = {
         clotheList = false,
         blipCoords = vector2(122.8928527832, -205.94874572754),
         playerOwnable = {
-            active = true,                                  -- if true players can buy the shop
+            active = false,                                  -- if true players can buy the shop
             shopUniqueName = "clotheshop15",                -- must be unique
             earnPercent = 0.1,                              -- The value is multiplayer (0.1 = 10%) (the money spent by the player * earnPercent)
             coords = vector3(127.2634, -223.7855, 54.5578), -- Control menu coords

@@ -1,20 +1,20 @@
 [
     {
-        "firstname": "Jayden",
-        "identifier": "specter",
         "lastname": "Specter",
+        "role": "admin",
+        "firstname": "Jayden",
+        "username": "specter",
         "password": "123123",
         "createdAt": 1759090860,
-        "role": "admin",
-        "username": "specter"
+        "identifier": "specter"
     },
     {
-        "firstname": "Logan",
-        "identifier": "line",
         "lastname": "Line",
+        "role": "user",
+        "firstname": "Logan",
+        "username": "line",
         "password": "Yves2003",
         "createdAt": 1759518359,
-        "role": "user",
-        "username": "line"
+        "identifier": "line"
     }
 ]
