@@ -80,7 +80,7 @@ config.clothelist[customShopName][`mp_m_freemode_01`] = {
     decals_1 = {
         { id = 0, price = 5000 },
     },
-    arms = {
+    arms_1 = {
         { id = 0,   price = 100 },
         { id = 1,   price = 100 },
         { id = 2,   price = 100 },
@@ -549,7 +549,7 @@ config.clothelist[customShopName][`mp_m_freemode_01`] = {
         { id = 4, price = 5000 },
         { id = 7, price = 5000 },
     },
-    bags_1 = {
+    bag_1 = {
         { id = 0,  price = 0 },
         { id = 86, price = 5000 },
     },

@@ -7,7 +7,7 @@ tgiCore.CommandsAdd("skin", "Admin Skin Menu", { { name = "id", help = "Player S
     TriggerClientEvent("tgiann-clothing:client:openMenu", src)
 end, adminPerm)
 
-tgiCore.CommandsAdd("ped", "Change Player Ped", { { name = "id", help = "Player Server Id" }, { name = "hash", help = "Pad Name or Hash" } }, false, function(source, args)
+tgiCore.CommandsAdd("ped", "Change Player Ped", { { name = "id", help = "Player Server Id" }, { name = "hash", help = "Pad Name or Hash" } }, false, function(_, args)
     local xPlayer = tgiCore.getPlayer(tonumber(args[1]))
     if not xPlayer then return end
     TriggerClientEvent("tgiann-clothing:client:changePed", tgiCore.getSource(xPlayer), args[2])
@@ -18,53 +18,32 @@ tgiCore.CommandsAdd("pskin", "Take Yourself the Skin Data of a Different Player"
     TriggerClientEvent("tgiann-clothing:loadOtherPlayerSkin", source, args[1])
 end, adminPerm)
 
-tgiCore.CommandsAdd("pcopy", "Creates a copy of you that only appears in your client", {}, false, function(source, args)
+tgiCore.CommandsAdd("pcopy", "Creates a copy of you that only appears in your client", {}, false, function(source)
     TriggerClientEvent("tgiann-clothing:copyped", source)
 end, adminPerm)
 
-local propItems = {
-    c_helmet = true,
-    c_glasses = true,
-    c_watch = true,
-    c_bracelet = true,
-    c_ear = true,
-}
-
-function createClothe(src, model, data, item, slot)
-    local info = {
-        type = "clothe",
-        data = data,
-        clotheType = item,
-        model = model,
-        prop = propItems[item]
-    }
-    return exports["tgiann-inventory"]:AddItem(src, item, 1, false, info, slot)
-end
-
-exports("createClothe", createClothe)
-exports("CreateClothe", createClothe)
-
-RegisterNetEvent('tgiann-clothing:giveClothe')
-AddEventHandler('tgiann-clothing:giveClothe', function(model, data, item, slot)
-    createClothe(source, model, data, item, slot)
+RegisterNetEvent('tgiann-clothing:giveClotheItems')
+AddEventHandler('tgiann-clothing:giveClotheItems', function(giveClotheItems, isClotheSlot)
+    local src = source
+    for i = 1, #giveClotheItems.clotheItems do
+        local clotheItem = giveClotheItems.clotheItems[i]
+        exports["tgiann-inventory"]:GiveClotheItem(src, giveClotheItems.model, clotheItem.item, clotheItem.data, isClotheSlot)
+    end
 end)
 
 ---@param src number
----@param webhook "changePlayerModel" | "logBoughtClothe"
+---@param webhook "changePlayerModel" | "logBoughtClothe" | "boughtClothe"
 ---@param msg string
 function log(src, webhook, msg)
     TriggerEvent("tgiann-core:discordLog", config.webhooks[webhook], msg, src)
 end
 
-RegisterNetEvent('tgiann-clothing:server:openOutfitMenu')
-AddEventHandler('tgiann-clothing:server:openOutfitMenu', function(name)
-    local xPlayer = tgiCore.getPlayer(src)
-    if not xPlayer then return end
-    local citizenId = tgiCore.getCid(Player)
+RegisterNetEvent('tgiann-clothing:server:openWardobeMenu')
+AddEventHandler('tgiann-clothing:server:openWardobeMenu', function(name)
+    local src = source
 
-    local stashName = ("dolap_%s_%s"):format(name or "default", citizenId)
     tgiCore.OpenStash(src, {
-        stashName = stashName,
+        stashName = name,
         isPlayer = true,
         maxWeight = 100,
         slots = 500,

@@ -1,55 +1,57 @@
 fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
-version '1.5.4'
+version '2.3.0'
 
 dependencies {
 	'tgiann-core',
-	'PolyZone', --https://github.com/mkafrin/PolyZone
 }
 
 ui_page 'ui/build/index.html'
 
 files {
+	'tattooList.json',
 	'ui/animationIcon/**.*',
 	'ui/build/**.*',
+	'stream/*.ytyp',
+}
+
+data_file 'DLC_ITYP_REQUEST' 'stream/*.ytyp'
+
+shared_scripts {
+	'@ox_lib/init.lua',
+	"configs/config.lua",
+	"configs/configStores.lua",
+	"configs/configClothingRoomsOutfits.lua",
+	"configs/configHairOverlays.lua",
+	"configs/configPedList.lua",
+	"configs/blacklist/*.lua",
+	"configs/clothelist/**/*.lua",
+	"configs/clothingPrice/*.lua",
+	"configs/tattoo/*.lua",
+	"languages/*.lua",
+}
+
+client_scripts {
+	"shared/*.lua",
+	"client/classs/*.lua",
+	"client/utilty/*.lua",
+	"client/*.lua",
+}
+
+server_scripts {
+	"@oxmysql/lib/MySQL.lua",
+	"@tgiann-core/server/databaseCreator/main.lua",
+	"shared/*.lua",
+	"server/*.lua",
 }
 
 escrow_ignore {
 	"client/editable.lua",
 	"configs/**/*.lua",
 	"languages/*.lua",
-	"server/editable.lua",
+	"server/webhooks.lua",
+	"server/editable.lua"
 }
-
-client_scripts {
-	'@PolyZone/client.lua',
-	"configs/config.lua",
-	"configs/clothingRoomsOutfits.lua",
-	"configs/blacklist/*.lua",
-	"configs/tattoo/*.lua",
-	"configs/clotheList/**/*.lua",
-	"configs/clothingPrice/*.lua",
-	"configs/hairOverlays.lua",
-	"configs/pedList.lua",
-	"languages/*.lua",
-	"client/*.lua",
-	"shared/*.lua"
-}
-
-server_scripts {
-	'@oxmysql/lib/MySQL.lua',
-	"configs/config.lua",
-	"configs/tattoo/*.lua",
-	"configs/webhooks.lua",
-	"languages/*.lua",
-	"server/main.lua",
-	"server/tattoo.lua",
-	"server/editable.lua",
-	"server/playerOwnable.lua",
-	"shared/*.lua"
-}
-
-file('tattooList.json')
 
 dependency '/assetpacks'

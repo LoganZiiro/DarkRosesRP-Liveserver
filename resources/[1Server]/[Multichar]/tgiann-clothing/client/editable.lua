@@ -1,4 +1,4 @@
-local lang = config.langs[config.lang]
+local playerOnDuty = false
 
 -- if you are using a tatto shop you may need to edit this code
 function editHairOverlay(playerPed, val)
@@ -14,14 +14,14 @@ function editHairOverlay(playerPed, val)
     end
 
     for i = 1, #pedDecoration do                                                            -- Restore Old Tattoos
-        local hash = toSigned(pedDecoration[i][2])
+        local hash = utilty.toSigned(pedDecoration[i][2])
         if not config.hairOverlaysHash[hash] then                                           -- If not old hair overlay value
             AddPedDecorationFromHashes(playerPed, pedDecoration[i][1], pedDecoration[i][2]) -- Aply old tattoo
         end
     end
 end
 
-local playerOnDuty = false
+---@return boolean
 function getOnDutyState()
     if config.framework == "qb" then
         return playerOnDuty
@@ -36,27 +36,47 @@ RegisterNetEvent('QBCore:Client:SetDuty', function(newDuty)
     playerOnDuty = newDuty
 end)
 
-function openOutfitMenu(name)
-    if config.clothingAsItem then
-        TriggerServerEvent("tgiann-clothing:server:openOutfitMenu", name)
-    else
-        TriggerEvent("tgiann-clothing:openOutfitMenu")
-    end
+---@param wardrobeType? "barber" | "clothing"
+function openWardobeMenu(wardrobeType)
+    assert((config.clothingAsItem and wardrobeType == "barber") or not config.clothingAsItem, "Clothing wardrobe menu is disabled when 'clothingAsItem' is enabled in the config! Pls use outfit stash event or export")
+
+    local isMenuWardobe = wardrobeType == "barber" or wardrobeType == "clothing"
+    assert(isMenuWardobe, ("Invalid wardrobe type: %s! Type must be 'berber' or 'clothing'"):format(tostring(wardrobeType)))
+
+    uiUtilty.sendNui("changeStatePlayerWardrobeMenu", wardrobeType)
+    SetNuiFocus(true, true)
 end
 
-RegisterNetEvent('qb-clothing:client:openOutfitMenu') -- QB open outfit menu event
-AddEventHandler('qb-clothing:client:openOutfitMenu', openOutfitMenu)
+exports('OpenWardobeMenu', openWardobeMenu)
+
+function openOutfitStash(name)
+    assert(config.clothingAsItem, "Outfit stash is disabled when 'clothingAsItem' is disabled in the config! Pls use wardrobe menu event or export")
+    name = name or ("wardrobe_%s_%s"):format("default", PlayerData.citizenid or PlayerData.identifier)
+    TriggerServerEvent("tgiann-clothing:server:openWardobeMenu", name)
+end
+
+exports('OpenOutfitStash', openOutfitStash)
+
+RegisterNetEvent('tgiann-clothing:openWardobeMenu')
+AddEventHandler('tgiann-clothing:openWardobeMenu', openWardobeMenu)
+
+-- QB open outfit menu event
+RegisterNetEvent('qb-clothing:client:openOutfitMenu')
+AddEventHandler('qb-clothing:client:openOutfitMenu', openWardobeMenu)
+
+RegisterNetEvent('tgiann-clothing:openOutfitStash')
+AddEventHandler('tgiann-clothing:openOutfitStash', openOutfitStash)
+
+RegisterNetEvent("tgiann-core:notifData")
+---@param text string
+---@param _ "primary" | "success" | "error"
+---@param time? number
+AddEventHandler("tgiann-core:notifData", function(text, _, time)
+    uiUtilty.sendNui("notif", { text = text, time = time or 5000 })
+end)
 
 RegisterNetEvent('qb-clothing:client:loadPlayerClothing') -- QB Multichar load ped
 AddEventHandler('qb-clothing:client:loadPlayerClothing', loadPedClothing)
-
-RegisterNetEvent("tgiann-core:notifData")
-AddEventHandler("tgiann-core:notifData", function(text, type, time)
-    sendNui("notif", { text = text, time = time or 5000 })
-end)
-
-RegisterNetEvent('tgiann-clothing:openOutfitStash')
-AddEventHandler('tgiann-clothing:openOutfitStash', openOutfitMenu)
 
 function removeWeapon()
     TriggerEvent("inventory:client:removeWeapon")
@@ -88,31 +108,24 @@ function genderToModel(PlayerData)
     end
 end
 
-function setCamActive()
-    --exports["tgiann-abskill"]:camActive()
+function customCamActivated()
+
 end
 
 function teleportPlayer(x, y, z)
-    SetEntityCoords(PlayerPedId(), x, y, z)
-    --exports["tgiann-abskill"]:teleportPlayer(false, x, y, z)
+    SetEntityCoords(PlayerPedId(), x, y, z, false, false, false, false)
 end
 
 function canInspect()
-    if exports["tgiann-hud"]:isDoingAction() then
-        tgiCore.notif("Bir Şey Yaparken Kıyafet İncelemeyi Kullanamazsın!", "error")
-        return false
-    end
     return true
 end
 
 function setHealth(ped, health)
     SetEntityHealth(ped, health)
-    --exports["tgiann-abskill"]:setHealth(ped, health)
 end
 
 function setArmour(ped, armor)
     SetPedArmour(ped, armor)
-    --exports["tgiann-abskill"]:setArmour(ped, armor)
 end
 
 function skinLoaded(firstChar)
@@ -127,13 +140,13 @@ function skinLoaded(firstChar)
     SetFocusEntity(PlayerPedId())
 end
 
-function createFirstCharacter()
+function createFirstCharacterBefore()
     --exports["tgiann-wiki"]:startWiki()
     TriggerEvent("tgiann-main:afk-control", false)
     TriggerServerEvent("jsfour-idcard:give-idCard")
 end
 
-function FirstCharacterCreated()
+function firstCharacterCreated()
     if config.framework == "esx" then
         Wait(2000)
         RenderScriptCams(false, false, 1, true, true)
@@ -160,95 +173,64 @@ function getPlayerJobNameGrade()
     end
 end
 
-for i = 1, #config.Stores do
-    local store = config.Stores[i]
+---@param wardrobeType "barber" | "clothing"
+---@return boolean, string @true, send error notification message
+function editableCanOpenItemWardrobe(wardrobeType)
+    return true, "editableCantOpenWardrobeItem"
+end
+
+local zoneEnter = function(index)
+    if zoneInterVal then return end
+
+    local store = config.stores[index]
+
+    if store.jobs then
+        local jobName = getPlayerJobNameGrade()
+        if not lib.table.contains(store.jobs, jobName) then
+            return
+        end
+    end
+
+    exports["tgiann-core"]:contextOpen("tgiann_clothing_1", "H", store.shopType == "barber" and t("blipBarberShop") or store.shopType == "clothing" and t("blipClothingShop") or t("blipTattooShop"))
+
+    zoneInterVal = SetInterval(function()
+        if IsControlJustPressed(0, 74) then
+            exports["tgiann-core"]:contextClose("tgiann_clothing_1")
+            if store.shopType == "clothing" then
+                uiUtilty.openMenu({
+                    allowedMenus = { [0] = false, [1] = true, [2] = false, [3] = true, [4] = false },
+                    clotheList = store.clotheList,
+                    shopIndex = index,
+                    menuType = "shop",
+                })
+            elseif store.shopType == "barber" then
+                uiUtilty.openMenu({
+                    allowedMenus = { [0] = false, [1] = false, [2] = true, [3] = false, [4] = false },
+                    shopIndex = index,
+                    menuType = "barber",
+                })
+            elseif store.shopType == "tattoo" and config.tattoo.active then
+                uiUtilty.openMenu({
+                    allowedMenus = { [0] = false, [1] = false, [2] = false, [3] = false, [4] = true },
+                    shopIndex = index,
+                    menuType = "tattoo",
+                })
+            end
+        end
+    end)
+end
+
+local zoneExit = function()
+    if zoneInterVal then zoneInterVal = ClearInterval(zoneInterVal) end
+    exports["tgiann-core"]:contextClose("tgiann_clothing_1")
+end
+
+for i = 1, #config.stores do
+    local store = config.stores[i]
+
     if (store.shopType == "tatto" and config.tattoo.active) or store.shopType ~= "tatto" then
-        local zone = store.zone()
-        zone:onPointInOut(function()
-            return uiMenuIsOpen and vector3(0, 0, -9999) or GetEntityCoords(PlayerPedId())
-        end, function(isPointInside, _)
-            if store.jobs then
-                local jobName = getPlayerJobNameGrade()
-                for x = 1, #store.jobs do
-                    if store.jobs[x] == jobName then
-                        goto continue
-                    end
-                end
-                return
-            end
-
-            :: continue ::
-
-            inAynzZone = isPointInside
-            if inAynzZone then
-                exports["tgiann-core"]:contextOpen("tgiann_clothing_1", "H", store.shopType == "barber" and lang.blipBarberShop or store.shopType == "clothing" and lang.blipClothingShop or lang.blipTattooShop)
-            else
-                exports["tgiann-core"]:contextClose("tgiann_clothing_1")
-            end
-
-            CreateThread(function()
-                while inAynzZone do
-                    Wait(0)
-                    if IsControlJustPressed(0, 74) then
-                        exports["tgiann-core"]:contextClose("tgiann_clothing_1")
-                        if store.shopType == "clothing" then
-                            openMenu({
-                                allowedMenus = { [0] = false, [1] = true, [2] = false, [3] = true, [4] = false },
-                                adminMode = false,
-                                isBerberMenu = false,
-                                clotheList = store.clotheList,
-                                shopIndex = i,
-                            })
-                        elseif store.shopType == "barber" then
-                            --Para silme fonsk
-                            openMenu({
-                                allowedMenus = { [0] = false, [1] = false, [2] = true, [3] = false, [4] = false },
-                                adminMode = false,
-                                isBerberMenu = true,
-                                shopIndex = i,
-                            })
-                        elseif store.shopType == "tattoo" and config.tattoo.active then
-                            local removeList = {
-                                propList = {
-                                    0, 1, 6, 7, 2
-                                },
-                                clothe = {
-                                    { type = "tshirt", id = 8 },
-                                    { type = "torso",  id = 11 },
-                                    { type = "arms",   id = 3 },
-                                    { type = "pants",  id = 4 },
-                                    { type = "shoes",  id = 6 },
-                                    { type = "mask",   id = 1,  drawableId = 0 },
-                                    { type = "bproof", id = 9,  drawableId = 0 },
-                                    { type = "chain",  id = 7,  drawableId = 0 },
-                                    { type = "bags",   id = 5,  drawableId = 0 },
-                                    { type = "decals", id = 10, drawableId = 0 },
-                                }
-                            }
-                            local playerPed = PlayerPedId()
-                            openMenu({
-                                allowedMenus = { [0] = false, [1] = false, [2] = false, [3] = false, [4] = true },
-                                adminMode = false,
-                                isTattooMenu = true,
-                                disableLoadSkin = true,
-                                shopIndex = i,
-                            })
-                            for p = 1, #removeList.propList do
-                                ClearPedProp(playerPed, removeList.propList[p])
-                            end
-                            for c = 1, #removeList.clothe do
-                                local element = removeList.clothe[c]
-                                local typeName = element.type
-                                if element.drawableId then
-                                    SetPedComponentVariation(playerPed, element.id, element.drawableId, 0, 2)
-                                else
-                                    SetPedComponentVariation(playerPed, element.id, getNakedData(typeName .. "_1"), getNakedData(typeName .. "_2"), 2)
-                                end
-                            end
-                        end
-                    end
-                end
-            end)
-        end)
+        zone = store.zone()
+        zone.onEnter = function() zoneEnter(i) end
+        zone.onExit = function() zoneExit() end
     end
 end

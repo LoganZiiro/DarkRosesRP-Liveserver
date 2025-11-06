@@ -68,7 +68,7 @@ config.defaultClothePrice[`mp_f_freemode_01`] = {
     decals_1 = {
         [0] = 5000,
     },
-    arms = {
+    arms_1 = {
         [0]   = 50,
         [1]   = 50,
         [2]   = 50,
@@ -567,7 +567,7 @@ config.defaultClothePrice[`mp_f_freemode_01`] = {
         [11] = 5000,
         [14] = 5000,
     },
-    bags_1 = {
+    bag_1 = {
         [0]  = 0,
         [85] = 5000,
         [86] = 5000,
