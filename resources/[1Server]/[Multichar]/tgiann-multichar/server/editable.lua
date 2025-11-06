@@ -18,13 +18,12 @@ end
 ---@param sub? boolean
 ---@return string
 local function getPlayerLicense(src, sub)
-    local isType2 = false
     local license = GetPlayerIdentifierByType(tostring(src), config.identifier.type)
     if not license then
-        isType2 = true
+        -- Fallback falls Discord nicht verfügbar ist
         license = GetPlayerIdentifierByType(tostring(src), "discord")
     end
-    return sub and license:gsub(string.format("%s:", isType2 and "discord" or config.identifier.type), "") or license
+    return sub and license:gsub(string.format("%s:", config.identifier.type), "") or license
 end
 
 local function GiveStarterItems(src)

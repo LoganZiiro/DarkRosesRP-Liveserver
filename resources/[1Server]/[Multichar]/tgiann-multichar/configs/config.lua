@@ -23,9 +23,9 @@ config.nolag_properties       = GetResourceState("nolag_properties") ~= "missing
 config.ps_housing             = GetResourceState("ps-housing") ~= "missing"
 
 config.identifier             = {
-  column = "license",
+  column = "discord",
   -- if you are using qbox make it type to "license2" because qbox uses license2(you can check from your players table)
-  type = "license" -- "license"  -  "steam"  -  "fivem"  -  "discord"
+  type = "discord" -- "license"  -  "steam"  -  "fivem"  -  "discord"
 }
 
 config.databaseBirthDayFormat = "DD/MM/YYYY"                       -- Format of the birth date in the database, you can change it to "MM/DD/YYYY" or "YYYY/MM/DD" or "DD-MM-YYYY" etc. (Only works when creating a character)
