@@ -13,6 +13,9 @@ Config.useESXClothesData = false -- Clothing is saved in esx_addonaccount.
 Config.useMyClothesAPI = false -- Optimized API to work with a Multichar script. If you don't use myProperties, you need to edit your property script!
 Config.useESXWeightSystem = true
 
+-- JD_Logs Settings
+Config.UseJDLogs = false -- Setze auf true, wenn JD_logsV3 aktiviert ist, sonst false
+
 Translation = {
     ['de'] = {
         ['ammo'] = 'Munition',

@@ -1,6 +1,18 @@
 local ESX = nil
 
-ESX = exports['es_extended']:getSharedObject() 
+ESX = exports['es_extended']:getSharedObject()
+
+-- Hilfsfunktion für JD_Logs
+function createJDLog(logData)
+    if Config.UseJDLogs then
+        local success, error = pcall(function()
+            exports.JD_logsV3:createLog(logData)
+        end)
+        if not success then
+            print("^1[DarkRoses_Schliessfach]^7 JD_Logs Fehler: " .. tostring(error))
+        end
+    end
+end 
 
 ESX.RegisterServerCallback('myLockers:requestAllLockers', function(source, cb)
 
@@ -54,7 +66,7 @@ end)
 
 
 
-function createLocker(label, location, password, isSingle, isCollector, hasWardrobe, belongsToCollector, masterkey, jobname)
+function createLocker(source, label, location, password, isSingle, isCollector, hasWardrobe, belongsToCollector, masterkey, jobname)
 
     MySQL.Async.execute('INSERT INTO lockers (label, location, password, items, weapons, money, blackMoney, isSingle, isCollector, hasWardrobe, belongsToCollector, masterkey, jobAccess) VALUES (@label, @location, @password, @items, @weapons, @money, @blackMoney, @isSingle, @isCollector, @hasWardrobe, @belongsToCollector, @masterkey, @jobAccess)',
     {
@@ -75,21 +87,30 @@ function createLocker(label, location, password, isSingle, isCollector, hasWardr
         }
     )
 
-    local xPlayer    = ESX.GetPlayerFromId(source)
-    local playerIdentifier = xPlayer.identifier
-    exports.JD_logsV3:createLog({
-        EmbedMessage = "Schliessfach Erstellung | " .. playerIdentifier .. " Hat ein neues Schliessfach erstellt mit dem Namen: " .. label .. "  ",
-        player_id = SERVER_ID_PLAYER_ONE,
-        channel = "schliessfach",
-        screenshot = false,
-        screenshot_2 = false,
-        title = 'Schliessfach',
-        color = '#A1A1A1',
-        icon = '🗄'
-    })
+    if source then
+        local xPlayer = ESX.GetPlayerFromId(source)
+        if xPlayer then
+            local playerIdentifier = xPlayer.identifier
+            createJDLog({
+                EmbedMessage = "Schliessfach Erstellung | " .. playerIdentifier .. " Hat ein neues Schliessfach erstellt mit dem Namen: " .. label .. "  ",
+                player_id = SERVER_ID_PLAYER_ONE,
+                channel = "schliessfach",
+                screenshot = false,
+                screenshot_2 = false,
+                title = 'Schliessfach',
+                color = '#A1A1A1',
+                icon = '🗄'
+            })
+        end
+    end
 
     TriggerClientEvent('myLockers:refreshAllLockers', -1)
 end
+
+RegisterServerEvent('myLockers:createNewLocker')
+AddEventHandler('myLockers:createNewLocker', function(label, location, password, isSingle, isCollector, hasWardrobe, belongsToCollector, masterkey, jobname)
+    createLocker(source, label, location, password, isSingle, isCollector, hasWardrobe, belongsToCollector, masterkey, jobname)
+end)
 
 function changePassword(lockerID, newPassword)
     MySQL.Async.execute('UPDATE lockers SET password = @password WHERE id = @lockerID',
@@ -104,7 +125,7 @@ function changePassword(lockerID, newPassword)
 
     local xPlayer    = ESX.GetPlayerFromId(source)
     local playerIdentifier = xPlayer.identifier
-    exports.JD_logsV3:createLog({
+    createJDLog({
         EmbedMessage = "Passwort Change | " .. playerIdentifier .. " änderte sein Passwort vom Schliessfach: " .. lockerID .. " - Das Passwort lautet: " .. newPassword .. "  ",
         player_id = SERVER_ID_PLAYER_ONE,
         channel = "schliessfach",
@@ -129,7 +150,7 @@ function changeSpindName(lockerID, newName)
 
     local xPlayer    = ESX.GetPlayerFromId(source)
     local playerIdentifier = xPlayer.identifier
-    exports.JD_logsV3:createLog({
+    createJDLog({
         EmbedMessage = "Beschriftung geändert | " .. playerIdentifier .. " änderte seine Beschriftung vom Schliessfach: " .. lockerID .. " - Die Beschriftung lautet: " .. newName .. "  ",
         player_id = SERVER_ID_PLAYER_ONE,
         channel = "schliessfach",
@@ -208,7 +229,7 @@ AddEventHandler('myLockers:putItem', function(currentLocker, type, itemname, ite
             TriggerClientEvent('myLockers:refreshMenu', source, currentLocker.id)
 
             local playerIdentifier = xPlayer.identifier
-            exports.JD_logsV3:createLog({
+            createJDLog({
                 EmbedMessage = "Item reingelegt | " .. playerIdentifier .. " legte: " .. itemamount .. " Stück: " .. itemname .. " in ein Schliessfach rein. Schliessfach ID: " .. currentLocker.id .. ".",
                 player_id = SERVER_ID_PLAYER_ONE,
                 channel = "schliessfach",
@@ -243,7 +264,7 @@ AddEventHandler('myLockers:putItem', function(currentLocker, type, itemname, ite
         TriggerClientEvent('myLockers:refreshMenu', source, currentLocker.id)
 
         local playerIdentifier = xPlayer.identifier
-            exports.JD_logsV3:createLog({
+            createJDLog({
                 EmbedMessage = "Waffe reingelegt | " .. playerIdentifier .. " legte die Waffe: " .. itemname .. " mit " .. itemamount .. " Schuss in ein Schliessfach rein. Schliessfach ID: " .. currentLocker.id .. ".",
                 player_id = SERVER_ID_PLAYER_ONE,
                 channel = "schliessfach",
@@ -284,7 +305,7 @@ AddEventHandler('myLockers:getItem', function(lockerData, itemdata, amount)
                             )
 
                             local playerIdentifier = xPlayer.identifier
-                            exports.JD_logsV3:createLog({
+                            createJDLog({
                             EmbedMessage = "Item rausgenommen | " .. playerIdentifier .. " nahm: " .. amount .. " Stück: " .. sourceItem.name .. " aus einem Schliessfach raus. Schliessfach ID: " .. lockerData.id .. ".",
                             player_id = SERVER_ID_PLAYER_ONE,
                             channel = "schliessfach",
@@ -346,7 +367,7 @@ AddEventHandler('myLockers:getItem', function(lockerData, itemdata, amount)
                 )
 
                 local playerIdentifier = xPlayer.identifier
-                exports.JD_logsV3:createLog({
+                createJDLog({
                 EmbedMessage = "Waffe rausgenommen | " .. playerIdentifier .. " nahm die Waffe: " .. itemdata.name .. " mit " .. v.ammo .. " Schuss aus einem Schliessfach raus. Schliessfach ID: " .. lockerData.id .. ".",
                 player_id = SERVER_ID_PLAYER_ONE,
                 channel = "schliessfach",
@@ -388,7 +409,7 @@ AddEventHandler('myLockers:editDeposit', function(blackmoney, type, amount, lock
                 TriggerClientEvent('myLockers:refreshMenu', source, lockerData.id)
 
                 local playerIdentifier = xPlayer.identifier
-                exports.JD_logsV3:createLog({
+                createJDLog({
                 EmbedMessage = "Geld reingelegt | " .. playerIdentifier .. " legte " .. amount .. "$ Schwarzgeld in ein Schliessfach rein. Schliessfach ID: " .. lockerData.id .. ".",
                 player_id = SERVER_ID_PLAYER_ONE,
                 channel = "schliessfach",
@@ -418,7 +439,7 @@ AddEventHandler('myLockers:editDeposit', function(blackmoney, type, amount, lock
                 TriggerClientEvent('myLockers:refreshMenu', source, lockerData.id)
 
                 local playerIdentifier = xPlayer.identifier
-                exports.JD_logsV3:createLog({
+                createJDLog({
                 EmbedMessage = "Geld reingelegt | " .. playerIdentifier .. " legte " .. amount .. "$ in ein Schliessfach rein. Schliessfach ID: " .. lockerData.id .. ".",
                 player_id = SERVER_ID_PLAYER_ONE,
                 channel = "schliessfach",
@@ -452,7 +473,7 @@ AddEventHandler('myLockers:editDeposit', function(blackmoney, type, amount, lock
                         TriggerClientEvent('myLockers:refreshMenu', source, lockerData.id)
 
                         local playerIdentifier = xPlayer.identifier
-                        exports.JD_logsV3:createLog({
+                        createJDLog({
                         EmbedMessage = "Geld rausgenommen | " .. playerIdentifier .. " nahm " .. amount .. "$ Schwarzgeld aus einem Schliessfach raus. Schliessfach ID: " .. lockerData.id .. ".",
                         player_id = SERVER_ID_PLAYER_ONE,
                         channel = "schliessfach",
@@ -488,7 +509,7 @@ AddEventHandler('myLockers:editDeposit', function(blackmoney, type, amount, lock
                         TriggerClientEvent('myLockers:refreshMenu', source, lockerData.id)
 
                         local playerIdentifier = xPlayer.identifier
-                        exports.JD_logsV3:createLog({
+                        createJDLog({
                         EmbedMessage = "Geld rausgenommen | " .. playerIdentifier .. " nahm " .. amount .. "$ aus einem Schliessfach raus. Schliessfach ID: " .. lockerData.id .. ".",
                         player_id = SERVER_ID_PLAYER_ONE,
                         channel = "schliessfach",
