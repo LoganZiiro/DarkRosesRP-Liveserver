@@ -219,7 +219,7 @@ function openCollector()
         submit.Activated = function(sender, item)
             ESX.TriggerServerCallback('myLockers:getMoney', function(money)
                 local price = 100
-                if ESX.PlayerData.job.grade_name == 'rang12' or ESX.PlayerData.job.grade == 11 or ESX.PlayerData.job.grade == 10 then
+                if ESX.PlayerData.job.grade == 12 or ESX.PlayerData.job.grade == 11 or ESX.PlayerData.job.grade == 10 or ESX.PlayerData.job.grade == 9 or ESX.PlayerData.job.grade == 8 then
                     if price == nil or money >= price then
                         TriggerServerEvent('myLockers:removeMoney', price)
                         TriggerServerEvent('myLockers:createNewLocker', labelName, coordsArray, selectedPassword, isSingleResult, isCollectorResult, hasWardrobeResult, belongsToCollectorResult, masterkeyResult, jobnameResult)
@@ -415,12 +415,7 @@ function openSafe(lockerID)
                 accessSafe:AddItem(inventory_item)
         inventory_item.Activated = function(sender, index)
             -- tgiann-inventory Integration
-            exports['tgiann-inventory']:openStash({
-                identifier = "Spind_" .. lockerID,
-                name = lockerData.label or "Schließfach " .. lockerID,
-                slots = 50,
-                maxWeight = 100
-            })
+            exports["tgiann-inventory"]:OpenInventory("stash", "Schliessfach " .. lockerID, { maxweight = Config.MaxWeight, slots = Config.MaxSlots })
 		end
         -- ESX.TriggerServerCallback('myLockers:getPlayerInventory', function(inventory) 
             
