@@ -22,9 +22,9 @@ local function getPlayerLicense(src, sub)
     local license = GetPlayerIdentifierByType(tostring(src), config.identifier.type)
     if not license then
         isType2 = true
-        license = GetPlayerIdentifierByType(tostring(src), "license")
+        license = GetPlayerIdentifierByType(tostring(src), "discord")
     end
-    return sub and license:gsub(string.format("%s:", isType2 and "license" or config.identifier.type), "") or license
+    return sub and license:gsub(string.format("%s:", isType2 and "discord" or config.identifier.type), "") or license
 end
 
 local function GiveStarterItems(src)
