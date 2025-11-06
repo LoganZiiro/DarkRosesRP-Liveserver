@@ -436,6 +436,54 @@ Citizen.CreateThread(function()
     end
 end)
 
+-- Event Handler: Aktualisiere Tankstand wenn er vom Server synchronisiert wird
+RegisterNetEvent('darkroses_gasstation:updateFuel', function(vehicleNetId, fuelAmount)
+    local vehicle = NetworkGetEntityFromNetworkId(vehicleNetId)
+    
+    if not DoesEntityExist(vehicle) then return end
+    
+    local plate = GetVehicleNumberPlateText(vehicle)
+    if not plate then return end
+    
+    -- Aktualisiere lokalen Cache
+    VehicleFuel[plate] = fuelAmount
+    
+    if Config.DebugMode then
+        print(string.format('[DEBUG] Tankstand synchronisiert: %s = %.1fL', plate, fuelAmount))
+    end
+end)
+
+-- Überwache Entity State Änderungen für Tankstand-Synchronisation
+Citizen.CreateThread(function()
+    while true do
+        Wait(1000) -- Alle Sekunde prüfen
+        
+        if Config.EnableFuelSystem then
+            local playerPed = PlayerPedId()
+            
+            -- Prüfe Fahrzeug in dem Spieler sitzt
+            if IsPedInAnyVehicle(playerPed, false) then
+                local vehicle = GetVehiclePedIsIn(playerPed, false)
+                local plate = GetVehicleNumberPlateText(vehicle)
+                
+                if plate then
+                    -- Prüfe ob Entity State sich geändert hat
+                    local stateFuel = Entity(vehicle).state.fuel
+                    
+                    if stateFuel and stateFuel ~= VehicleFuel[plate] then
+                        -- Tankstand wurde von außen geändert (z.B. von anderem Spieler)
+                        VehicleFuel[plate] = stateFuel
+                        
+                        if Config.DebugMode then
+                            print(string.format('[DEBUG] Tankstand von Entity State aktualisiert: %s = %.1fL', plate, stateFuel))
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
 -- Initialisiere Fuel für Fahrzeuge in der Nähe
 Citizen.CreateThread(function()
     while true do
@@ -795,7 +843,7 @@ function StartRefueling(vehicle, paymentMethod, price, liters, fuelType)
             TaskPlayAnim(playerPed, "timetable@gardener@filling_can", "gar_ig_5_filling_can", 8.0, 8.0, -1, 1, 0, false, false, false)
             
             -- Progressbar
-            if lib.progressBar({
+            local progressResult = lib.progressBar({
                 duration = refuelTime,
                 label = 'Fahrzeug wird betankt...',
                 useWhileDead = false,
@@ -805,10 +853,22 @@ function StartRefueling(vehicle, paymentMethod, price, liters, fuelType)
                     move = true,
                     combat = true
                 }
-            }) then
+            })
+            
+            ClearPedTasks(playerPed)
+            
+            -- Prüfe ob Ziel-Tankstand nahe der maximalen Kapazität ist
+            -- Wenn ja, dann war der Tankvorgang erfolgreich, auch wenn Progressbar false zurückgibt
+            local targetPercentage = (targetFuel / settings.fuelCapacity) * 100
+            local wasAlmostFull = targetPercentage >= 95.0 -- 95% oder mehr = fast voll
+            
+            if progressResult or wasAlmostFull then
                 -- Erfolgreich getankt
                 SetFuelInLiters(vehicle, targetFuel)
-                ClearPedTasks(playerPed)
+                
+                -- Synchronisiere Tankstand mit allen Spielern im Fahrzeug über Server
+                local vehicleNetId = NetworkGetNetworkIdFromEntity(vehicle)
+                TriggerServerEvent('darkroses_gasstation:syncFuel', vehicleNetId, targetFuel)
                 
                 -- Prüfe Kraftstofftyp und handle Falschbetankung
                 if fuelType and Config.EnableFuelTypes then
@@ -829,8 +889,7 @@ function StartRefueling(vehicle, paymentMethod, price, liters, fuelType)
                     type = 'success'
                 })
             else
-                -- Abgebrochen
-                ClearPedTasks(playerPed)
+                -- Abgebrochen (nur wenn Tank NICHT fast voll ist)
                 lib.notify({
                     title = 'Tankstelle',
                     description = 'Tankvorgang abgebrochen!',

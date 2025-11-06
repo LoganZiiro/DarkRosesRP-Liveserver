@@ -1,5 +1,20 @@
 ESX = exports['es_extended']:getSharedObject()
 
+-- Event um Tankstand für alle Spieler im Fahrzeug zu synchronisieren
+RegisterNetEvent('darkroses_gasstation:syncFuel', function(vehicleNetId, fuelAmount)
+    -- Setze Entity State (wird automatisch an alle Clients synchronisiert)
+    -- Entity State wird über das Fahrzeug-Network-ID gesetzt
+    local vehicle = NetworkGetEntityFromNetworkId(vehicleNetId)
+    
+    if vehicle and vehicle ~= 0 then
+        Entity(vehicle).state:set('fuel', fuelAmount, true)
+    end
+    
+    -- Sende explizit an alle Clients (Entity State sollte ausreichen, aber zur Sicherheit)
+    -- Alle Clients in der Nähe werden das Update erhalten
+    TriggerClientEvent('darkroses_gasstation:updateFuel', -1, vehicleNetId, fuelAmount)
+end)
+
 -- Callback um zu prüfen ob Spieler genug Geld hat
 ESX.RegisterServerCallback('darkroses_gasstation:checkPayment', function(source, cb, paymentMethod, price)
     local xPlayer = ESX.GetPlayerFromId(source)
