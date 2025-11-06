@@ -13,6 +13,21 @@ TriggerEvent('esx:getSharedObject', function(obj)
     ESX = obj 
 end)
 
+-- Hilfsfunktion: Prüft ob der Jobgrade erlaubt ist
+function HasAllowedJobGrade()
+    if not ESX.PlayerData or not ESX.PlayerData.job then
+        return false
+    end
+    
+    local playerGrade = ESX.PlayerData.job.grade
+    for _, allowedGrade in ipairs(Config.AllowedJobGrades) do
+        if playerGrade == allowedGrade then
+            return true
+        end
+    end
+    return false
+end
+
 RegisterNetEvent('esx:playerLoaded')
 AddEventHandler('esx:playerLoaded', function(playerData)
     ESX.PlayerData = playerData
@@ -143,7 +158,7 @@ function openCollector()
     local collectorMenu = NativeUI.CreateMenu(Translation[Config.Locale]['collector_title'], Translation[Config.Locale]['locker_id'] .. currentLocker.id)
     _menuPool:Add(collectorMenu)
 
-    local createLockerItem = NativeUI.CreateItem('Schließfach erstellen', 'Kaufe ein Schließfach für ~b~100$')
+    local createLockerItem = NativeUI.CreateItem('Schließfach erstellen', 'Kaufe ein Schließfach für ~b~' .. Config.LockerCreatePrice .. '$')
     collectorMenu:AddItem(createLockerItem)
     createLockerItem:RightLabel('~g~→→→')
 
@@ -218,13 +233,13 @@ function openCollector()
 
         submit.Activated = function(sender, item)
             ESX.TriggerServerCallback('myLockers:getMoney', function(money)
-                local price = 100
-                if ESX.PlayerData.job.grade == 12 or ESX.PlayerData.job.grade == 11 or ESX.PlayerData.job.grade == 10 or ESX.PlayerData.job.grade == 9 or ESX.PlayerData.job.grade == 8 then
+                local price = Config.LockerCreatePrice
+                if HasAllowedJobGrade() then
                     if price == nil or money >= price then
                         TriggerServerEvent('myLockers:removeMoney', price)
                         TriggerServerEvent('myLockers:createNewLocker', labelName, coordsArray, selectedPassword, isSingleResult, isCollectorResult, hasWardrobeResult, belongsToCollectorResult, masterkeyResult, jobnameResult)
                         createMenu:Visible(false)
-                        ShowNotification('Neues Schließfach wird für ~b~100$ ~s~erstellt...')
+                        ShowNotification('Neues Schließfach wird für ~b~' .. price .. '$ ~s~erstellt...')
                     else
                         createMenu:Visible(false)
                         ShowNotification('~r~Du hast nicht genügend Geld!')

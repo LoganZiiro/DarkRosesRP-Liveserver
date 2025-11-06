@@ -16,6 +16,10 @@ Config.useESXWeightSystem = true
 Config.MaxWeight = 25000
 Config.MaxSlots = 20
 
+-- Jobgrade Settings für Schließfach-Erstellung
+Config.AllowedJobGrades = {8, 9, 10, 11, 12} -- Jobgrades, die Schließfächer erstellen können
+Config.LockerCreatePrice = 100 -- Preis für die Erstellung eines Schließfachs
+
 -- JD_Logs Settings
 Config.UseJDLogs = false -- Setze auf true, wenn JD_logsV3 aktiviert ist, sonst false
 
