@@ -12,7 +12,7 @@ Config.HTML.Tokens = { --Only add tokens here if YOU have uploaded a private sec
 
 Config.Selling = { --Config for selling. (Prices are defined per pack below)
     enableAlbums = true, --Set this to true to enable selling of COMPELTE albums.
-    useExport = false, --used for player selling via a job, this disables npc/marker grading
+    useExport = true, --used for player selling via a job, this disables npc/marker grading
     contextType = 'ox', --Define your context menu here. Supported menus 'nh_v1','zf','nh_v2','ox','qb'
     type = 'npc', --Supported types 'npc','marker'
     npc = {ped = 'ig_lifeinvad_02', loc = vector3(410.54,314.34,102.13), heading = 246.0},
