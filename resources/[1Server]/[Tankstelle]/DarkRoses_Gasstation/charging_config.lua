@@ -89,12 +89,15 @@ ChargingConfig.ElectricVehicles = {
 -- ========================================
 -- BATTERIEVERBRAUCH EINSTELLUNGEN
 -- ========================================
+-- Hinweis: Wenn das Fuel-System aktiv ist (Config.EnableFuelSystem = true),
+-- übernimmt das Hauptscript automatisch auch den Verbrauch für Elektrofahrzeuge.
+-- Dieser Block dient als Fallback, falls das Fuel-System deaktiviert ist.
 ChargingConfig.BatteryConsumption = {
-    BaseConsumption = 0.01,      -- Basis Verbrauch pro Sekunde wenn Motor läuft
-    SpeedMultiplier = 1000,      -- Teiler für Geschwindigkeits-Verbrauch
-    HighSpeedThreshold = 100,    -- Ab welcher Geschwindigkeit (km/h) extra Verbrauch
-    HighSpeedMultiplier = 1.5,   -- Multiplier bei hoher Geschwindigkeit
-    IdleConsumption = 0.001      -- Verbrauch im Leerlauf
+    UseVehicleSettings = true,       -- Verwende die Werte aus vehicle_config.lua (empfohlen)
+    DefaultPercentPer100Km = 6.0,    -- Fallback-Verbrauch in % pro 100 km, falls kein Fahrzeugwert vorhanden ist
+    IdlePercentPerHour = 1.0,        -- Verbrauch in % pro Stunde im Stand bei laufendem Motor
+    MinSpeedForMileage = 5.0,        -- Mindestgeschwindigkeit in km/h, ab der Strecke zählt
+    MileageSyncDistance = 0.5        -- Distanz in km, nach der der Kilometerstand an den Server gemeldet wird
 }
 
 -- ========================================

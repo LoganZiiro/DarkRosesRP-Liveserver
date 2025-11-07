@@ -12,6 +12,7 @@ local currentChargingVehicle = nil
 local currentChargingStation = nil
 local chargingStartTime = nil
 local chargingStartBattery = 0
+local BatteryMileageBuffer = {}
 
 -- WICHTIG: VehicleFuel wird von client.lua als GLOBAL bereitgestellt!
 -- Wir nutzen das GLEICHE Array wie das Tanksystem!
@@ -65,6 +66,28 @@ local function IsElectricVehicle(vehicle)
     end
     
     return false
+end
+
+local function GetElectricVehicleStats(vehicle)
+    local defaultMultiplier = Config.DefaultConsumptionMultiplier or 1.0
+    local defaultPer100 = (Config.FuelConsumption and Config.FuelConsumption.FuelPer100Km) or 0.0
+    local fuelCapacity = Config.MaxFuel
+    local consumptionPer100 = defaultPer100 * defaultMultiplier
+
+    local spawnName = GetVehicleSpawnName(vehicle)
+    if spawnName and VehicleConfig.Settings[spawnName] then
+        local settings = VehicleConfig.Settings[spawnName]
+        fuelCapacity = settings.fuelCapacity or fuelCapacity
+
+        if settings.consumptionPer100Km then
+            consumptionPer100 = settings.consumptionPer100Km
+        else
+            local mult = settings.consumptionMultiplier or defaultMultiplier
+            consumptionPer100 = defaultPer100 * mult
+        end
+    end
+
+    return fuelCapacity, consumptionPer100
 end
 
 -- Holt Batteriestand (nutzt GetFuel Export!)
@@ -478,56 +501,77 @@ end)
 CreateThread(function()
     while ChargingConfig.EnableChargingSystem do
         Wait(1000) -- Jede Sekunde
-        
+
+        if Config.EnableFuelSystem then
+            goto continue
+        end
+
         local playerPed = PlayerPedId()
         local vehicle = GetVehiclePedIsIn(playerPed, false)
-        
+
         if vehicle ~= 0 and IsElectricVehicle(vehicle) then
-            -- Verhindere Verbrauch während des Ladens
             if isCharging and currentChargingVehicle == vehicle then
                 goto continue
             end
-            
-            local currentBattery = GetVehicleBattery(vehicle)
-            
+
             if GetIsVehicleEngineRunning(vehicle) then
-                local speed = GetEntitySpeed(vehicle) * 3.6 -- m/s zu km/h
-                local consumption = ChargingConfig.BatteryConsumption.BaseConsumption
-                
-                -- Geschwindigkeits-abhängiger Verbrauch
-                if speed > 0 then
-                    consumption = consumption + (speed / ChargingConfig.BatteryConsumption.SpeedMultiplier)
-                    
-                    -- Extra Verbrauch bei hoher Geschwindigkeit
-                    if speed > ChargingConfig.BatteryConsumption.HighSpeedThreshold then
-                        consumption = consumption * ChargingConfig.BatteryConsumption.HighSpeedMultiplier
+                local currentBattery = GetVehicleBattery(vehicle)
+                local speed = GetEntitySpeed(vehicle) * 3.6 -- km/h
+                local minSpeed = ChargingConfig.BatteryConsumption.MinSpeedForMileage or 0.0
+                local distanceKm = speed / 3600.0
+
+                if speed < minSpeed then
+                    distanceKm = 0.0
+                end
+
+                local fuelCapacity, litersPer100 = GetElectricVehicleStats(vehicle)
+                local percentPer100 = ChargingConfig.BatteryConsumption.DefaultPercentPer100Km or 0.0
+
+                if ChargingConfig.BatteryConsumption.UseVehicleSettings and fuelCapacity and fuelCapacity > 0 then
+                    percentPer100 = (litersPer100 / fuelCapacity) * 100.0
+                end
+
+                local percentConsumption = 0.0
+
+                if distanceKm > 0 and percentPer100 > 0 then
+                    percentConsumption = percentConsumption + ((distanceKm / 100.0) * percentPer100)
+
+                    local rawPlate = GetVehicleNumberPlateText(vehicle)
+                    if rawPlate and rawPlate ~= '' then
+                        BatteryMileageBuffer[rawPlate] = (BatteryMileageBuffer[rawPlate] or 0) + distanceKm
+                        local syncDistance = ChargingConfig.BatteryConsumption.MileageSyncDistance or 1.0
+                        if BatteryMileageBuffer[rawPlate] >= syncDistance then
+                            TriggerServerEvent('darkroses_gasstation:addMileage', rawPlate, BatteryMileageBuffer[rawPlate])
+                            BatteryMileageBuffer[rawPlate] = 0
+                        end
                     end
-                else
-                    -- Leerlauf-Verbrauch
-                    consumption = ChargingConfig.BatteryConsumption.IdleConsumption
                 end
-                
-                -- Ziehe Batterie ab
-                local newBattery = currentBattery - consumption
-                SetVehicleBattery(vehicle, newBattery)
-                
-                -- Warnung bei niedrigem Batteriestand
-                if newBattery <= ChargingConfig.LowBatteryWarning and currentBattery > ChargingConfig.LowBatteryWarning then
-                    lib.notify({
-                        title = 'Batterie',
-                        description = ChargingConfig.UI.Notifications.LowBattery,
-                        type = 'warning'
-                    })
+
+                local idlePercent = ChargingConfig.BatteryConsumption.IdlePercentPerHour or 0.0
+                if idlePercent > 0 and speed < math.max(minSpeed, 1.0) then
+                    percentConsumption = percentConsumption + (idlePercent / 3600.0)
                 end
-                
-                -- Motor ausschalten wenn Batterie leer
-                if newBattery <= ChargingConfig.MinBatteryLevel then
-                    SetVehicleEngineOn(vehicle, false, true, true)
-                    SetVehicleUndriveable(vehicle, true)
+
+                if percentConsumption > 0 then
+                    local newBattery = math.max(0.0, currentBattery - percentConsumption)
+                    SetVehicleBattery(vehicle, newBattery)
+
+                    if newBattery <= ChargingConfig.LowBatteryWarning and currentBattery > ChargingConfig.LowBatteryWarning then
+                        lib.notify({
+                            title = 'Batterie',
+                            description = ChargingConfig.UI.Notifications.LowBattery,
+                            type = 'warning'
+                        })
+                    end
+
+                    if newBattery <= ChargingConfig.MinBatteryLevel then
+                        SetVehicleEngineOn(vehicle, false, true, true)
+                        SetVehicleUndriveable(vehicle, true)
+                    end
                 end
             end
         end
-        
+
         ::continue::
     end
 end)

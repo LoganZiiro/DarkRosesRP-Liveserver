@@ -53,12 +53,24 @@ Config.WrongFuel = {
     DamageEngine = true    -- Motor beschädigen bei Falschbetankung
 }
 
--- Fuel System Einstellungen
 Config.FuelConsumption = {
-    BaseConsumption = 0.01,      -- Basis Verbrauch pro Sekunde wenn Motor läuft
-    SpeedMultiplier = 1000,     -- Teiler für Geschwindigkeits-Verbrauch (Speed / Multiplier)
-    HighSpeedThreshold = 100,   -- Ab welcher Geschwindigkeit (km/h) extra Verbrauch
-    HighSpeedMultiplier = 1.5   -- Multiplier bei hoher Geschwindigkeit
+    FuelPer100Km = 50.0,          -- Standardverbrauch in Litern pro 100 km
+    IdleLitersPerHour = 1.0,     -- Verbrauch in Litern pro Stunde im Stand bei laufendem Motor
+    MinSpeedForMileage = 5.0,    -- Mindestgeschwindigkeit in km/h, ab der Strecke zum Verbrauch gezählt wird
+    MileageSyncDistance = 0.5    -- Strecke in km, nach der der Kilometerstand an den Server gemeldet wird
+}
+
+-- Kilometerstand-Einstellungen (analog zum alten Kilometerscript)
+Config.Mileage = {
+    SaveInterval = 10000, -- Mindestabstand zwischen Speichervorgängen in Millisekunden
+    ExcludedClasses = {
+        [13] = true, -- Bicycles
+        [14] = true, -- Boats
+        [15] = true, -- Helicopters
+        [16] = true, -- Planes
+        [17] = true, -- Service
+        [21] = true  -- Trains
+    }
 }
 
 -- Tankstellen Props (welche Props erkannt werden sollen)

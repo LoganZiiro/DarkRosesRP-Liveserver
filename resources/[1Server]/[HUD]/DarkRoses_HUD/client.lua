@@ -562,7 +562,8 @@ Citizen.CreateThread(function()
                                     car = true,
                                     fuel = fuelpercent,
                                     speed = speed,
-                                    usemileage = false,
+                                    usemilage = false,
+                                    milage = ESX.Math.Round(milage, 2),
                                     seatbeltOn = isSeatbeltOn,
                                     seatbeltAvailable = canUseSeatbelt  -- Neue Flag für die UI
                                 })

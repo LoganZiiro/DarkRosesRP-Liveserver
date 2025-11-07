@@ -1,5 +1,14 @@
 ESX = exports['es_extended']:getSharedObject()
 
+local function NormalizePlate(plate)
+    if type(plate) ~= 'string' then return nil end
+    local normalized = plate:gsub('%s+', '')
+    if normalized == '' then
+        return nil
+    end
+    return normalized
+end
+
 -- Event um Tankstand für alle Spieler im Fahrzeug zu synchronisieren
 RegisterNetEvent('darkroses_gasstation:syncFuel', function(vehicleNetId, fuelAmount)
     -- Setze Entity State (wird automatisch an alle Clients synchronisiert)
@@ -82,6 +91,44 @@ RegisterNetEvent('darkroses_gasstation:payFuel', function(paymentMethod, price)
                 type = 'error'
             })
         end
+    end
+end)
+
+-- Aktualisiert den Kilometerstand in der Datenbank (für Verbrauchsberechnung pro 100 km)
+RegisterNetEvent('darkroses_gasstation:addMileage', function(rawPlate, distanceKm)
+    local src = source
+    if not src then return end
+
+    if type(distanceKm) ~= 'number' or distanceKm <= 0 then
+        return
+    end
+
+    local normalizedPlate = NormalizePlate(rawPlate)
+    if not normalizedPlate then
+        return
+    end
+
+    -- Sicherheitslimit, falls ein Client versucht zu cheaten
+    local cappedDistance = math.min(distanceKm, 5.0)
+
+    MySQL.Async.execute(
+        'UPDATE owned_vehicles SET milage = COALESCE(milage, 0) + @distance WHERE REPLACE(plate, " ", "") = @normalized',
+        {
+            ['@distance'] = cappedDistance,
+            ['@normalized'] = normalizedPlate
+        },
+        function(rowsChanged)
+            if rowsChanged == 0 and rawPlate and rawPlate ~= '' then
+                MySQL.Async.execute('UPDATE owned_vehicles SET milage = COALESCE(milage, 0) + @distance WHERE plate = @plate', {
+                    ['@distance'] = cappedDistance,
+                    ['@plate'] = rawPlate
+                })
+            end
+        end
+    )
+
+    if Config.DebugMode then
+        print(string.format('[GASSTATION] Kilometer-Update: %s +%.3f km', normalizedPlate, cappedDistance))
     end
 end)
 

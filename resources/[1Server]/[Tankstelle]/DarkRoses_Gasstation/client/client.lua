@@ -7,6 +7,57 @@ VehicleFuel = {} -- Speichert Fuel pro Fahrzeug (GLOBAL für charging_client.lua
 ChargingVehicles = {} -- Speichert welche Fahrzeuge gerade laden (GLOBAL für charging_client.lua)
 local VehicleCurrentFuelType = {} -- Speichert aktuellen Kraftstofftyp im Tank
 local VehicleWrongFuelTimer = {} -- Speichert Timer für Falschbetankung
+local VehicleMileageBuffer = {} -- Speichert gefahrene Kilometer bis zur Synchronisation
+local VehicleMileageLastSync = {} -- Speichert den Zeitpunkt des letzten Speicher-Requests
+
+local function NormalizePlate(plate)
+    if not plate then return nil end
+    return string.gsub(plate, "%s+", "")
+end
+
+local function ShouldSkipMileage(vehicle)
+    if not Config.Mileage or not Config.Mileage.ExcludedClasses then
+        return false
+    end
+
+    if not DoesEntityExist(vehicle) then
+        return false
+    end
+
+    local class = GetVehicleClass(vehicle)
+    return Config.Mileage.ExcludedClasses[class] == true
+end
+
+local function TrySyncMileage(vehicle, rawPlate)
+    if not rawPlate then return end
+
+    local plate = NormalizePlate(rawPlate)
+    if not plate then return end
+
+    local buffer = VehicleMileageBuffer[plate]
+    if not buffer or buffer <= 0 then return end
+
+    local syncDistance = Config.FuelConsumption.MileageSyncDistance or 1.0
+    if buffer < syncDistance then return end
+
+    if ShouldSkipMileage(vehicle) then
+        VehicleMileageBuffer[plate] = 0
+        return
+    end
+
+    local mileageConfig = Config.Mileage or {}
+    local interval = mileageConfig.SaveInterval or 0
+    local now = GetGameTimer()
+    local last = VehicleMileageLastSync[plate] or 0
+
+    if interval > 0 and now - last < interval then
+        return
+    end
+
+    TriggerServerEvent('darkroses_gasstation:addMileage', rawPlate, buffer)
+    VehicleMileageBuffer[plate] = 0
+    VehicleMileageLastSync[plate] = now
+end
 
 -- Funktion um den echten Spawn-Namen des Fahrzeugs zu erhalten
 local function GetVehicleSpawnName(vehicle)
@@ -328,33 +379,53 @@ Citizen.CreateThread(function()
                     if engineRunning then
                         local currentFuel = GetFuelInLiters(vehicle)
                         local settings = GetVehicleSettings(vehicle)
-                        local plate = string.gsub(GetVehicleNumberPlateText(vehicle), "%s+", "") -- Entferne Leerzeichen!
+                        local rawPlate = GetVehicleNumberPlateText(vehicle)
+                        local plate = NormalizePlate(rawPlate)
                         
                         -- Prüfe ob Fahrzeug gerade lädt (aus charging_client.lua)
-                        if ChargingVehicles[plate] then
+                        if plate and ChargingVehicles[plate] then
                             -- Fahrzeug lädt gerade, kein Verbrauch!
                         elseif currentFuel > 0 then
                             local fuelConsumption = 0.0
-                            
-                            -- Basis Verbrauch wenn Motor läuft
-                            fuelConsumption = Config.FuelConsumption.BaseConsumption
-                            
-                            -- Zusätzlicher Verbrauch basierend auf Geschwindigkeit
-                            local speed = GetEntitySpeed(vehicle) * 3.6 -- in km/h
-                            if speed > 10 then
-                                fuelConsumption = fuelConsumption + (speed / Config.FuelConsumption.SpeedMultiplier)
+                            local speed = GetEntitySpeed(vehicle) * 3.6 -- km/h
+                            local minSpeed = Config.FuelConsumption.MinSpeedForMileage or 0.0
+                            local distanceKm = speed / 3600.0
+
+                            if speed < minSpeed then
+                                distanceKm = 0.0
                             end
-                            
-                            -- Extra Verbrauch bei hoher Geschwindigkeit
-                            if speed > Config.FuelConsumption.HighSpeedThreshold then
-                                fuelConsumption = fuelConsumption * Config.FuelConsumption.HighSpeedMultiplier
+
+                            local skipMileage = ShouldSkipMileage(vehicle)
+                            local basePer100 = settings.consumptionPer100Km
+                            if not basePer100 then
+                                local fallbackMultiplier = settings.consumptionMultiplier or Config.DefaultConsumptionMultiplier or 1.0
+                                basePer100 = (Config.FuelConsumption.FuelPer100Km or 0.0) * fallbackMultiplier
                             end
-                            
-                            -- Fahrzeug-spezifischer Verbrauchsmultiplier
-                            fuelConsumption = fuelConsumption * settings.consumptionMultiplier
-                            
-                            -- Reduziere Fuel (in Litern)
-                            SetFuelInLiters(vehicle, currentFuel - fuelConsumption)
+
+                            if distanceKm > 0 then
+                                fuelConsumption = fuelConsumption + ((distanceKm / 100.0) * basePer100)
+
+                                if plate then
+                                    if not skipMileage then
+                                        VehicleMileageBuffer[plate] = (VehicleMileageBuffer[plate] or 0) + distanceKm
+                                    else
+                                        VehicleMileageBuffer[plate] = 0
+                                    end
+                                end
+                            end
+
+                            local idlePerHour = Config.FuelConsumption.IdleLitersPerHour or 0.0
+                            if idlePerHour > 0 and speed < math.max(minSpeed, 1.0) then
+                                fuelConsumption = fuelConsumption + (idlePerHour / 3600.0)
+                            end
+
+                            if fuelConsumption > 0 then
+                                SetFuelInLiters(vehicle, currentFuel - fuelConsumption)
+                            end
+
+                            if plate and not skipMileage then
+                                TrySyncMileage(vehicle, rawPlate)
+                            end
                         else
                             -- Tank ist leer, Motor ausschalten
                             SetFuelInLiters(vehicle, 0)
