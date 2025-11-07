@@ -49,7 +49,7 @@ end
 MaxPlayerInSession = 10 -- Min : 1 Max : 10 If you want to go above 10 you need to define more "startPos" for each map defined below 
 
 ForcedPlate = true
-ForcedPlateNumber = "PATAMODS"
+ForcedPlateNumber = "KART"
 MaxLap = 30
 
 SpikesKey = 24         				-- The key to press to put spikes
