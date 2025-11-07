@@ -440,6 +440,8 @@ Translation = {
         ['fuel_type'] = 'Tankart',
         ['trunk_size'] = 'Kofferraum in Slots',
         ['trunk_max_weight'] = 'Kofferraum in Gewicht',
+        ['tank_volume'] = 'Tankvolumen',
+        ['fuel_consumption'] = 'Verbrauch',
     },
     ['en'] = {
         ['infobar_npc'] = 'Press  ~g~E~s~, to show available vehicles',
@@ -481,5 +483,7 @@ Translation = {
         ['test_drive_end_success'] = '~g~Test drive was stopped.\n~g~Caution will be given back!',
         ['test_drive_end_fail'] = '~r~Vehicle was not returned to the dealership.\n~r~The caution will is retained',
         ['no_license'] = '~r~You do not have a driving license',
+        ['tank_volume'] = 'Tank Volume',
+        ['fuel_consumption'] = 'Fuel Consumption',
     }
 }

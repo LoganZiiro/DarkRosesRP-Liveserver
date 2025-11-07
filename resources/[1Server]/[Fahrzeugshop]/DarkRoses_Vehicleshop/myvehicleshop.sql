@@ -38,3 +38,5 @@ CREATE TABLE IF NOT EXISTS `mycardealer_marked` (
 ALTER TABLE `mycardealer` ADD COLUMN IF NOT EXISTS `fuel_type` VARCHAR(50) NULL DEFAULT 'Benzin';
 ALTER TABLE `mycardealer` ADD COLUMN IF NOT EXISTS `trunk_size` INT(11) NULL DEFAULT 50;
 ALTER TABLE `mycardealer` ADD COLUMN IF NOT EXISTS `trunk_max_weight` INT(11) NULL DEFAULT 100;
+ALTER TABLE `mycardealer` ADD COLUMN IF NOT EXISTS `tank_volume` VARCHAR(50) NULL DEFAULT 'Nicht gesetzt';
+ALTER TABLE `mycardealer` ADD COLUMN IF NOT EXISTS `fuel_consumption` VARCHAR(50) NULL DEFAULT 'Nicht gesetzt';

@@ -862,6 +862,20 @@ function createVehicleOverview(v2, vehicleSubmenu, markedVehiclesTable)
 		vehicleSubmenu.SubMenu:AddItem(fuelTypeItem)
 	end
 
+	-- Tank Volume
+	if v2.tank_volume then
+		local tankVolumeItem = NativeUI.CreateItem(Translation[Config.Locale]['tank_volume'], '~b~')
+		tankVolumeItem:RightLabel('~b~' .. (v2.tank_volume))
+		vehicleSubmenu.SubMenu:AddItem(tankVolumeItem)
+	end
+
+	-- Fuel Consumption
+	if v2.fuel_consumption then
+		local fuelConsumptionItem = NativeUI.CreateItem(Translation[Config.Locale]['fuel_consumption'], '~b~')
+		fuelConsumptionItem:RightLabel('~b~' .. (v2.fuel_consumption))
+		vehicleSubmenu.SubMenu:AddItem(fuelConsumptionItem)
+	end
+
 	-- Trunk Size
 	if v2.trunk_size then
 		local trunkSizeItem = NativeUI.CreateItem(Translation[Config.Locale]['trunk_size'], '~b~')
