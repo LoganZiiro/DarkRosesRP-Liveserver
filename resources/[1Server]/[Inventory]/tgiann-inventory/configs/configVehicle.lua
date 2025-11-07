@@ -55,7 +55,7 @@ config.vehicleClassSlotsMaxWeights = {
 }
 
 config.vehicleModelSlotsMaxWeights = {
-    [`bcat`] = { slots = 200, maxWeight = 10000000 }
+    [`driftdominator10`] = { slots = 200, maxWeight = 10000000 }
 }
 
 

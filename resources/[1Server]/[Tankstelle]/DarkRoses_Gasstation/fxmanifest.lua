@@ -20,7 +20,8 @@ client_scripts {
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
     'server/server.lua',
-    'server/charging_server.lua'
+    'server/charging_server.lua',
+    'server/sync_vehicle_shop.lua'
 }
 
 lua54 'yes'

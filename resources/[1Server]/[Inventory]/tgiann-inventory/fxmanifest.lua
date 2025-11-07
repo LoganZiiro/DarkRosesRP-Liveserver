@@ -107,6 +107,7 @@ server_scripts {
 	"server/server.lua",
 	"server/inventory.lua",
 	"server/commands.lua",
+	"server/vehicleShopTrunkSync.lua",
 	"server/attachments.lua",
 	"server/carryItems.lua",
 	"server/dropGround.lua",

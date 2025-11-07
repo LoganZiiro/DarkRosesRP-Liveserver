@@ -37,6 +37,11 @@ Config.FuelTypes = {
         icon = 'oil-can',
         color = '#ffaa00' -- Orange
     },
+    ['electric'] = {
+        name = 'Strom',
+        icon = 'bolt',
+        color = '#00ccff' -- Hellblau
+    },
     ['kerosene'] = {
         name = 'Kerosin',
         icon = 'plane',
