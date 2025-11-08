@@ -18,11 +18,11 @@ Config.UseTarget = true -- Whether to use qtarget or a normal marker
 Config.Points = { -- Locations where the players will be able to go on/off duty
 
     {
-        Loc = vector3(312.3144,-597.6319,43.2842),
+        Loc = vector3(605.89227294922, 5.4733834266663, 71.136749267578),
         BoxZones = {
             ['oxtarget'] = {
                 {
-                    vector3(311.36, -596.92, 43.28), 3, 3, {
+                    vector3(605.89227294922, 5.4733834266663, 71.136749267578), 3, 3, {
                         name="Polizei",
                         heading=340,
                         size = vector3(10, 10, 10)
@@ -32,7 +32,7 @@ Config.Points = { -- Locations where the players will be able to go on/off duty
         },
         Jobs = {
             ['police'] = 0,
-            ['off_police'] = 0
+            ['offpolice'] = 0
         }
     }
 

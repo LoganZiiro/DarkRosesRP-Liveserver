@@ -1,7 +1,7 @@
 SConfig = {}
 
 SConfig.Webhooks = { -- Webhooks for jobs to send daily report
-    ['police'] = 'https://discord.com/api/webhooks/xxxxx'
+    ['police'] = 'https://discord.com/api/webhooks/1436664751307620513/Gzy3r8pQJCRf9Lej2KnXA2UAkuh_CB7dyf5Rr-B4pXjTfN0q4kZoBWrJ1l1fEZSPTYwv'
 }
 
 SConfig.AutoInsert = true -- If the script should check for all the jobs written in the config if all of them have off duty variable

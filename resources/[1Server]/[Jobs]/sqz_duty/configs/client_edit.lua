@@ -30,18 +30,28 @@ if Config.UseTarget then
     
     for k, v in pairs(Config.Points) do
         if Config.UseTarget then
-            for _, zone in pairs(v.BoxZones) do
-                exports.qtarget:AddBoxZone(zone[4].name, zone[1], zone[2], zone[3], zone[4], {
-                    options = {
-                        {
-                            event = "sqz_duty:offonduty",
-                            icon = "fas fa-sign-in-alt",
-                            label = "Sign In/Off",
-                            job = v.Jobs,
-                        }
-                    },
-                    distance = 3.5
-                })
+            for _, zoneGroup in pairs(v.BoxZones) do
+                for _, zone in pairs(zoneGroup) do
+                    local zoneData = zone[4] or {}
+                    local size = zoneData.size or vector3(zone[2] or 2.0, zone[3] or 2.0, 3.0)
+
+                    exports.ox_target:addBoxZone({
+                        name = zoneData.name or ('sqz_duty_' .. tostring(zoneData.name or 'zone')),
+                        coords = zone[1],
+                        size = size,
+                        rotation = zoneData.heading or 0.0,
+                        debug = zoneData.debug or false,
+                        options = {
+                            {
+                                event = "sqz_duty:offonduty",
+                                icon = "fas fa-sign-in-alt",
+                                label = "Ein/Ausstempeln",
+                                job = v.Jobs,
+                            }
+                        },
+                        distance = 3.5
+                    })
+                end
             end
         end
     end
