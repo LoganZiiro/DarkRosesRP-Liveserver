@@ -173,8 +173,8 @@ Config.Themes = {
     }
 }
 
-Config.NuiFocus = 'F10';
-Config.History = 'H';
+Config.NuiFocus = 'F11';
+Config.History = 'F7';
 
 Config.Theme = 'night'
 
