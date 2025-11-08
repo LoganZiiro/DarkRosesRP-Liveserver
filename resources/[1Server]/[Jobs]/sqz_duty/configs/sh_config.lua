@@ -7,7 +7,7 @@ Config.CustomEvents = {
     ['esx:setJob'] = 'esx:setJob'
 }
 
-Config.Locale = 'en' -- Language [en / cs]
+Config.Locale = 'de' -- Language [en / cs]
 Config.DrawDistance = 1.5 -- Distance from which will be the point visible
 Config.AllowReportInEveryWhere = false -- Enables /duty which can be used from anywhere on the map
 Config.UseTarget = true -- Whether to use qtarget or a normal marker
@@ -32,7 +32,7 @@ Config.Points = { -- Locations where the players will be able to go on/off duty
         },
         Jobs = {
             ['police'] = 0,
-            ['offpolice'] = 0
+            ['off_police'] = 0
         }
     }
 
