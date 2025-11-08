@@ -25,6 +25,18 @@ CreateThread(function()
     end
 end)
 
+if not ShowNotifierNotification then
+    function ShowNotifierNotification(title, message, notificationType, duration)
+        local ok, err = pcall(function()
+            exports['Notifier']:ShowNotification(title or 'Hinweis', message or '', notificationType or 'info', duration)
+        end)
+
+        if not ok then
+            print(('[darkroses_charging] Fehler bei ShowNotification: %s'):format(err))
+        end
+    end
+end
+
 -- ========================================
 -- HILFSFUNKTIONEN
 -- ========================================
@@ -122,20 +134,12 @@ end
 -- Startet Ladevorgang
 local function StartCharging(vehicle, station, paymentMethod)
     if isCharging then
-        lib.notify({
-            title = 'Ladestation',
-            description = ChargingConfig.UI.Notifications.AlreadyCharging,
-            type = 'error'
-        })
+        ShowNotifierNotification('Ladestation', ChargingConfig.UI.Notifications.AlreadyCharging, 'error')
         return
     end
     
     if not IsElectricVehicle(vehicle) then
-        lib.notify({
-            title = 'Ladestation',
-            description = ChargingConfig.UI.Notifications.NotElectricVehicle,
-            type = 'error'
-        })
+        ShowNotifierNotification('Ladestation', ChargingConfig.UI.Notifications.NotElectricVehicle, 'error')
         return
     end
     
@@ -144,11 +148,7 @@ local function StartCharging(vehicle, station, paymentMethod)
     local distance = #(vehicleCoords - station.coords)
     
     if distance > ChargingConfig.MaxChargingDistance then
-        lib.notify({
-            title = 'Ladestation',
-            description = ChargingConfig.UI.Notifications.VehicleTooFar,
-            type = 'error'
-        })
+        ShowNotifierNotification('Ladestation', ChargingConfig.UI.Notifications.VehicleTooFar, 'error')
         return
     end
     
@@ -172,11 +172,7 @@ local function StartCharging(vehicle, station, paymentMethod)
         -- Markiere Fahrzeug als "lädt gerade" (damit Verbrauch deaktiviert wird)
         ChargingVehicles[plate] = true
         
-        lib.notify({
-            title = 'Ladestation',
-            description = ChargingConfig.UI.Notifications.ChargingStarted,
-            type = 'success'
-        })
+        ShowNotifierNotification('Ladestation', ChargingConfig.UI.Notifications.ChargingStarted, 'success')
     end
 end
 
@@ -204,41 +200,25 @@ local function StopCharging(paymentMethod)
                     -- Zahlung durchführen
                     TriggerServerEvent('darkroses_gasstation:payFuel', paymentMethod, finalCost)
                     
-                    lib.notify({
-                        title = 'Ladestation',
-                        description = string.format('Geladen: %.1f%% | Bezahlt: $%d', chargedAmount, finalCost),
-                        type = 'success'
-                    })
+                    ShowNotifierNotification(
+                        'Ladestation',
+                        string.format('Geladen: %.1f%% | Bezahlt: $%d', chargedAmount, finalCost),
+                        'success'
+                    )
                 else
-                    lib.notify({
-                        title = 'Ladestation',
-                        description = ChargingConfig.UI.Notifications.NotEnoughMoney,
-                        type = 'error'
-                    })
+                    ShowNotifierNotification('Ladestation', ChargingConfig.UI.Notifications.NotEnoughMoney, 'error')
                     
                     -- Setze Batterie zurück auf Startwert wenn nicht bezahlt werden kann
                     SetVehicleBattery(currentChargingVehicle, chargingStartBattery)
                     
-                    lib.notify({
-                        title = 'Ladestation',
-                        description = 'Ladestand wurde zurückgesetzt (keine Bezahlung)',
-                        type = 'warning'
-                    })
+                    ShowNotifierNotification('Ladestation', 'Ladestand wurde zurückgesetzt (keine Bezahlung)', 'warning')
                 end
             end, paymentMethod, finalCost)
         else
-            lib.notify({
-                title = 'Ladestation',
-                description = 'Ladevorgang beendet (keine Kosten)',
-                type = 'info'
-            })
+            ShowNotifierNotification('Ladestation', 'Ladevorgang beendet (keine Kosten)', 'info')
         end
     else
-        lib.notify({
-            title = 'Ladestation',
-            description = 'Ladevorgang beendet (keine Ladung erfolgt)',
-            type = 'info'
-        })
+        ShowNotifierNotification('Ladestation', 'Ladevorgang beendet (keine Ladung erfolgt)', 'info')
         
         if ChargingConfig.DebugMode then
             print(string.format('[CHARGING DEBUG] Ladevorgang beendet - Geladen: 0%%'))
@@ -273,11 +253,7 @@ local function ShowChargingMenu(vehicle, station)
     
     -- Prüfe ob Batterie bereits voll ist (und nicht gerade am Laden)
     if currentBattery >= 99.9 and not (isCharging and currentChargingVehicle == vehicle) then
-        lib.notify({
-            title = 'Ladestation',
-            description = 'Die Batterie ist bereits vollständig geladen!',
-            type = 'info'
-        })
+        ShowNotifierNotification('Ladestation', 'Die Batterie ist bereits vollständig geladen!', 'info')
         return
     end
     
@@ -404,11 +380,7 @@ local function SetupChargingStations()
                     
                     -- Prüfe ob Spieler im Fahrzeug sitzt
                     if IsPedInAnyVehicle(playerPed, false) then
-                        lib.notify({
-                            title = 'Ladestation',
-                            description = 'Du kannst nicht laden während du im Fahrzeug sitzt!',
-                            type = 'error'
-                        })
+                        ShowNotifierNotification('Ladestation', 'Du kannst nicht laden während du im Fahrzeug sitzt!', 'error')
                         return
                     end
                     
@@ -416,11 +388,11 @@ local function SetupChargingStations()
                     local vehicle, vehDistance = FindNearestElectricVehicle(playerCoords, ChargingConfig.MaxChargingDistance)
                     
                     if not vehicle then
-                        lib.notify({
-                            title = 'Ladestation',
-                            description = string.format('Kein Elektrofahrzeug in der Nähe! (Max. %.0fm)', ChargingConfig.MaxChargingDistance),
-                            type = 'error'
-                        })
+                        ShowNotifierNotification(
+                            'Ladestation',
+                            string.format('Kein Elektrofahrzeug in der Nähe! (Max. %.0fm)', ChargingConfig.MaxChargingDistance),
+                            'error'
+                        )
                         return
                     end
                     
@@ -453,11 +425,7 @@ CreateThread(function()
                 local plate = string.gsub(GetVehicleNumberPlateText(currentChargingVehicle), "%s+", "")
                 ChargingVehicles[plate] = nil -- Entferne aus Lade-Liste
                 
-                lib.notify({
-                    title = 'Ladestation',
-                    description = ChargingConfig.UI.Notifications.ChargingCompleted,
-                    type = 'success'
-                })
+                ShowNotifierNotification('Ladestation', ChargingConfig.UI.Notifications.ChargingCompleted, 'success')
                 isCharging = false
                 currentChargingVehicle = nil
                 currentChargingStation = nil
@@ -479,11 +447,7 @@ CreateThread(function()
                 local plate = string.gsub(GetVehicleNumberPlateText(currentChargingVehicle), "%s+", "")
                 ChargingVehicles[plate] = nil -- Entferne aus Lade-Liste
                 
-                lib.notify({
-                    title = 'Ladestation',
-                    description = ChargingConfig.UI.Notifications.VehicleTooFar,
-                    type = 'error'
-                })
+                ShowNotifierNotification('Ladestation', ChargingConfig.UI.Notifications.VehicleTooFar, 'error')
                 isCharging = false
                 currentChargingVehicle = nil
                 currentChargingStation = nil
@@ -557,11 +521,7 @@ CreateThread(function()
                     SetVehicleBattery(vehicle, newBattery)
 
                     if newBattery <= ChargingConfig.LowBatteryWarning and currentBattery > ChargingConfig.LowBatteryWarning then
-                        lib.notify({
-                            title = 'Batterie',
-                            description = ChargingConfig.UI.Notifications.LowBattery,
-                            type = 'warning'
-                        })
+                        ShowNotifierNotification('Batterie', ChargingConfig.UI.Notifications.LowBattery, 'warning')
                     end
 
                     if newBattery <= ChargingConfig.MinBatteryLevel then
@@ -593,7 +553,7 @@ RegisterCommand('testcharge', function()
     
     if vehicle == 0 then
         print('[TEST] Nicht im Fahrzeug!')
-        lib.notify({title = 'Test', description = 'Du musst in einem Fahrzeug sitzen!', type = 'error'})
+        ShowNotifierNotification('Test', 'Du musst in einem Fahrzeug sitzen!', 'error')
         return
     end
     
@@ -608,7 +568,7 @@ RegisterCommand('testcharge', function()
     
     if isElectric then
         print('[TEST] ✓ Fahrzeug ist elektrisch! Lade-Menü würde funktionieren.')
-        lib.notify({title = 'Test', description = 'Fahrzeug ist elektrisch! ✓', type = 'success'})
+        ShowNotifierNotification('Test', 'Fahrzeug ist elektrisch! ✓', 'success')
         
         -- Test: Öffne Menü direkt
         local station = {
@@ -618,7 +578,7 @@ RegisterCommand('testcharge', function()
         ShowChargingMenu(vehicle, station)
     else
         print('[TEST] ✗ Fahrzeug ist NICHT elektrisch!')
-        lib.notify({title = 'Test', description = 'Fahrzeug ist NICHT elektrisch! ✗', type = 'error'})
+        ShowNotifierNotification('Test', 'Fahrzeug ist NICHT elektrisch! ✗', 'error')
     end
     
     print('========================================')

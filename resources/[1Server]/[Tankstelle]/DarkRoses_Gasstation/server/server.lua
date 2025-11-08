@@ -55,41 +55,25 @@ RegisterNetEvent('darkroses_gasstation:payFuel', function(paymentMethod, price)
         local money = xPlayer.getMoney()
         if money >= price then
             xPlayer.removeMoney(price)
-            TriggerClientEvent('ox_lib:notify', source, {
-                title = 'Tankstelle',
-                description = string.format('Du hast $%d in bar bezahlt', price),
-                type = 'success'
-            })
-            
+            TriggerClientEvent('darkroses_gasstation:paymentResult', source, true, paymentMethod, price)
+
             -- Log für Administratoren (optional)
             print(string.format('[GASSTATION] %s (%s) hat $%d bar für Benzin bezahlt', 
                 xPlayer.getName(), xPlayer.identifier, price))
         else
-            TriggerClientEvent('ox_lib:notify', source, {
-                title = 'Tankstelle',
-                description = 'Du hast nicht genug Bargeld!',
-                type = 'error'
-            })
+            TriggerClientEvent('darkroses_gasstation:paymentResult', source, false, paymentMethod, price)
         end
     elseif paymentMethod == 'bank' then
         local bank = xPlayer.getAccount('bank').money
         if bank >= price then
             xPlayer.removeAccountMoney('bank', price)
-            TriggerClientEvent('ox_lib:notify', source, {
-                title = 'Tankstelle',
-                description = string.format('Du hast $%d mit Karte bezahlt', price),
-                type = 'success'
-            })
-            
+            TriggerClientEvent('darkroses_gasstation:paymentResult', source, true, paymentMethod, price)
+
             -- Log für Administratoren (optional)
             print(string.format('[GASSTATION] %s (%s) hat $%d per Karte für Benzin bezahlt', 
                 xPlayer.getName(), xPlayer.identifier, price))
         else
-            TriggerClientEvent('ox_lib:notify', source, {
-                title = 'Tankstelle',
-                description = 'Dein Bankkonto hat nicht genug Guthaben!',
-                type = 'error'
-            })
+            TriggerClientEvent('darkroses_gasstation:paymentResult', source, false, paymentMethod, price)
         end
     end
 end)

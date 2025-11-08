@@ -1,12 +1,12 @@
-local function notifyTarget(src, message, messageType)
-    messageType = messageType or 'inform'
+local function notifyTarget(src, message, messageType, duration)
+    messageType = messageType or 'info'
+
+    if messageType == 'inform' then
+        messageType = 'info'
+    end
 
     if src then
-        TriggerClientEvent('ox_lib:notify', src, {
-            title = 'Fahrzeugshop',
-            description = message,
-            type = messageType
-        })
+        TriggerClientEvent('showNotification', src, 'Fahrzeugshop', message, messageType, duration or 5000)
     else
         print(('[GASSTATION] %s'):format(message))
     end

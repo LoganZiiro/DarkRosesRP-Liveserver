@@ -2,7 +2,7 @@ VehicleConfig = {}
 
 VehicleConfig.Settings = {
     ['driftdominator10'] = {
-        fuelCapacity = 45,
+        fuelCapacity = 40,
         consumptionPer100Km = 2.4,
         fuelType = 'petrol'  -- Benzin
     },

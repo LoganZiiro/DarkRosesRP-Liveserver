@@ -10,6 +10,18 @@ local VehicleWrongFuelTimer = {} -- Speichert Timer für Falschbetankung
 local VehicleMileageBuffer = {} -- Speichert gefahrene Kilometer bis zur Synchronisation
 local VehicleMileageLastSync = {} -- Speichert den Zeitpunkt des letzten Speicher-Requests
 
+if not ShowNotifierNotification then
+    function ShowNotifierNotification(title, message, notificationType, duration)
+        local ok, err = pcall(function()
+            exports['Notifier']:ShowNotification(title or 'Hinweis', message or '', notificationType or 'info', duration)
+        end)
+
+        if not ok then
+            print(('[darkroses_gasstation] Fehler bei ShowNotification: %s'):format(err))
+        end
+    end
+end
+
 local function NormalizePlate(plate)
     if not plate then return nil end
     return string.gsub(plate, "%s+", "")
@@ -309,11 +321,7 @@ function CleanFuelTank(vehicle)
         print(string.format('[DEBUG] Tank gereinigt für: %s', plate))
     end
     
-    lib.notify({
-        title = 'Tank gereinigt',
-        description = 'Der falsche Kraftstoff wurde entfernt!',
-        type = 'success'
-    })
+    ShowNotifierNotification('Tank gereinigt', 'Der falsche Kraftstoff wurde entfernt!', 'success')
     
     return true
 end
@@ -431,11 +439,7 @@ Citizen.CreateThread(function()
                             SetFuelInLiters(vehicle, 0)
                             SetVehicleEngineOn(vehicle, false, true, true)
                             
-                            lib.notify({
-                                title = 'Tank leer',
-                                description = 'Dein Tank ist leer! Du musst tanken.',
-                                type = 'error'
-                            })
+                            ShowNotifierNotification('Tank leer', 'Dein Tank ist leer! Du musst tanken.', 'error')
                         end
                     end
                 end
@@ -469,13 +473,12 @@ Citizen.CreateThread(function()
                             if timer.lastWarning >= Config.WrongFuel.WarningInterval then
                                 timer.lastWarning = 0
                                 
-                                lib.notify({
-                                    title = 'MOTORSCHADEN!',
-                                    description = string.format('Falscher Kraftstoff! Noch ca. %d Sekunden...', 
-                                        math.max(0, timer.timeLeft)),
-                                    type = 'error',
-                                    duration = 2000
-                                })
+                                ShowNotifierNotification(
+                                    'MOTORSCHADEN!',
+                                    string.format('Falscher Kraftstoff! Noch ca. %d Sekunden...', math.max(0, timer.timeLeft)),
+                                    'error',
+                                    2000
+                                )
                             end
                         end
                         
@@ -488,14 +491,16 @@ Citizen.CreateThread(function()
                                 SetVehicleEngineHealth(vehicle, 0.0)
                             end
                             
-                            lib.notify({
-                                title = 'TOTALAUSFALL!',
-                                description = string.format('Der Motor ist durch den falschen Kraftstoff (%s statt %s) ausgefallen!', 
+                            ShowNotifierNotification(
+                                'TOTALAUSFALL!',
+                                string.format(
+                                    'Der Motor ist durch den falschen Kraftstoff (%s statt %s) ausgefallen!',
                                     Config.FuelTypes[timer.wrongType].name,
-                                    Config.FuelTypes[timer.correctType].name),
-                                type = 'error',
-                                duration = 10000
-                            })
+                                    Config.FuelTypes[timer.correctType].name
+                                ),
+                                'error',
+                                10000
+                            )
                             
                             -- Timer entfernen
                             VehicleWrongFuelTimer[plate] = nil
@@ -521,6 +526,15 @@ RegisterNetEvent('darkroses_gasstation:updateFuel', function(vehicleNetId, fuelA
     
     if Config.DebugMode then
         print(string.format('[DEBUG] Tankstand synchronisiert: %s = %.1fL', plate, fuelAmount))
+    end
+end)
+
+RegisterNetEvent('darkroses_gasstation:paymentResult', function(success, paymentMethod, price)
+    if success then
+        ShowNotifierNotification('Tankstelle', string.format('Du hast für $%d getankt!', price), 'success')
+    else
+        local message = paymentMethod == 'bank' and 'Dein Bankkonto hat nicht genug Guthaben!' or 'Du hast nicht genug Bargeld!'
+        ShowNotifierNotification('Tankstelle', message, 'error')
     end
 end)
 
@@ -634,31 +648,19 @@ exports.ox_target:addGlobalVehicle({
             
             -- Prüfen ob Spieler am Tankdeckel steht
             if not IsNearGasStationProp(playerCoords) then
-                lib.notify({
-                    title = 'Tankstelle',
-                    description = 'Du bist nicht an einer Tankstelle!',
-                    type = 'error'
-                })
+                ShowNotifierNotification('Tankstelle', 'Du bist nicht an einer Tankstelle!', 'error')
                 return
             end
             
             -- Prüfen ob Spieler in einem Fahrzeug sitzt
             if IsPedInAnyVehicle(playerPed, false) then
-                lib.notify({
-                    title = 'Tankstelle',
-                    description = 'Du kannst nicht tanken während du im Fahrzeug sitzt!',
-                    type = 'error'
-                })
+                ShowNotifierNotification('Tankstelle', 'Du kannst nicht tanken während du im Fahrzeug sitzt!', 'error')
                 return
             end
             
             -- Prüfen ob bereits getankt wird
             if isRefueling then
-                lib.notify({
-                    title = 'Tankstelle',
-                    description = 'Du tankst bereits!',
-                    type = 'error'
-                })
+                ShowNotifierNotification('Tankstelle', 'Du tankst bereits!', 'error')
                 return
             end
             
@@ -680,11 +682,7 @@ function OpenRefuelMenu(vehicle)
     local fuelNeeded = maxFuel - currentFuel
     
     if fuelNeeded <= 0 then
-        lib.notify({
-            title = 'Tankstelle',
-            description = 'Dein Tank ist bereits voll!',
-            type = 'info'
-        })
+        ShowNotifierNotification('Tankstelle', 'Dein Tank ist bereits voll!', 'info')
         return
     end
     
@@ -865,11 +863,7 @@ function OpenCustomAmountMenu(vehicle, fuelType)
     local paymentMethod = input[2]
     
     if not liters or liters <= 0 then
-        lib.notify({
-            title = 'Tankstelle',
-            description = 'Ungültige Menge!',
-            type = 'error'
-        })
+        ShowNotifierNotification('Tankstelle', 'Ungültige Menge!', 'error')
         return
     end
     
@@ -913,18 +907,83 @@ function StartRefueling(vehicle, paymentMethod, price, liters, fuelType)
             end
             TaskPlayAnim(playerPed, "timetable@gardener@filling_can", "gar_ig_5_filling_can", 8.0, 8.0, -1, 1, 0, false, false, false)
             
-            -- Progressbar
-            local progressResult = lib.progressBar({
-                duration = refuelTime,
-                label = 'Fahrzeug wird betankt...',
-                useWhileDead = false,
-                canCancel = true,
-                disable = {
-                    car = true,
-                    move = true,
-                    combat = true
-                }
-            })
+            -- Fortschrittsanzeige über Notifier
+            local progressId = nil
+            local showSuccess, showResult = pcall(function()
+                return exports['Notifier']:ShowProgressNotification(
+                    'Fahrzeug wird betankt...',
+                    'Bitte warten, der Tank wird gefüllt',
+                    100,
+                    'info'
+                )
+            end)
+
+            if showSuccess then
+                progressId = showResult
+            else
+                print(('[darkroses_gasstation] Fehler beim Anzeigen der Progress Notification: %s'):format(showResult))
+            end
+
+            local progressResult = false
+            local elapsed = 0
+            local updateInterval = 150
+            local cancelled = false
+
+            while elapsed < refuelTime do
+                Wait(updateInterval)
+
+                if not isRefueling then
+                    cancelled = true
+                    break
+                end
+
+                if IsControlJustPressed(0, 177) or IsControlJustPressed(0, 202) then -- BACKSPACE / ESC
+                    cancelled = true
+                    break
+                end
+
+                if IsControlJustPressed(0, 73) or IsDisabledControlJustPressed(0, 73) then -- X
+                    cancelled = true
+                    break
+                end
+
+                if not DoesEntityExist(vehicle) then
+                    cancelled = true
+                    break
+                end
+
+                if #(GetEntityCoords(PlayerPedId()) - GetEntityCoords(vehicle)) > 4.5 then
+                    cancelled = true
+                    break
+                end
+
+                elapsed = elapsed + updateInterval
+                local percent = math.min(100, math.floor((elapsed / refuelTime) * 100))
+
+                if progressId then
+                    pcall(function()
+                        exports['Notifier']:UpdateProgressNotification(progressId, percent, 'Betanken... ' .. percent .. '%')
+                    end)
+                end
+            end
+
+            if not cancelled then
+                progressResult = true
+
+                if progressId then
+                    pcall(function()
+                        exports['Notifier']:UpdateProgressNotification(progressId, 100, 'Betankung abgeschlossen')
+                        exports['Notifier']:RemoveNotification(progressId)
+                    end)
+                end
+            else
+                if progressId then
+                    pcall(function()
+                        exports['Notifier']:UpdateProgressNotification(progressId, 0, 'Betankung abgebrochen')
+                        exports['Notifier']:RemoveNotification(progressId)
+                    end)
+                end
+            end
             
             ClearPedTasks(playerPed)
             
@@ -953,29 +1012,15 @@ function StartRefueling(vehicle, paymentMethod, price, liters, fuelType)
                 
                 -- Server-seitige Zahlung durchführen
                 TriggerServerEvent('darkroses_gasstation:payFuel', paymentMethod, price)
-                
-                lib.notify({
-                    title = 'Tankstelle',
-                    description = string.format('Du hast für $%d getankt!', price),
-                    type = 'success'
-                })
             else
                 -- Abgebrochen (nur wenn Tank NICHT fast voll ist)
-                lib.notify({
-                    title = 'Tankstelle',
-                    description = 'Tankvorgang abgebrochen!',
-                    type = 'error'
-                })
+                ShowNotifierNotification('Tankstelle', 'Tankvorgang abgebrochen!', 'error')
             end
             
             isRefueling = false
             currentVehicle = nil
         else
-            lib.notify({
-                title = 'Tankstelle',
-                description = 'Du hast nicht genug Geld!',
-                type = 'error'
-            })
+            ShowNotifierNotification('Tankstelle', 'Du hast nicht genug Geld!', 'error')
         end
     end, paymentMethod, price)
 end
@@ -983,15 +1028,11 @@ end
 -- Verhindere dass man mit laufendem Motor tankt
 Citizen.CreateThread(function()
     while true do
-        Wait(1000)
+        Wait(2000)
         if isRefueling and currentVehicle then
             if GetIsVehicleEngineRunning(currentVehicle) then
                 -- Motor wurde während des Tankens gestartet
-                lib.notify({
-                    title = 'Tankstelle',
-                    description = 'Motor darf während des Tankens nicht laufen!',
-                    type = 'error'
-                })
+                ShowNotifierNotification('Tankstelle', 'Motor darf während des Tankens nicht laufen!', 'error')
                 isRefueling = false
                 currentVehicle = nil
                 ClearPedTasks(PlayerPedId())
@@ -999,92 +1040,3 @@ Citizen.CreateThread(function()
         end
     end
 end)
-
--- Debug Command: Zeige Fahrzeug-Informationen
-RegisterCommand('vehinfo', function()
-    local playerPed = PlayerPedId()
-    local vehicle = GetVehiclePedIsIn(playerPed, false)
-    
-    if vehicle == 0 then
-        lib.notify({
-            title = 'Fahrzeug Info',
-            description = 'Du sitzt in keinem Fahrzeug!',
-            type = 'error'
-        })
-        return
-    end
-    
-    local model = GetEntityModel(vehicle)
-    local displayName = GetDisplayNameFromVehicleModel(model)
-    local spawnName = GetVehicleSpawnName(vehicle)
-    local settings = GetVehicleSettings(vehicle)
-    local currentLiters = GetFuelInLiters(vehicle)
-    local currentPercent = GetFuel(vehicle)
-    
-    -- Info in F8 Konsole
-    print('========================================')
-    print('FAHRZEUG INFORMATIONEN')
-    print('========================================')
-    print(string.format('Model Hash: %s', model))
-    print(string.format('Display Name: %s', displayName))
-    print(string.format('Erkannter Spawn Name: %s', spawnName or 'NICHT ERKANNT'))
-    print(string.format('Tank Kapazität: %dL', settings.fuelCapacity))
-    print(string.format('Verbrauch Multiplier: %.2fx', settings.consumptionMultiplier))
-    print(string.format('Aktueller Tankstand: %.1fL (%.1f%%)', currentLiters, currentPercent))
-    print('========================================')
-    
-    -- Info als Notification
-    local message = spawnName and 
-        string.format('Fahrzeug: %s\nTank: %dL | Verbrauch: %.1fx\nAktuell: %.1fL (%.1f%%)', 
-            spawnName, settings.fuelCapacity, settings.consumptionMultiplier, currentLiters, currentPercent) or
-        string.format('Fahrzeug nicht erkannt!\nHash: %s\nDisplay: %s\nNutzt Standard-Werte', model, displayName)
-    
-    lib.notify({
-        title = 'Fahrzeug Info',
-        description = message,
-        type = spawnName and 'success' or 'warning',
-        duration = 7000
-    })
-end, false)
-
--- Admin Command: Zeige alle Fahrzeuge in der Nähe
-RegisterCommand('vehlist', function()
-    local playerPed = PlayerPedId()
-    local playerCoords = GetEntityCoords(playerPed)
-    local vehicles = GetGamePool('CVehicle')
-    
-    print('========================================')
-    print('FAHRZEUGE IN DER NÄHE (50m Radius)')
-    print('========================================')
-    
-    local count = 0
-    for _, vehicle in ipairs(vehicles) do
-        local vehCoords = GetEntityCoords(vehicle)
-        local distance = #(playerCoords - vehCoords)
-        
-        if distance < 50 then
-            local spawnName = GetVehicleSpawnName(vehicle)
-            local settings = GetVehicleSettings(vehicle)
-            count = count + 1
-            
-            print(string.format('[%d] %s - Tank: %dL, Verbrauch: %.1fx, Distanz: %.1fm', 
-                count,
-                spawnName or 'Unbekannt',
-                settings.fuelCapacity,
-                settings.consumptionMultiplier,
-                distance
-            ))
-        end
-    end
-    
-    print('========================================')
-    print(string.format('Gesamt: %d Fahrzeuge', count))
-    print('========================================')
-    
-    lib.notify({
-        title = 'Fahrzeug Liste',
-        description = string.format('%d Fahrzeuge in der Nähe (siehe F8)', count),
-        type = 'info'
-    })
-end, false)
-
