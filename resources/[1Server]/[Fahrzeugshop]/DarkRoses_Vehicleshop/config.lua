@@ -252,7 +252,7 @@ Config.vehicleShops = {
        {
            name = 'Justiz Dealership',
            requiredJob = {
-               'justiz',
+               'police',
            },
            license = 'drive',
            location = {x = -560.0371, y = -177.5805, z = 38.0556}, 
