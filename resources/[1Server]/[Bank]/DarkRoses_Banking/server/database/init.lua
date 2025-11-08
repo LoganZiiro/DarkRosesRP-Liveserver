@@ -40,13 +40,20 @@ function Database.Initialize()
             `to_iban` varchar(20) DEFAULT NULL,
             `amount` bigint(20) NOT NULL,
             `description` text DEFAULT NULL,
-            `transaction_type` enum('deposit','withdraw','transfer','fee','interest') NOT NULL,
+            `transaction_type` enum('deposit','withdraw','transfer','fee','interest','standing_order','standing_order_created','standing_order_cancelled') NOT NULL,
             `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (`id`),
             KEY `idx_from_iban` (`from_iban`),
             KEY `idx_to_iban` (`to_iban`),
             KEY `idx_created_at` (`created_at`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    ]])
+
+    -- Aktualisiere ENUM-Liste für bestehende Installationen
+    MySQL.query([[
+        ALTER TABLE `darkroses_bank_transactions`
+        MODIFY COLUMN `transaction_type`
+        enum('deposit','withdraw','transfer','fee','interest','standing_order','standing_order_created','standing_order_cancelled') NOT NULL
     ]])
     
     -- Fees Tabelle

@@ -33,7 +33,7 @@ Config.StandingOrders = {
     
     -- Ausführungszeit
     executionTime = {
-        hour = 7,
+        hour = 10,
         minute = 0
     },
     
