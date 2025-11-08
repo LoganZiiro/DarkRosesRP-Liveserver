@@ -47,18 +47,31 @@ local function SendToDiscordWebhook(content, filename, isBackup)
     if not Config.DiscordWebhook or not Config.DiscordWebhook.enabled then
         return false
     end
-    
+
     local webhookUrl = Config.DiscordWebhook.webhookUrl
     if not webhookUrl or webhookUrl == "DEIN_DISCORD_WEBHOOK_URL_HIER" then
         print("^3[ItemCreator] Discord Webhook nicht konfiguriert!^0")
         return false
     end
-    
-    -- Erstelle Embed
+
+    content = tostring(content or "")
+    local contentLength = string.len(content)
+    if contentLength == 0 then
+        print("^1[ItemCreator] WARNUNG: Leerer Dateiinhalt, nichts an Discord gesendet.^0")
+        return false
+    end
+
+    -- Discord erlaubt bis zu 25 MB pro Datei (ohne Nitro). Wir warnen, falls größer.
+    local maxBytes = 25 * 1024 * 1024
+    if contentLength > maxBytes then
+        print("^1[ItemCreator] WARNUNG: Datei größer als 25MB, Versand an Discord könnte fehlschlagen!^0")
+    end
+
+    -- Embed vorbereiten
     local embed = {
         title = isBackup and "📦 Backup erstellt" or "💾 Items-Datei gespeichert",
         description = isBackup and "Automatisches Backup der items.lua Datei" or "Neue Version der items.lua Datei wurde gespeichert",
-        color = isBackup and 16776960 or 65280,  -- Gelb für Backup, Grün für Save
+        color = isBackup and 16776960 or 65280,
         timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
         fields = {
             {
@@ -68,98 +81,55 @@ local function SendToDiscordWebhook(content, filename, isBackup)
             },
             {
                 name = "📊 Größe",
-                value = string.len(content) .. " Zeichen",
+                value = contentLength .. " Zeichen",
                 inline = true
             }
         }
     }
-    
-    -- Erstelle Webhook Payload
+
     local payload = {
         embeds = {embed}
     }
-    
-    -- Füge Mentions hinzu falls konfiguriert
-    local contentText = ""
+
+    local mentions = {}
     if Config.DiscordWebhook.mentionRole then
-        contentText = contentText .. "<@&" .. Config.DiscordWebhook.mentionRole .. "> "
+        table.insert(mentions, "<@&" .. Config.DiscordWebhook.mentionRole .. ">")
     end
     if Config.DiscordWebhook.mentionUser then
-        contentText = contentText .. "<@" .. Config.DiscordWebhook.mentionUser .. "> "
+        table.insert(mentions, "<@" .. Config.DiscordWebhook.mentionUser .. ">")
     end
-    if contentText ~= "" then
-        payload.content = contentText
+    if #mentions > 0 then
+        payload.content = table.concat(mentions, " ")
     end
-    
-    -- Konvertiere zu JSON
-    local jsonPayload = json.encode(payload)
-    
-    -- Discord Webhooks unterstützen keine Datei-Anhänge direkt
-    -- Wir senden den Content als Code-Block in separaten Nachrichten
-    -- Discord hat ein Limit von 2000 Zeichen pro Nachricht, also teilen wir auf
-    
-    local contentLength = string.len(content)
-    local maxChunkSize = 1900  -- Sicherheitspuffer für Code-Block-Markierung
-    
-    if contentLength > maxChunkSize then
-        -- Für große Dateien: Sende in mehreren Nachrichten
-        embed.fields[2] = {
-            name = "⚠️ Hinweis",
-            value = "Datei wird in mehreren Nachrichten gesendet (" .. math.ceil(contentLength / maxChunkSize) .. " Teile)",
-            inline = false
-        }
-        
-        -- Sende Embed zuerst
-        PerformHttpRequest(webhookUrl, function(statusCode, response, headers)
-            if statusCode == 200 or statusCode == 204 then
-                print("^2[ItemCreator] Embed an Discord gesendet^0")
+
+    -- Multipart/Form-Data Payload vorbereiten
+    local boundary = "------------------------" .. tostring(os.time()) .. tostring(math.random(100000, 999999))
+    local bodyParts = {
+        "--" .. boundary,
+        'Content-Disposition: form-data; name="payload_json"',
+        "",
+        json.encode(payload),
+        "--" .. boundary,
+        'Content-Disposition: form-data; name="files[0]"; filename="' .. filename .. '"',
+        "Content-Type: text/plain",
+        "",
+        content,
+        "--" .. boundary .. "--",
+        ""
+    }
+    local requestBody = table.concat(bodyParts, "\r\n")
+
+    PerformHttpRequest(webhookUrl, function(statusCode, response, headers)
+        if statusCode == 200 or statusCode == 204 then
+            print("^2[ItemCreator] " .. (isBackup and "Backup" or "Datei") .. " erfolgreich an Discord als Anhang gesendet!^0")
+        else
+            print("^1[ItemCreator] Fehler beim Senden an Discord: " .. tostring(statusCode) .. "^0")
+            if response then
+                print("^1[ItemCreator] Response: " .. response .. "^0")
             end
-        end, "POST", jsonPayload, {["Content-Type"] = "application/json"})
-        
-        -- Sende Content in Chunks
-        local chunkNum = 1
-        local totalChunks = math.ceil(contentLength / maxChunkSize)
-        
-        for i = 1, contentLength, maxChunkSize do
-            local chunk = string.sub(content, i, i + maxChunkSize - 1)
-            local chunkPayload = {
-                content = "**" .. filename .. " - Teil " .. chunkNum .. "/" .. totalChunks .. "**\n```lua\n" .. chunk .. "\n```"
-            }
-            
-            PerformHttpRequest(webhookUrl, function(statusCode, response, headers)
-                if statusCode == 200 or statusCode == 204 then
-                    print("^2[ItemCreator] Datei-Teil " .. chunkNum .. " an Discord gesendet^0")
-                end
-            end, "POST", json.encode(chunkPayload), {["Content-Type"] = "application/json"})
-            
-            chunkNum = chunkNum + 1
-            Wait(500)  -- Kurze Pause zwischen Nachrichten
         end
-    else
-        -- Für kleine Dateien: Sende direkt im Embed
-        embed.description = embed.description .. "\n\n**Datei-Inhalt:**"
-        embed.fields[#embed.fields + 1] = {
-            name = "📝 Inhalt",
-            value = "```lua\n" .. content .. "\n```",
-            inline = false
-        }
-        
-        -- Aktualisiere Payload
-        jsonPayload = json.encode(payload)
-        
-        -- Sende Embed mit Inhalt
-        PerformHttpRequest(webhookUrl, function(statusCode, response, headers)
-            if statusCode == 200 or statusCode == 204 then
-                print("^2[ItemCreator] " .. (isBackup and "Backup" or "Datei") .. " erfolgreich an Discord gesendet!^0")
-            else
-                print("^1[ItemCreator] Fehler beim Senden an Discord: " .. tostring(statusCode) .. "^0")
-                if response then
-                    print("^1[ItemCreator] Response: " .. response .. "^0")
-                end
-            end
-        end, "POST", jsonPayload, {["Content-Type"] = "application/json"})
-    end
-    
+    end, "POST", requestBody, {["Content-Type"] = "multipart/form-data; boundary=" .. boundary})
+
     return true
 end
 

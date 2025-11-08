@@ -238,6 +238,7 @@ function handleFormSubmit(e) {
     e.preventDefault();
     
     const itemKey = document.getElementById('itemKey').value.trim();
+    const isEditing = currentEditingItem !== null;
     if (!itemKey) {
         showNotification('Bitte gebe einen Item-Key ein!', 'error');
         return;
@@ -282,57 +283,8 @@ function handleFormSubmit(e) {
     }
     
     item += ` }, --`;
-    
-    // Füge neues Item zum itemsContent hinzu
-    const lines = itemsContent.split('\n');
-    console.log("Current itemsContent length:", itemsContent.length);
-    console.log("Searching for closing brace in", lines.length, "lines");
-    
-    let found = false;
-    // Suche die Zeile mit dem letzten Item (vor der schließenden Klammer von itemsData)
-    for (let i = lines.length - 1; i >= 0; i--) {
-        const line = lines[i].trim();
-        if (line === '}' && i > 5) {
-            // Das ist die schließende Klammer von itemsData
-            console.log("✓ Found closing brace at line", i);
-            console.log("  Line content:", line);
-            // Füge das neue Item davor ein
-            const oldLength = itemsContent.length;
-            lines.splice(i, 0, item);
-            itemsContent = lines.join('\n');
-            console.log("✓ Added item to content. Old length:", oldLength, "New length:", itemsContent.length);
-            console.log("✓ Content difference:", itemsContent.length - oldLength, "characters");
-            
-            // Füge das Item auch zu parsedItems hinzu für die Anzeige
-            parsedItems[itemKey] = {
-                label: itemLabel,
-                weight: itemWeight,
-                type: itemType,
-                image: itemImage || undefined,
-                description: itemDescription,
-                unique: document.getElementById('itemUnique').checked,
-                useable: document.getElementById('itemUseable').checked,
-                shouldClose: document.getElementById('itemShouldClose').checked,
-                clothe: document.getElementById('itemClothe').checked,
-                client: clientExport ? { export: clientExport } : undefined,
-                name: itemKey
-            };
-            
-            renderItems();
-            closeModal();
-            showNotification('Item hinzugefügt! Vergiss nicht zu speichern!', 'success');
-            return;
-        }
-    }
-    
-    console.log("ERROR: Could not find closing brace!");
-    // Fallback: Füge es einfach am Ende hinzu
-    const oldLength = itemsContent.length;
-    itemsContent = itemsContent.replace(/^(\s*)\}$/m, '$1' + item + '\n$1}');
-    console.log("Used fallback method. New content length:", itemsContent.length, "Old length:", oldLength);
-    
-    // Füge das Item auch zu parsedItems hinzu für die Anzeige
-    parsedItems[itemKey] = {
+
+    const parsedItemData = {
         label: itemLabel,
         weight: itemWeight,
         type: itemType,
@@ -346,9 +298,63 @@ function handleFormSubmit(e) {
         name: itemKey
     };
     
+    // Füge neues Item zum itemsContent hinzu
+    const lines = itemsContent.split('\n');
+    console.log("Current itemsContent length:", itemsContent.length);
+    console.log("Searching for closing brace in", lines.length, "lines");
+    
+    if (isEditing) {
+        const itemPattern = new RegExp(`^\\s*${itemKey}\\s*=\\s*\\{`);
+        let replaced = false;
+        for (let i = 0; i < lines.length; i++) {
+            if (itemPattern.test(lines[i])) {
+                lines.splice(i, 1, item);
+                replaced = true;
+                break;
+            }
+        }
+
+        if (!replaced) {
+            console.warn("WARNUNG: Konnte bestehenden Eintrag nicht finden, füge als neuen Eintrag ein.");
+        } else {
+            console.log("✓ Bestehendes Item aktualisiert:", itemKey);
+        }
+    }
+
+    if (!isEditing || (isEditing && !lines.includes(item))) {
+        // Suche die Zeile mit dem letzten Item (vor der schließenden Klammer von itemsData)
+        for (let i = lines.length - 1; i >= 0; i--) {
+            const line = lines[i].trim();
+            if (line === '}' && i > 5) {
+                console.log("✓ Einfügepunkt gefunden bei Zeile", i);
+                const oldLength = itemsContent.length;
+                lines.splice(i, 0, item);
+                itemsContent = lines.join('\n');
+                console.log("✓ Item eingefügt. Alte Länge:", oldLength, "Neue Länge:", itemsContent.length);
+                parsedItems[itemKey] = parsedItemData;
+                renderItems();
+                closeModal();
+                showNotification('Item hinzugefügt! Vergiss nicht zu speichern!', 'success');
+                return;
+            }
+        }
+
+        console.log("ERROR: Could not find closing brace!");
+        const oldLength = itemsContent.length;
+        itemsContent = itemsContent.replace(/^(\s*)\}$/m, '$1' + item + '\n$1}');
+        console.log("Fallback verwendet. Neue Länge:", itemsContent.length, "Alt:", oldLength);
+        parsedItems[itemKey] = parsedItemData;
+        renderItems();
+        closeModal();
+        showNotification('Item hinzugefügt! Vergiss nicht zu speichern!', 'success');
+        return;
+    }
+
+    itemsContent = lines.join('\n');
+    parsedItems[itemKey] = parsedItemData;
     renderItems();
     closeModal();
-    showNotification('Item hinzugefügt! Vergiss nicht zu speichern!', 'success');
+    showNotification('Item aktualisiert! Vergiss nicht zu speichern!', 'success');
 }
 
 function saveItems() {
