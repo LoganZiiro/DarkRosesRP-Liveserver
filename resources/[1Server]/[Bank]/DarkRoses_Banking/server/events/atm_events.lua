@@ -73,22 +73,20 @@ if Config.Admin.enabled then
         end
         
         if not isAdmin then
-            -- Notification entfernt
-                'System',
-                'Keine Berechtigung',
-                'error',
-                3000
-            )
+            TriggerClientEvent('chat:addMessage', source, {
+                color = {255, 0, 0},
+                multiline = false,
+                args = {'System', 'Keine Berechtigung'}
+            })
             return
         end
         
         if not args[1] then
-            -- Notification entfernt
-                'Admin',
-                'Verwendung: /atm_maintenance [atm_id] [status] [grund]',
-                'error',
-                5000
-            )
+            TriggerClientEvent('chat:addMessage', source, {
+                color = {255, 0, 0},
+                multiline = true,
+                args = {'Admin', 'Verwendung: /atm_maintenance [atm_id] [status] [grund]'}
+            })
             return
         end
         
@@ -97,23 +95,21 @@ if Config.Admin.enabled then
         local reason = table.concat(args, ' ', 3) or 'Admin Wartung'
         
         if not (status == 'active' or status == 'maintenance' or status == 'disabled') then
-            -- Notification entfernt
-                'Admin',
-                'Ungültiger Status. Verwende: active, maintenance, disabled',
-                'error',
-                3000
-            )
+            TriggerClientEvent('chat:addMessage', source, {
+                color = {255, 0, 0},
+                multiline = false,
+                args = {'Admin', 'Ungültiger Status. Verwende: active, maintenance, disabled'}
+            })
             return
         end
         
         ATMDatabase.SetATMStatus(atmId, status, reason)
         
-        -- Notification entfernt
-            'Admin',
-            'ATM ' .. atmId .. ' Status auf "' .. status .. '" gesetzt',
-            'success',
-            5000
-        )
+        TriggerClientEvent('chat:addMessage', source, {
+            color = {46, 204, 113},
+            multiline = false,
+            args = {'Admin', 'ATM ' .. atmId .. ' Status auf "' .. status .. '" gesetzt'}
+        })
     end, false)
     
     -- ATM Statistiken
@@ -131,12 +127,11 @@ if Config.Admin.enabled then
         end
         
         if not isAdmin then
-            -- Notification entfernt
-                'System',
-                'Keine Berechtigung',
-                'error',
-                3000
-            )
+            TriggerClientEvent('chat:addMessage', source, {
+                color = {255, 0, 0},
+                multiline = false,
+                args = {'System', 'Keine Berechtigung'}
+            })
             return
         end
         
