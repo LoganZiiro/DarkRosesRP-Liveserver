@@ -234,6 +234,19 @@ end
 function StockVehicle(vehicle, parkmeter)
     local vehicleProps = ESX.Game.GetVehicleProperties(vehicle)
     local plate = vehicleProps.plate
+    local fuelLevel = nil
+    if vehicle and vehicle ~= 0 then
+        fuelLevel = exports['DarkRoses_Gasstation']:GetFuel(vehicle)
+        if fuelLevel == nil then
+            fuelLevel = GetVehicleFuelLevel(vehicle)
+        end
+    end
+    vehicleProps.fuelLevel = fuelLevel
+    local deformation = nil
+    if vehicle ~= 0 and vehicle ~= nil then
+        deformation = exports["VehicleDeformation"]:GetVehicleDeformation(vehicle)
+    end
+    vehicleProps.deformation = deformation
     
     -- Zuerst prüfen, ob der Spieler Owner ist (serverseitig)
     ESX.TriggerServerCallback('DarkRoses_ParkMeter:IsKeyOwner', function(isKeyOwner)
@@ -323,11 +336,12 @@ function SpawnVeh()
     TriggerServerEvent('DarkRoses_ParkMeter:modifystate', inVeh.vehicle.plate, 0)
     TriggerServerEvent('DarkRoses_ParkMeter:DelVehicle', inVeh.vehicle.plate)
     
-    local fuel = GetVehicleFuelLevel(vehicle)
-    if fuel ~= nil then
-        exports['DarkRoses_Gasstation']:SetFuel(vehicle, fuel)
-    else
-        exports['DarkRoses_Gasstation']:SetFuel(vehicle, fuel)
+    local fuelLevel = nil
+    if inVeh and inVeh.vehicle then
+        fuelLevel = inVeh.vehicle.fuelLevel or inVeh.vehicle.fuel or nil
+    end
+    if fuelLevel ~= nil then
+        exports['DarkRoses_Gasstation']:SetFuel(vehicle, fuelLevel)
     end
 end
 
@@ -453,6 +467,9 @@ function CreateVeh(vehicleprops, vehcoords, heading, isNetwork)
     RequestModelAdv(vehicleprops.model)
     local vehicle = CreateVehicle(vehicleprops.model, vehcoords.x, vehcoords.y, vehcoords.z, heading + 0.0, isNetwork, false)
     ESX.Game.SetVehicleProperties(vehicle, vehicleprops)
+    if vehicleprops.deformation then
+        exports["VehicleDeformation"]:SetVehicleDeformation(vehicle, vehicleprops.deformation)
+    end
     SetVehRadioStation(vehicle, "OFF")
     SetEntityAsMissionEntity(vehicle, true, true)
     SetModelAsNoLongerNeeded(vehicleprops.model)
