@@ -145,7 +145,7 @@ AddEventHandler('DarkRoses_ParkMeter:SaveVehicle', function(Coords, VehCoords, v
         ['@heading']     = heading
     },
     function (rowsChanged)
-        TriggerClientEvent('DarkRoses_Notify:Notify', _source, 'Parksystem', 'Du hast das Fahrzeug mit dem Kennzeichen: ' ..vehicleProps.plate .. ' eingeparkt', 'success', 8000, 'fa-solid fa-car')
+        TriggerClientEvent('showNotification', _source, 'Parksystem', 'Du hast das Fahrzeug mit dem Kennzeichen: ' ..vehicleProps.plate .. ' eingeparkt', 'success', 8000)
     end)
     
     local newParkMeter = {

@@ -105,11 +105,11 @@ function SetupParkMeterTargets()
                             TaskPlayAnim(PlayerPedId(), "timetable@gardener@filling_can", "gar_ig_5_filling_can", 2.0, 8.0, 1500, 2, 0, 0, 0, 0)
                             StockVehicle(vehicle, data.entity)
                         else
-                            exports['DarkRoses_Notify']:Notify('Parksystem', Config.Strings.NotEnoughCash, 'error', 5000, 'fa-solid fa-car')
+                            exports['Notifier']:ShowNotification('Parksystem', Config.Strings.NotEnoughCash, 'error', 5000)
                         end
                     end)
                 else
-                    exports['DarkRoses_Notify']:Notify('Parksystem', 'Kein Fahrzeug in der Nähe', 'error', 5000, 'fa-solid fa-car')
+                    exports['Notifier']:ShowNotification('Parksystem', 'Kein Fahrzeug in der Nähe', 'error', 5000)
                 end
             end
         },
@@ -135,7 +135,7 @@ function SetupParkMeterTargets()
                         if canRetrieve then
                             SpawnVeh()
                         else
-                            exports['DarkRoses_Notify']:Notify('Parksystem', 'Du hast keinen Schlüssel für dieses Fahrzeug', 'error', 8000, 'fa-solid fa-car')
+                            exports['Notifier']:ShowNotification('Parksystem', 'Du hast keinen Schlüssel für dieses Fahrzeug', 'error', 8000)
                         end
                     end, inVeh.vehicle.plate, inVeh.identifier)
                 else
@@ -156,14 +156,14 @@ function SetupParkMeterTargets()
             onSelect = function(data)
                 local entity = data.entity
                 if IsEmpty(entity) then
-                    exports['DarkRoses_Notify']:Notify('Parksystem', Config.Strings.ParkEmpty, 'info', 5000, 'fa-solid fa-car')
+                    exports['Notifier']:ShowNotification('Parksystem', Config.Strings.ParkEmpty, 'info', 5000)
                 else
                     if not playerVeh(entity) then
-                        exports['DarkRoses_Notify']:Notify('Parksystem', Config.Strings.ParkFull, 'info', 5000, 'fa-solid fa-car')
+                        exports['Notifier']:ShowNotification('Parksystem', Config.Strings.ParkFull, 'info', 5000)
                     else
                         local vehicleInfo = inVeh.vehicle
                         local modelName = GetLabelText(GetDisplayNameFromVehicleModel(vehicleInfo.model))
-                        exports['DarkRoses_Notify']:Notify('Parksystem', 'Dein ' .. modelName .. ' (' .. vehicleInfo.plate .. ') ist hier geparkt', 'info', 5000, 'fa-solid fa-car')
+                        exports['Notifier']:ShowNotification('Parksystem', 'Dein ' .. modelName .. ' (' .. vehicleInfo.plate .. ') ist hier geparkt', 'info', 5000)
                     end
                 end
             end
@@ -261,15 +261,15 @@ function StockVehicle(vehicle, parkmeter)
                                 TriggerServerEvent('DarkRoses_ParkMeter:pay', Config.Price)
                                 ranger(vehicle, vehicleProps, parkmeter)
                             else
-                                exports['DarkRoses_Notify']:Notify('Parksystem', 'Hier steht bereits ein Fahrzeug', 'warning', 8000, 'fa-solid fa-car')
+                                exports['Notifier']:ShowNotification('Parksystem', 'Hier steht bereits ein Fahrzeug', 'warning', 8000)
                             end
                         else
-                            exports['DarkRoses_Notify']:Notify('Parksystem', 'Dieses Fahrzeug gehört nicht dir', 'error', 8000, 'fa-solid fa-car')
+                            exports['Notifier']:ShowNotification('Parksystem', 'Dieses Fahrzeug gehört nicht dir', 'error', 8000)
                         end
                         Stored = true
                     end, vehicleProps)
                 else
-                    exports['DarkRoses_Notify']:Notify('Parksystem', 'Du hast keinen Schlüssel für dieses Fahrzeug', 'error', 8000, 'fa-solid fa-car')
+                    exports['Notifier']:ShowNotification('Parksystem', 'Du hast keinen Schlüssel für dieses Fahrzeug', 'error', 8000)
                     Stored = true
                 end
             end, plate)
@@ -281,10 +281,10 @@ function StockVehicle(vehicle, parkmeter)
                         TriggerServerEvent('DarkRoses_ParkMeter:pay', Config.Price)
                         ranger(vehicle, vehicleProps, parkmeter)
                     else
-                        exports['DarkRoses_Notify']:Notify('Parksystem', 'Hier steht bereits ein Fahrzeug', 'warning', 8000, 'fa-solid fa-car')
+                        exports['Notifier']:ShowNotification('Parksystem', 'Hier steht bereits ein Fahrzeug', 'warning', 8000)
                     end
                 else
-                    exports['DarkRoses_Notify']:Notify('Parksystem', 'Dieses Fahrzeug gehört nicht dir', 'error', 8000, 'fa-solid fa-car')
+                    exports['Notifier']:ShowNotification('Parksystem', 'Dieses Fahrzeug gehört nicht dir', 'error', 8000)
                 end
                 Stored = true
             end, vehicleProps)
@@ -309,7 +309,7 @@ function ranger(vehicle, vehicleProps, parkmeter)
     local x, y, z = table.unpack(Coords)
     
     if x == 0.0 and y == 0.0 then
-        exports['DarkRoses_Notify']:Notify('Parksystem', Config.Strings.NotAvailable, 'error', 8000, 'fa-solid fa-car')
+        exports['Notifier']:ShowNotification('Parksystem', Config.Strings.NotAvailable, 'error', 8000)
     else
         TriggerServerEvent('DarkRoses_ParkMeter:deleteVehForAll', VehToNet(vehicle))
         TriggerServerEvent('DarkRoses_ParkMeter:modifystate', vehicleProps.plate, 2) -- false to remain compatible with parlings
@@ -332,7 +332,7 @@ function SpawnVeh()
     local vehicle = CreateVeh(inVeh.vehicle, inVeh.vehcoords, inVeh.heading, true)
     VehicleBlinkLights(vehicle, 2, 350)
 
-    exports['DarkRoses_Notify']:Notify('Parksystem', 'Dein Fahrzeug wurde ausgeparkt', 'success', 8000, 'fa-solid fa-car')    
+    exports['Notifier']:ShowNotification('Parksystem', 'Dein Fahrzeug wurde ausgeparkt', 'success', 8000)    
     TriggerServerEvent('DarkRoses_ParkMeter:modifystate', inVeh.vehicle.plate, 0)
     TriggerServerEvent('DarkRoses_ParkMeter:DelVehicle', inVeh.vehicle.plate)
     
