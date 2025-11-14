@@ -192,9 +192,9 @@ ESX.RegisterServerCallback("darkroses_weathersync:getAdminData", function(source
         adminData.zonePlayers[zone] = 0
     end
     
-    for playerId, playerZone in pairs(playerZones) do
-        if adminData.zonePlayers[playerZone] then
-            adminData.zonePlayers[playerZone] = adminData.zonePlayers[playerZone] + 1
+    for pId, pZone in pairs(playerZones) do
+        if adminData.zonePlayers[pZone] then
+            adminData.zonePlayers[pZone] = adminData.zonePlayers[pZone] + 1
         end
     end
     

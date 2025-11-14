@@ -8,13 +8,13 @@ Citizen.CreateThread(function()
     -- Warten, bis lib verfügbar ist
     while true do
         -- Prüfe, ob lib global verfügbar ist
-        if _G.lib and _G.lib.registerContext then
+        if lib and lib.registerContext then
             libReady = true
             break
         -- Prüfe, ob lib über exports verfügbar ist
         elseif exports.ox_lib and exports.ox_lib.registerContext then
             -- Setze lib global, falls es über exports geladen wird
-            _G.lib = exports.ox_lib
+            lib = exports.ox_lib
             libReady = true
             break
         end
@@ -69,6 +69,14 @@ local function OpenAdminMenu()
             return
         end
 
+        -- Validierung der Daten
+        if not data.zones then data.zones = {} end
+        if not data.modes then data.modes = {} end
+        if not data.time then data.time = {} end
+        if not data.lights then data.lights = {} end
+        if not data.api then data.api = {} end
+        if not data.zonePlayers then data.zonePlayers = {} end
+
         -- Hauptmenü-Optionen erstellen
         local menuOptions = {
             {
@@ -121,12 +129,27 @@ local function OpenAdminMenu()
             }
         }
 
+        -- Sicherstellen, dass menuOptions eine gültige Tabelle ist
+        if not menuOptions or type(menuOptions) ~= 'table' or #menuOptions == 0 then
+            TriggerEvent('chat:addMessage', {
+                args = {"^1DarkRoses_WeatherSync", "Fehler beim Erstellen des Menüs"}
+            })
+            isMenuOpen = false
+            return
+        end
+
+        -- Sicherstellen, dass lib verfügbar ist
         if not lib or not lib.registerContext then
             TriggerEvent('chat:addMessage', {
                 args = {"^1DarkRoses_WeatherSync", "Ox_Lib ist nicht verfügbar. Bitte stelle sicher, dass ox_lib installiert ist."}
             })
             isMenuOpen = false
             return
+        end
+
+        -- Debug: Prüfe menuOptions
+        if Config.Debug then
+            print('DarkRoses_WeatherSync: Erstelle Menü mit ' .. #menuOptions .. ' Optionen')
         end
 
         lib.registerContext({
