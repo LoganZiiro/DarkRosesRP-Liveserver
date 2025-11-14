@@ -1,6 +1,30 @@
 -- client/adminmenu.lua - Adminmenü für DarkRoses_WeatherSync mit Ox_Lib
 
 local isMenuOpen = false
+local libReady = false
+
+-- Warten, bis Ox_Lib geladen ist
+Citizen.CreateThread(function()
+    -- Warten, bis lib verfügbar ist
+    while true do
+        -- Prüfe, ob lib global verfügbar ist
+        if _G.lib and _G.lib.registerContext then
+            libReady = true
+            break
+        -- Prüfe, ob lib über exports verfügbar ist
+        elseif exports.ox_lib and exports.ox_lib.registerContext then
+            -- Setze lib global, falls es über exports geladen wird
+            _G.lib = exports.ox_lib
+            libReady = true
+            break
+        end
+        Citizen.Wait(100)
+    end
+    
+    if Config.Debug then
+        print('DarkRoses_WeatherSync: Adminmenü bereit (Ox_Lib geladen)')
+    end
+end)
 
 -- Hilfsfunktion: Modus-Text abrufen
 local function GetModeText(mode)
@@ -16,16 +40,31 @@ end
 -- Hauptmenü öffnen
 local function OpenAdminMenu()
     if isMenuOpen then return end
+    
+    -- Prüfen, ob Ox_Lib bereit ist
+    if not libReady or not lib then
+        TriggerEvent('chat:addMessage', {
+            args = {"^1DarkRoses_WeatherSync", "Ox_Lib ist noch nicht geladen. Bitte warten..."}
+        })
+        return
+    end
+    
     isMenuOpen = true
 
     -- Daten vom Server abrufen
     ESX.TriggerServerCallback('darkroses_weathersync:getAdminData', function(data)
         if not data then
-            lib.notify({
-                title = 'DarkRoses_WeatherSync',
-                description = 'Fehler beim Laden der Daten',
-                type = 'error'
-            })
+            if lib and lib.notify then
+                lib.notify({
+                    title = 'DarkRoses_WeatherSync',
+                    description = 'Fehler beim Laden der Daten',
+                    type = 'error'
+                })
+            else
+                TriggerEvent('chat:addMessage', {
+                    args = {"^1DarkRoses_WeatherSync", "Fehler beim Laden der Daten"}
+                })
+            end
             isMenuOpen = false
             return
         end
@@ -82,6 +121,14 @@ local function OpenAdminMenu()
             }
         }
 
+        if not lib or not lib.registerContext then
+            TriggerEvent('chat:addMessage', {
+                args = {"^1DarkRoses_WeatherSync", "Ox_Lib ist nicht verfügbar. Bitte stelle sicher, dass ox_lib installiert ist."}
+            })
+            isMenuOpen = false
+            return
+        end
+
         lib.registerContext({
             id = 'weathersync_admin_main',
             title = 'DarkRoses WeatherSync - Admin',
@@ -97,6 +144,8 @@ end
 
 -- Wetter-Menü
 function OpenWeatherMenu(data)
+    if not lib or not lib.registerContext then return end
+    
     local weatherOptions = {}
 
     -- Für jede Zone Wetterdaten hinzufügen
@@ -143,6 +192,8 @@ end
 
 -- Zeit-Menü
 function OpenTimeMenu(data)
+    if not lib or not lib.registerContext then return end
+    
     local timeOptions = {
         {
             title = 'Aktuelle Zeit',
@@ -181,6 +232,8 @@ end
 
 -- Beleuchtungs-Menü
 function OpenLightsMenu(data)
+    if not lib or not lib.registerContext then return end
+    
     local lightsOptions = {
         {
             title = 'Beleuchtungs-Status',
@@ -214,6 +267,8 @@ end
 
 -- Modi-Menü
 function OpenModesMenu(data)
+    if not lib or not lib.registerContext then return end
+    
     local modesOptions = {
         {
             title = 'Wetter-Modus',
@@ -244,6 +299,8 @@ end
 
 -- Zonen-Menü
 function OpenZonesMenu(data)
+    if not lib or not lib.registerContext then return end
+    
     local zonesOptions = {}
 
     for zone, zoneData in pairs(data.zones) do
@@ -277,6 +334,8 @@ end
 
 -- API-Menü
 function OpenAPIMenu(data)
+    if not lib or not lib.registerContext then return end
+    
     local apiOptions = {
         {
             title = 'API-Status',
