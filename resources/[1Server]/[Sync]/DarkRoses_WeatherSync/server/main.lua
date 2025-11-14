@@ -166,6 +166,96 @@ ESX.RegisterServerCallback("darkroses_weathersync:getAllWeatherData", function(s
     cb(allWeatherData)
 end)
 
+-- Callback für Adminmenü - alle Daten sammeln
+ESX.RegisterServerCallback("darkroses_weathersync:getAdminData", function(source, cb)
+    local playerId = source
+    local adminData = {}
+    
+    -- Zonendaten mit allen Informationen sammeln
+    adminData.zones = {}
+    for zone, data in pairs(Config.WeatherZones) do
+        adminData.zones[zone] = {
+            name = data.name,
+            currentWeather = data.currentWeather,
+            transitionWeather = data.transitionWeather,
+            city = data.openWeatherCity,
+            realWeatherCategory = data.realWeatherCategory,
+            realWeatherIntensity = data.realWeatherIntensity,
+            openWeatherId = data.openWeatherId,
+            openWeatherDescription = data.openWeatherDescription
+        }
+    end
+    
+    -- Spieler pro Zone zählen
+    adminData.zonePlayers = {}
+    for zone, _ in pairs(Config.WeatherZones) do
+        adminData.zonePlayers[zone] = 0
+    end
+    
+    for playerId, playerZone in pairs(playerZones) do
+        if adminData.zonePlayers[playerZone] then
+            adminData.zonePlayers[playerZone] = adminData.zonePlayers[playerZone] + 1
+        end
+    end
+    
+    -- Aktuelle Zone des anfragenden Spielers
+    local currentPlayerZone = GetPlayerZone(playerId)
+    if Config.WeatherZones[currentPlayerZone] then
+        adminData.playerZone = {
+            zone = currentPlayerZone,
+            name = Config.WeatherZones[currentPlayerZone].name
+        }
+    end
+    
+    -- Zeit-Informationen
+    adminData.time = {
+        hours = exports.DarkRoses_WeatherSync:getHours(),
+        minutes = exports.DarkRoses_WeatherSync:getMinutes(),
+        mode = Config.TimeMode,
+        timezone = Config.Time.TimeZone,
+        scale = Config.Time.Scale,
+        increase = Config.Time.Increase
+    }
+    
+    -- Modi
+    adminData.modes = {
+        weather = Config.WeatherMode,
+        time = Config.TimeMode,
+        lights = Config.LightsMode
+    }
+    
+    -- Beleuchtungs-Informationen
+    adminData.lights = {
+        enabled = Config.Lights.Enabled,
+        blackoutEffects = Config.Lights.BlackoutEffects
+    }
+    
+    -- API-Informationen
+    adminData.api = {
+        hasKey = Config.OpenWeather.APIKey ~= nil and Config.OpenWeather.APIKey ~= "",
+        fetchInterval = Config.Weather.RealWeatherInterval
+    }
+    
+    cb(adminData)
+end)
+
+-- Event für Berechtigungsprüfung
+RegisterNetEvent('darkroses_weathersync:checkAdminPermission')
+AddEventHandler('darkroses_weathersync:checkAdminPermission', function()
+    local playerId = source
+    
+    -- ACE-Permission prüfen
+    if IsPlayerAceAllowed(playerId, "command.weather") or 
+       IsPlayerAceAllowed(playerId, "command.weatherinfo") or
+       IsPlayerAceAllowed(playerId, "command.weatherconfig") then
+        TriggerClientEvent('darkroses_weathersync:openAdminMenu', playerId)
+    else
+        TriggerClientEvent('chat:addMessage', playerId, {
+            args = {"^1DarkRoses_WeatherSync", "Du hast keine Berechtigung für das Adminmenü!"}
+        })
+    end
+end)
+
 -- Regelmäßige Prüfung für alle Spieler-Zonen (zur Korrektur von Fehlern)
 Citizen.CreateThread(function()
     while true do

@@ -23,7 +23,8 @@ client_scripts {
     'client/time.lua',
     'client/lights.lua',
     'client/zones.lua',
-    'client/main.lua'
+    'client/main.lua',
+    'client/adminmenu.lua'
 }
 
 server_scripts {
@@ -38,5 +39,6 @@ server_scripts {
 
 dependencies {
     'es_extended',
-    'PolyZone'
+    'PolyZone',
+    'ox_lib'
 }
