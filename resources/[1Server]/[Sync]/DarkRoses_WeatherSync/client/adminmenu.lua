@@ -77,6 +77,15 @@ local function OpenAdminMenu()
         if not data.api then data.api = {} end
         if not data.zonePlayers then data.zonePlayers = {} end
 
+        -- Sicherstellen, dass lib verfügbar ist
+        if not lib or not lib.registerContext then
+            TriggerEvent('chat:addMessage', {
+                args = {"^1DarkRoses_WeatherSync", "Ox_Lib ist nicht verfügbar. Bitte stelle sicher, dass ox_lib installiert ist."}
+            })
+            isMenuOpen = false
+            return
+        end
+
         -- Hauptmenü-Optionen erstellen
         local menuOptions = {
             {
@@ -130,38 +139,72 @@ local function OpenAdminMenu()
         }
 
         -- Sicherstellen, dass menuOptions eine gültige Tabelle ist
-        if not menuOptions or type(menuOptions) ~= 'table' or #menuOptions == 0 then
+        if not menuOptions or type(menuOptions) ~= 'table' then
+            print('^1[ERROR] menuOptions ist keine Tabelle!')
             TriggerEvent('chat:addMessage', {
-                args = {"^1DarkRoses_WeatherSync", "Fehler beim Erstellen des Menüs"}
+                args = {"^1DarkRoses_WeatherSync", "Fehler beim Erstellen des Menüs: menuOptions ist keine Tabelle"}
             })
             isMenuOpen = false
             return
         end
 
-        -- Sicherstellen, dass lib verfügbar ist
-        if not lib or not lib.registerContext then
+        if #menuOptions == 0 then
+            print('^1[ERROR] menuOptions ist leer!')
             TriggerEvent('chat:addMessage', {
-                args = {"^1DarkRoses_WeatherSync", "Ox_Lib ist nicht verfügbar. Bitte stelle sicher, dass ox_lib installiert ist."}
+                args = {"^1DarkRoses_WeatherSync", "Fehler beim Erstellen des Menüs: menuOptions ist leer"}
             })
             isMenuOpen = false
             return
         end
 
         -- Debug: Prüfe menuOptions
-        if Config.Debug then
-            print('DarkRoses_WeatherSync: Erstelle Menü mit ' .. #menuOptions .. ' Optionen')
+        print('^2[DEBUG] DarkRoses_WeatherSync: Erstelle Menü mit ' .. #menuOptions .. ' Optionen')
+        print('^2[DEBUG] menuOptions Type: ' .. type(menuOptions))
+        print('^2[DEBUG] lib.registerContext Type: ' .. type(lib.registerContext))
+
+        -- Versuche, das Menü zu registrieren
+        -- Verwende exports.ox_lib direkt, falls lib nicht funktioniert
+        local oxLib = lib or exports.ox_lib
+        
+        if not oxLib or not oxLib.registerContext then
+            TriggerEvent('chat:addMessage', {
+                args = {"^1DarkRoses_WeatherSync", "Ox_Lib registerContext ist nicht verfügbar"}
+            })
+            isMenuOpen = false
+            return
         end
 
-        lib.registerContext({
+        -- Erstelle die Menü-Konfiguration
+        local menuConfig = {
             id = 'weathersync_admin_main',
             title = 'DarkRoses WeatherSync - Admin',
             options = menuOptions,
             onExit = function()
                 isMenuOpen = false
             end
-        })
+        }
 
-        lib.showContext('weathersync_admin_main')
+        -- Debug: Zeige die Konfiguration
+        print('^2[DEBUG] Menü-Konfiguration erstellt')
+        print('^2[DEBUG] options count: ' .. #menuConfig.options)
+
+        -- Versuche, das Menü zu registrieren
+        local success, err = pcall(function()
+            oxLib.registerContext(menuConfig)
+        end)
+
+        if not success then
+            print('^1[ERROR] Fehler beim Registrieren des Menüs: ' .. tostring(err))
+            print('^1[ERROR] menuConfig.options type: ' .. type(menuConfig.options))
+            print('^1[ERROR] menuConfig.options value: ' .. tostring(menuConfig.options))
+            TriggerEvent('chat:addMessage', {
+                args = {"^1DarkRoses_WeatherSync", "Fehler beim Registrieren des Menüs"}
+            })
+            isMenuOpen = false
+            return
+        end
+
+        oxLib.showContext('weathersync_admin_main')
     end)
 end
 

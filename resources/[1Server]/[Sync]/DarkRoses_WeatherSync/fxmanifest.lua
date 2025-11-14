@@ -6,6 +6,7 @@ description 'Es gibt 3 Zonen für das Wettersystem'
 version '1.0.0'
 
 shared_scripts {
+    '@ox_lib/init.lua',
     '@es_extended/imports.lua',
     'config.lua'
 }
