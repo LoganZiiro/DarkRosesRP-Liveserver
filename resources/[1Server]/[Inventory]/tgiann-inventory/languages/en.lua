@@ -64,6 +64,7 @@ config.langs.en = {
     searchAskTimeout = "Top Search request timed out",
     searchAskRefused = "Top Search request refused",
     searchPlayerCantSearch = "You cannot search this player! Not injured or not hands up!",
+    searchPlayerNeedWeaponInHand = "You need to have a weapon in your hand to search another player",
     searchPlayerSelf = "You cannot search yourself",
     searchPlayerAlreadyActive = "There is already an active search in progress for this player",
     jerryCanLabel = "Percentage",

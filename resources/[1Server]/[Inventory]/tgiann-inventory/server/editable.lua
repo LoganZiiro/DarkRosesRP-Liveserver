@@ -26,6 +26,20 @@ function getPlayerJob(src, job)
 	}
 end
 
+---@param src number
+---@param gang table
+---@diagnostic disable-next-line: unused-local
+function getPlayerGang(src, gang)
+	if not gang then return nil end
+
+	return {
+		name = gang.name,
+		label = gang.label,
+		grade = tonumber(gang.grade.level),
+		gradeLabel = gang.grade.name,
+	}
+end
+
 ---@param plate string
 ---@return string | false
 function isPlayerVehicle(plate)

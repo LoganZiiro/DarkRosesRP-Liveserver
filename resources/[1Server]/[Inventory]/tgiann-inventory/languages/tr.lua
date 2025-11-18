@@ -64,6 +64,7 @@ config.langs.tr = {
     searchAskTimeout = "Üst Arama isteği zaman aşımına uğradı",
     searchAskRefused = "Üst Arama isteği reddedildi",
     searchPlayerCantSearch = "Bu oyuncunun üstünü arayamazsın! Yaralı değil veya ellerini kaldırmamış",
+    searchPlayerNeedWeaponInHand = "Başka bir oyuncuyu aramak için elinde silah olması gerekiyor",
     searchPlayerSelf = "Kendini arayamazsın",
     searchPlayerAlreadyActive = "Bu oyuncu için zaten bir üst arama işlemi var",
     jerryCanLabel = "Kalan Yüzde",

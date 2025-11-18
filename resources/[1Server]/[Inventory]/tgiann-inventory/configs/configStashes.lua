@@ -15,6 +15,19 @@ config.stashes = {
             jobs = { police = { 1, 2, 3, 4, 5, 6, 7, 8, 9 } } -- only 9 ranks for police job
         },
         {
+            coords = vec3(4431.6447, -975.7927, 30.6896),
+            textUiLabel = {
+                tr = "Test Gang dolabını aç",
+                en = "Open Test Gang Locker",
+            },
+            name = 'testgang', -- uniq name
+            label = 'Gang Stash',
+            slots = 70,
+            weight = 70000,
+            gangs = { greenGang = { 1, 2, 3, 4, 5, 6, 7, 8, 9 } } -- only 9 ranks for greenGang gang
+            --gangs = { greenGang = true } -- all ranks for greenGang gang
+        },
+        {
             coords = vec3(301.3, -600.23, 43.28),
             textUiLabel = {
                 tr = 'Kişisel dolabı aç',

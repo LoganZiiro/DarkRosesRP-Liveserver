@@ -50,7 +50,7 @@ config.moneyAsItem                    = { -- https://docs.tgiann.com/scripts/tgi
 			-- black_money  = "black_money" -- for black money
 		},
 		esx = { -- for esx
-			money = "money",
+			money_item = "money",
 			black_money  = "black_money" -- for black money
 		},
 	}
@@ -85,7 +85,8 @@ config.searchPlayer                   = {
 			{ name = "mp_arresting",        anim = "idle", },
 		},
 	},
-	deadPlayer = true, -- if true, the player can be searched while dead.
+	deadPlayer = true,  -- if true, the player can be searched while dead.
+	needArmWeapon = false, -- if true, the player must have a weapon in their hand to search another player.
 }
 
 config.openMaxDistance                = {

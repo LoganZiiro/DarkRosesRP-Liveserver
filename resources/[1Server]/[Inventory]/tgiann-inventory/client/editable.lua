@@ -38,7 +38,7 @@ end
 ---@return boolean
 function canOpen()
     if not PlayerData then PlayerData = exports["tgiann-core"]:getPlayerData() end
-    return not IsNuiFocused() and not IsDisabledControlPressed(0, 19) and client.inventoryActive and not client.isDead and not IsPauseMenuActive() and client.playerLoaded and
+    return not IsNuiFocused() and not IsDisabledControlPressed(0, 19) and not client.invBusy and not client.isDead and not IsPauseMenuActive() and client.playerLoaded and
         not PlayerData.metadata.kelepce and not PlayerData.metadata.pkelepce and not PlayerData.metadata.ishandcuffed
 end
 
@@ -178,7 +178,13 @@ end
 
 ---@param enable boolean
 function setFastSlotsEnable(enable)
-    client.fastSlotsEnable = enable
+    LocalPlayer.state.invHotkeys = enable
 end
 
 exports("SetFastSlotsEnable", setFastSlotsEnable)
+
+function isInventoryOpen()
+    return client.invOpen
+end
+
+exports("IsInventoryOpen", isInventoryOpen)

@@ -1,10 +1,13 @@
 config.craft = {}
 config.defaultCraftJob = {}
+config.defaultCraftGang = {}
 
 config.craftLocations = {
     {
-        job = nil, -- job name or null (delete this line if you want everyone to be able to open it)
+        job = nil,  -- job name or null (delete this line if you want everyone to be able to open it)
         -- job = "police", -- Exmaple for police only
+        gang = nil, -- gang name or null (delete this line if you want everyone to be able to open it)
+        -- gang = "ballas", -- Example for ballas gang only
         craftName = 'defaultCraft',
         text = {
             tr = "Default Üretim Menüsü",
@@ -70,6 +73,19 @@ local function registerJobCraft(jobName, label, items)
 end
 exports("RegisterJobCraft", registerJobCraft)
 
+local function registerGangCraft(gangName, label, items)
+    assert(type(gangName) == "string", "Gabg name must be a string")
+    assert(config.defaultCraftGang[gangName] == nil, ("Gang %s already exists in defaultCraftGang").format(gangName))
+    assert(type(label) == "string", "Label must be a string")
+    assert(type(items) == "table", "Items must be a table")
+
+    config.defaultCraftGang[gangName] = {
+        label = label,
+        items = items
+    }
+end
+exports("RegisterGangCraft", registerGangCraft)
+
 -- Default crafting
 registerCraft("defaultCraft", "Main Craft", {
     {
@@ -133,7 +149,7 @@ registerCraft("defaultCraft", "Main Craft", {
     ]]
 })
 
--- Example for police
+-- Example for police job
 registerJobCraft("police", "Police Crafting", {
     {
         giveAmount = 1,
@@ -196,6 +212,19 @@ registerJobCraft("police", "Police Crafting", {
             ['steel'] = 50,
             ['screwdriverset'] = 3,
             ['advancedlockpick'] = 2,
+        },
+    },
+})
+
+-- Example for ballas gang
+registerGangCraft("ballas", "Ballas Crafting", {
+    {
+        giveAmount = 1,
+        name = 'repairkit',
+        costs = {
+            ['metalscrap'] = 32,
+            ['steel'] = 43,
+            ['plastic'] = 61,
         },
     },
 })

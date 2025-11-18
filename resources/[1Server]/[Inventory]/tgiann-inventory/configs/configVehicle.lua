@@ -1,11 +1,24 @@
-config.openTrunkDistance           = { -- is checked when the trunk key is pressed
-    default = 1.5,                     -- Default open distance
-    models = {                         -- if the vehicle is too big and you have difficulty opening the trunk, you can increase the distance by adding models here
+config.openTrunkDistance               = { -- is checked when the trunk key is pressed
+    default = 1.5,                        -- Default open distance
+    models = {                            -- if the vehicle is too big and you have difficulty opening the trunk, you can increase the distance by adding models here
         [`tug`] = 8.0
     }
 }
 
-config.openOwner                   = {
+-- Class list: https://docs.fivem.net/natives/?_0x29439776AAA00A62
+config.disabledGloveboxInBackSeatClass = {
+    18,
+}
+
+config.disabledGloveboxClass           = {
+    13, 8
+}
+
+config.disabledTrunkClass              = {
+    13
+}
+
+config.openOwner                       = {
     trunk = {
         active = false, -- When set to true, only the vehicle owner can open the trunk.
         openNpc = true, -- When the setting is active, the trunk can be used if the vehicle doesn't belong to anyone.
@@ -17,18 +30,18 @@ config.openOwner                   = {
 }
 
 -- These values will be active if maxweight and slots data is not sent in the trunk event
-config.slotsMaxWeights.trunk       = {
+config.slotsMaxWeights.trunk           = {
     slots = 5,
     maxWeight = 10000
 }
 
 -- These values will be active if maxweight and slots data is not sent in the glovebox event
-config.slotsMaxWeights.glovebox    = {
+config.slotsMaxWeights.glovebox        = {
     slots = 1,
     maxWeight = 4000
 }
 
-config.vehicleClassSlotsMaxWeights = {
+config.vehicleClassSlotsMaxWeights     = {
     [0] = { slots = 10, maxWeight = 50000 },   -- Compacts
     [1] = { slots = 10, maxWeight = 100000 },  -- Sedans
     [2] = { slots = 10, maxWeight = 75000 },   -- SUVs
@@ -54,12 +67,11 @@ config.vehicleClassSlotsMaxWeights = {
     [22] = { slots = 5, maxWeight = 10000 },   -- Open Wheel
 }
 
-config.vehicleModelSlotsMaxWeights = {
-    [`driftdominator10`] = { slots = 200, maxWeight = 10000000 }
+config.vehicleModelSlotsMaxWeights     = {
+    [`bcat`] = { slots = 200, maxWeight = 10000000 }
 }
 
-
-config.BackEngineVehicles = {
+config.BackEngineVehicles              = {
     [`ninef`] = 4,
     [`adder`] = 4,
     [`vagner`] = 5,
