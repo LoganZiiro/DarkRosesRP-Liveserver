@@ -15,7 +15,6 @@ local PlayerData = {}
 
 local isPedLoaded = false
 local npcs = {}
-local targetZones = {}
 local targetParkZones = {}
 local targetEntities = {} 
 
@@ -73,19 +72,18 @@ Citizen.CreateThread(function()
 					npcs[k] = npc
 					
 					-- OX_Target für NPC Entity hinzufügen
-					if targetEntities[k] == nil then
-						local entityTarget = exports.ox_target:addLocalEntity(npc, {
-							{
-								name = 'impound_npc_' .. k,
-								label = Translation[Config.Locale]['impound'],
-								icon = 'fas fa-car',
-								onSelect = function()
-									openImpoundMenu(v)
-								end
-							}
-						})
-						targetEntities[k] = entityTarget
-					end
+					Wait(100) -- Warte kurz, damit der NPC vollständig geladen ist
+					exports.ox_target:addLocalEntity(npc, {
+						{
+							name = 'impound_npc_' .. k,
+							label = Translation[Config.Locale]['target_open_impound'],
+							icon = 'fas fa-car',
+							onSelect = function()
+								openImpoundMenu(v)
+							end
+						}
+					})
+					targetEntities[k] = npc -- Speichere NPC Entity statt Target-ID
 				end
             else
                 -- NPC entfernen wenn Spieler zu weit weg ist
@@ -109,24 +107,6 @@ Citizen.CreateThread(function()
     Wait(1000) -- Warte kurz, bis alles geladen ist
     
     for k, impounder in pairs(Config.Impounder) do
-        -- Zone für NPC (Impound Menü - für alle Spieler)
-        local zoneId = exports.ox_target:addSphereZone({
-            coords = vector3(impounder.loc.x, impounder.loc.y, impounder.loc.z),
-            radius = 1.5,
-            debug = false,
-            options = {
-                {
-                    name = 'impound_menu_' .. k,
-                    label = Translation[Config.Locale]['impound'],
-                    icon = 'fas fa-car',
-                    onSelect = function()
-                        openImpoundMenu(impounder)
-                    end
-                }
-            }
-        })
-        targetZones[k] = zoneId
-        
         -- Zone für Park-Bereich (Fahrzeug beschlagnahmen - nur für bestimmte Jobs)
         local parkZoneId = exports.ox_target:addSphereZone({
             coords = vector3(impounder.park.x, impounder.park.y, impounder.park.z),
@@ -135,7 +115,7 @@ Citizen.CreateThread(function()
             options = {
                 {
                     name = 'impound_vehicle_area_' .. k,
-                    label = Translation[Config.Locale]['impound_vehicle'],
+                    label = Translation[Config.Locale]['target_impound_vehicle'],
                     icon = 'fas fa-truck-pickup',
                     canInteract = function()
                         if PlayerData == nil or PlayerData.job == nil then

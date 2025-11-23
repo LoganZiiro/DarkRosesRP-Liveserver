@@ -199,6 +199,8 @@ Translation = {
         ['fee_paid'] = 'Fahrzeug für ~o~',
         ['fee_paid2'] = '$ ~s~vom ~o~Abschlepphof ~s~ausgelöst.',
         ['not_in_garage'] = 'Meine abgeschleppten Fahrzeuge',
+        ['target_open_impound'] = 'Abschlepphof öffnen',
+        ['target_impound_vehicle'] = 'Fahrzeug beschlagnahmen',
     },
 
     ['en'] = {
@@ -250,5 +252,7 @@ Translation = {
         ['fee_paid'] = 'Got the vehicle from the ~o~Impound ~s~for',
         ['fee_paid2'] = '$~s~.',
         ['not_in_garage'] = 'My despawned vehicles',
+        ['target_open_impound'] = 'Open Impound',
+        ['target_impound_vehicle'] = 'Impound Vehicle',
     }
 }
