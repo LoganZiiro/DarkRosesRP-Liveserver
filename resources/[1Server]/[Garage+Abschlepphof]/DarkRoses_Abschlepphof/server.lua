@@ -88,6 +88,19 @@ ESX.RegisterServerCallback('myImpound:getJobname', function(source, cb)
     end
 end)
 
+-- Mileage System
+ESX.RegisterServerCallback('myImpound:GetKM', function(source, cb, plate)
+    MySQL.Async.fetchAll('SELECT * FROM owned_vehicles WHERE plate = @plate', {
+        ['@plate'] = plate,
+    }, function(result)
+        if (#result > 0) then
+            cb(result[1].milage or 0)
+        else 
+            cb(0)
+        end
+    end)
+end)
+
 -- Impound management
 
 local lastUsedImpound = {}

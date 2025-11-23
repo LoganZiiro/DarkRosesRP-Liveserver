@@ -324,30 +324,13 @@ function openImpoundMenu(impounder)
                             if Config.useCarMileage then
                                 local mileageItem = NativeUI.CreateItem(Translation[Config.Locale]['mileage'], '~b~')
                                 vehicle_sub:AddItem(mileageItem)
-                                ESX.TriggerServerCallback('DarkRosesMileage:getMileage', function(mileageResult)
-        
-                                    local mileageNumber = 0
-                                    if mileageResult ~= nil and mileageResult ~= 0 then
-        
-                                        if Config.MileageUnit == 'mph' then
-                                            mileageNumber = math.round(mileageResult, 2)
-                                        else
-                                            mileageNumber = math.round(mileageResult, 2)
-                                        end
-        
+                                ESX.TriggerServerCallback('myImpound:GetKM', function(milage)
+                                    if milage ~= nil and milage ~= 0 then
+                                        local milageString = milage .. ' ' .. Translation[Config.Locale][Config.MileageUnit]
+                                        mileageItem:RightLabel('~p~' .. milageString)
                                     else
-                                        mileageNumber = 0
+                                        mileageItem:RightLabel('~p~0 ' .. Translation[Config.Locale][Config.MileageUnit])
                                     end
-        
-                                    local milageString
-                                    if Translation[Config.Locale][Config.MileageUnit] ~= nil then
-                                        milageString = mileageNumber .. ' ' .. Translation[Config.Locale][Config.MileageUnit]
-                                    else
-                                        mileageItem:RightLabel('~r~Wrong Unit!')
-                                    end
-        
-                                    mileageItem:RightLabel('~p~' .. milageString)
-                                    
                                 end, v.plate)
                             end
                         
