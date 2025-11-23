@@ -101,6 +101,71 @@ ESX.RegisterServerCallback('myImpound:GetKM', function(source, cb, plate)
     end)
 end)
 
+-- Prüft ob Fahrzeug in Garage oder bei Parkuhr steht
+ESX.RegisterServerCallback('myImpound:checkIfVehicleParked', function(source, cb, plate)
+    -- Prüfe in darkroses_garage_vehicles (state = 0 = eingeparkt)
+    MySQL.Async.fetchAll('SELECT * FROM darkroses_garage_vehicles WHERE plate = @plate AND state = 0', {
+        ['@plate'] = plate,
+    }, function(garageResult)
+        if #garageResult > 0 then
+            cb(true) -- Fahrzeug ist in Garage
+            return
+        end
+        
+        -- Prüfe in user_parkmeter
+        MySQL.Async.fetchAll('SELECT * FROM user_parkmeter WHERE plate = @plate', {
+            ['@plate'] = plate,
+        }, function(parkmeterResult)
+            if #parkmeterResult > 0 then
+                cb(true) -- Fahrzeug steht bei Parkuhr
+            else
+                cb(false) -- Fahrzeug ist nicht geparkt
+            end
+        end)
+    end)
+end)
+
+-- Prüft mehrere Fahrzeuge auf einmal (Performance-Optimierung)
+ESX.RegisterServerCallback('myImpound:checkParkedVehicles', function(source, cb, plates)
+    local parkedPlates = {}
+    local checked = 0
+    local total = #plates
+    
+    if total == 0 then
+        cb({})
+        return
+    end
+    
+    for i, plate in ipairs(plates) do
+        -- Prüfe in darkroses_garage_vehicles
+        MySQL.Async.fetchAll('SELECT * FROM darkroses_garage_vehicles WHERE plate = @plate AND state = 0', {
+            ['@plate'] = plate,
+        }, function(garageResult)
+            if #garageResult > 0 then
+                parkedPlates[plate] = true
+            else
+                -- Prüfe in user_parkmeter
+                MySQL.Async.fetchAll('SELECT * FROM user_parkmeter WHERE plate = @plate', {
+                    ['@plate'] = plate,
+                }, function(parkmeterResult)
+                    if #parkmeterResult > 0 then
+                        parkedPlates[plate] = true
+                    end
+                    checked = checked + 1
+                    if checked == total then
+                        cb(parkedPlates)
+                    end
+                end)
+                return
+            end
+            checked = checked + 1
+            if checked == total then
+                cb(parkedPlates)
+            end
+        end)
+    end
+end)
+
 -- Impound management
 
 local lastUsedImpound = {}

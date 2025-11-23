@@ -318,8 +318,18 @@ function openImpoundMenu(impounder)
                         end
 
                         if not isOnMap and not isInTimeOut then
-
-                            local vehicle_sub = _menuPool:AddSubMenu(notInGarage_sub, vehLabel .. ' ~c~(~s~' .. v.plate .. '~c~)', vehDescrip)
+                            -- Prüfe ob Fahrzeug in Garage oder bei Parkuhr steht
+                            local isParked = nil
+                            ESX.TriggerServerCallback('myImpound:checkIfVehicleParked', function(isParkedResult)
+                                isParked = isParkedResult
+                            end, v.plate)
+                            while isParked == nil do
+                                Citizen.Wait(10)
+                            end
+                            
+                            -- Nur anzeigen wenn nicht geparkt
+                            if not isParked then
+                                local vehicle_sub = _menuPool:AddSubMenu(notInGarage_sub, vehLabel .. ' ~c~(~s~' .. v.plate .. '~c~)', vehDescrip)
                             
                             if Config.useCarMileage then
                                 local mileageItem = NativeUI.CreateItem(Translation[Config.Locale]['mileage'], '~b~')
@@ -428,7 +438,8 @@ function openImpoundMenu(impounder)
         
                             end
                             _menuPool:MouseEdgeEnabled(false)
-                        end
+                            end -- Schließt if not isParked
+                        end -- Schließt if not isOnMap and not isInTimeOut
                     end
                     
                 end
