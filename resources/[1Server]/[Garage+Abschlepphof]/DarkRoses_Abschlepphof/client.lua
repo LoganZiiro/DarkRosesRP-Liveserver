@@ -101,7 +101,7 @@ Citizen.CreateThread(function()
                         return PlayerData.job.name == Config.Jobname or PlayerData.job.name == Config.Jobname2 or PlayerData.job.name == Config.Jobname3
                     end,
                     onSelect = function()
-                        openImpoundMenu(impounder)
+                        openVehicleImpoundSelector(impounder)
                     end
                 }
             }
@@ -130,6 +130,109 @@ function StartMenuThread()
             end
         end)
     end
+end
+
+-- Funktion zum Öffnen des Fahrzeug-Auswahlmenüs für Beschlagnahmung
+function openVehicleImpoundSelector(impounder)
+    local playerPed = PlayerPedId()
+    local playerCoords = GetEntityCoords(playerPed, true)
+    
+    -- Suche nach Fahrzeugen im Radius
+    local vehiclesInArea = ESX.Game.GetVehiclesInArea(playerCoords, Config.ImpoundSearchRadius)
+    
+    if #vehiclesInArea == 0 then
+        ShowNotification('~r~Keine Fahrzeuge im Umkreis von ' .. Config.ImpoundSearchRadius .. ' Metern gefunden!')
+        return
+    end
+    
+    -- Erstelle neues Menü für Fahrzeugauswahl
+    local vehicleSelectorMenu = NativeUI.CreateMenu(Translation[Config.Locale]['impound_vehicle'], 'Fahrzeug auswählen')
+    _menuPool:Add(vehicleSelectorMenu)
+    StartMenuThread()
+    
+    for k, vehicle in pairs(vehiclesInArea) do
+        local vehicleModel = GetEntityModel(vehicle)
+        local vehiclePlate = GetVehicleNumberPlateText(vehicle)
+        local vehicleLabel = GetLabelText(GetDisplayNameFromVehicleModel(vehicleModel))
+        
+        if vehicleLabel == "NULL" then
+            vehicleLabel = GetDisplayNameFromVehicleModel(vehicleModel)
+        end
+        
+        local vehicleItem = NativeUI.CreateItem(vehicleLabel, 'Kennzeichen: ' .. vehiclePlate)
+        vehicleItem:RightLabel(vehiclePlate)
+        vehicleSelectorMenu:AddItem(vehicleItem)
+        
+        vehicleItem.Activated = function(sender, index)
+            _menuPool:CloseAllMenus()
+            openVehicleImpoundMenu(vehicle, impounder)
+        end
+    end
+    
+    vehicleSelectorMenu:Visible(true)
+    _menuPool:MouseEdgeEnabled(false)
+end
+
+-- Funktion zum Öffnen des Beschlagnahmungsmenüs für ein spezifisches Fahrzeug
+function openVehicleImpoundMenu(vehicle, impounder)
+    local vehicleProps = ESX.Game.GetVehicleProperties(vehicle)
+    local vehicleModel = GetEntityModel(vehicle)
+    local vehiclePlate = GetVehicleNumberPlateText(vehicle)
+    local vehicleLabel = GetLabelText(GetDisplayNameFromVehicleModel(vehicleModel))
+    
+    if vehicleLabel == "NULL" then
+        vehicleLabel = GetDisplayNameFromVehicleModel(vehicleModel)
+    end
+    
+    local impoundMenu = NativeUI.CreateMenu(Translation[Config.Locale]['impound_vehicle'], vehicleLabel .. ' - ' .. vehiclePlate)
+    _menuPool:Add(impoundMenu)
+    StartMenuThread()
+    
+    local cautionAllowed = false
+    local currentCaution = 0
+    
+    local cautionAllowedCheckbox = NativeUI.CreateCheckboxItem(Translation[Config.Locale]['check_caution_allowed'], cautionAllowed, '~b~')
+    impoundMenu:AddItem(cautionAllowedCheckbox)
+    
+    impoundMenu.OnCheckboxChange = function(sender, item, checked_)
+        if item == cautionAllowedCheckbox then
+            cautionAllowed = checked_
+        end
+    end
+    
+    local setCaution = NativeUI.CreateItem(Translation[Config.Locale]['set_caution'], '~b~')
+    setCaution:RightLabel('~b~→→→')
+    impoundMenu:AddItem(setCaution)
+    
+    setCaution.Activated = function(sender, index)
+        local caution_res = CreateDialog(Translation[Config.Locale]['set_caution'])
+        if caution_res ~= nil and tonumber(caution_res) then
+            currentCaution = tonumber(caution_res)
+            setCaution:RightLabel('~r~' .. currentCaution .. '$')
+        end
+    end
+    
+    local spacerItem = NativeUI.CreateItem('~b~', '~b~')
+    impoundMenu:AddItem(spacerItem)
+    
+    local veh_impound = NativeUI.CreateItem(Translation[Config.Locale]['impound_vehicle_final'], '~b~')
+    veh_impound:SetRightBadge(BadgeStyle.Alert)
+    impoundMenu:AddItem(veh_impound)
+    
+    veh_impound.Activated = function(sender, index)
+        ESX.TriggerServerCallback('myImpound:impoundVehicle', function(hasAnOwner)
+            if not hasAnOwner then
+                ShowNotification(Translation[Config.Locale]['vehicle_has_no_owner'])
+            else
+                ESX.Game.DeleteVehicle(vehicle)
+                _menuPool:CloseAllMenus()
+                ShowNotification('~g~Fahrzeug ' .. vehiclePlate .. ' wurde beschlagnahmt!')
+            end
+        end, impounder.name, vehiclePlate, vehicleModel, cautionAllowed, currentCaution, vehicleLabel, vehicleProps)
+    end
+    
+    impoundMenu:Visible(true)
+    _menuPool:MouseEdgeEnabled(false)
 end
 
 function openImpoundMenu(impounder)

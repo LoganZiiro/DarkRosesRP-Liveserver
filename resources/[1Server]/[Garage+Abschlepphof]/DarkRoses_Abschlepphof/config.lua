@@ -36,6 +36,9 @@ Config.MileageUnit = 'kph'
 
 -- fee when you get the vehicle from the Impound
 Config.SpawnFee = 115
+
+-- Radius zum Suchen von Fahrzeugen beim Beschlagnahmen (in Metern)
+Config.ImpoundSearchRadius = 25.0
 -- 
 
 Config.Impounder = {
