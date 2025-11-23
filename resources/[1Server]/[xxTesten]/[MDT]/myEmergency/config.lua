@@ -50,7 +50,7 @@ Config.Systems = {
 
 			["police"] = {
 				offdutyjobs = {"off-police","offpolice"},
-				bossranks = {"rang11","rang10"}
+				bossranks = {"rang_11","rang_10"}
 			}, 
 			--[[
 			["sheriff"] = {
