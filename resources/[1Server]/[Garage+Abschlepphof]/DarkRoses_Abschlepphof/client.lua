@@ -137,35 +137,59 @@ function openVehicleImpoundSelector(impounder)
     local playerPed = PlayerPedId()
     local playerCoords = GetEntityCoords(playerPed, true)
     
-    -- Suche nach Fahrzeugen im Radius
-    local vehiclesInArea = ESX.Game.GetVehiclesInArea(playerCoords, Config.ImpoundSearchRadius)
+    -- Hole alle Fahrzeuge in der Welt und prüfe Entfernung manuell
+    local allVehicles = ESX.Game.GetVehicles()
+    local validVehicles = {}
     
-    if #vehiclesInArea == 0 then
+    -- Prüfe jedes Fahrzeug auf Entfernung (inklusive eigenes Fahrzeug)
+    for i = 1, #allVehicles do
+        local vehicle = allVehicles[i]
+        if vehicle ~= 0 and DoesEntityExist(vehicle) then
+            local vehicleCoords = GetEntityCoords(vehicle, true)
+            local distance = #(playerCoords - vehicleCoords)
+            
+            if distance <= Config.ImpoundSearchRadius then
+                table.insert(validVehicles, vehicle)
+            end
+        end
+    end
+    
+    if #validVehicles == 0 then
         ShowNotification('~r~Keine Fahrzeuge im Umkreis von ' .. Config.ImpoundSearchRadius .. ' Metern gefunden!')
         return
     end
     
     -- Erstelle neues Menü für Fahrzeugauswahl
-    local vehicleSelectorMenu = NativeUI.CreateMenu(Translation[Config.Locale]['impound_vehicle'], 'Fahrzeug auswählen')
+    local vehicleSelectorMenu = NativeUI.CreateMenu(Translation[Config.Locale]['impound_vehicle'], 'Fahrzeug auswählen (' .. #validVehicles .. ' gefunden)')
     _menuPool:Add(vehicleSelectorMenu)
     StartMenuThread()
     
-    for k, vehicle in pairs(vehiclesInArea) do
-        local vehicleModel = GetEntityModel(vehicle)
-        local vehiclePlate = GetVehicleNumberPlateText(vehicle)
-        local vehicleLabel = GetLabelText(GetDisplayNameFromVehicleModel(vehicleModel))
-        
-        if vehicleLabel == "NULL" then
-            vehicleLabel = GetDisplayNameFromVehicleModel(vehicleModel)
-        end
-        
-        local vehicleItem = NativeUI.CreateItem(vehicleLabel, 'Kennzeichen: ' .. vehiclePlate)
-        vehicleItem:RightLabel(vehiclePlate)
-        vehicleSelectorMenu:AddItem(vehicleItem)
-        
-        vehicleItem.Activated = function(sender, index)
-            _menuPool:CloseAllMenus()
-            openVehicleImpoundMenu(vehicle, impounder)
+    for k, vehicle in pairs(validVehicles) do
+        if DoesEntityExist(vehicle) then
+            local vehicleModel = GetEntityModel(vehicle)
+            local vehiclePlate = GetVehicleNumberPlateText(vehicle)
+            local vehicleLabel = GetLabelText(GetDisplayNameFromVehicleModel(vehicleModel))
+            
+            if vehicleLabel == "NULL" or vehicleLabel == nil then
+                vehicleLabel = GetDisplayNameFromVehicleModel(vehicleModel)
+            end
+            
+            -- Verwende eine lokale Kopie des Fahrzeugs für den Callback
+            local vehicleEntity = vehicle
+            
+            local vehicleItem = NativeUI.CreateItem(vehicleLabel, 'Kennzeichen: ' .. vehiclePlate)
+            vehicleItem:RightLabel(vehiclePlate)
+            vehicleSelectorMenu:AddItem(vehicleItem)
+            
+            vehicleItem.Activated = function(sender, index)
+                _menuPool:CloseAllMenus()
+                Wait(100) -- Kurz warten, damit Menü geschlossen ist
+                if DoesEntityExist(vehicleEntity) then
+                    openVehicleImpoundMenu(vehicleEntity, impounder)
+                else
+                    ShowNotification('~r~Fahrzeug existiert nicht mehr!')
+                end
+            end
         end
     end
     
