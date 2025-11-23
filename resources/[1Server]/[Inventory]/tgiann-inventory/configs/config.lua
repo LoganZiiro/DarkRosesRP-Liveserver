@@ -50,7 +50,7 @@ config.moneyAsItem                    = { -- https://docs.tgiann.com/scripts/tgi
 			-- black_money  = "black_money" -- for black money
 		},
 		esx = { -- for esx
-			money_item = "money",
+			money = "money",
 			black_money  = "black_money" -- for black money
 		},
 	}
