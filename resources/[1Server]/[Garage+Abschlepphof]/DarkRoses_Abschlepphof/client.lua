@@ -326,10 +326,11 @@ function openImpoundMenu(impounder)
                                 vehicle_sub:AddItem(mileageItem)
                                 ESX.TriggerServerCallback('myImpound:GetKM', function(milage)
                                     if milage ~= nil and milage ~= 0 then
-                                        local milageString = milage .. ' ' .. Translation[Config.Locale][Config.MileageUnit]
+                                        local roundedMilage = math.floor(milage * 100 + 0.5) / 100
+                                        local milageString = string.format("%.2f", roundedMilage) .. ' ' .. Translation[Config.Locale][Config.MileageUnit]
                                         mileageItem:RightLabel('~p~' .. milageString)
                                     else
-                                        mileageItem:RightLabel('~p~0 ' .. Translation[Config.Locale][Config.MileageUnit])
+                                        mileageItem:RightLabel('~p~0.00 ' .. Translation[Config.Locale][Config.MileageUnit])
                                     end
                                 end, v.plate)
                             end
