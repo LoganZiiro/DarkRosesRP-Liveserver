@@ -34,9 +34,12 @@ AddEventHandler('esx:setJob', function(job)
   PlayerData.job = job
 end)
 
--- NPC Spawning Thread
+-- Blips und NPCs beim Start erstellen (kein Thread nötig!)
 Citizen.CreateThread(function()
+    Wait(500) -- Kurz warten, bis alles geladen ist
+    
     for k, v in pairs(Config.Impounder) do
+        -- Blip erstellen
         local blip = AddBlipForCoord(v.loc.x, v.loc.y, v.loc.z)
         SetBlipSprite (blip, v.blipSprite)
         SetBlipScale  (blip, 0.7)
@@ -46,76 +49,39 @@ Citizen.CreateThread(function()
         BeginTextCommandSetBlipName('STRING')
         AddTextComponentString(v.name)
         EndTextCommandSetBlipName(blip)
-    end
-    
-    while true do
-        local playerPed = PlayerPedId()
-        local playerCoords = GetEntityCoords(playerPed, true)
-        local isNearImpounder = false
-        local nearestDistance = math.huge
-
-        -- Finde die nächste Distanz zu einem Impounder
-        for k, v in pairs(Config.Impounder) do
-            local distance = Vdist(playerCoords, v.loc.x, v.loc.y, v.loc.z)
-            if distance < nearestDistance then
-                nearestDistance = distance
-            end
-            if distance < 25.0 then
-                isNearImpounder = true
-                if npcs[k] == nil then
-                    local ped = v.pedModel
-					RequestModel(GetHashKey(ped))
-					while not HasModelLoaded(GetHashKey(ped)) do
-						Wait(1)
-					end
-					local npc = CreatePed(4, GetHashKey(ped), v.loc.x, v.loc.y, v.loc.z - 1.0, v.loc.rot, false, true)
-					FreezeEntityPosition(npc, true)	
-					SetEntityHeading(npc, v.loc.rot)
-					SetEntityInvincible(npc, true)
-					SetBlockingOfNonTemporaryEvents(npc, true)
-					npcs[k] = npc
-					
-					-- OX_Target für NPC Entity hinzufügen
-					Wait(100) -- Warte kurz, damit der NPC vollständig geladen ist
-					exports.ox_target:addLocalEntity(npc, {
-						{
-							name = 'impound_npc_' .. k,
-							label = Translation[Config.Locale]['target_open_impound'],
-							icon = 'fas fa-car',
-							onSelect = function()
-								openImpoundMenu(v)
-							end
-						}
-					})
-					targetEntities[k] = npc -- Speichere NPC Entity statt Target-ID
-				end
-            else
-                -- NPC entfernen wenn Spieler zu weit weg ist
-                if npcs[k] ~= nil then
-                    if DoesEntityExist(npcs[k]) then
-                        exports.ox_target:removeLocalEntity(npcs[k])
-                    end
-                    DeleteEntity(npcs[k])
-                    npcs[k] = nil
-                    targetEntities[k] = nil
+        
+        -- NPC spawnen (einmalig, bleibt dauerhaft)
+        local ped = v.pedModel
+        RequestModel(GetHashKey(ped))
+        while not HasModelLoaded(GetHashKey(ped)) do
+            Wait(1)
+        end
+        local npc = CreatePed(4, GetHashKey(ped), v.loc.x, v.loc.y, v.loc.z - 1.0, v.loc.rot, false, true)
+        FreezeEntityPosition(npc, true)	
+        SetEntityHeading(npc, v.loc.rot)
+        SetEntityInvincible(npc, true)
+        SetBlockingOfNonTemporaryEvents(npc, true)
+        npcs[k] = npc
+        
+        -- OX_Target für NPC Entity hinzufügen
+        Wait(100)
+        exports.ox_target:addLocalEntity(npc, {
+            {
+                name = 'impound_npc_' .. k,
+                label = Translation[Config.Locale]['target_open_impound'],
+                icon = 'fas fa-car',
+                onSelect = function()
+                    openImpoundMenu(v)
                 end
-            end
-        end
-
-        -- Dynamische Wartezeit: Je weiter weg, desto länger die Wartezeit
-        if isNearImpounder then
-            Citizen.Wait(300) -- In der Nähe: Normale Wartezeit
-        elseif nearestDistance < 100.0 then
-            Citizen.Wait(1000) -- Mittelweit: 1 Sekunde
-        else
-            Citizen.Wait(5000) -- Sehr weit weg: 5 Sekunden
-        end
+            }
+        })
+        targetEntities[k] = npc
     end
 end)
 
--- OX_Target Zones Setup
+-- OX_Target Zones Setup (wird direkt nach NPCs erstellt)
 Citizen.CreateThread(function()
-    Wait(1000) -- Warte kurz, bis alles geladen ist
+    Wait(1500) -- Warte bis NPCs erstellt sind
     
     for k, impounder in pairs(Config.Impounder) do
         -- Zone für Park-Bereich (Fahrzeug beschlagnahmen - nur für bestimmte Jobs)
@@ -146,17 +112,25 @@ end)
 
 
 
--- Menu Processing Thread (läuft nur wenn ein Menu offen ist)
-Citizen.CreateThread(function()
-    while true do
-        if _menuPool:IsAnyMenuOpen() then 
-            _menuPool:ProcessMenus()
-            Citizen.Wait(0)
-        else
-            Citizen.Wait(500) -- Kein Menu: Längere Wartezeit für bessere Performance
-        end
+-- Menu Processing Thread (startet nur wenn ein Menu geöffnet wird)
+local menuThreadActive = false
+
+function StartMenuThread()
+    if not menuThreadActive then
+        menuThreadActive = true
+        Citizen.CreateThread(function()
+            while menuThreadActive do
+                if _menuPool:IsAnyMenuOpen() then 
+                    _menuPool:ProcessMenus()
+                    Citizen.Wait(0)
+                else
+                    menuThreadActive = false
+                    break
+                end
+            end
+        end)
     end
-end)
+end
 
 function openImpoundMenu(impounder)
     local currentImpounder = impounder
@@ -193,6 +167,9 @@ function openImpoundMenu(impounder)
 
     ImpoundMenu = NativeUI.CreateMenu(Translation[Config.Locale]['impound'], nil)
     _menuPool:Add(ImpoundMenu)
+    
+    -- Menu Processing Thread starten
+    StartMenuThread()
 
     local myImpoundedVehicles_sub = _menuPool:AddSubMenu(ImpoundMenu, Translation[Config.Locale]['my_impounded_vehicles'], '~b~')
     ESX.TriggerServerCallback('myImpound:retrieveOwnedImpoundedVehicles', function(impoundVehicles)
