@@ -22,3 +22,4 @@ server_scripts {
     'client.lua',
   }
 dependency '/assetpacks'
+dependency 'ox_target'

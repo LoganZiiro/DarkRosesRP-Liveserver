@@ -4,8 +4,6 @@ Config.Locale = 'de'
 Config.giveCautionToSociety = true
 Config.society = 'society_justiz'
 
-Config.DrawMarker = true
-
 Config.Jobname = 'police'
 Config.Jobname2 = 'justiz'
 Config.Jobname3 = 'sheriff'

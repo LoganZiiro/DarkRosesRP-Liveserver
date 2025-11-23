@@ -13,13 +13,11 @@ _menuPool = NativeUI.CreatePool()
 
 local PlayerData = {}
 
-local isAtImpounder = false
-local isNearImpounder = false
 local isPedLoaded = false
-local isAtParkLoc = false
-local isNearParkLoc = false
-local npc = nil
-local currentImpounder 
+local npcs = {}
+local targetZones = {}
+local targetParkZones = {}
+local targetEntities = {} 
 
 local ImpoundMenu
 local parkMenu
@@ -37,6 +35,7 @@ AddEventHandler('esx:setJob', function(job)
   PlayerData.job = job
 end)
 
+-- NPC Spawning Thread
 Citizen.CreateThread(function()
     for k, v in pairs(Config.Impounder) do
         local blip = AddBlipForCoord(v.loc.x, v.loc.y, v.loc.z)
@@ -51,82 +50,149 @@ Citizen.CreateThread(function()
     end
     
     while true do
-
         local playerPed = PlayerPedId()
         local playerCoords = GetEntityCoords(playerPed, true)
-
-        isAtImpounder = false
-        isNearImpounder = false
-        isAtParkLoc = false
-        isNearParkLoc = false
+        local isNearImpounder = false
 
         for k, v in pairs(Config.Impounder) do
-            
             local distance = Vdist(playerCoords, v.loc.x, v.loc.y, v.loc.z)
             
-            if distance < 1.75 then
-                isAtImpounder = true
+            if distance < 25.0 then
                 isNearImpounder = true
-                currentImpounder = v
-            elseif distance < 25.0 then
-                isNearImpounder = true
-				currentImpounder = v
-                if not isPedLoaded then
+                if npcs[k] == nil then
                     local ped = v.pedModel
 					RequestModel(GetHashKey(ped))
 					while not HasModelLoaded(GetHashKey(ped)) do
 						Wait(1)
 					end
-					npc = CreatePed(4, GetHashKey(ped), v.loc.x, v.loc.y, v.loc.z - 1.0, v.loc.rot, false, true)
+					local npc = CreatePed(4, GetHashKey(ped), v.loc.x, v.loc.y, v.loc.z - 1.0, v.loc.rot, false, true)
 					FreezeEntityPosition(npc, true)	
 					SetEntityHeading(npc, v.loc.rot)
 					SetEntityInvincible(npc, true)
-					SetBlockingOfNonTemporaryEvents(npc, true)                    
-					isPedLoaded = true
+					SetBlockingOfNonTemporaryEvents(npc, true)
+					npcs[k] = npc
 					
+					-- OX_Target für NPC Entity hinzufügen
+					if targetEntities[k] == nil then
+						local entityTarget = exports.ox_target:addLocalEntity(npc, {
+							{
+								name = 'impound_npc_' .. k,
+								label = Translation[Config.Locale]['impound'],
+								icon = 'fas fa-car',
+								onSelect = function()
+									openImpoundMenu(v)
+								end
+							}
+						})
+						targetEntities[k] = entityTarget
+					end
 				end
-
+            else
+                -- NPC entfernen wenn Spieler zu weit weg ist
+                if npcs[k] ~= nil then
+                    if DoesEntityExist(npcs[k]) then
+                        exports.ox_target:removeLocalEntity(npcs[k])
+                    end
+                    DeleteEntity(npcs[k])
+                    npcs[k] = nil
+                    targetEntities[k] = nil
+                end
             end
         end
 
-        if (isPedLoaded and not isNearImpounder) then
-            DeleteEntity(npc)
-			SetModelAsNoLongerNeeded(GetHashKey(ped))
-			isPedLoaded = false
-		end
-
         Citizen.Wait(300)
+    end
+end)
+
+-- OX_Target Zones Setup
+Citizen.CreateThread(function()
+    Wait(1000) -- Warte kurz, bis alles geladen ist
+    
+    for k, impounder in pairs(Config.Impounder) do
+        -- Zone für NPC (Impound Menü - für alle Spieler)
+        local zoneId = exports.ox_target:addSphereZone({
+            coords = vector3(impounder.loc.x, impounder.loc.y, impounder.loc.z),
+            radius = 1.5,
+            debug = false,
+            options = {
+                {
+                    name = 'impound_menu_' .. k,
+                    label = Translation[Config.Locale]['impound'],
+                    icon = 'fas fa-car',
+                    onSelect = function()
+                        openImpoundMenu(impounder)
+                    end
+                }
+            }
+        })
+        targetZones[k] = zoneId
+        
+        -- Zone für Park-Bereich (Fahrzeug beschlagnahmen - nur für bestimmte Jobs)
+        local parkZoneId = exports.ox_target:addSphereZone({
+            coords = vector3(impounder.park.x, impounder.park.y, impounder.park.z),
+            radius = 3.0,
+            debug = false,
+            options = {
+                {
+                    name = 'impound_vehicle_area_' .. k,
+                    label = Translation[Config.Locale]['impound_vehicle'],
+                    icon = 'fas fa-truck-pickup',
+                    canInteract = function()
+                        if PlayerData == nil or PlayerData.job == nil then
+                            return false
+                        end
+                        return PlayerData.job.name == Config.Jobname or PlayerData.job.name == Config.Jobname2 or PlayerData.job.name == Config.Jobname3
+                    end,
+                    onSelect = function()
+                        openImpoundMenu(impounder)
+                    end
+                }
+            }
+        })
+        targetParkZones[k] = parkZoneId
     end
 end)
 
 
 
 Citizen.CreateThread(function()
-
     while true do
-
         if _menuPool:IsAnyMenuOpen() then 
             _menuPool:ProcessMenus()
         end
-
-        if isAtImpounder then
-            showInfobar(Translation[Config.Locale]['interact_impound'])
-            if IsControlJustReleased(0, 38) then
-                openImpoundMenu()
-            end
-        end
-		
-		if Config.DrawMarker then
-			if isNearImpounder and currentImpounder ~= nil then
-				DrawMarker(27, currentImpounder.park.x, currentImpounder.park.y, currentImpounder.park.z - 0.99, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 3.0, 1.0, 0, 0, 136, 75, false, false, 2, false, false, false, false)
-			end
-		end
-
         Citizen.Wait(1)
     end
 end)
 
-function openImpoundMenu()
+function openImpoundMenu(impounder)
+    local currentImpounder = impounder
+    
+    -- Falls kein Impounder übergeben wurde, suche basierend auf Spielerposition
+    if currentImpounder == nil then
+        local playerPed = PlayerPedId()
+        local playerCoords = GetEntityCoords(playerPed, true)
+        local minDistance = math.huge
+        
+        for k, v in pairs(Config.Impounder) do
+            local distance = Vdist(playerCoords, v.loc.x, v.loc.y, v.loc.z)
+            if distance < minDistance and distance < 10.0 then
+                minDistance = distance
+                currentImpounder = v
+            end
+            -- Prüfe auch Park-Position für Job-Bereiche
+            local parkDistance = Vdist(playerCoords, v.park.x, v.park.y, v.park.z)
+            if parkDistance < minDistance and parkDistance < 10.0 then
+                minDistance = parkDistance
+                currentImpounder = v
+            end
+        end
+        
+        if currentImpounder == nil then
+            ShowNotification('~r~Kein Abschlepphof in der Nähe gefunden!')
+            return
+        end
+    end
+    
     if ImpoundMenu ~= nil and ImpoundMenu:Visible() then
         ImpoundMenu:Visible(false)
     end
@@ -676,14 +742,6 @@ function ShowNotification(text)
 	DrawNotification(false, true)
 end
 
-function showInfobar(msg)
-
-	CurrentActionMsg  = msg
-	SetTextComponentFormat('STRING')
-	AddTextComponentString(CurrentActionMsg)
-	DisplayHelpTextFromStringLabel(0, 0, 1, -1)
-
-end
 
 function showPictureNotification(icon, msg, title, subtitle)
     SetNotificationTextEntry("STRING")
