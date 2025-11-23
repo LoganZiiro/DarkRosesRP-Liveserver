@@ -52,10 +52,14 @@ Citizen.CreateThread(function()
         local playerPed = PlayerPedId()
         local playerCoords = GetEntityCoords(playerPed, true)
         local isNearImpounder = false
+        local nearestDistance = math.huge
 
+        -- Finde die nächste Distanz zu einem Impounder
         for k, v in pairs(Config.Impounder) do
             local distance = Vdist(playerCoords, v.loc.x, v.loc.y, v.loc.z)
-            
+            if distance < nearestDistance then
+                nearestDistance = distance
+            end
             if distance < 25.0 then
                 isNearImpounder = true
                 if npcs[k] == nil then
@@ -98,7 +102,14 @@ Citizen.CreateThread(function()
             end
         end
 
-        Citizen.Wait(300)
+        -- Dynamische Wartezeit: Je weiter weg, desto länger die Wartezeit
+        if isNearImpounder then
+            Citizen.Wait(300) -- In der Nähe: Normale Wartezeit
+        elseif nearestDistance < 100.0 then
+            Citizen.Wait(1000) -- Mittelweit: 1 Sekunde
+        else
+            Citizen.Wait(5000) -- Sehr weit weg: 5 Sekunden
+        end
     end
 end)
 
@@ -135,12 +146,15 @@ end)
 
 
 
+-- Menu Processing Thread (läuft nur wenn ein Menu offen ist)
 Citizen.CreateThread(function()
     while true do
         if _menuPool:IsAnyMenuOpen() then 
             _menuPool:ProcessMenus()
+            Citizen.Wait(0)
+        else
+            Citizen.Wait(500) -- Kein Menu: Längere Wartezeit für bessere Performance
         end
-        Citizen.Wait(1)
     end
 end)
 
