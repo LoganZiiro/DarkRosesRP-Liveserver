@@ -16,7 +16,7 @@ Config.MenuOptions = {
 
 	alarm				= true,
 
-	shuffleSeat			= false,
+	shuffleSeat			= true,
 
 	hydraulics			= true,
 
@@ -55,10 +55,10 @@ Config.canControlIndicators		= true
 Config.disableAutoShuffle		= true
 
 -- if players can shuffle to the next free seat (button can be defined below)
-Config.canShuffleToFreeSeat		= false
+Config.canShuffleToFreeSeat		= true
 
 -- if players should only be able to toggle the engine on owned vehicles (or key owners when using VehicleKeyChain)
-Config.canOnlyToggleEngineOnOwnedVehicles = false
+Config.canOnlyToggleEngineOnOwnedVehicles = true
 
 -- keeps the engine on when exiting a vehicle
 Config.keepEngineOn				= true
@@ -95,7 +95,7 @@ Config.Controls = {
 	RightIndicator	= 175,
 
 	-- shuffle to next seat (hold button)
-	Shuffle			= false,
+	Shuffle			= 74,
 
 	-- lock Vehicle
 	Lock			= 182,
