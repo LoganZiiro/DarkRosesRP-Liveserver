@@ -26,6 +26,24 @@ Config.showPartAcceptanceFromMyMechanicMDT = false -- allow show last part-accep
 Config.UseWeaponRegister = true --additional 
 Config.HandleParagraphsAsNumber = false --if you type your paragraphs like 1.1 etc without chars
 
+-- DATABASE CONFIGURATION
+--[[
+	WICHTIG: Diese Einstellungen sollten nur bei Bedarf aktiviert werden!
+	
+	Config.Database.ClearDatabase:
+		- true: Löscht ALLE Tabellen des Scripts beim Server-Start (ACHTUNG: Alle Daten gehen verloren!)
+		- false: Tabellen werden nicht gelöscht (Standard)
+		- Wird automatisch auf false gesetzt nach dem ersten Start
+	
+	Config.Database.AutoExecuteSQL:
+		- true: SQL-Dateien werden automatisch beim Server-Start ausgeführt (Standard)
+		- false: SQL-Dateien werden nicht automatisch ausgeführt
+]]
+Config.Database = {}
+Config.Database.ClearDatabase = true -- WICHTIG: Setze auf true, um die Datenbank zu clearen (wird automatisch auf false zurückgesetzt)
+Config.Database.AutoExecuteSQL = true -- Automatisch SQL-Dateien ausführen beim Server-Start
+-- END DATABASE CONFIGURATION
+
 -- ADDITIONAL SCRIPTS
 Config.UseMyImpound = false
 Config.UseMyProperty = false --will only work if the file-sync is active. either UseQsHousing or UseMyProperty can be true
