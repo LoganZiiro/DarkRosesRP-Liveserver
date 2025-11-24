@@ -41,7 +41,7 @@ Config.HandleParagraphsAsNumber = false --if you type your paragraphs like 1.1 e
 ]]
 Config.Database = {}
 Config.Database.ClearDatabase = true -- WICHTIG: Setze auf true, um die Datenbank zu clearen (wird automatisch auf false zurückgesetzt)
-Config.Database.AutoExecuteSQL = true -- Automatisch SQL-Dateien ausführen beim Server-Start
+Config.Database.AutoExecuteSQL = true -- Automatisch SQL-Dateien ausführen beim Server-Start 
 -- END DATABASE CONFIGURATION
 
 -- ADDITIONAL SCRIPTS
