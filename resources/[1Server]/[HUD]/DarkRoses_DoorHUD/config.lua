@@ -2,9 +2,7 @@ Config = {}
 
 Config.Locale = 'de' -- Translation en, de you can add more
 
-Config.HotKey = 168 -- Default F7 186
-
-Config.InteractDistance = 5
+Config.InteractDistance = 5 -- Maximale Distanz zum Fahrzeug für Sitzplatzauswahl
 
 Config.Notify = function(msg)
     SetNotificationTextEntry('STRING')

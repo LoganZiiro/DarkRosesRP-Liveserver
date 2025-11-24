@@ -7,61 +7,65 @@ function ShowSeatchoice(bool, seatstable, vehicle)
     })
 end
 
-CreateThread(function()
-    while true do
-        Wait(0) -- Minimale Schleifenzeit für sofortige Reaktionen
+-- Funktion für die Fahrzeugeinsteige-Logik
+local function HandleVehicleEntry()
+    local playerPed = PlayerPedId()
+    
+    -- Nur prüfen wenn Spieler nicht bereits im Fahrzeug ist
+    if not IsPedInAnyVehicle(playerPed, false) then
+        local veh = GetVehiclePedIsTryingToEnter(playerPed)
 
-        -- Abfragen nur bei Betätigung der "Einsteigen"-Taste
-        if IsControlJustPressed(0, 23) then
-            local playerPed = PlayerPedId() -- Zwischenspeichern
-            local veh = GetVehiclePedIsTryingToEnter(playerPed)
+        -- Prüfen, ob der Spieler tatsächlich versucht, ein Fahrzeug zu betreten
+        if veh ~= 0 then
+            ClearPedTasksImmediately(playerPed)
 
-            -- Prüfen, ob der Spieler tatsächlich versucht, ein Fahrzeug zu betreten
-            if veh ~= 0 then
-                ClearPedTasksImmediately(playerPed)
+            local coords = GetEntityCoords(playerPed)
+            local closestVehicle, closestVehicleDistance = GetClosestvehiclebyCoords(GetGamePool('CVehicle'), false, coords)
 
-                if not IsPedInAnyVehicle(playerPed, false) then
-                    local coords = GetEntityCoords(playerPed)
-                    local closestVehicle, closestVehicleDistance = GetClosestvehiclebyCoords(GetGamePool('CVehicle'), false, coords)
+            if closestVehicle and closestVehicleDistance <= Config.InteractDistance then
+                local model = GetEntityModel(closestVehicle)
+                local seats = GetVehicleModelNumberOfSeats(model)
 
-                    if closestVehicle and closestVehicleDistance <= 5.0 then
-                        local model = GetEntityModel(closestVehicle)
-                        local seats = GetVehicleModelNumberOfSeats(model)
+                if seats >= 4 then
+                    local seatstable = {}
 
-                        if seats >= 4 then
-                            local seatstable = {}
+                    -- Sitzplätze zwischenspeichern
+                    for i = 1, seats, 1 do
+                        local seatIndex = i - 2
+                        table.insert(seatstable, { seat = seatIndex, free = IsVehicleSeatFree(closestVehicle, seatIndex) })
+                    end
 
-                            -- Sitzplätze zwischenspeichern
-                            for i = 1, seats, 1 do
-                                local seatIndex = i - 2
-                                table.insert(seatstable, { seat = seatIndex, free = IsVehicleSeatFree(closestVehicle, seatIndex) })
-                            end
+                    ShowSeatchoice(true, seatstable, closestVehicle)
+                else
+                    local closestSeat = nil
 
-                            ShowSeatchoice(true, seatstable, closestVehicle)
-                        else
-                            local closestSeat = nil
-
-                            -- Sitzplatzprüfung optimieren
-                            for i = 0, seats - 1 do
-                                local seatIndex = i - 1
-                                if IsVehicleSeatFree(closestVehicle, seatIndex) then
-                                    closestSeat = seatIndex
-                                    break
-                                end
-                            end
-
-                            if closestSeat ~= nil then
-                                TaskEnterVehicle(playerPed, closestVehicle, 10000, closestSeat, 2.0, 1, 0)
-                            else
-                                print("Kein freier Sitzplatz verfügbar")
-                            end
+                    -- Sitzplatzprüfung optimieren
+                    for i = 0, seats - 1 do
+                        local seatIndex = i - 1
+                        if IsVehicleSeatFree(closestVehicle, seatIndex) then
+                            closestSeat = seatIndex
+                            break
                         end
+                    end
+
+                    if closestSeat ~= nil then
+                        TaskEnterVehicle(playerPed, closestVehicle, 10000, closestSeat, 2.0, 1, 0)
+                    else
+                        print("Kein freier Sitzplatz verfügbar")
                     end
                 end
             end
         end
     end
-end)
+end
+
+-- Command registrieren (wird durch RegisterKeyMapping ausgelöst)
+RegisterCommand('darkroses_enterVehicle', function()
+    HandleVehicleEntry()
+end, false)
+
+-- Taste 23 (F-Taste) mit dem Command verknüpfen
+RegisterKeyMapping('darkroses_enterVehicle', 'Fahrzeug betreten (Sitzplatzauswahl) - Nicht ändern!', 'keyboard', 'F')
 
 
 RegisterNUICallback("exit", function(data)
