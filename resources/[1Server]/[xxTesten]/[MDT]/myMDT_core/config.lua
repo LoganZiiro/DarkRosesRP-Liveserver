@@ -29,8 +29,8 @@ Config.JobsCreator = {
 
 Config.UseLunarMultijob = false
 
-Config.HotkeyOpen = 57 --here f.e. F10 ..  find index here .. https://docs.fivem.net/docs/game-references/controls/
-Config.HotkeyOpenRadioState = 167 --here f.e. F6 ..  find index here .. https://docs.fivem.net/docs/game-references/controls/
+Config.HotkeyOpen = 314 --here f.e. F10 ..  find index here .. https://docs.fivem.net/docs/game-references/controls/
+Config.HotkeyOpenRadioState = 315 --here f.e. F6 ..  find index here .. https://docs.fivem.net/docs/game-references/controls/
 
 Config.MyMechanicMDT = {
 	usePoliceData = false --only set this to true if sync is off otherwise this will be turned off!
