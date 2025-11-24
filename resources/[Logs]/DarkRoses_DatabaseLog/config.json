@@ -8,7 +8,7 @@
 
     "discord": {
         "savetodiscord": true,
-        "webhook": "https://discord.com/api/webhooks/1318180681603350549/E-U3BM61_GlaidE4kCoLN2zYccdoUAvcnU8WYZdpE1eeiWVz60NgqUxR9L9AWieX6LE8",
+        "webhook": "https://discordapp.com/api/webhooks/1442650568475545680/j6fuuRHncqe4GmrvxE0VmdMxC-ty-wpfaZStRG8ovt9fuJeGPjAUo_CiZRqzRdbDjNSq",
         "color": "#000000",
         "footer": "Dark Roses Log - Datenbank Backup Bot"
     },
