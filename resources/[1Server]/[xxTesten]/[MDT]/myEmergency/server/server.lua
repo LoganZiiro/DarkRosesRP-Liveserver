@@ -15,6 +15,29 @@ myMDT_Core = exports["myMDT_core"]:GetCore()
 startSync = false
 players = {}
 
+-- Funktion zum Prüfen von Rechten
+function hasRight(source, rightKey)
+	local xPlayer = myMDT_Core.Functions.getPlayer(source, true, Config.Systems)
+	if xPlayer ~= nil and xPlayer.myEmergeny ~= nil and xPlayer.myEmergeny.systemRights ~= nil then
+		-- Prüfe ob der Spieler das Recht hat (direkt oder über "*")
+		if xPlayer.myEmergeny.systemRights[rightKey] == true then
+			return true
+		end
+		if xPlayer.myEmergeny.systemRights["*"] == true then
+			return true
+		end
+	end
+	return false
+end
+
+-- Funktion zum Prüfen ob es sich um Gesetze handelt
+function isLawbookOperation(loadType)
+	if loadType == "lawbooks" or loadType == "lawbooklaws" then
+		return true
+	end
+	return false
+end
+
 MySQL.ready(function()
 	initSystemRights()
 
@@ -60,10 +83,44 @@ if Config.Framework == "ESX" then
 	end)
 
 	ESX.RegisterServerCallback('myEmergency:save-data', function(source, cb, id, data, saveSrc)
+		-- Prüfe Rechte für Gesetze
+		if saveSrc ~= nil and (saveSrc == "lawbooks" or saveSrc == "lawbooklaws") then
+			if not hasRight(source, "lawbooks.edit") then
+				TriggerClientEvent("myEmergency:notify", source, "Du hast keine Berechtigung, Gesetze zu bearbeiten!")
+				cb(false)
+				return
+			end
+		end
+		
+		-- Prüfe ob Spieler versucht, Gesetzes-Rechte für andere Ränge zu setzen
+		if saveSrc ~= nil and saveSrc == "rankmanagementrights" and data ~= nil and data.data ~= nil then
+			local xPlayer = myMDT_Core.Functions.getPlayer(source, true, Config.Systems)
+			local systemName = xPlayer and xPlayer.myEmergeny and xPlayer.myEmergeny.openedSystem or nil
+			
+			-- Nur Justiz darf Gesetzes-Rechte setzen
+			if systemName ~= "justiz" then
+				for rightKey, value in pairs(data.data) do
+					if (rightKey == "lawbooks.edit" or rightKey == "lawbooks.delete") and value == true then
+						TriggerClientEvent("myEmergency:notify", source, "Du hast keine Berechtigung, Gesetzes-Rechte zu setzen!")
+						cb(false)
+						return
+					end
+				end
+			end
+		end
+		
 		cb(handleSave(source, id, data, saveSrc))
 	end)
 	
 	ESX.RegisterServerCallback('myEmergency:delete-data', function(source, cb, id, src)
+		-- Prüfe Rechte für Gesetze
+		if src ~= nil and (src == "lawbooks" or src == "lawbooklaws") then
+			if not hasRight(source, "lawbooks.delete") then
+				TriggerClientEvent("myEmergency:notify", source, "Du hast keine Berechtigung, Gesetze zu löschen!")
+				cb(false)
+				return
+			end
+		end
 
 		--[[
 		local xPlayer = myMDT_Core.Functions.getPlayer(source)
@@ -140,10 +197,44 @@ elseif Config.Framework == "QB" then
 	end)
 
 	QBCore.Functions.CreateCallback('myEmergency:save-data', function(source, cb, id, data, saveSrc)
+		-- Prüfe Rechte für Gesetze
+		if saveSrc ~= nil and (saveSrc == "lawbooks" or saveSrc == "lawbooklaws") then
+			if not hasRight(source, "lawbooks.edit") then
+				TriggerClientEvent("myEmergency:notify", source, "Du hast keine Berechtigung, Gesetze zu bearbeiten!")
+				cb(false)
+				return
+			end
+		end
+		
+		-- Prüfe ob Spieler versucht, Gesetzes-Rechte für andere Ränge zu setzen
+		if saveSrc ~= nil and saveSrc == "rankmanagementrights" and data ~= nil and data.data ~= nil then
+			local xPlayer = myMDT_Core.Functions.getPlayer(source, true, Config.Systems)
+			local systemName = xPlayer and xPlayer.myEmergeny and xPlayer.myEmergeny.openedSystem or nil
+			
+			-- Nur Justiz darf Gesetzes-Rechte setzen
+			if systemName ~= "justiz" then
+				for rightKey, value in pairs(data.data) do
+					if (rightKey == "lawbooks.edit" or rightKey == "lawbooks.delete") and value == true then
+						TriggerClientEvent("myEmergency:notify", source, "Du hast keine Berechtigung, Gesetzes-Rechte zu setzen!")
+						cb(false)
+						return
+					end
+				end
+			end
+		end
+		
 		cb(handleSave(source, id, data, saveSrc))
 	end)
 	
 	QBCore.Functions.CreateCallback('myEmergency:delete-data', function(source, cb, id, src)
+		-- Prüfe Rechte für Gesetze
+		if src ~= nil and (src == "lawbooks" or src == "lawbooklaws") then
+			if not hasRight(source, "lawbooks.delete") then
+				TriggerClientEvent("myEmergency:notify", source, "Du hast keine Berechtigung, Gesetze zu löschen!")
+				cb(false)
+				return
+			end
+		end
 		cb(handleDelete(source, id, src))
 	end)
 
