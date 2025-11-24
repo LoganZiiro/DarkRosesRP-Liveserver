@@ -170,17 +170,36 @@ function executeSQLFile(filePath)
 				end
 			end
 			
+			-- Konvertiere CREATE TABLE zu CREATE TABLE IF NOT EXISTS
+			local modifiedStatement = statement
+			if statement:match("^%s*CREATE%s+TABLE") and not statement:match("IF%s+NOT%s+EXISTS") then
+				modifiedStatement = statement:gsub("CREATE%s+TABLE", "CREATE TABLE IF NOT EXISTS")
+			end
+			
 			local success, error = pcall(function()
-				MySQL.Sync.execute(statement)
+				MySQL.Sync.execute(modifiedStatement)
 			end)
 			
 			if success then
 				successCount = successCount + 1
 			else
-				errorCount = errorCount + 1
-				-- Zeige nur die ersten Fehler, um die Konsole nicht zu überfluten
-				if errorCount <= 3 then
-					print("^3[myEmergency] Warnung beim Ausführen von Statement " .. i .. ": " .. tostring(error) .. "^0")
+				-- Prüfe ob es ein harmloser "already exists" Fehler ist
+				local errorStr = tostring(error):lower()
+				local isHarmlessError = false
+				
+				if errorStr:match("already exists") or 
+				   errorStr:match("duplicate column") or
+				   errorStr:match("duplicate key") then
+					isHarmlessError = true
+					successCount = successCount + 1 -- Zähle als erfolgreich
+				end
+				
+				if not isHarmlessError then
+					errorCount = errorCount + 1
+					-- Zeige nur die ersten Fehler, um die Konsole nicht zu überfluten
+					if errorCount <= 3 then
+						print("^3[myEmergency] Warnung beim Ausführen von Statement " .. i .. ": " .. tostring(error) .. "^0")
+					end
 				end
 			end
 			
@@ -295,17 +314,35 @@ function executeSQLFileDelayed(filePath, maxRetries, retryDelay)
 						end
 					end
 					
+					-- Konvertiere CREATE TABLE zu CREATE TABLE IF NOT EXISTS
+					local modifiedStatement = statement
+					if statement:match("^%s*CREATE%s+TABLE") and not statement:match("IF%s+NOT%s+EXISTS") then
+						modifiedStatement = statement:gsub("CREATE%s+TABLE", "CREATE TABLE IF NOT EXISTS")
+					end
+					
 					local success, error = pcall(function()
-						MySQL.Sync.execute(statement)
+						MySQL.Sync.execute(modifiedStatement)
 					end)
 					
 					if success then
 						table.remove(pendingStatements, i)
 						executedThisRound = executedThisRound + 1
 					else
-						-- Fehler beim Ausführen, entferne auch (um Endlosschleife zu vermeiden)
-						table.remove(pendingStatements, i)
-						print("^3[myEmergency] Fehler bei Statement " .. stmt.index .. ": " .. tostring(error) .. "^0")
+						-- Prüfe ob es ein harmloser "already exists" Fehler ist
+						local errorStr = tostring(error):lower()
+						local isHarmlessError = false
+						
+						if errorStr:match("already exists") or 
+						   errorStr:match("duplicate column") or
+						   errorStr:match("duplicate key") then
+							isHarmlessError = true
+							table.remove(pendingStatements, i)
+							executedThisRound = executedThisRound + 1
+						else
+							-- Fehler beim Ausführen, entferne auch (um Endlosschleife zu vermeiden)
+							table.remove(pendingStatements, i)
+							print("^3[myEmergency] Fehler bei Statement " .. stmt.index .. ": " .. tostring(error) .. "^0")
+						end
 					end
 					
 					::continue::
