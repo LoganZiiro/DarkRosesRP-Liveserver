@@ -83,5 +83,8 @@ end
 MySQL.ready(function()
 	-- Führe fresh_install.sql automatisch aus
 	executeSQLFile("sql/fresh_install.sql")
+	
+	-- Führe updates.sql automatisch aus (für Updates und Rechte-Anpassungen)
+	executeSQLFile("sql/updates.sql")
 end)
 

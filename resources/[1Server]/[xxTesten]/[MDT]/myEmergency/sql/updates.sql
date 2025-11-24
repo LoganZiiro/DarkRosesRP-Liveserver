@@ -76,4 +76,35 @@ INSERT INTO `myemergency_possible_rights` (`fromsystem`, `right_key`, `sortorder
 on duplicate key update `sortorder` = VALUES(`sortorder`);
 
 
+-- for update: Gesetze-Rechte nur für Justiz
+-- Entferne edit und delete Rechte für police aus myemergency_possible_rights (falls vorhanden)
+DELETE FROM `myemergency_possible_rights` WHERE `fromsystem` = 'police' AND `right_key` IN ('lawbooks.edit', 'lawbooks.delete');
+
+-- Entferne edit und delete Rechte für police aus myemergency_rights (tatsächliche Benutzerrechte)
+DELETE FROM `myemergency_rights` WHERE `fromsystem` = 'police' AND `rights_key` IN ('lawbooks.edit', 'lawbooks.delete');
+
+-- Entferne edit und delete Rechte für medic aus myemergency_possible_rights (falls vorhanden)
+DELETE FROM `myemergency_possible_rights` WHERE `fromsystem` = 'medic' AND `right_key` IN ('lawbooks.edit', 'lawbooks.delete');
+
+-- Entferne edit und delete Rechte für medic aus myemergency_rights (tatsächliche Benutzerrechte)
+DELETE FROM `myemergency_rights` WHERE `fromsystem` = 'medic' AND `rights_key` IN ('lawbooks.edit', 'lawbooks.delete');
+
+-- Füge Gesetze-Rechte für justiz hinzu (nur Justiz kann bearbeiten)
+INSERT INTO `myemergency_possible_rights` (`fromsystem`, `right_key`, `sortorder`) VALUES 
+('justiz','lawbooks.view',10000),
+('justiz','lawbooks.edit',10010),
+('justiz','lawbooks.delete',10020)
+on duplicate key update `sortorder` = VALUES(`sortorder`);
+
+-- Füge view-Rechte für police hinzu (nur ansehen, nicht bearbeiten)
+INSERT INTO `myemergency_possible_rights` (`fromsystem`, `right_key`, `sortorder`) VALUES 
+('police','lawbooks.view',10000)
+on duplicate key update `sortorder` = VALUES(`sortorder`);
+
+-- Füge view-Rechte für medic hinzu (nur ansehen, nicht bearbeiten)
+INSERT INTO `myemergency_possible_rights` (`fromsystem`, `right_key`, `sortorder`) VALUES 
+('medic','lawbooks.view',10000)
+on duplicate key update `sortorder` = VALUES(`sortorder`);
+
+
 

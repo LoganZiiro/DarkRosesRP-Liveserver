@@ -63,6 +63,25 @@ Config.Systems = {
 		,behaviour = "police" --possible values: police, medic, nil 
 		,systemName = 'Police' --the systemname displayed when file is shared!
 	},
+	["justiz"] = {
+		MainJob = {
+
+
+			["justiz"] = {
+				offdutyjobs = {"off-police","offpolice"},
+				bossranks = {"rang_11","rang_10"}
+			}, 
+			--[[
+			["sheriff"] = {
+				offdutyjobs = {"off-sheriff", "offsheriff"},
+				bossranks = {"boss","lieutenant"}
+			},
+			--]]
+		}
+		,theme = "dark" --here are all defined color schemes : https://daisyui.com/docs/themes/
+		,behaviour = "police" --possible values: police, medic, nil 
+		,systemName = 'Justiz' --the systemname displayed when file is shared!
+	},
 	["medic"] = {
 		MainJob = {
 			["ambulance"] = {
@@ -119,7 +138,7 @@ Config.NuiNowReadyText = {
     List of areas where tablet can be opened 
     If table is empty no areas are used
 ]]--
-Config.UseFixedZones = true
+Config.UseFixedZones = false
 Config.DrawMarkerDistance = 20.0
 Config.EnteredMarkerDistance = 2.0
 Config.FixesZonesMarkerCfg = { type = 1, x = 2.0, y = 2.0, z = 0.5, r = 102, g = 0, b = 102, a = 100, rotate = false }
