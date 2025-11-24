@@ -98,22 +98,80 @@
     </div>
 
     <script>
+        // Performance-Optimierung: DOM-Elemente cachen
+        const hudElements = {
+            container: document.getElementById('hud-container'),
+            area: document.getElementById('area'),
+            currentDirection: document.getElementById('current-direction'),
+            prevDirection: document.getElementById('prev-direction'),
+            nextDirection: document.getElementById('next-direction'),
+            street: document.getElementById('street')
+        };
+        
+        // Cache für Change Detection
+        const lastValues = {
+            area: null,
+            street: null,
+            direction: null,
+            prevDirection: null,
+            nextDirection: null
+        };
+        
+        // Optimierte Update-Funktion
+        function updateLocation(data) {
+            let needsUpdate = false;
+            
+            // Nur DOM-Updates bei tatsächlichen Änderungen
+            if (lastValues.area !== data.area) {
+                hudElements.area.textContent = data.area || 'Unknown Area';
+                lastValues.area = data.area;
+                needsUpdate = true;
+            }
+            
+            if (lastValues.street !== data.street) {
+                hudElements.street.textContent = data.street || 'Unknown Street';
+                lastValues.street = data.street;
+                needsUpdate = true;
+            }
+            
+            if (lastValues.direction !== data.direction) {
+                hudElements.currentDirection.textContent = data.direction || 'N';
+                lastValues.direction = data.direction;
+                needsUpdate = true;
+            }
+            
+            if (lastValues.prevDirection !== data.prevDirection) {
+                hudElements.prevDirection.textContent = data.prevDirection || 'NW';
+                lastValues.prevDirection = data.prevDirection;
+                needsUpdate = true;
+            }
+            
+            if (lastValues.nextDirection !== data.nextDirection) {
+                hudElements.nextDirection.textContent = data.nextDirection || 'NO';
+                lastValues.nextDirection = data.nextDirection;
+                needsUpdate = true;
+            }
+            
+            // Nur bei Änderungen Layout neu berechnen (falls nötig)
+            if (needsUpdate) {
+                // Minimaler Reflow durch requestAnimationFrame
+                requestAnimationFrame(() => {
+                    // Optional: Hier könnten weitere Optimierungen erfolgen
+                });
+            }
+        }
+        
         // FiveM ESX Integration
         window.addEventListener('message', function(event) {
-            var data = event.data;
+            const data = event.data;
             
             if (data.action === 'updateLocation') {
-                // Update HUD elements with data from the game
-                document.getElementById('area').textContent = data.area || 'Unknown Area';
-                document.getElementById('current-direction').textContent = data.direction || 'N';
-                document.getElementById('prev-direction').textContent = data.prevDirection || 'NW';
-                document.getElementById('next-direction').textContent = data.nextDirection || 'NO';
-                document.getElementById('street').textContent = data.street || 'Unknown Street';
+                updateLocation(data);
             }
             
             if (data.action === 'toggleHUD') {
                 // Show or hide the HUD based on the flag
-                document.getElementById('hud-container').style.display = data.show ? 'flex' : 'none';
+                hudElements.container.style.display = data.show ? 'flex' : 'none';
             }
         });
     </script>
