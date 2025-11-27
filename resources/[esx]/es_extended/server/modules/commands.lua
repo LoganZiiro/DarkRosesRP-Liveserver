@@ -108,7 +108,14 @@ ESX.RegisterCommand(
                 for _ = 1, 100 do
                     Wait(0)
                     SetPedIntoVehicle(playerPed, vehicle, -1)
-
+                    print("Schlüssel anfang")
+                    Wait(1000)
+                    local plate = GetVehicleNumberPlateText(vehicle)
+                    print("Plate gezogen")
+                    Wait(1000)
+                    local playerId = xPlayer.source
+                    exports["VehicleKeyChain"]:AddTempKey(playerId, plate)
+                    print("Schlüssel gegeben")
                     if GetVehiclePedIsIn(playerPed, false) == vehicle then
                         break
                     end
