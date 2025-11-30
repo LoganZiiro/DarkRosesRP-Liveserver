@@ -97,15 +97,8 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              -- Status prüfen
-              local hasAnkletracker = exports.msk_handcuffs:getHasAnkletracker({source = targetId})
-              if hasAnkletracker then
-                -- Entfernen - Server Event triggern
-                TriggerServerEvent('msk_handcuffs:setAnkletracker', targetId)
-              else
-                -- Anlegen - Export verwenden
-                exports.msk_handcuffs:ankleTrackerPlayer(targetPlayer)
-              end
+              -- Server Event hat bereits Toggle-Funktionalität
+              TriggerServerEvent('msk_handcuffs:setAnkletracker', targetId)
             end
           end
         end
@@ -123,15 +116,8 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              -- Status prüfen
-              local hasHeadbag = exports.msk_handcuffs:getHasHeadbag({source = targetId})
-              if hasHeadbag then
-                -- Entfernen - Server Event triggern
-                TriggerServerEvent('msk_handcuffs:setHeadbag', targetId)
-              else
-                -- Anlegen - Export verwenden
-                exports.msk_handcuffs:headbagPlayer(targetPlayer)
-              end
+              -- Server Event hat bereits Toggle-Funktionalität
+              TriggerServerEvent('msk_handcuffs:setHeadbag', targetId)
             end
           end
         end
@@ -149,15 +135,8 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              -- Status prüfen
-              local hasTape = exports.msk_handcuffs:getHasTape({source = targetId})
-              if hasTape then
-                -- Entfernen - Server Event triggern
-                TriggerServerEvent('msk_handcuffs:setTape', targetId)
-              else
-                -- Anlegen - Export verwenden
-                exports.msk_handcuffs:tapePlayer(targetPlayer)
-              end
+              -- Server Event hat bereits Toggle-Funktionalität
+              TriggerServerEvent('msk_handcuffs:setTape', targetId)
             end
           end
         end
