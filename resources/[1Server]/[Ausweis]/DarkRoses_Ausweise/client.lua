@@ -243,8 +243,12 @@ function openDocuments()
             end)
         end)
     else
-        if documentsMenu ~= nil and documentsMenu:Visible() then
-            documentsMenu:Visible(false)
+        -- Schließe und entferne altes Menü falls vorhanden
+        if documentsMenu ~= nil then
+            if documentsMenu:Visible() then
+                documentsMenu:Visible(false)
+            end
+            _menuPool:Remove(documentsMenu)
         end
     
         documentsMenu = NativeUI.CreateMenu('Meine Dokumente', nil)
