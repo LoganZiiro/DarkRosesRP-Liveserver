@@ -85,6 +85,7 @@ local function handleAbortKey()
         else 
             if lastSubmenu ~= nil then
                 lastSubmenu.SubMenu:Visible(true)
+                startNativeUIThread()
             end
         end
     end
@@ -243,11 +244,12 @@ function openDocuments()
             end)
         end)
     else
+        -- Schließe alle offenen Menüs und setze lastSubmenu zurück
+        _menuPool:CloseAllMenus()
+        lastSubmenu = nil
+        
         -- Schließe und entferne altes Menü falls vorhanden
         if documentsMenu ~= nil then
-            if documentsMenu:Visible() then
-                documentsMenu:Visible(false)
-            end
             _menuPool:Remove(documentsMenu)
         end
     
