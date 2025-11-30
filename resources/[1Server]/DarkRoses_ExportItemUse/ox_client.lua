@@ -1,4 +1,29 @@
 -- client-side
+-- Client-Events für die Exports
+RegisterNetEvent('msk_handcuffs:client:ankleTrackerPlayer')
+AddEventHandler('msk_handcuffs:client:ankleTrackerPlayer', function(targetId)
+    local targetPlayerInstance = GetPlayerFromServerId(targetId)
+    if targetPlayerInstance then
+        exports.msk_handcuffs:ankleTrackerPlayer(targetPlayerInstance)
+    end
+end)
+
+RegisterNetEvent('msk_handcuffs:client:headbagPlayer')
+AddEventHandler('msk_handcuffs:client:headbagPlayer', function(targetId)
+    local targetPlayerInstance = GetPlayerFromServerId(targetId)
+    if targetPlayerInstance then
+        exports.msk_handcuffs:headbagPlayer(targetPlayerInstance)
+    end
+end)
+
+RegisterNetEvent('msk_handcuffs:client:tapePlayer')
+AddEventHandler('msk_handcuffs:client:tapePlayer', function(targetId)
+    local targetPlayerInstance = GetPlayerFromServerId(targetId)
+    if targetPlayerInstance then
+        exports.msk_handcuffs:tapePlayer(targetPlayerInstance)
+    end
+end)
+
 CreateThread(function()
   exports.ox_target:addGlobalPlayer({
     {
@@ -93,8 +118,14 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         if targetPed and DoesEntityExist(targetPed) then
-          -- Export erwartet die Entity-ID (Ped)
-          exports.msk_handcuffs:ankleTrackerPlayer(targetPed)
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              -- Export über Server-Event aufrufen
+              TriggerServerEvent('msk_handcuffs:server:ankleTrackerPlayer', targetId)
+            end
+          end
         end
       end
     },
@@ -106,8 +137,14 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         if targetPed and DoesEntityExist(targetPed) then
-          -- Export erwartet die Entity-ID (Ped)
-          exports.msk_handcuffs:headbagPlayer(targetPed)
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              -- Export über Server-Event aufrufen
+              TriggerServerEvent('msk_handcuffs:server:headbagPlayer', targetId)
+            end
+          end
         end
       end
     },
@@ -119,8 +156,14 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         if targetPed and DoesEntityExist(targetPed) then
-          -- Export erwartet die Entity-ID (Ped)
-          exports.msk_handcuffs:tapePlayer(targetPed)
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              -- Export über Server-Event aufrufen
+              TriggerServerEvent('msk_handcuffs:server:tapePlayer', targetId)
+            end
+          end
         end
       end
     },
