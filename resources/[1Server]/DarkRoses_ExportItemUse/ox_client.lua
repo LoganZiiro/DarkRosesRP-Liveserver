@@ -97,8 +97,8 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              -- Unser Server Event mit Item-Prüfung
-              TriggerServerEvent('msk_handcuffs:server:setAnkletracker', targetId)
+              -- Server Event hat bereits Toggle-Funktionalität
+              TriggerServerEvent('msk_handcuffs:setAnkletracker', targetId)
             end
           end
         end
@@ -116,8 +116,8 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              -- Unser Server Event mit Item-Prüfung
-              TriggerServerEvent('msk_handcuffs:server:setHeadbag', targetId)
+              -- Server Event hat bereits Toggle-Funktionalität
+              TriggerServerEvent('msk_handcuffs:setHeadbag', targetId)
             end
           end
         end
@@ -135,8 +135,8 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              -- Unser Server Event mit Item-Prüfung
-              TriggerServerEvent('msk_handcuffs:server:setTape', targetId)
+              -- Server Event hat bereits Toggle-Funktionalität
+              TriggerServerEvent('msk_handcuffs:setTape', targetId)
             end
           end
         end
