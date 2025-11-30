@@ -258,7 +258,7 @@ Config.MutePlayer = function(source, state)
         elseif Config.Voice.voice == 'pma' then
             -- Nothing to do here
         elseif Config.Voice.voice == 'yaca' then
-            exports["yaca-voice"]:setPlayerAliveStatus(source, not state)
+            exports["yaca-voice"]:setPlayerAliveStatus(source, state)
         end
     else
         -- This is clientside
