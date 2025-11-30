@@ -30,8 +30,10 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        local targetId = GetPlayerServerId(targetPlayer)
-        TriggerServerEvent('msk_handcuffs:server:cuff', targetId)
+        if targetPlayer and targetPlayer ~= -1 then
+          local targetId = GetPlayerServerId(targetPlayer)
+          TriggerServerEvent('msk_handcuffs:server:cuff', targetId)
+        end
       end
     },
     {
@@ -42,8 +44,10 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        local targetId = GetPlayerServerId(targetPlayer)
-        TriggerServerEvent('msk_handcuffs:server:hardcuff', targetId)
+        if targetPlayer and targetPlayer ~= -1 then
+          local targetId = GetPlayerServerId(targetPlayer)
+          TriggerServerEvent('msk_handcuffs:server:hardcuff', targetId)
+        end
       end
     },
     {
@@ -54,8 +58,10 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        local targetId = GetPlayerServerId(targetPlayer)
-        TriggerServerEvent('msk_handcuffs:server:uncuff', targetId)
+        if targetPlayer and targetPlayer ~= -1 then
+          local targetId = GetPlayerServerId(targetPlayer)
+          TriggerServerEvent('msk_handcuffs:server:uncuff', targetId)
+        end
       end
     },
     {
@@ -66,8 +72,10 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        local targetId = GetPlayerServerId(targetPlayer)
-        TriggerServerEvent('msk_handcuffs:server:setAnkletracker', targetId)
+        if targetPlayer and targetPlayer ~= -1 then
+          local targetId = GetPlayerServerId(targetPlayer)
+          TriggerServerEvent('msk_handcuffs:server:setAnkletracker', targetId)
+        end
       end
     },
     {
@@ -78,8 +86,10 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        local targetId = GetPlayerServerId(targetPlayer)
-        TriggerServerEvent('msk_handcuffs:server:setHeadbag', targetId)
+        if targetPlayer and targetPlayer ~= -1 then
+          local targetId = GetPlayerServerId(targetPlayer)
+          TriggerServerEvent('msk_handcuffs:server:setHeadbag', targetId)
+        end
       end
     },
     {
@@ -90,8 +100,10 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        local targetId = GetPlayerServerId(targetPlayer)
-        TriggerServerEvent('msk_handcuffs:server:setTape', targetId)
+        if targetPlayer and targetPlayer ~= -1 then
+          local targetId = GetPlayerServerId(targetPlayer)
+          TriggerServerEvent('msk_handcuffs:server:setTape', targetId)
+        end
       end
     },
     {
@@ -102,8 +114,10 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        local targetId = GetPlayerServerId(targetPlayer)
-        TriggerServerEvent('msk_handcuffs:setDrag', targetId)
+        if targetPlayer and targetPlayer ~= -1 then
+          local targetId = GetPlayerServerId(targetPlayer)
+          TriggerServerEvent('msk_handcuffs:setDrag', targetId)
+        end
       end
     }
   })
