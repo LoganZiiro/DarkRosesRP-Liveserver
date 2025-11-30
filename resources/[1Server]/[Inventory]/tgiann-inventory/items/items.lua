@@ -97,7 +97,9 @@ itemsData = {
     scissors               = { name = 'scissors', label = 'Schere', weight = 200, type = 'item', image = 'scissors.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Schere zum Durchtrennen von Kabelbindern und anderen Materialien' },
     ankletracker           = { name = 'ankletracker', label = 'Fußfessel', weight = 1000, type = 'item', image = 'ankletracker.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Elektronische Fußfessel mit GPS-Tracking' },
     headbag                = { name = 'headbag', label = 'Kopfhaube', weight = 300, type = 'item', image = 'headbag.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Kopfhaube zum Verdecken des Gesichts' },
+    headbag_key            = { name = 'headbag_key', label = 'Kopfhauben-Schlüssel', weight = 50, type = 'item', image = 'headbag_key.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Schlüssel zum Entfernen der Kopfhaube' },
     tape                   = { name = 'tape', label = 'Klebeband', weight = 150, type = 'item', image = 'tape.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Starkes Klebeband für verschiedene Zwecke' },
+    tape_key               = { name = 'tape_key', label = 'Klebeband-Schlüssel', weight = 50, type = 'item', image = 'tape_key.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Schlüssel zum Entfernen von Klebeband' },
 
     --Items Ende
 }
