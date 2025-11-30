@@ -100,8 +100,8 @@ CreateThread(function()
               -- Status prüfen
               local hasAnkletracker = exports.msk_handcuffs:getHasAnkletracker({source = targetId})
               if hasAnkletracker then
-                -- Entfernen - Event triggern
-                TriggerEvent('msk_handcuffs:removeAnkletracker', targetPlayer)
+                -- Entfernen - Server Event triggern
+                TriggerServerEvent('msk_handcuffs:setAnkletracker', targetId)
               else
                 -- Anlegen - Export verwenden
                 exports.msk_handcuffs:ankleTrackerPlayer(targetPlayer)
@@ -126,8 +126,8 @@ CreateThread(function()
               -- Status prüfen
               local hasHeadbag = exports.msk_handcuffs:getHasHeadbag({source = targetId})
               if hasHeadbag then
-                -- Entfernen - Event triggern
-                TriggerEvent('msk_handcuffs:removeHeadbag', targetPlayer)
+                -- Entfernen - Server Event triggern
+                TriggerServerEvent('msk_handcuffs:setHeadbag', targetId)
               else
                 -- Anlegen - Export verwenden
                 exports.msk_handcuffs:headbagPlayer(targetPlayer)
@@ -152,8 +152,8 @@ CreateThread(function()
               -- Status prüfen
               local hasTape = exports.msk_handcuffs:getHasTape({source = targetId})
               if hasTape then
-                -- Entfernen - Event triggern
-                TriggerEvent('msk_handcuffs:removeTape', targetPlayer)
+                -- Entfernen - Server Event triggern
+                TriggerServerEvent('msk_handcuffs:setTape', targetId)
               else
                 -- Anlegen - Export verwenden
                 exports.msk_handcuffs:tapePlayer(targetPlayer)
