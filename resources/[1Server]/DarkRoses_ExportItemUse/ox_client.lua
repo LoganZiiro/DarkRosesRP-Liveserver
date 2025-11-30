@@ -1,11 +1,9 @@
 -- client-side
 -- Client-Events für die Toggle-Funktionalität
--- Die Events setAnkletracker, setHeadbag und setTape haben bereits Toggle-Funktionalität
 RegisterNetEvent('msk_handcuffs:client:ankleTrackerPlayer')
 AddEventHandler('msk_handcuffs:client:ankleTrackerPlayer', function(targetId)
     local targetPlayerInstance = GetPlayerFromServerId(targetId)
     if targetPlayerInstance then
-        -- Event hat bereits Toggle-Funktionalität
         TriggerEvent('msk_handcuffs:setAnkletracker', targetPlayerInstance)
     end
 end)
@@ -14,7 +12,6 @@ RegisterNetEvent('msk_handcuffs:client:headbagPlayer')
 AddEventHandler('msk_handcuffs:client:headbagPlayer', function(targetId)
     local targetPlayerInstance = GetPlayerFromServerId(targetId)
     if targetPlayerInstance then
-        -- Event hat bereits Toggle-Funktionalität
         TriggerEvent('msk_handcuffs:setHeadbag', targetPlayerInstance)
     end
 end)
@@ -23,7 +20,6 @@ RegisterNetEvent('msk_handcuffs:client:tapePlayer')
 AddEventHandler('msk_handcuffs:client:tapePlayer', function(targetId)
     local targetPlayerInstance = GetPlayerFromServerId(targetId)
     if targetPlayerInstance then
-        -- Event hat bereits Toggle-Funktionalität
         TriggerEvent('msk_handcuffs:setTape', targetPlayerInstance)
     end
 end)
