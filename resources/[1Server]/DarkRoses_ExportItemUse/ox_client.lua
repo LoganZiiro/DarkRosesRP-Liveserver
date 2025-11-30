@@ -34,11 +34,7 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              local targetPlayerInstance = GetPlayerFromServerId(targetId)
-              if targetPlayerInstance then
-                local myServerId = GetPlayerServerId(PlayerId())
-                TriggerClientEvent('msk_handcuffs:cuff', myServerId, nil, targetPlayerInstance)
-              end
+              TriggerServerEvent('msk_handcuffs:server:cuff', targetId)
             end
           end
         end
@@ -56,11 +52,7 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              local targetPlayerInstance = GetPlayerFromServerId(targetId)
-              if targetPlayerInstance then
-                local myServerId = GetPlayerServerId(PlayerId())
-                TriggerClientEvent('msk_handcuffs:hardcuff', myServerId, nil, targetPlayerInstance)
-              end
+              TriggerServerEvent('msk_handcuffs:server:hardcuff', targetId)
             end
           end
         end
@@ -78,11 +70,7 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              local targetPlayerInstance = GetPlayerFromServerId(targetId)
-              if targetPlayerInstance then
-                local myServerId = GetPlayerServerId(PlayerId())
-                TriggerClientEvent('msk_handcuffs:uncuff', myServerId, nil, targetPlayerInstance)
-              end
+              TriggerServerEvent('msk_handcuffs:server:uncuff', targetId)
             end
           end
         end
@@ -100,11 +88,7 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              local targetPlayerInstance = GetPlayerFromServerId(targetId)
-              if targetPlayerInstance then
-                local myServerId = GetPlayerServerId(PlayerId())
-                TriggerClientEvent('msk_handcuffs:setAnkletracker', myServerId, targetPlayerInstance)
-              end
+              TriggerServerEvent('msk_handcuffs:server:setAnkletracker', targetId)
             end
           end
         end
@@ -122,11 +106,7 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              local targetPlayerInstance = GetPlayerFromServerId(targetId)
-              if targetPlayerInstance then
-                local myServerId = GetPlayerServerId(PlayerId())
-                TriggerClientEvent('msk_handcuffs:setHeadbag', myServerId, targetPlayerInstance)
-              end
+              TriggerServerEvent('msk_handcuffs:server:setHeadbag', targetId)
             end
           end
         end
@@ -144,11 +124,7 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              local targetPlayerInstance = GetPlayerFromServerId(targetId)
-              if targetPlayerInstance then
-                local myServerId = GetPlayerServerId(PlayerId())
-                TriggerClientEvent('msk_handcuffs:setTape', myServerId, targetPlayerInstance)
-              end
+              TriggerServerEvent('msk_handcuffs:server:setTape', targetId)
             end
           end
         end
