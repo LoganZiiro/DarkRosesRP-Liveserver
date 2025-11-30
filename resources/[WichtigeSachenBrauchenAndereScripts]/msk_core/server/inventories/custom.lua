@@ -1,8 +1,10 @@
 if MSK.Bridge.Inventory ~= 'custom' then return end
 
 FunctionOverride = function(Player)
+    if GetResourceState('tgiann-inventory') ~= 'started' then return Player end
     local playerId = MSK.GetServerId(Player)
-    Player.inventory = exports['INVENTORY_SCRIPTS']:GetInventoryItems(playerId)
+
+    Player.inventory = exports['tgiann-inventory']:GetPlayerItems(playerId)
     Player.loadout = Player.inventory
 
     Player.GetInventory = function()
@@ -10,39 +12,55 @@ FunctionOverride = function(Player)
     end
 
     Player.AddItem = function(item, count, metadata, slot)
-        -- Add your code here
+        return exports['tgiann-inventory']:AddItem(playerId, item, count or 1, metadata, slot)
     end
 
     Player.RemoveItem = function(item, count, metadata, slot)
-        -- Add your code here
+        return exports['tgiann-inventory']:RemoveItem(playerId, item, count or 1, metadata, slot)
     end
 
     Player.HasItem = function(item, metadata)
-        return -- Add your code here
+        local itemData = exports['tgiann-inventory']:GetItemByName(playerId, item, metadata)
+        if itemData and itemData.count and itemData.count > 0 then
+            return itemData
+        end
+        return false
     end
 
     Player.AddWeapon = function(weapon, count, metadata, slot)
-        -- Add your code here
+        local weaponMetadata = metadata or {}
+        if count then
+            weaponMetadata.ammo = count
+        end
+        return exports['tgiann-inventory']:AddItem(playerId, weapon, 1, weaponMetadata, slot)
     end
 
     Player.RemoveWeapon = function(weapon, count, metadata, slot)
-        -- Add your code here
+        return exports['tgiann-inventory']:RemoveItem(playerId, weapon, count or 1, metadata, slot)
     end
 
     Player.HasWeapon = function(weapon, metadata)
-        return -- Add your code here
+        local weaponData = exports['tgiann-inventory']:GetItemByName(playerId, weapon, metadata)
+        if weaponData and weaponData.count and weaponData.count > 0 then
+            return weaponData
+        end
+        return false
     end
 
     Player.CanSwapItem = function(firstItem, firstItemCount, secondItem, secondItemCount)
-        return -- Add your code here
+        -- tgiann-inventory hat keine direkte CanSwapItem Funktion
+        -- Prüfe ob beide Items getragen werden können
+        local canCarryFirst = exports['tgiann-inventory']:CanCarryItem(playerId, firstItem, firstItemCount or 1)
+        local canCarrySecond = exports['tgiann-inventory']:CanCarryItem(playerId, secondItem, secondItemCount or 1)
+        return canCarryFirst and canCarrySecond
     end
 
     Player.CanCarryItem = function(name, count, metadata)
-        return -- Add your code here
+        return exports['tgiann-inventory']:CanCarryItem(playerId, name, count or 1, metadata)
     end
 
     Player.SetMaxWeight = function(maxWeight)
-        -- Add your code here
+        return exports['tgiann-inventory']:SetMaxWeight(playerId, maxWeight)
     end
 
     return Player

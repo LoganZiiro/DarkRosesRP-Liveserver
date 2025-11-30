@@ -11,7 +11,7 @@ Config.Framework = 'ESX'
 -- For ESX Default Inventory or Chezza Inventory, set to 'default'
 -- Set to 'custom' if you use another inventory and add your own functions
 -- You can add your own inventory in: server/inventories/custom.lua
-Config.Inventory = 'default'
+Config.Inventory = 'custom'
 ----------------------------------------------------------------
 Config.showCoords = {
     enable = true,
