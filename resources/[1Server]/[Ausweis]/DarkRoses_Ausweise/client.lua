@@ -395,6 +395,25 @@ if cfg.useKey then
     RegisterKeyMapping(cfg.Command, Translation[cfg.Locale]['keymapping_desc'], 'keyboard', tostring(cfg.Key))
 end
 
+-- Key Mapping für Screenshot (Enter) - Control ID 201 entspricht Enter
+RegisterKeyMapping('mydocuments_screenshot', 'Dokument speichern', 'keyboard', 'RETURN')
+
+-- Key Mapping für Abort (ESC) - Control ID 177 entspricht ESC
+RegisterKeyMapping('mydocuments_abort', 'Dokument schließen', 'keyboard', 'ESCAPE')
+
+-- Commands für die Key Mappings
+RegisterCommand('mydocuments_screenshot', function()
+    if isDocOpen and currentDocumentData ~= nil then
+        handleScreenshotKey()
+    end
+end, false)
+
+RegisterCommand('mydocuments_abort', function()
+    if isDocOpen then
+        handleAbortKey()
+    end
+end, false)
+
 
 RegisterNetEvent('myDocuments:open')
 AddEventHandler('myDocuments:open', function()
