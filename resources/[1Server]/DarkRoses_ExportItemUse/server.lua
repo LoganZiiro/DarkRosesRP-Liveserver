@@ -41,24 +41,4 @@ AddEventHandler('msk_handcuffs:server:setTape', function(targetId)
     TriggerClientEvent('msk_handcuffs:setTape', source, targetId)
 end)
 
-RegisterServerEvent('msk_handcuffs:server:ankleTrackerPlayer')
-AddEventHandler('msk_handcuffs:server:ankleTrackerPlayer', function(targetId)
-    local source = source
-    -- Export auf dem Client des Quellspielers aufrufen
-    TriggerClientEvent('msk_handcuffs:client:ankleTrackerPlayer', source, targetId)
-end)
-
-RegisterServerEvent('msk_handcuffs:server:headbagPlayer')
-AddEventHandler('msk_handcuffs:server:headbagPlayer', function(targetId)
-    local source = source
-    -- Export auf dem Client des Quellspielers aufrufen
-    TriggerClientEvent('msk_handcuffs:client:headbagPlayer', source, targetId)
-end)
-
-RegisterServerEvent('msk_handcuffs:server:tapePlayer')
-AddEventHandler('msk_handcuffs:server:tapePlayer', function(targetId)
-    local source = source
-    -- Export auf dem Client des Quellspielers aufrufen
-    TriggerClientEvent('msk_handcuffs:client:tapePlayer', source, targetId)
-end)
 

@@ -1,29 +1,4 @@
 -- client-side
--- Client-Events für die Toggle-Funktionalität
-RegisterNetEvent('msk_handcuffs:client:ankleTrackerPlayer')
-AddEventHandler('msk_handcuffs:client:ankleTrackerPlayer', function(targetId)
-    local targetPlayerInstance = GetPlayerFromServerId(targetId)
-    if targetPlayerInstance then
-        TriggerEvent('msk_handcuffs:setAnkletracker', targetPlayerInstance)
-    end
-end)
-
-RegisterNetEvent('msk_handcuffs:client:headbagPlayer')
-AddEventHandler('msk_handcuffs:client:headbagPlayer', function(targetId)
-    local targetPlayerInstance = GetPlayerFromServerId(targetId)
-    if targetPlayerInstance then
-        TriggerEvent('msk_handcuffs:setHeadbag', targetPlayerInstance)
-    end
-end)
-
-RegisterNetEvent('msk_handcuffs:client:tapePlayer')
-AddEventHandler('msk_handcuffs:client:tapePlayer', function(targetId)
-    local targetPlayerInstance = GetPlayerFromServerId(targetId)
-    if targetPlayerInstance then
-        TriggerEvent('msk_handcuffs:setTape', targetPlayerInstance)
-    end
-end)
-
 CreateThread(function()
   exports.ox_target:addGlobalPlayer({
     {
@@ -120,11 +95,8 @@ CreateThread(function()
         if targetPed and DoesEntityExist(targetPed) then
           local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
           if targetPlayer ~= -1 and targetPlayer ~= false then
-            local targetId = GetPlayerServerId(targetPlayer)
-            if targetId and targetId > 0 then
-              -- Export über Server-Event aufrufen
-              TriggerServerEvent('msk_handcuffs:server:ankleTrackerPlayer', targetId)
-            end
+            -- Export hat bereits Toggle-Funktionalität (anlegen/entfernen)
+            exports.msk_handcuffs:ankleTrackerPlayer(targetPlayer)
           end
         end
       end
@@ -139,11 +111,8 @@ CreateThread(function()
         if targetPed and DoesEntityExist(targetPed) then
           local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
           if targetPlayer ~= -1 and targetPlayer ~= false then
-            local targetId = GetPlayerServerId(targetPlayer)
-            if targetId and targetId > 0 then
-              -- Export über Server-Event aufrufen
-              TriggerServerEvent('msk_handcuffs:server:headbagPlayer', targetId)
-            end
+            -- Export hat bereits Toggle-Funktionalität (anlegen/entfernen)
+            exports.msk_handcuffs:headbagPlayer(targetPlayer)
           end
         end
       end
@@ -158,11 +127,8 @@ CreateThread(function()
         if targetPed and DoesEntityExist(targetPed) then
           local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
           if targetPlayer ~= -1 and targetPlayer ~= false then
-            local targetId = GetPlayerServerId(targetPlayer)
-            if targetId and targetId > 0 then
-              -- Export über Server-Event aufrufen
-              TriggerServerEvent('msk_handcuffs:server:tapePlayer', targetId)
-            end
+            -- Export hat bereits Toggle-Funktionalität (anlegen/entfernen)
+            exports.msk_handcuffs:tapePlayer(targetPlayer)
           end
         end
       end
