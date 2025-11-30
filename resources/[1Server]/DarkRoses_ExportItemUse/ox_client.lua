@@ -88,7 +88,7 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              TriggerServerEvent('msk_handcuffs:server:setAnkletracker', targetId)
+              exports.msk_handcuffs:ankleTrackerPlayer(targetId)
             end
           end
         end
@@ -106,7 +106,7 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              TriggerServerEvent('msk_handcuffs:server:setHeadbag', targetId)
+              exports.msk_handcuffs:headbagPlayer(targetId)
             end
           end
         end
@@ -124,7 +124,7 @@ CreateThread(function()
           if targetPlayer ~= -1 and targetPlayer ~= false then
             local targetId = GetPlayerServerId(targetPlayer)
             if targetId and targetId > 0 then
-              TriggerServerEvent('msk_handcuffs:server:setTape', targetId)
+              exports.msk_handcuffs:tapePlayer(targetId)
             end
           end
         end
