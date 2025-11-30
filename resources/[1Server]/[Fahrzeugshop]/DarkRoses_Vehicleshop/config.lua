@@ -49,7 +49,7 @@ Config.SellMultiplier = 0.05
 -- Important Setting!
 -- When this is enabled the vehicle preview is only there when you click on the certain vehicle.
 -- This is required when you use modded vehicles, which are pretty big (otherwise they will glitch into each other)
-Config.loadVehicleOnClick = false
+Config.loadVehicleOnClick = true
 
 -- Should the player be teleported to the entrance when closing the menu?
 Config.teleportBackOnExit = true 
