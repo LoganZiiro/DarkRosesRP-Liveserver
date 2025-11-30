@@ -596,26 +596,6 @@ function IsPlayerDamageDisabled()
     return PlayerDamageDisabled
 end
 
--- ox_target
-if ClientConfig.m_ox_target_support then
-    Citizen.CreateThread(function()
-        Citizen.Wait(1000)
-        local ox_menu_options = {
-            {
-                name = 'visn_are:openMenu',
-                icon = 'fa-solid fa-diagnoses',
-                label = TranslateText("OPEN_PLAYER_MENU"),
-                distance = 1.5,
-                onSelect = function(data)
-                    ShowPlayerMenu(GetPlayerServerId(NetworkGetPlayerIndexFromPed(data.entity)))
-                end
-            }
-        }
-
-        exports["ox_target"]:addGlobalPlayer(ox_menu_options)
-    end)
-end
-
 -- State saving
 Citizen.CreateThread(function()
     while not NetworkIsPlayerActive(PlayerId()) do
