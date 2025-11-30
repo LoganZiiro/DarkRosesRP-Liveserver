@@ -89,5 +89,15 @@ itemsData = {
     --p01_09_keksmonster     = { name = 'p01_09_keksmonster', label = 'Karte P01 - 09', weight = 10, type = 'item', image = 'p01_09_keksmonster.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', },
     --p01_09_keksmonster_shiny = { name = 'p01_09_keksmonster_shiny', label = 'Karte P01 - 09 Shiny', weight = 10, type = 'item', image = 'p01_09_keksmonster_shiny.webp', rareName = "rare", unique = false, useable = true, shouldClose = true, description = '', },
 
+    -- Polizei/Sicherheits Items
+    cuffs                  = { name = 'cuffs', label = 'Handschellen', weight = 500, type = 'item', image = 'cuffs.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Standard Handschellen für die Festnahme von Personen' },
+    cuff_keys              = { name = 'cuff_keys', label = 'Handschellenschlüssel', weight = 50, type = 'item', image = 'cuff_keys.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Schlüssel zum Öffnen von Handschellen' },
+    cable_ties             = { name = 'cable_ties', label = 'Kabelbinder', weight = 100, type = 'item', image = 'cable_ties.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Kabelbinder zum Fesseln von Personen' },
+    hardcuff               = { name = 'hardcuff', label = 'Schwere Handschellen', weight = 800, type = 'item', image = 'hardcuff.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Schwere, widerstandsfähige Handschellen für gefährliche Personen' },
+    scissors               = { name = 'scissors', label = 'Schere', weight = 200, type = 'item', image = 'scissors.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Schere zum Durchtrennen von Kabelbindern und anderen Materialien' },
+    ankletracker           = { name = 'ankletracker', label = 'Fußfessel', weight = 1000, type = 'item', image = 'ankletracker.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Elektronische Fußfessel mit GPS-Tracking' },
+    headbag                = { name = 'headbag', label = 'Kopfhaube', weight = 300, type = 'item', image = 'headbag.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Kopfhaube zum Verdecken des Gesichts' },
+    tape                   = { name = 'tape', label = 'Klebeband', weight = 150, type = 'item', image = 'tape.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Starkes Klebeband für verschiedene Zwecke' },
+
     --Items Ende
 }
