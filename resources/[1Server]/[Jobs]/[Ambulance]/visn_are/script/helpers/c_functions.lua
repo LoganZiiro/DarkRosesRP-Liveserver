@@ -145,38 +145,44 @@ Citizen.CreateThread(function()
     end
 
     while true do
-        Citizen.Wait(0)
-        local gameTimer = GetGameTimer()
+        -- Optimierung: Nur jeden Frame laufen, wenn Progress Bars aktiv sind
+        if #progressBarPool > 0 then
+            Citizen.Wait(0)
+            local gameTimer = GetGameTimer()
 
-        for _, v in ipairs(progressBarPool) do
-            local width, xValue, yValue
+            for _, v in ipairs(progressBarPool) do
+                local width, xValue, yValue
 
-            if v.endTimestamp > gameTimer then
-                local timeDifference = gameTimer - v.creationTimestamp
-                if timeDifference < v.duration then width = timeDifference * (0.085 / v.duration) end
-                local correctionValue = ((1.0 - RoundValue(safeZoneSize, 2)) * 100) * 0.005
-                xValue, yValue = 0.9350 - correctionValue, 0.99 - correctionValue
+                if v.endTimestamp > gameTimer then
+                    local timeDifference = gameTimer - v.creationTimestamp
+                    if timeDifference < v.duration then width = timeDifference * (0.085 / v.duration) end
+                    local correctionValue = ((1.0 - RoundValue(safeZoneSize, 2)) * 100) * 0.005
+                    xValue, yValue = 0.9350 - correctionValue, 0.99 - correctionValue
 
-                SetScriptGfxDrawOrder(0)
-                DrawSprite('timerbars', 'all_black_bg', xValue, yValue, 0.15, 0.0325, 0.0, 255, 255, 255, 180)
+                    SetScriptGfxDrawOrder(0)
+                    DrawSprite('timerbars', 'all_black_bg', xValue, yValue, 0.15, 0.0325, 0.0, 255, 255, 255, 180)
 
-                SetScriptGfxDrawOrder(1)
-                DrawRect(xValue + 0.0275, yValue, 0.085, 0.0095, 143, 95, 13, 180)
+                    SetScriptGfxDrawOrder(1)
+                    DrawRect(xValue + 0.0275, yValue, 0.085, 0.0095, 143, 95, 13, 180)
 
-                SetScriptGfxDrawOrder(2)
-                DrawRect(xValue - 0.015 + (width / 2), yValue, width, 0.0095, 255, 162, 0, 180)
+                    SetScriptGfxDrawOrder(2)
+                    DrawRect(xValue - 0.015 + (width / 2), yValue, width, 0.0095, 255, 162, 0, 180)
 
-                SetTextColour(255, 255, 255, 180)
-                SetTextFont(0)
-                SetTextScale(0.3, 0.3)
-                SetTextCentre(true)
-                SetTextEntry('STRING')
-                AddTextComponentString(v.text)
-                SetScriptGfxDrawOrder(3)
-                DrawText(xValue - v.xFactorParam, yValue - 0.012)
-            else
-                DestroyProgressBar(v)
+                    SetTextColour(255, 255, 255, 180)
+                    SetTextFont(0)
+                    SetTextScale(0.3, 0.3)
+                    SetTextCentre(true)
+                    SetTextEntry('STRING')
+                    AddTextComponentString(v.text)
+                    SetScriptGfxDrawOrder(3)
+                    DrawText(xValue - v.xFactorParam, yValue - 0.012)
+                else
+                    DestroyProgressBar(v)
+                end
             end
+        else
+            -- Keine Progress Bars aktiv - Thread schlafen lassen, um Performance zu sparen
+            Citizen.Wait(5000)
         end
     end
 end)
@@ -337,11 +343,11 @@ end
 ---Loads the player
 function LoadPlayer()
     while not NetworkIsPlayerActive(PlayerId()) do
-        Citizen.Wait(0)
+        Citizen.Wait(100)
     end
 
     while not TempAuthToken or TempAuthToken == "" do
-        Citizen.Wait(0)
+        Citizen.Wait(100)
     end
 
     TriggerServerEvent(ENUM_EVENT_TYPES.EVENT_LOAD_PLAYER, TempAuthToken)
@@ -599,11 +605,11 @@ end
 -- State saving
 Citizen.CreateThread(function()
     while not NetworkIsPlayerActive(PlayerId()) do
-        Citizen.Wait(0)
+        Citizen.Wait(100)
     end
 
     while not TempAuthToken or TempAuthToken == "" do
-        Citizen.Wait(0)
+        Citizen.Wait(100)
     end
 
     Citizen.Wait(2500)
