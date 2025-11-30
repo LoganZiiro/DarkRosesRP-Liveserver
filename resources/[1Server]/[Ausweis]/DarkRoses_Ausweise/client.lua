@@ -102,9 +102,13 @@ local function startDocumentThread()
         documentThread = Citizen.CreateThread(function()
             while isDocOpen do
                 if currentDocumentData ~= nil then
+                    -- Verwende GetControlInstructionalButton für dynamische Anzeige
+                    local screenshotButton = GetControlInstructionalButton(0, cfg.ScreenshotKey, true)
+                    local abortButton = GetControlInstructionalButton(0, cfg.AbortKey, true)
+                    
                     AddTextEntry('text', 
-                    '~' .. cfg.ScreenshotKeyName .. '~' .. Translation[cfg.Locale]['infobar_1'] .. '~n~~'
-                    ..  cfg.AbortKeyName .. '~' .. Translation[cfg.Locale]['infobar_2']
+                    screenshotButton .. Translation[cfg.Locale]['infobar_1'] .. '~n~'
+                    .. abortButton .. Translation[cfg.Locale]['infobar_2']
                     )
                     BeginTextCommandDisplayHelp('text')
                     EndTextCommandDisplayHelp(false, false, false, -1)
@@ -113,7 +117,8 @@ local function startDocumentThread()
                         handleScreenshotKey()
                     end
                 else
-                    AddTextEntry('text', '~' .. cfg.AbortKeyName .. '~' .. Translation[cfg.Locale]['infobar_2'])
+                    local abortButton = GetControlInstructionalButton(0, cfg.AbortKey, true)
+                    AddTextEntry('text', abortButton .. Translation[cfg.Locale]['infobar_2'])
                     BeginTextCommandDisplayHelp('text')
                     EndTextCommandDisplayHelp(false, false, false, -1)
                 end
