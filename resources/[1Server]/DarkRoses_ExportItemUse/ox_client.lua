@@ -29,10 +29,14 @@ CreateThread(function()
       distance = 2.5,
       onSelect = function(data)
         local targetPed = data.entity
-        local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        if targetPlayer and targetPlayer ~= -1 then
-          local targetId = GetPlayerServerId(targetPlayer)
-          TriggerServerEvent('msk_handcuffs:server:cuff', targetId)
+        if targetPed and DoesEntityExist(targetPed) then
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              TriggerServerEvent('msk_handcuffs:server:cuff', targetId)
+            end
+          end
         end
       end
     },
@@ -43,10 +47,14 @@ CreateThread(function()
       distance = 2.5,
       onSelect = function(data)
         local targetPed = data.entity
-        local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        if targetPlayer and targetPlayer ~= -1 then
-          local targetId = GetPlayerServerId(targetPlayer)
-          TriggerServerEvent('msk_handcuffs:server:hardcuff', targetId)
+        if targetPed and DoesEntityExist(targetPed) then
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              TriggerServerEvent('msk_handcuffs:server:hardcuff', targetId)
+            end
+          end
         end
       end
     },
@@ -57,10 +65,14 @@ CreateThread(function()
       distance = 2.5,
       onSelect = function(data)
         local targetPed = data.entity
-        local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        if targetPlayer and targetPlayer ~= -1 then
-          local targetId = GetPlayerServerId(targetPlayer)
-          TriggerServerEvent('msk_handcuffs:server:uncuff', targetId)
+        if targetPed and DoesEntityExist(targetPed) then
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              TriggerServerEvent('msk_handcuffs:server:uncuff', targetId)
+            end
+          end
         end
       end
     },
@@ -71,10 +83,14 @@ CreateThread(function()
       distance = 2.5,
       onSelect = function(data)
         local targetPed = data.entity
-        local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        if targetPlayer and targetPlayer ~= -1 then
-          local targetId = GetPlayerServerId(targetPlayer)
-          TriggerServerEvent('msk_handcuffs:server:setAnkletracker', targetId)
+        if targetPed and DoesEntityExist(targetPed) then
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              TriggerServerEvent('msk_handcuffs:server:setAnkletracker', targetId)
+            end
+          end
         end
       end
     },
@@ -85,10 +101,14 @@ CreateThread(function()
       distance = 2.5,
       onSelect = function(data)
         local targetPed = data.entity
-        local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        if targetPlayer and targetPlayer ~= -1 then
-          local targetId = GetPlayerServerId(targetPlayer)
-          TriggerServerEvent('msk_handcuffs:server:setHeadbag', targetId)
+        if targetPed and DoesEntityExist(targetPed) then
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              TriggerServerEvent('msk_handcuffs:server:setHeadbag', targetId)
+            end
+          end
         end
       end
     },
@@ -99,10 +119,14 @@ CreateThread(function()
       distance = 2.5,
       onSelect = function(data)
         local targetPed = data.entity
-        local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        if targetPlayer and targetPlayer ~= -1 then
-          local targetId = GetPlayerServerId(targetPlayer)
-          TriggerServerEvent('msk_handcuffs:server:setTape', targetId)
+        if targetPed and DoesEntityExist(targetPed) then
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              TriggerServerEvent('msk_handcuffs:server:setTape', targetId)
+            end
+          end
         end
       end
     },
@@ -113,10 +137,14 @@ CreateThread(function()
       distance = 2.5,
       onSelect = function(data)
         local targetPed = data.entity
-        local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-        if targetPlayer and targetPlayer ~= -1 then
-          local targetId = GetPlayerServerId(targetPlayer)
-          TriggerServerEvent('msk_handcuffs:setDrag', targetId)
+        if targetPed and DoesEntityExist(targetPed) then
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              TriggerServerEvent('msk_handcuffs:setDrag', targetId)
+            end
+          end
         end
       end
     }
