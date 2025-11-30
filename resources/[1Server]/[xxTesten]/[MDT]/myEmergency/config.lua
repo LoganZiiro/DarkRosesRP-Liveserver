@@ -32,7 +32,6 @@ Config.HandleParagraphsAsNumber = false --if you type your paragraphs like 1.1 e
 	
 	Config.Database.ClearDatabase:
 		- true: Löscht ALLE Tabellen des Scripts beim Server-Start (ACHTUNG: Alle Daten gehen verloren!)
-		- false: Tabellen werden nicht gelöscht (Standard)
 		- Wird automatisch auf false gesetzt nach dem ersten Start
 	
 	Config.Database.AutoExecuteSQL:
