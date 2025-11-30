@@ -9,8 +9,8 @@ cfg.cardsPosition = "right top" -- Combinations of left, middle, right and top, 
 cfg.dateFormat = 'de' 
 
 -- PROPERTIES --
-cfg.useMyProperties = false
-cfg.useQuasarHousing = true
+cfg.useMyProperties = true
+cfg.useQuasarHousing = false
 -- PROPERTIES --
 
 -- USABLE ITEMS

@@ -20,119 +20,120 @@ local lastSubmenu
 local savedDocs
 
 local currentDocumentData 
+local nativeUIThread = nil
+local documentThread = nil
 
+-- Initialisierung - nur einmal beim Start
 Citizen.CreateThread(function()
-    -- TriggerScreenblurFadeIn(500)
     Wait(500)
     SendNUIMessage({type = "setCardLocation", position = cfg.cardsPosition})
-    -- TriggerScreenblurFadeOut(500)
+end)
 
-    if cfg.useNativeUI then
-        while true do
-            if _menuPool:IsAnyMenuOpen() then
+-- NativeUI Thread - wird nur gestartet wenn ein Menu offen ist
+local function startNativeUIThread()
+    if nativeUIThread == nil and cfg.useNativeUI then
+        nativeUIThread = Citizen.CreateThread(function()
+            while _menuPool:IsAnyMenuOpen() do
                 _menuPool:ProcessMenus()
+                Citizen.Wait(1)
             end
+            nativeUIThread = nil
+        end)
+    end
+end
 
-            -- if cfg.useKey then
-            --     if IsControlJustReleased(0, cfg.Key) then
-            --         openDocuments()
-            --     end
-            -- end
+-- Document Thread - wird nur gestartet wenn ein Dokument offen ist
+local function startDocumentThread()
+    if documentThread == nil then
+        documentThread = Citizen.CreateThread(function()
+            while isDocOpen do
+                if currentDocumentData ~= nil then
+                    AddTextEntry('text', 
+                    '~' .. cfg.ScreenshotKeyName .. '~' .. Translation[cfg.Locale]['infobar_1'] .. '~n~~'
+                    ..  cfg.AbortKeyName .. '~' .. Translation[cfg.Locale]['infobar_2']
+                    )
+                    BeginTextCommandDisplayHelp('text')
+                    EndTextCommandDisplayHelp(false, false, false, -1)
 
-            Citizen.Wait(1)
+                    if IsControlJustReleased(0, cfg.ScreenshotKey) then
+                        handleScreenshotKey()
+                    end
+                else
+                    AddTextEntry('text', '~' .. cfg.AbortKeyName .. '~' .. Translation[cfg.Locale]['infobar_2'])
+                    BeginTextCommandDisplayHelp('text')
+                    EndTextCommandDisplayHelp(false, false, false, -1)
+                end
+
+                if IsControlJustReleased(0, cfg.AbortKey) then
+                    handleAbortKey()
+                end
+
+                Citizen.Wait(1)
+            end
+            documentThread = nil
+        end)
+    end
+end
+
+local function stopDocumentThread()
+    isDocOpen = false
+    documentThread = nil
+end
+
+-- Screenshot Key Handler
+local function handleScreenshotKey()
+    if isDocOpen and currentDocumentData ~= nil then
+        -- flash animation
+        DoScreenFadeOut(100)
+        Citizen.Wait(100)
+        DoScreenFadeIn(100)
+        SendNUIMessage({type = "flash"})
+        if currentDocumentData ~= nil then
+            TriggerServerEvent('myDocuments:saveDocument', currentDocumentData.doctype, currentDocumentData)
+            Wait(500)
+            ESX.TriggerServerCallback('myDocuments:getSavedDocuments', function(data_)
+                for k, v in pairs(data_) do
+                    for k2, v2 in pairs(cfg.documentlist) do
+                        if v.type == v2.type then
+                            data_[k].label = v2.label
+                            break
+                        end
+                    end
+                end
+                if (data_ ~= nil and #data_ > 0) then
+                    SendNUIMessage({type = "refreshSavedDocs", data = data_})
+                end
+            end)
         end
     end
+end
 
-
-
-end)
-
-Citizen.CreateThread(function()
-    while true do
-        
-        if cfg.useKey then
-            if IsControlJustReleased(0, cfg.Key) then
-                openDocuments()
+-- Abort Key Handler
+local function handleAbortKey()
+    if isDocOpen then
+        SendNUIMessage({type = "closeAll"})
+        stopDocumentThread()
+        if (not cfg.useNativeUI) then
+            if (wasMenuOpen) then
+                SendNUIMessage({type = "showMenu"})
+                SetNuiFocus(true, true)
+            end
+            wasMenuOpen = false
+        else 
+            if lastSubmenu ~= nil then
+                lastSubmenu.SubMenu:Visible(true)
             end
         end
-
-        Citizen.Wait(1)
     end
-end)
+end
 
 exports("GetGiveableLicenses", function()
     return cfg.giveableLicenses
 end)
 
-Citizen.CreateThread(function()
-    while true do
-        -- if cfg.useKey then
-        --     if IsControlJustReleased(0, cfg.Key) then
-        --         openDocuments()
-        --     end
-        -- end
-        if isDocOpen then
-            if currentDocumentData ~= nil then
-
-                AddTextEntry('text', 
-                '~' .. cfg.ScreenshotKeyName .. '~' .. Translation[cfg.Locale]['infobar_1'] .. '~n~~'
-                ..  cfg.AbortKeyName .. '~' .. Translation[cfg.Locale]['infobar_2']
-                )
-                BeginTextCommandDisplayHelp('text')
-                EndTextCommandDisplayHelp(false, false, false, -1)
-
-                if IsControlJustReleased(0, cfg.ScreenshotKey) then
-                    -- flash animation
-                    DoScreenFadeOut(100)
-                    Citizen.Wait(100)
-                    DoScreenFadeIn(100)
-                    SendNUIMessage({type = "flash"})
-                    if currentDocumentData ~= nil then
-                        TriggerServerEvent('myDocuments:saveDocument', currentDocumentData.doctype, currentDocumentData)
-                        Wait(500)
-                        ESX.TriggerServerCallback('myDocuments:getSavedDocuments', function(data_)
-                            for k, v in pairs(data_) do
-                                for k2, v2 in pairs(cfg.documentlist) do
-                                    if v.type == v2.type then
-                                        data_[k].label = v2.label
-                                        -- print('found label: ' .. data[k2].label)
-                                        break
-                                    end
-                                end
-                            end
-                            if (data_ ~= nil and #data_ > 0) then
-                                SendNUIMessage({type = "refreshSavedDocs", data = data_})
-                            end
-                        end)
-                    end
-                end
-            else
-
-                AddTextEntry('text', '~' .. cfg.AbortKeyName .. '~' .. Translation[cfg.Locale]['infobar_2'])
-                BeginTextCommandDisplayHelp('text')
-                EndTextCommandDisplayHelp(false, false, false, -1)
-
-            end
-            
-
-            if IsControlJustReleased(0, cfg.AbortKey) then
-                SendNUIMessage({type = "closeAll"})
-                isDocOpen = false
-                if (not cfg.useNativeUI) then
-                    if (wasMenuOpen) then
-                        SendNUIMessage({type = "showMenu"})
-                        SetNuiFocus(true, true)
-                    end
-                    wasMenuOpen = false
-                else 
-                    if lastSubmenu ~= nil then
-                        lastSubmenu.SubMenu:Visible(true)
-                    end
-                end
-            end
-        end
-        Citizen.Wait(1)
-    end
+-- Export für andere Scripts
+exports("OpenDocuments", function()
+    openDocuments()
 end)
 
 function openDocuments()
@@ -274,6 +275,7 @@ function openDocuments()
                         Citizen.Wait(120)
                         currentDocumentData = nil
                         isDocOpen = true
+                        startDocumentThread()
                     end
     
                     local deleteItem = NativeUI.CreateItem('Löschen', '~b~')
@@ -343,6 +345,7 @@ function openDocuments()
                 
                         Citizen.Wait(120)
                         isDocOpen = true
+                        startDocumentThread()
                     end
                 
                     local showOthers = NativeUI.CreateItem('Vorzeigen', 'Zeige jemand anderem dein Dokument')
@@ -368,7 +371,7 @@ function openDocuments()
     
         documentsMenu:Visible(true)
         _menuPool:MouseEdgeEnabled(false)
-    
+        startNativeUIThread()
     end
 end
 
@@ -387,9 +390,10 @@ RegisterCommand(cfg.Command, function(source, args, rawCommand)
     openDocuments()
 end, false)
 
--- if cfg.useKey then
---     RegisterKeyMapping(cfg.Command, Translation[cfg.Locale]['keymapping_desc'], 'keyboard', cfg.Key)
--- end
+-- Key Mapping für Tastendruck
+if cfg.useKey then
+    RegisterKeyMapping(cfg.Command, Translation[cfg.Locale]['keymapping_desc'], 'keyboard', tostring(cfg.Key))
+end
 
 
 RegisterNetEvent('myDocuments:open')
@@ -402,6 +406,7 @@ RegisterNetEvent('myDocuments:showForeignDocument')
 AddEventHandler('myDocuments:showForeignDocument', function(type, targetSource)
     showDocumentFromType(type, nil, targetSource)
     isDocOpen = true
+    startDocumentThread()
 end)
 
 RegisterNUICallback("showMe", function(data, cb)
@@ -418,6 +423,7 @@ RegisterNUICallback("showMe", function(data, cb)
     SetNuiFocus(false, false)
     isDocOpen = true
     wasMenuOpen = true
+    startDocumentThread()
 end)
 
 RegisterNUICallback("showOther", function(data, cb)
@@ -475,6 +481,9 @@ end)
 
 
 function showDocumentFromType(type, identifier, targetSource)
+    isDocOpen = true
+    startDocumentThread()
+    
     if type == 'idcard' then
         showIDCard(identifier, targetSource)
     elseif type == 'drive' then
