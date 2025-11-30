@@ -9,6 +9,7 @@ exports {
 
 -- Client-Skript
 client_script 'client.lua'
+client_script 'ox_client.lua'
 
 -- Server-Skript
 server_script 'server.lua'
