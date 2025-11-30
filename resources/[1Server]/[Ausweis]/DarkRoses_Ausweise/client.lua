@@ -398,8 +398,8 @@ end
 -- Key Mapping für Screenshot (Enter) - Control ID 201 entspricht Enter
 RegisterKeyMapping('mydocuments_screenshot', 'Dokument speichern', 'keyboard', 'RETURN')
 
--- Key Mapping für Abort (ESC) - Control ID 177 entspricht ESC
-RegisterKeyMapping('mydocuments_abort', 'Dokument schließen', 'keyboard', 'ESCAPE')
+-- Key Mapping für Abort (Backspace) - Control ID 177 entspricht ESC, aber wir nutzen Backspace
+RegisterKeyMapping('mydocuments_abort', 'Dokument schließen', 'keyboard', 'BACK')
 
 -- Commands für die Key Mappings
 RegisterCommand('mydocuments_screenshot', function()
