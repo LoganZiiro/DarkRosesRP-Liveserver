@@ -93,14 +93,8 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         if targetPed and DoesEntityExist(targetPed) then
-          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-          if targetPlayer ~= -1 and targetPlayer ~= false then
-            local targetId = GetPlayerServerId(targetPlayer)
-            if targetId and targetId > 0 then
-              -- Export erwartet die Server-ID
-              exports.msk_handcuffs:ankleTrackerPlayer(targetId)
-            end
-          end
+          -- Export erwartet die Entity-ID (Ped)
+          exports.msk_handcuffs:ankleTrackerPlayer(targetPed)
         end
       end
     },
@@ -112,14 +106,8 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         if targetPed and DoesEntityExist(targetPed) then
-          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-          if targetPlayer ~= -1 and targetPlayer ~= false then
-            local targetId = GetPlayerServerId(targetPlayer)
-            if targetId and targetId > 0 then
-              -- Export erwartet die Server-ID
-              exports.msk_handcuffs:headbagPlayer(targetId)
-            end
-          end
+          -- Export erwartet die Entity-ID (Ped)
+          exports.msk_handcuffs:headbagPlayer(targetPed)
         end
       end
     },
@@ -131,14 +119,8 @@ CreateThread(function()
       onSelect = function(data)
         local targetPed = data.entity
         if targetPed and DoesEntityExist(targetPed) then
-          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
-          if targetPlayer ~= -1 and targetPlayer ~= false then
-            local targetId = GetPlayerServerId(targetPlayer)
-            if targetId and targetId > 0 then
-              -- Export erwartet die Server-ID
-              exports.msk_handcuffs:tapePlayer(targetId)
-            end
-          end
+          -- Export erwartet die Entity-ID (Ped)
+          exports.msk_handcuffs:tapePlayer(targetPed)
         end
       end
     },
