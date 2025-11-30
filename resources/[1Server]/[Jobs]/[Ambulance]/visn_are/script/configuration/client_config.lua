@@ -17,7 +17,7 @@ ClientConfig = {
     m_nearbyPlayerDistance = 4.0, -- The distance in gta units, when a player is considered nearby.
     m_vehicleScanRadius = 6.0, -- The vehicle scan radius in gta units.
     m_disabledWeapons = { GetHashKey("WEAPON_PLASMAP") }, -- The weapons that will be ignored by the damage system.
-    m_ox_target_support = true, -- If true, the ox target system will be enabled. (see: c_functions.lua line 505)
+    m_ox_target_support = false, -- If true, the ox target system will be enabled. (see: c_functions.lua line 505)
     m_update_queue_interval = 250, -- The interval in ms, when the health buffer update queue will be executed.
 
     -- [[ Keys            ]] --
