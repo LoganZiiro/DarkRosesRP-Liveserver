@@ -90,16 +90,25 @@ function RunAnimation(animation, duration)
         TaskPlayAnim(ClientData.ped, animation.lib, animation.name, 8.0, -8.0, -1, 9, 0, false, false, false)
         
         local gameTimer = GetGameTimer()
+        local checkInterval = 500 -- Prüfe alle 500ms während der Animation
+        local precisionThreshold = 500 -- In den letzten 500ms jede ms prüfen
+        
         while true do
-            if GetGameTimer() - gameTimer < duration then
-                Citizen.Wait(0)
-            else
+            local elapsed = GetGameTimer() - gameTimer
+            local remaining = duration - elapsed
+            
+            if remaining <= 0 then
+                -- Animation ist abgelaufen
                 BroadcastStop3DSound()
                 ClearPedTasks(ClientData.ped)
                 return
+            elseif remaining <= precisionThreshold then
+                -- In den letzten 500ms: jede ms prüfen für präzise Beendigung
+                Citizen.Wait(1)
+            else
+                -- Während der Animation: alle 500ms prüfen (Performance-Optimierung)
+                Citizen.Wait(checkInterval)
             end
-
-            Citizen.Wait(0)
         end
     end)
 end
@@ -182,7 +191,7 @@ Citizen.CreateThread(function()
             end
         else
             -- Keine Progress Bars aktiv - Thread schlafen lassen, um Performance zu sparen
-            Citizen.Wait(5000)
+            Citizen.Wait(500)
         end
     end
 end)
