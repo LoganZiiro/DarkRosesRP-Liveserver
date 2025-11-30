@@ -1,18 +1,12 @@
 -- client-side
--- Client-Events für die Exports
+-- Client-Events für die Toggle-Funktionalität
+-- Die Events setAnkletracker, setHeadbag und setTape haben bereits Toggle-Funktionalität
 RegisterNetEvent('msk_handcuffs:client:ankleTrackerPlayer')
 AddEventHandler('msk_handcuffs:client:ankleTrackerPlayer', function(targetId)
     local targetPlayerInstance = GetPlayerFromServerId(targetId)
     if targetPlayerInstance then
-        -- Prüfe Status und toggle
-        local hasAnkletracker = exports.msk_handcuffs:getHasAnkletracker({source = targetId})
-        if hasAnkletracker then
-            -- Entfernen
-            TriggerEvent('msk_handcuffs:setAnkletracker', targetPlayerInstance)
-        else
-            -- Anlegen
-            exports.msk_handcuffs:ankleTrackerPlayer(targetPlayerInstance)
-        end
+        -- Event hat bereits Toggle-Funktionalität
+        TriggerEvent('msk_handcuffs:setAnkletracker', targetPlayerInstance)
     end
 end)
 
@@ -20,15 +14,8 @@ RegisterNetEvent('msk_handcuffs:client:headbagPlayer')
 AddEventHandler('msk_handcuffs:client:headbagPlayer', function(targetId)
     local targetPlayerInstance = GetPlayerFromServerId(targetId)
     if targetPlayerInstance then
-        -- Prüfe Status und toggle
-        local hasHeadbag = exports.msk_handcuffs:getHasHeadbag({source = targetId})
-        if hasHeadbag then
-            -- Entfernen
-            TriggerEvent('msk_handcuffs:setHeadbag', targetPlayerInstance)
-        else
-            -- Anlegen
-            exports.msk_handcuffs:headbagPlayer(targetPlayerInstance)
-        end
+        -- Event hat bereits Toggle-Funktionalität
+        TriggerEvent('msk_handcuffs:setHeadbag', targetPlayerInstance)
     end
 end)
 
@@ -36,15 +23,8 @@ RegisterNetEvent('msk_handcuffs:client:tapePlayer')
 AddEventHandler('msk_handcuffs:client:tapePlayer', function(targetId)
     local targetPlayerInstance = GetPlayerFromServerId(targetId)
     if targetPlayerInstance then
-        -- Prüfe Status und toggle
-        local hasTape = exports.msk_handcuffs:getHasTape({source = targetId})
-        if hasTape then
-            -- Entfernen
-            TriggerEvent('msk_handcuffs:setTape', targetPlayerInstance)
-        else
-            -- Anlegen
-            exports.msk_handcuffs:tapePlayer(targetPlayerInstance)
-        end
+        -- Event hat bereits Toggle-Funktionalität
+        TriggerEvent('msk_handcuffs:setTape', targetPlayerInstance)
     end
 end)
 
