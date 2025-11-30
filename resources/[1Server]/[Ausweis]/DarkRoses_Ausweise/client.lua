@@ -42,44 +42,6 @@ local function startNativeUIThread()
     end
 end
 
--- Document Thread - wird nur gestartet wenn ein Dokument offen ist
-local function startDocumentThread()
-    if documentThread == nil then
-        documentThread = Citizen.CreateThread(function()
-            while isDocOpen do
-                if currentDocumentData ~= nil then
-                    AddTextEntry('text', 
-                    '~' .. cfg.ScreenshotKeyName .. '~' .. Translation[cfg.Locale]['infobar_1'] .. '~n~~'
-                    ..  cfg.AbortKeyName .. '~' .. Translation[cfg.Locale]['infobar_2']
-                    )
-                    BeginTextCommandDisplayHelp('text')
-                    EndTextCommandDisplayHelp(false, false, false, -1)
-
-                    if IsControlJustReleased(0, cfg.ScreenshotKey) then
-                        handleScreenshotKey()
-                    end
-                else
-                    AddTextEntry('text', '~' .. cfg.AbortKeyName .. '~' .. Translation[cfg.Locale]['infobar_2'])
-                    BeginTextCommandDisplayHelp('text')
-                    EndTextCommandDisplayHelp(false, false, false, -1)
-                end
-
-                if IsControlJustReleased(0, cfg.AbortKey) then
-                    handleAbortKey()
-                end
-
-                Citizen.Wait(1)
-            end
-            documentThread = nil
-        end)
-    end
-end
-
-local function stopDocumentThread()
-    isDocOpen = false
-    documentThread = nil
-end
-
 -- Screenshot Key Handler
 local function handleScreenshotKey()
     if isDocOpen and currentDocumentData ~= nil then
@@ -112,7 +74,8 @@ end
 local function handleAbortKey()
     if isDocOpen then
         SendNUIMessage({type = "closeAll"})
-        stopDocumentThread()
+        isDocOpen = false
+        documentThread = nil
         if (not cfg.useNativeUI) then
             if (wasMenuOpen) then
                 SendNUIMessage({type = "showMenu"})
@@ -124,6 +87,44 @@ local function handleAbortKey()
                 lastSubmenu.SubMenu:Visible(true)
             end
         end
+    end
+end
+
+local function stopDocumentThread()
+    isDocOpen = false
+    documentThread = nil
+end
+
+-- Document Thread - wird nur gestartet wenn ein Dokument offen ist
+local function startDocumentThread()
+    if documentThread == nil then
+        documentThread = Citizen.CreateThread(function()
+            while isDocOpen do
+                if currentDocumentData ~= nil then
+                    AddTextEntry('text', 
+                    '~' .. cfg.ScreenshotKeyName .. '~' .. Translation[cfg.Locale]['infobar_1'] .. '~n~~'
+                    ..  cfg.AbortKeyName .. '~' .. Translation[cfg.Locale]['infobar_2']
+                    )
+                    BeginTextCommandDisplayHelp('text')
+                    EndTextCommandDisplayHelp(false, false, false, -1)
+
+                    if IsControlJustReleased(0, cfg.ScreenshotKey) then
+                        handleScreenshotKey()
+                    end
+                else
+                    AddTextEntry('text', '~' .. cfg.AbortKeyName .. '~' .. Translation[cfg.Locale]['infobar_2'])
+                    BeginTextCommandDisplayHelp('text')
+                    EndTextCommandDisplayHelp(false, false, false, -1)
+                end
+
+                if IsControlJustReleased(0, cfg.AbortKey) then
+                    handleAbortKey()
+                end
+
+                Citizen.Wait(1)
+            end
+            documentThread = nil
+        end)
     end
 end
 
