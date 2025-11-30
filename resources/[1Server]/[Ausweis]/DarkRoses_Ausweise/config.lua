@@ -38,8 +38,8 @@ cfg.Key = 311
 
 cfg.AbortKey = 177
 cfg.AbortKeyName = 'INPUT_CELLPHONE_CANCEL'
-cfg.ScreenshotKey = 201 -- 18 (enter and spacebar) or 201 (enter and num enter)
-cfg.ScreenshotKeyName = 'INPUT_FRONTEND_ACCEPT'
+cfg.ScreenshotKey = 38 -- E-Taste (38)
+cfg.ScreenshotKeyName = 'E'
 --
 -- CONTROLS --
 

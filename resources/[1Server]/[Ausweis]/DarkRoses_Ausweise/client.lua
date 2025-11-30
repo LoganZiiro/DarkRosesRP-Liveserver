@@ -402,8 +402,8 @@ if cfg.useKey then
     RegisterKeyMapping(cfg.Command, Translation[cfg.Locale]['keymapping_desc'], 'keyboard', tostring(cfg.Key))
 end
 
--- Key Mapping für Screenshot (Enter) - Control ID 201 entspricht Enter
-RegisterKeyMapping('mydocuments_screenshot', 'Dokument speichern', 'keyboard', 'RETURN')
+-- Key Mapping für Screenshot (E-Taste) - Enter wird für Menüauswahl gebraucht
+RegisterKeyMapping('mydocuments_screenshot', 'Dokument speichern', 'keyboard', 'E')
 
 -- Key Mapping für Abort (Backspace) - Control ID 177 entspricht ESC, aber wir nutzen Backspace
 RegisterKeyMapping('mydocuments_abort', 'Dokument schließen', 'keyboard', 'BACK')
