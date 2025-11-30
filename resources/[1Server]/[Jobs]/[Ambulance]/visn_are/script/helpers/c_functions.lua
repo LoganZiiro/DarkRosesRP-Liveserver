@@ -90,25 +90,16 @@ function RunAnimation(animation, duration)
         TaskPlayAnim(ClientData.ped, animation.lib, animation.name, 8.0, -8.0, -1, 9, 0, false, false, false)
         
         local gameTimer = GetGameTimer()
-        local checkInterval = 500 -- Prüfe alle 500ms während der Animation
-        local precisionThreshold = 500 -- In den letzten 500ms jede ms prüfen
-        
         while true do
-            local elapsed = GetGameTimer() - gameTimer
-            local remaining = duration - elapsed
-            
-            if remaining <= 0 then
-                -- Animation ist abgelaufen
+            if GetGameTimer() - gameTimer < duration then
+                Citizen.Wait(0)
+            else
                 BroadcastStop3DSound()
                 ClearPedTasks(ClientData.ped)
                 return
-            elseif remaining <= precisionThreshold then
-                -- In den letzten 500ms: jede ms prüfen für präzise Beendigung
-                Citizen.Wait(1)
-            else
-                -- Während der Animation: alle 500ms prüfen (Performance-Optimierung)
-                Citizen.Wait(checkInterval)
             end
+
+            Citizen.Wait(0)
         end
     end)
 end
