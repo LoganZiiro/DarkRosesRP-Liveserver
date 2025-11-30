@@ -95,8 +95,18 @@ CreateThread(function()
         if targetPed and DoesEntityExist(targetPed) then
           local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
           if targetPlayer ~= -1 and targetPlayer ~= false then
-            -- Export hat bereits Toggle-Funktionalität (anlegen/entfernen)
-            exports.msk_handcuffs:ankleTrackerPlayer(targetPlayer)
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              -- Status prüfen
+              local hasAnkletracker = exports.msk_handcuffs:getHasAnkletracker({source = targetId})
+              if hasAnkletracker then
+                -- Entfernen - Event triggern
+                TriggerEvent('msk_handcuffs:removeAnkletracker', targetPlayer)
+              else
+                -- Anlegen - Export verwenden
+                exports.msk_handcuffs:ankleTrackerPlayer(targetPlayer)
+              end
+            end
           end
         end
       end
@@ -111,8 +121,18 @@ CreateThread(function()
         if targetPed and DoesEntityExist(targetPed) then
           local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
           if targetPlayer ~= -1 and targetPlayer ~= false then
-            -- Export hat bereits Toggle-Funktionalität (anlegen/entfernen)
-            exports.msk_handcuffs:headbagPlayer(targetPlayer)
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              -- Status prüfen
+              local hasHeadbag = exports.msk_handcuffs:getHasHeadbag({source = targetId})
+              if hasHeadbag then
+                -- Entfernen - Event triggern
+                TriggerEvent('msk_handcuffs:removeHeadbag', targetPlayer)
+              else
+                -- Anlegen - Export verwenden
+                exports.msk_handcuffs:headbagPlayer(targetPlayer)
+              end
+            end
           end
         end
       end
@@ -127,8 +147,18 @@ CreateThread(function()
         if targetPed and DoesEntityExist(targetPed) then
           local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
           if targetPlayer ~= -1 and targetPlayer ~= false then
-            -- Export hat bereits Toggle-Funktionalität (anlegen/entfernen)
-            exports.msk_handcuffs:tapePlayer(targetPlayer)
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              -- Status prüfen
+              local hasTape = exports.msk_handcuffs:getHasTape({source = targetId})
+              if hasTape then
+                -- Entfernen - Event triggern
+                TriggerEvent('msk_handcuffs:removeTape', targetPlayer)
+              else
+                -- Anlegen - Export verwenden
+                exports.msk_handcuffs:tapePlayer(targetPlayer)
+              end
+            end
           end
         end
       end
