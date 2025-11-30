@@ -21,7 +21,12 @@ FunctionOverride = function(Player)
 
     Player.HasItem = function(item, metadata)
         -- tgiann-inventory HasItem Export: HasItem(src, items, amount)
-        return exports['tgiann-inventory']:HasItem(playerId, item, 1)
+        local hasItem = exports['tgiann-inventory']:HasItem(playerId, item, 1)
+        if hasItem then
+            -- Gib Item-Objekt zurück für Kompatibilität mit anderen Scripts
+            return exports['tgiann-inventory']:GetItemByName(playerId, item, metadata)
+        end
+        return false
     end
 
     Player.AddWeapon = function(weapon, count, metadata, slot)
