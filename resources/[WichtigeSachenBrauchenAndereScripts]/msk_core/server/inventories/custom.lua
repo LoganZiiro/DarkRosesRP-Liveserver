@@ -24,7 +24,25 @@ FunctionOverride = function(Player)
         local hasItem = exports['tgiann-inventory']:HasItem(playerId, item, 1)
         if hasItem then
             -- Gib Item-Objekt zurück für Kompatibilität mit anderen Scripts
-            return exports['tgiann-inventory']:GetItemByName(playerId, item, metadata)
+            local itemData = exports['tgiann-inventory']:GetItemByName(playerId, item, metadata)
+            if itemData then
+                -- Stelle sicher, dass count vorhanden ist
+                if not itemData.count then
+                    -- Falls count fehlt, verwende Search um die Anzahl zu bekommen
+                    local itemCount = exports['tgiann-inventory']:Search(playerId, 'count', item, metadata)
+                    if itemCount and itemCount > 0 then
+                        itemData.count = itemCount
+                    else
+                        itemData.count = 1
+                    end
+                end
+                return itemData
+            end
+            -- Falls GetItemByName nil zurückgibt, aber HasItem true ist, hole count mit Search
+            local itemCount = exports['tgiann-inventory']:Search(playerId, 'count', item, metadata)
+            if itemCount and itemCount > 0 then
+                return {name = item, count = itemCount}
+            end
         end
         return false
     end
