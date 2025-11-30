@@ -86,10 +86,23 @@ CreateThread(function()
       end
     },
     {
-      label = "Fuss Tracker anlegen",
       name = "handcuff_ankletracker",
       icon = "fa-solid fa-link",
       distance = 2.5,
+      label = function(data)
+        local targetPed = data.entity
+        if targetPed and DoesEntityExist(targetPed) then
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              local hasAnkletracker = exports.msk_handcuffs:getHasAnkletracker({source = targetId})
+              return hasAnkletracker and "Fuss Tracker entfernen" or "Fuss Tracker anlegen"
+            end
+          end
+        end
+        return "Fuss Tracker anlegen"
+      end,
       onSelect = function(data)
         local targetPed = data.entity
         if targetPed and DoesEntityExist(targetPed) then
@@ -107,10 +120,23 @@ CreateThread(function()
       end
     },
     {
-      label = "Sack über Kopf",
       name = "handcuff_headbag",
       icon = "fa-solid fa-mask",
       distance = 2.5,
+      label = function(data)
+        local targetPed = data.entity
+        if targetPed and DoesEntityExist(targetPed) then
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              local hasHeadbag = exports.msk_handcuffs:getHasHeadbag({source = targetId})
+              return hasHeadbag and "Sack über Kopf entfernen" or "Sack über Kopf anlegen"
+            end
+          end
+        end
+        return "Sack über Kopf anlegen"
+      end,
       onSelect = function(data)
         local targetPed = data.entity
         if targetPed and DoesEntityExist(targetPed) then
@@ -128,10 +154,23 @@ CreateThread(function()
       end
     },
     {
-      label = "Klebeband anlegen",
       name = "handcuff_tape",
       icon = "fa-solid fa-tape",
       distance = 2.5,
+      label = function(data)
+        local targetPed = data.entity
+        if targetPed and DoesEntityExist(targetPed) then
+          local targetPlayer = NetworkGetPlayerIndexFromPed(targetPed)
+          if targetPlayer ~= -1 and targetPlayer ~= false then
+            local targetId = GetPlayerServerId(targetPlayer)
+            if targetId and targetId > 0 then
+              local hasTape = exports.msk_handcuffs:getHasTape({source = targetId})
+              return hasTape and "Klebeband entfernen" or "Klebeband anlegen"
+            end
+          end
+        end
+        return "Klebeband anlegen"
+      end,
       onSelect = function(data)
         local targetPed = data.entity
         if targetPed and DoesEntityExist(targetPed) then
