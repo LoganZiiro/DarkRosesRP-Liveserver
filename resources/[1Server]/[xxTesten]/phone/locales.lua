@@ -206,6 +206,16 @@ Locales = {
     callCost = 'Anrufkosten',
     smsCost = 'SMS Kosten',
     
+    -- voicemail
+    voicemail = 'Voicemail',
+    voicemailGreeting = 'Der Teilnehmer ist derzeit nicht erreichbar. Bitte hinterlassen Sie eine Nachricht nach dem Signalton.',
+    playingGreeting = 'Ansage wird abgespielt...',
+    recording = 'Aufnahme läuft...',
+    processing = 'Wird verarbeitet...',
+    stopRecording = 'Aufnahme beenden',
+    messageFor = 'Nachricht für',
+    callFrom = 'Anruf von',
+    
     -- phone position
     phonePosition = 'Handy Position',
     adjustPhonePosition = 'Handy Position anpassen',

@@ -355,22 +355,24 @@ const App = () => {
                     <HomeBtn />
                   )}
                 </AnimatePresence>
+
+                {/* Voicemail Interface - innerhalb des Telefon-Bildschirms */}
+                {voicemailActive && voicemailData && (
+                  <VoicemailInterface
+                    callid={voicemailData.callid}
+                    callerNumber={voicemailData.callerNumber}
+                    isOfflineMode={voicemailData.isOfflineMode}
+                    onEnd={() => {
+                      setVoicemailActive(false);
+                      setVoicemailData(null);
+                    }}
+                  />
+                )}
               </Screen>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
-      {voicemailActive && voicemailData && (
-        <VoicemailInterface
-          callid={voicemailData.callid}
-          callerNumber={voicemailData.callerNumber}
-          isOfflineMode={voicemailData.isOfflineMode}
-          onEnd={() => {
-            setVoicemailActive(false);
-            setVoicemailData(null);
-          }}
-        />
-      )}
     </>
   );
 };
