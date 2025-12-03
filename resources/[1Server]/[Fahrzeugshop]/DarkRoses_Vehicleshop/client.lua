@@ -702,39 +702,14 @@ function spawnVehicle(modelHash, pos, forTestDrive, plate)
 			SetVehicleNumberPlateText(veh, plate)
 			TriggerServerEvent('vehiclekeys:testdrive:givekey', plate, veh)
 		else
-			-- LÖSUNG: Kennzeichen visuell komplett entfernen (wie bei Motorrädern)
-			-- Das Kennzeichen bleibt in der DB und in Vehicle-Props für das Schlüsselsystem
-			
-			-- Setze Kennzeichen visuell komplett auf leer (wie bei Fahrzeugen ohne Kennzeichen)
-			SetVehicleNumberPlateText(veh, "")
+			SetVehicleNumberPlateText(veh, plate)
 			Citizen.Wait(100)
-			SetVehicleNumberPlateTextIndex(veh, 0)
+			SetVehicleNumberPlateTextIndex(vehicle, 10)
 
-			-- Kennzeichen wird für Schlüsselsystem verwendet
-			-- Das Schlüsselsystem liest das Kennzeichen aus den Vehicle-Props oder der DB
 			TriggerServerEvent('vehiclekeys:buy:givekey', plate, veh)
 
 			local vehicleProps = ESX.Game.GetVehicleProperties(veh)
-			-- Stelle sicher, dass das Kennzeichen in den Props gespeichert wird (für DB und Schlüsselsystem)
-			-- Das ist wichtig: Das Schlüsselsystem liest das Kennzeichen aus den Props, nicht vom Fahrzeug
-			vehicleProps.plate = plate
 			TriggerServerEvent('myVehicleShop:updateVehicleProps', vehicleProps, plate)
-			
-			-- Thread: Halte Kennzeichen visuell komplett entfernt
-			-- Das Kennzeichen ist nur optisch nicht am Fahrzeug, bleibt aber in DB/Props
-			Citizen.CreateThread(function()
-				local vehicle = veh
-				while DoesEntityExist(vehicle) do
-					Citizen.Wait(1000)
-					-- Stelle sicher, dass Kennzeichen visuell komplett entfernt bleibt
-					local currentPlate = GetVehicleNumberPlateText(vehicle)
-					if currentPlate ~= "" and currentPlate ~= nil then
-						SetVehicleNumberPlateText(vehicle, "")
-					end
-					-- Stelle sicher, dass Kennzeichen-Index auf 0 bleibt (unsichtbar)
-					SetVehicleNumberPlateTextIndex(vehicle, 0)
-				end
-			end)
 		end
 
 		if Config.useLegacyFuel then
@@ -1546,27 +1521,3 @@ function ShowNotification(text)
     AddTextComponentString(text)
 	DrawNotification(false, true)
 end
-
--- Export-Funktion: Setzt das Kennzeichen eines Fahrzeugs sichtbar
--- Verwendung von anderen Scripts: exports['DarkRoses_Vehicleshop']:SetVehiclePlate(vehicle, plate)
-function SetVehiclePlate(vehicle, plate)
-	if DoesEntityExist(vehicle) and IsEntityAVehicle(vehicle) then
-		SetVehicleNumberPlateText(vehicle, plate)
-		SetVehicleNumberPlateTextIndex(vehicle, 0)
-		return true
-	end
-	return false
-end
-
--- Export-Funktionen für andere Scripts
-exports('SetVehiclePlate', SetVehiclePlate)
-
--- Event-Handler: Setzt das Kennzeichen eines Fahrzeugs (wird vom Server getriggert)
-RegisterNetEvent('DarkRoses_Vehicleshop:client:setVehiclePlate')
-AddEventHandler('DarkRoses_Vehicleshop:client:setVehiclePlate', function(networkId, plate)
-	local vehicle = NetworkGetEntityFromNetworkId(networkId)
-	if DoesEntityExist(vehicle) and IsEntityAVehicle(vehicle) then
-		SetVehicleNumberPlateText(vehicle, plate)
-		SetVehicleNumberPlateTextIndex(vehicle, 0)
-	end
-end)

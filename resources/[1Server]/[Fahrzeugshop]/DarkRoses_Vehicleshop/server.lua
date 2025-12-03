@@ -439,20 +439,3 @@ RegisterServerEvent('vehiclekeys:testdrive:removekey')
 AddEventHandler('vehiclekeys:testdrive:removekey', function(plate, veh)
     exports["VehicleKeyChain"]:RemoveTempKey(source, plate)
 end)
-
--- Event: Setzt das Kennzeichen eines Fahrzeugs sichtbar
--- Verwendung von anderen Scripts: TriggerServerEvent('DarkRoses_Vehicleshop:setVehiclePlate', networkId, plate)
-RegisterServerEvent('DarkRoses_Vehicleshop:setVehiclePlate')
-AddEventHandler('DarkRoses_Vehicleshop:setVehiclePlate', function(networkId, plate)
-    local vehicle = NetworkGetEntityFromNetworkId(networkId)
-    if DoesEntityExist(vehicle) and IsEntityAVehicle(vehicle) then
-        TriggerClientEvent('DarkRoses_Vehicleshop:client:setVehiclePlate', -1, networkId, plate)
-    end
-end)
-
--- Export-Funktion für andere Scripts (Server-seitig)
-function SetVehiclePlate(networkId, plate)
-    TriggerEvent('DarkRoses_Vehicleshop:setVehiclePlate', networkId, plate)
-end
-
-exports('SetVehiclePlate', SetVehiclePlate)
