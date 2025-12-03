@@ -703,6 +703,8 @@ function spawnVehicle(modelHash, pos, forTestDrive, plate)
 			TriggerServerEvent('vehiclekeys:testdrive:givekey', plate, veh)
 		else
 			SetVehicleNumberPlateText(veh, plate)
+			Citizen.Wait(100)
+			SetVehicleNumberPlateTextIndex(vehicle, 5)
 
 			TriggerServerEvent('vehiclekeys:buy:givekey', plate, veh)
 
