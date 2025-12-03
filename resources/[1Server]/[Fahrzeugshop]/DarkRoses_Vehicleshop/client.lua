@@ -702,18 +702,40 @@ function spawnVehicle(modelHash, pos, forTestDrive, plate)
 			SetVehicleNumberPlateText(veh, plate)
 			TriggerServerEvent('vehiclekeys:testdrive:givekey', plate, veh)
 		else
-			-- Fahrzeug ohne sichtbares Kennzeichen spawnen (Kennzeichen bleibt in DB für andere Systeme)
-			SetVehicleNumberPlateText(veh, "")
+			-- LÖSUNG: Kennzeichen normal setzen (damit Schlüsselsystem es lesen kann)
+			SetVehicleNumberPlateText(veh, plate)
 			Citizen.Wait(100)
 			SetVehicleNumberPlateTextIndex(veh, 0)
 
-			-- Kennzeichen wird trotzdem für Schlüsselsystem verwendet
+			-- Kennzeichen wird für Schlüsselsystem verwendet
 			TriggerServerEvent('vehiclekeys:buy:givekey', plate, veh)
 
 			local vehicleProps = ESX.Game.GetVehicleProperties(veh)
 			-- Stelle sicher, dass das Kennzeichen in den Props gespeichert wird (für DB)
 			vehicleProps.plate = plate
 			TriggerServerEvent('myVehicleShop:updateVehicleProps', vehicleProps, plate)
+			
+			-- WICHTIG: Warte kurz, damit das Schlüsselsystem das Kennzeichen lesen kann
+			-- Das Schlüsselsystem liest das Kennzeichen beim Spawnen
+			Citizen.Wait(500) -- Verzögerung, damit das Schlüsselsystem es lesen kann
+			
+			-- Jetzt Kennzeichen visuell verstecken
+			-- Das Schlüsselsystem hat es bereits gelesen und gespeichert
+			SetVehicleNumberPlateText(veh, "")
+			
+			-- Thread: Halte Kennzeichen visuell leer
+			-- Das Schlüsselsystem hat das Kennzeichen bereits beim Spawnen gelesen
+			Citizen.CreateThread(function()
+				local vehicle = veh
+				while DoesEntityExist(vehicle) do
+					Citizen.Wait(1000)
+					-- Stelle sicher, dass Kennzeichen visuell leer bleibt
+					local currentPlate = GetVehicleNumberPlateText(vehicle)
+					if currentPlate ~= "" and currentPlate ~= nil then
+						SetVehicleNumberPlateText(vehicle, "")
+					end
+				end
+			end)
 		end
 
 		if Config.useLegacyFuel then
