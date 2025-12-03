@@ -114,14 +114,20 @@ end)
 
 RegisterNetEvent("phone:endCall", function(callid)
   cancel = false
-  gettingCalled = gettingCalled - 1
+  
+  -- Prevent gettingCalled from going negative
+  if gettingCalled > 0 then
+    gettingCalled = gettingCalled - 1
+  end
 
+  -- Always reset calling state when a call ends
   if calling then
     calling = false
     cancel = true
   end
 
-  if onCall == callid then
+  -- Reset onCall if it matches or if we were in a call state
+  if onCall == callid or onCall then
     onCall = nil
     cancel = true
   end
@@ -299,6 +305,9 @@ end
 local pendingVoicemail = nil
 
 local function startVoicemailUI(callid, callerNumber, isOfflineMode)
+  -- Reset call states before starting voicemail UI
+  calling = false
+  
   SendNUIMessage({
     type = "startVoicemail",
     callid = callid,
@@ -308,6 +317,25 @@ local function startVoicemailUI(callid, callerNumber, isOfflineMode)
 
   Phone.API.TriggerServerEvent("phone:startVoicemailRecording", callid)
 end
+
+-- Emergency reset command for stuck call state
+RegisterCommand('resetcall', function()
+  calling = false
+  onCall = nil
+  gettingCalled = 0
+  
+  -- Reset animations
+  StopAnimTask(PlayerPedId(), 'cellphone@', 'cellphone_text_to_call', 3.0)
+  StopAnimTask(PlayerPedId(), 'anim@cellphone@in_car@ps', 'cellphone_text_to_call', 3.0)
+  
+  if Phone.Open then
+    PhoneAnimation(true)
+  else
+    PhoneAnimation(false)
+  end
+  
+  print("[Phone] Call state has been reset")
+end, false)
 
 RegisterNetEvent("phone:startVoicemail", function(callid, callerNumber, isOfflineMode)
   print("[Voicemail] Client received startVoicemail event: " .. callid .. " from " .. callerNumber .. " offline: " .. tostring(isOfflineMode))
@@ -328,6 +356,31 @@ end)
 
 RegisterNUICallback("endVoicemailRecording", function(data, cb)
   print("[Voicemail] Client sending endVoicemailRecording: " .. data.callid .. " offline: " .. tostring(data.isOfflineMode))
+  
+  -- Reset call states to prevent being stuck
+  calling = false
+  onCall = nil
+  
+  -- Reset animation
+  if Phone.Open then
+    if IsPedInAnyVehicle(PlayerPedId(), true) then
+      LoadAnimDict('anim@cellphone@in_car@ps', function()
+        TaskPlayAnim(PlayerPedId(), 'anim@cellphone@in_car@ps', 'cellphone_call_to_text', 3.0, 3.0, -1, 50, 1.0, false, false, false)
+      end)
+    else
+      LoadAnimDict('cellphone@', function()
+        TaskPlayAnim(PlayerPedId(), 'cellphone@', 'cellphone_call_to_text', 3.0, 3.0, -1, 50, 1.0, false, false, false)
+      end)
+    end
+  else
+    if IsPedInAnyVehicle(PlayerPedId(), true) then
+      StopAnimTask(PlayerPedId(), 'anim@cellphone@in_car@ps', 'cellphone_text_to_call', 3.0)
+    else
+      StopAnimTask(PlayerPedId(), 'cellphone@', 'cellphone_text_to_call', 3.0)
+    end
+    PhoneAnimation(false)
+  end
+  
   Phone.API.TriggerServerEvent("phone:endVoicemailRecording", data.callid, data.audioUrl, data.duration, data.isOfflineMode, data.targetNumber, data.audioFormat)
   cb("OK")
 end)

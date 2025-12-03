@@ -318,8 +318,8 @@ const VoicemailInterface: FC<IVoicemailInterface> = ({
   };
 
   return (
-    <AppTemplate className="z-40">
-      <div className="h-full flex flex-col p-4 text-center">
+    <AppTemplate className="z-20">
+      <div className="h-full flex flex-col p-4 pt-16 text-center">
         <h2 className="text-lg font-bold mb-2">
           {locales?.voicemail || "Voicemail"}
         </h2>
