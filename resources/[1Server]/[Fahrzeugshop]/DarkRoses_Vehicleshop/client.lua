@@ -702,13 +702,17 @@ function spawnVehicle(modelHash, pos, forTestDrive, plate)
 			SetVehicleNumberPlateText(veh, plate)
 			TriggerServerEvent('vehiclekeys:testdrive:givekey', plate, veh)
 		else
-			SetVehicleNumberPlateText(veh, plate)
+			-- Fahrzeug ohne sichtbares Kennzeichen spawnen (Kennzeichen bleibt in DB für andere Systeme)
+			SetVehicleNumberPlateText(veh, "")
 			Citizen.Wait(100)
-			SetVehicleNumberPlateTextIndex(vehicle, 10)
+			SetVehicleNumberPlateTextIndex(veh, 0)
 
+			-- Kennzeichen wird trotzdem für Schlüsselsystem verwendet
 			TriggerServerEvent('vehiclekeys:buy:givekey', plate, veh)
 
 			local vehicleProps = ESX.Game.GetVehicleProperties(veh)
+			-- Stelle sicher, dass das Kennzeichen in den Props gespeichert wird (für DB)
+			vehicleProps.plate = plate
 			TriggerServerEvent('myVehicleShop:updateVehicleProps', vehicleProps, plate)
 		end
 
@@ -1521,3 +1525,27 @@ function ShowNotification(text)
     AddTextComponentString(text)
 	DrawNotification(false, true)
 end
+
+-- Export-Funktion: Setzt das Kennzeichen eines Fahrzeugs sichtbar
+-- Verwendung von anderen Scripts: exports['DarkRoses_Vehicleshop']:SetVehiclePlate(vehicle, plate)
+function SetVehiclePlate(vehicle, plate)
+	if DoesEntityExist(vehicle) and IsEntityAVehicle(vehicle) then
+		SetVehicleNumberPlateText(vehicle, plate)
+		SetVehicleNumberPlateTextIndex(vehicle, 0)
+		return true
+	end
+	return false
+end
+
+-- Export-Funktion für andere Scripts
+exports('SetVehiclePlate', SetVehiclePlate)
+
+-- Event-Handler: Setzt das Kennzeichen eines Fahrzeugs (wird vom Server getriggert)
+RegisterNetEvent('DarkRoses_Vehicleshop:client:setVehiclePlate')
+AddEventHandler('DarkRoses_Vehicleshop:client:setVehiclePlate', function(networkId, plate)
+	local vehicle = NetworkGetEntityFromNetworkId(networkId)
+	if DoesEntityExist(vehicle) and IsEntityAVehicle(vehicle) then
+		SetVehicleNumberPlateText(vehicle, plate)
+		SetVehicleNumberPlateTextIndex(vehicle, 0)
+	end
+end)

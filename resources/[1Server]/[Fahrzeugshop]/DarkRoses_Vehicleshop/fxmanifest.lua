@@ -22,5 +22,6 @@ server_scripts {
 }
 
 export 'GeneratePlate'
+export 'SetVehiclePlate'
 dependency '/assetpacks'
 dependency 'ox_target'
