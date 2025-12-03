@@ -702,38 +702,37 @@ function spawnVehicle(modelHash, pos, forTestDrive, plate)
 			SetVehicleNumberPlateText(veh, plate)
 			TriggerServerEvent('vehiclekeys:testdrive:givekey', plate, veh)
 		else
-			-- LÖSUNG: Kennzeichen normal setzen (damit Schlüsselsystem es lesen kann)
-			SetVehicleNumberPlateText(veh, plate)
+			-- LÖSUNG: Kennzeichen visuell komplett entfernen (wie bei Motorrädern)
+			-- Das Kennzeichen bleibt in der DB und in Vehicle-Props für das Schlüsselsystem
+			
+			-- Setze Kennzeichen visuell komplett auf leer (wie bei Fahrzeugen ohne Kennzeichen)
+			SetVehicleNumberPlateText(veh, "")
 			Citizen.Wait(100)
 			SetVehicleNumberPlateTextIndex(veh, 0)
 
 			-- Kennzeichen wird für Schlüsselsystem verwendet
+			-- Das Schlüsselsystem liest das Kennzeichen aus den Vehicle-Props oder der DB
 			TriggerServerEvent('vehiclekeys:buy:givekey', plate, veh)
 
 			local vehicleProps = ESX.Game.GetVehicleProperties(veh)
-			-- Stelle sicher, dass das Kennzeichen in den Props gespeichert wird (für DB)
+			-- Stelle sicher, dass das Kennzeichen in den Props gespeichert wird (für DB und Schlüsselsystem)
+			-- Das ist wichtig: Das Schlüsselsystem liest das Kennzeichen aus den Props, nicht vom Fahrzeug
 			vehicleProps.plate = plate
 			TriggerServerEvent('myVehicleShop:updateVehicleProps', vehicleProps, plate)
 			
-			-- WICHTIG: Warte kurz, damit das Schlüsselsystem das Kennzeichen lesen kann
-			-- Das Schlüsselsystem liest das Kennzeichen beim Spawnen
-			Citizen.Wait(500) -- Verzögerung, damit das Schlüsselsystem es lesen kann
-			
-			-- Jetzt Kennzeichen visuell verstecken
-			-- Das Schlüsselsystem hat es bereits gelesen und gespeichert
-			SetVehicleNumberPlateText(veh, "")
-			
-			-- Thread: Halte Kennzeichen visuell leer
-			-- Das Schlüsselsystem hat das Kennzeichen bereits beim Spawnen gelesen
+			-- Thread: Halte Kennzeichen visuell komplett entfernt
+			-- Das Kennzeichen ist nur optisch nicht am Fahrzeug, bleibt aber in DB/Props
 			Citizen.CreateThread(function()
 				local vehicle = veh
 				while DoesEntityExist(vehicle) do
 					Citizen.Wait(1000)
-					-- Stelle sicher, dass Kennzeichen visuell leer bleibt
+					-- Stelle sicher, dass Kennzeichen visuell komplett entfernt bleibt
 					local currentPlate = GetVehicleNumberPlateText(vehicle)
 					if currentPlate ~= "" and currentPlate ~= nil then
 						SetVehicleNumberPlateText(vehicle, "")
 					end
+					-- Stelle sicher, dass Kennzeichen-Index auf 0 bleibt (unsichtbar)
+					SetVehicleNumberPlateTextIndex(vehicle, 0)
 				end
 			end)
 		end
@@ -1559,7 +1558,7 @@ function SetVehiclePlate(vehicle, plate)
 	return false
 end
 
--- Export-Funktion für andere Scripts
+-- Export-Funktionen für andere Scripts
 exports('SetVehiclePlate', SetVehiclePlate)
 
 -- Event-Handler: Setzt das Kennzeichen eines Fahrzeugs (wird vom Server getriggert)
