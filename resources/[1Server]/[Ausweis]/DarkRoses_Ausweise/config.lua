@@ -70,6 +70,11 @@ cfg.persoPhoto = {
         apiToken = 'MTc2NDg2NTI1NTI4MQ==.NjU4NTkxMDEyZmVlYzQyN2Y3MjkyNmIzNTljOWJlNDQuMTIzYTg1OTk4OTQ1NTZhNWQ3NzQwMTg5YmY3MjBiNzhiZGE3Y2RlYjhlMmVhMzBlODVjODhmNzc2NDcxNzk1ZjRkMjY0MzM3MzA0NDE4MjE4Yjg4NzNkZTk5NjdjM2E4NDczYmJhMDE5NGU4MDkxNGVlYTg2ODgxZWFjMzlhYWRlNGViMWNhMTcyYmJjZjk0YzFiOGE3NzY5ZGFlOWVhMg==',
         folderId = 'cmirn6rcg00oi01pgs2feipn4',
         fieldName = 'file'
+    },
+    camera = {
+        offset = { x = 0.0, y = 0.55, z = 0.58 }, -- relative Position der Kamera zum Spieler
+        lookAtOffset = { x = 0.0, y = 0.05, z = 0.65 }, -- Zielpunkt, auf den die Kamera schaut
+        fov = 18.0 -- kleinerer Wert = näher am Gesicht
     }
 }
 

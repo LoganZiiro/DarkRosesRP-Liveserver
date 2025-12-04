@@ -95,6 +95,46 @@ local persoPhotoState = {
     active = false
 }
 
+local function offsetFromPed(ped, offset)
+    offset = offset or { x = 0.0, y = 0.0, z = 0.0 }
+    local coords = GetEntityCoords(ped)
+    local forward = GetEntityForwardVector(ped)
+    local right = vector3(-forward.y, forward.x, 0.0)
+    local up = vector3(0.0, 0.0, 1.0)
+
+    return vector3(
+        coords.x + (right.x * (offset.x or 0.0)) + (forward.x * (offset.y or 0.0)) + (up.x * (offset.z or 0.0)),
+        coords.y + (right.y * (offset.x or 0.0)) + (forward.y * (offset.y or 0.0)) + (up.y * (offset.z or 0.0)),
+        coords.z + (right.z * (offset.x or 0.0)) + (forward.z * (offset.y or 0.0)) + (up.z * (offset.z or 0.0))
+    )
+end
+
+local function deactivatePersoPhotoCamera()
+    if persoPhotoState.cameraHandle then
+        RenderScriptCams(false, true, 300, true, true)
+        DestroyCam(persoPhotoState.cameraHandle, false)
+        persoPhotoState.cameraHandle = nil
+    end
+end
+
+local function activatePersoPhotoCamera(ped)
+    deactivatePersoPhotoCamera()
+
+    local cameraCfg = cfg.persoPhoto and cfg.persoPhoto.camera or {}
+    local camOffset = cameraCfg.offset or { x = 0.0, y = 0.5, z = 0.6 }
+    local lookOffset = cameraCfg.lookAtOffset or { x = 0.0, y = 0.0, z = 0.6 }
+    local fov = cameraCfg.fov or 20.0
+
+    local camPos = offsetFromPed(ped, camOffset)
+    local lookPos = offsetFromPed(ped, lookOffset)
+
+    local cam = CreateCamWithParams("DEFAULT_SCRIPTED_CAMERA", camPos.x, camPos.y, camPos.z, 0.0, 0.0, 0.0, fov, true, 2)
+    PointCamAtCoord(cam, lookPos.x, lookPos.y, lookPos.z)
+    SetCamActive(cam, true)
+    RenderScriptCams(true, false, 0, true, true)
+    persoPhotoState.cameraHandle = cam
+end
+
 local function getPersoPhotoPosition()
     local config = cfg.persoPhoto and cfg.persoPhoto.capturePosition or {}
     return {
@@ -121,6 +161,7 @@ local function stopPersoPhoto(success, payload)
 
     local ped = PlayerPedId()
     ExecuteCommand('emotecancel')
+    deactivatePersoPhotoCamera()
 
     if persoPhotoState.originalCoords then
         SetEntityCoordsNoOffset(
@@ -142,6 +183,7 @@ local function stopPersoPhoto(success, payload)
     persoPhotoState.originalCoords = nil
     persoPhotoState.originalHeading = nil
     persoPhotoState.controlThread = nil
+    persoPhotoState.cameraHandle = nil
 
     local message = success and '~g~Foto wurde aufgenommen und hochgeladen.' or ('~r~Foto fehlgeschlagen: %s'):format(payload or 'Unbekannter Fehler')
     ShowNotification(message)
@@ -217,6 +259,7 @@ local function startPersoPhotoControlThread()
             DisableControlAction(0, 25, true)
             DisableControlAction(0, 263, true)
             DisableControlAction(0, 264, true)
+            HideHudAndRadarThisFrame()
             Citizen.Wait(0)
         end
         persoPhotoState.controlThread = nil
@@ -279,6 +322,8 @@ local function handlePersoPhotoStart(data)
     if cfg.persoPhoto.animation and cfg.persoPhoto.animation ~= '' then
         ExecuteCommand(('e %s'):format(cfg.persoPhoto.animation))
     end
+
+    activatePersoPhotoCamera(ped)
 
     if cfg.persoPhoto.lockPlayer then
         startPersoPhotoControlThread()
