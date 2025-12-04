@@ -535,6 +535,8 @@ function showDocumentFromType(type, identifier, targetSource)
         showMDLicense(identifier, targetSource)
     elseif type == 'businessCard' then
         showBusinessCard(identifier, targetSource)
+    elseif type == 'visa' then
+        showVisa(identifier, targetSource)
     end
 end
 
@@ -798,6 +800,29 @@ function showIDCard(identifier, targetSource)
             doi = userData.registerDate,
             sign = userData.firstname .. ' ' .. userData.lastname,
             playerImage = playerImage  -- Add this line
+        }
+    end, identifier, targetSource)
+end
+
+function showVisa(identifier, targetSource)
+    ESX.TriggerServerCallback('myDocuments:getPlayerData', function(userData, IDNumber)
+        SendNUIMessage({type = "showCard", card = "visa", data = {
+            ["firstname"] = userData.firstname,
+            ["lastname"] = userData.lastname,
+            ["dob"] = userData.dateofbirth,
+            ["id"] = IDNumber,
+            ["sign"] = userData.firstname .. ' ' .. userData.lastname,
+            ["sex"] = string.upper(userData.sex),
+        }})
+
+        currentDocumentData = {
+            doctype = "visa",
+            firstname = userData.firstname,
+            lastname = userData.lastname,
+            dob = userData.dateofbirth,
+            id = IDNumber,
+            sign = userData.firstname .. ' ' .. userData.lastname,
+            sex = string.upper(userData.sex),
         }
     end, identifier, targetSource)
 end

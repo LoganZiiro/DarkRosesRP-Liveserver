@@ -59,6 +59,7 @@ cfg.phoneEntry = 'phone'
 Translation = {
     ['de'] = {
         ['idcard'] = 'Personalausweis',
+        ['visa'] = 'Visum',
         ['drive'] = 'Führerschein',
         ['hunting'] = 'Jagdschein',
         ['fly'] = 'Pilotenlizenz',
@@ -84,6 +85,7 @@ Translation = {
 
     ['en'] = {
         ['idcard'] = 'ID Card',
+        ['visa'] = 'Visa',
         ['drive'] = 'Driving License',
         ['hunting'] = 'Hunting License',
         ['fly'] = 'Aircraft License',
@@ -109,7 +111,8 @@ Translation = {
 }
 
 cfg.documentlist = {
-    {label = Translation[cfg.Locale]['idcard'], requiredLicense = nil, requiredJob = nil, type = 'idcard'},
+    {label = Translation[cfg.Locale]['idcard'], requiredLicense = {'idcard'}, requiredJob = nil, type = 'idcard'},
+    {label = Translation[cfg.Locale]['visa'], requiredLicense = nil, requiredJob = nil, type = 'visa'},
     {label = Translation[cfg.Locale]['drive'], requiredLicense = {'dmv', 'drive_a', 'drive_b'}, requiredJob = nil, type = 'drive'},
     {label = Translation[cfg.Locale]['hunting'], requiredLicense = {'hunting'}, requiredJob = nil, type = 'hunting'},
     {label = Translation[cfg.Locale]['fly'], requiredLicense = {'aircraft'}, requiredJob = nil, type = 'fly'},
@@ -122,6 +125,7 @@ cfg.documentlist = {
 }
 
 cfg.giveableLicenses = {
+    {label = Translation[cfg.Locale]['idcard'], type = "idcard", requiredJob = {"police"}, requiredLicense = ""},
     {label = Translation[cfg.Locale]['weapon'], type = "weapon", requiredJob = {"police"}, requiredRank = {"officer"}, requiredLicense = ""},
     {label = Translation[cfg.Locale]['hunting'], type = "hunting", requiredJob = {"police"}, requiredLicense = ""},
     {label = Translation[cfg.Locale]['fly'], type = "aircraft", requiredJob = {"police"}, requiredLicense = ""},

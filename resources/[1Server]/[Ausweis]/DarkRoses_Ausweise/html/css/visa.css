@@ -1,0 +1,126 @@
+#visa {
+    height: 310px;
+    width: 521px;
+    position: absolute;
+    background-image: url('../img/visa.png');
+    background-repeat: no-repeat;
+    background-size: contain;
+}
+
+#visa .middleRow {
+    left: 210px;
+}
+
+#visa .left {
+    left: 90px;
+}
+
+#visa img {
+    height: 180px;
+    position: absolute;
+    left: 45px;
+    top: 95px;
+}
+
+#vi_firstnameDiv {
+    top: 80px;
+}
+
+#vi_lastnameDiv {
+    top: 110px;
+}
+
+#vi_dobDiv {
+    top: 140px;
+}
+
+#vi_idDiv {
+    top: 170px;
+}
+
+#vi_signDiv {
+    top: 215px;
+}
+
+@media (min-height: 1440px) {
+    #visa {
+        height: 420px;
+        width: 700px;
+    }
+
+    #visa .middleRow {
+        left: 280px;
+    }
+
+    #visa .left {
+        left: 120px;
+    }
+
+    #visa img {
+        height: 240px;
+        left: 60px;
+        top: 120px;
+    }
+
+    #vi_firstnameDiv {
+        top: 105px;
+    }
+
+    #vi_lastnameDiv {
+        top: 145px;
+    }
+
+    #vi_dobDiv {
+        top: 185px;
+    }
+
+    #vi_idDiv {
+        top: 225px;
+    }
+
+    #vi_signDiv {
+        top: 285px;
+    }
+}
+
+@media (min-height: 2160px) {
+    #visa {
+        height: 625px;
+        width: 1050px;
+    }
+
+    #visa .middleRow {
+        left: 410px;
+    }
+
+    #visa .left {
+        left: 180px;
+    }
+
+    #visa img {
+        height: 360px;
+        left: 90px;
+        top: 180px;
+    }
+
+    #vi_firstnameDiv {
+        top: 150px;
+    }
+
+    #vi_lastnameDiv {
+        top: 210px;
+    }
+
+    #vi_dobDiv {
+        top: 270px;
+    }
+
+    #vi_idDiv {
+        top: 330px;
+    }
+
+    #vi_signDiv {
+        top: 415px;
+    }
+}
+

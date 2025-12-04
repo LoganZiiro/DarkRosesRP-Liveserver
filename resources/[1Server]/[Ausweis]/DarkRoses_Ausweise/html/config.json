@@ -13,6 +13,15 @@
 		"doiInfo": "Ausstellungsdatum",
 		"signInfo": "Unterschrift"
 	},
+	"visa": {
+		"title": "State of San Andreas",
+		"subtitle": "Visa",
+		"firstnameInfo": "Vorname",
+		"lastnameInfo": "Nachname",
+		"dobInfo": "Geburtsdatum",
+		"idInfo": "ID-Nummer",
+		"signInfo": "Unterschrift"
+	},
 	"drive": {
 		"title": "State of San Andreas",
 		"rightTitle": "Führerschein",

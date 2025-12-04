@@ -240,6 +240,7 @@ $(document).ready(function () {
 
 	function closeAll() {
 		$('#idcard').hide();
+		$('#visa').hide();
 		$('#drive').hide();
 		$('#hunting').hide();
 		$('#fly').hide();
