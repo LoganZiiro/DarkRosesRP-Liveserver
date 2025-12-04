@@ -74,7 +74,7 @@ cfg.persoPhoto = {
     camera = {
         offset = { x = 0.0, y = 0.55, z = 0.58 }, -- relative Position der Kamera zum Spieler
         lookAtOffset = { x = 0.0, y = 0.05, z = 0.65 }, -- Zielpunkt, auf den die Kamera schaut
-        fov = 18.0 -- kleinerer Wert = näher am Gesicht
+        fov = 25.0 -- kleinerer Wert = näher am Gesicht
     }
 }
 
