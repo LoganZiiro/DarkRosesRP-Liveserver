@@ -8,6 +8,78 @@ $(document).ready(function () {
 		}
 	}
 
+	function resetPlayerImageStyles($img) {
+		if (!$img || $img.length === 0) return;
+		$img.css({
+			width: "",
+			height: "",
+			"max-width": "",
+			"max-height": "",
+			"object-fit": "",
+			"object-position": ""
+		});
+	}
+
+	function captureImageBounds($img) {
+		if (!$img || $img.length === 0) return { width: 0, height: 0 };
+
+		var rect = $img[0].getBoundingClientRect ? $img[0].getBoundingClientRect() : { width: 0, height: 0 };
+		var width = rect.width || 0;
+		var height = rect.height || 0;
+
+		if (!width) {
+			var cssWidth = parseFloat($img.css("width"));
+			if (!isNaN(cssWidth) && cssWidth > 0) {
+				width = cssWidth;
+			}
+		}
+
+		if (!height) {
+			var cssHeight = parseFloat($img.css("height"));
+			if (!isNaN(cssHeight) && cssHeight > 0) {
+				height = cssHeight;
+			}
+		}
+
+		if (!width) {
+			width = $img.width() || $img.data("fallbackWidth") || 0;
+		}
+
+		if (!height) {
+			height = $img.height() || $img.data("fallbackHeight") || 0;
+		}
+
+		if (width > 0) {
+			$img.data("fallbackWidth", width);
+		}
+		if (height > 0) {
+			$img.data("fallbackHeight", height);
+		}
+
+		return { width: width || 0, height: height || 0 };
+	}
+
+	function applyImageClamp($img, bounds) {
+		if (!$img || $img.length === 0) return;
+
+		var cssUpdates = {
+			"object-fit": "cover",
+			"object-position": "center"
+		};
+
+		if (bounds && bounds.width) {
+			cssUpdates.width = bounds.width + "px";
+			cssUpdates["max-width"] = bounds.width + "px";
+		}
+
+		if (bounds && bounds.height) {
+			cssUpdates.height = bounds.height + "px";
+			cssUpdates["max-height"] = bounds.height + "px";
+		}
+
+		$img.css(cssUpdates);
+	}
+
 	// Überwache alle Änderungen an Bildelementen
 	$(document).on("DOMNodeInserted", function(e) {
 		if (e.target.nodeName === "IMG") {
@@ -172,13 +244,15 @@ $(document).ready(function () {
 		}
 		
 		// Standard-Bilderlogik für das Geschlecht
-		if ($(prefix + "sexImg").length > 0) {
+		var sexImgElement = $(prefix + "sexImg");
+		if (sexImgElement.length > 0) {
+			resetPlayerImageStyles(sexImgElement);
 			// Setze erst das Standard-Geschlechtsbild
 			if (card != "businessCard") {
 				if (data["sex"] == "M") {
-					$(prefix + "sexImg").attr("src", "./img/male.png");
+					sexImgElement.attr("src", "./img/male.png");
 				} else {
-					$(prefix + "sexImg").attr("src", "./img/female.png");
+					sexImgElement.attr("src", "./img/female.png");
 				}
 			} else {
 				// Business Card Hintergrund
@@ -211,6 +285,7 @@ $(document).ready(function () {
 			// Cache-Busting-Parameter hinzufügen
 			var cacheBuster = "?nocache=" + new Date().getTime();
 			var fullUrl = imageUrl + cacheBuster;
+			var fallbackBounds = captureImageBounds(sexImgElement);
 			
 			// Bild vorladen und dann einsetzen
 			var img = new Image();
@@ -219,11 +294,13 @@ $(document).ready(function () {
 				
 				// Bild mehrfach setzen, um sicherzustellen, dass es angezeigt wird
 				sexImgElement.attr("src", fullUrl);
+				applyImageClamp(sexImgElement, fallbackBounds);
 				
 				// Mehrere Versuche mit zunehmender Verzögerung
 				for (let i = 1; i <= 5; i++) {
 					setTimeout(function() {
 						sexImgElement.attr("src", fullUrl);
+						applyImageClamp(sexImgElement, fallbackBounds);
 						logImageEvent("Setting image attempt " + i);
 					}, i * 100);
 				}
