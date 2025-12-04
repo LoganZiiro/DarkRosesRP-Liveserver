@@ -91,6 +91,210 @@ local function handleAbortKey()
     end
 end
 
+local persoPhotoState = {
+    active = false
+}
+
+local function getPersoPhotoPosition()
+    local config = cfg.persoPhoto and cfg.persoPhoto.capturePosition or {}
+    return {
+        x = config.x or -1299.2642,
+        y = config.y or -574.2675,
+        z = config.z or 34.3749,
+        heading = config.heading or 0.0
+    }
+end
+
+local function parseZiplineResponse(rawData)
+    if not rawData or rawData == '' then return nil end
+    local ok, decoded = pcall(json.decode, rawData)
+    if not ok or not decoded then return nil end
+    if decoded.files and decoded.files[1] and decoded.files[1].url then return decoded.files[1].url end
+    if decoded.url then return decoded.url end
+    if decoded.data and decoded.data.url then return decoded.data.url end
+    if decoded.file and decoded.file.url then return decoded.file.url end
+    return nil
+end
+
+local function stopPersoPhoto(success, payload)
+    if not persoPhotoState.active then return end
+
+    local ped = PlayerPedId()
+    ExecuteCommand('emotecancel')
+
+    if persoPhotoState.originalCoords then
+        SetEntityCoordsNoOffset(
+            ped,
+            persoPhotoState.originalCoords.x,
+            persoPhotoState.originalCoords.y,
+            persoPhotoState.originalCoords.z,
+            false, false, false
+        )
+    end
+
+    if persoPhotoState.originalHeading then
+        SetEntityHeading(ped, persoPhotoState.originalHeading)
+    end
+
+    local sessionId = persoPhotoState.sessionId
+    persoPhotoState.active = false
+    persoPhotoState.sessionId = nil
+    persoPhotoState.originalCoords = nil
+    persoPhotoState.originalHeading = nil
+    persoPhotoState.controlThread = nil
+
+    local message = success and '~g~Foto wurde aufgenommen und hochgeladen.' or ('~r~Foto fehlgeschlagen: %s'):format(payload or 'Unbekannter Fehler')
+    ShowNotification(message)
+
+    if sessionId then
+        if success and payload then
+            TriggerServerEvent('myDocuments:persoPhotoResult', sessionId, true, { url = payload })
+        else
+            TriggerServerEvent('myDocuments:persoPhotoResult', sessionId, false, { error = payload or 'Unbekannter Fehler' })
+        end
+    end
+end
+
+local function uploadPersoPhoto()
+    if not persoPhotoState.active then return end
+    local settings = cfg.persoPhoto and cfg.persoPhoto.zipline or nil
+    if not settings or not settings.url or settings.url == '' or not settings.apiToken or settings.apiToken == '' then
+        stopPersoPhoto(false, 'Zipline nicht konfiguriert')
+        return
+    end
+
+    local uploadUrl = settings.url
+    if string.sub(uploadUrl, -1) ~= '/' then
+        uploadUrl = uploadUrl .. '/'
+    end
+    uploadUrl = uploadUrl .. 'api/upload'
+
+    local headers = {
+        ['Authorization'] = settings.apiToken,
+        ['Accept'] = 'application/json'
+    }
+
+    if settings.folderId and settings.folderId ~= '' then
+        headers['x-zipline-folder'] = settings.folderId
+    end
+
+    local fieldName = settings.fieldName or 'file'
+
+    local ok, _ = pcall(function()
+        exports['screenshot-basic']:requestScreenshotUpload(uploadUrl, fieldName, { headers = headers }, function(data)
+            local url = parseZiplineResponse(data)
+            if url then
+                stopPersoPhoto(true, url)
+            else
+                stopPersoPhoto(false, 'Ungültige Antwort vom Zipline-Server')
+            end
+        end)
+    end)
+
+    if not ok then
+        stopPersoPhoto(false, 'screenshot-basic nicht verfügbar')
+        return
+    end
+
+    ShowNotification('~g~Foto wird erstellt und hochgeladen ...')
+end
+
+local function startPersoPhotoControlThread()
+    if persoPhotoState.controlThread then return end
+    persoPhotoState.controlThread = true
+    Citizen.CreateThread(function()
+        while persoPhotoState.active do
+            DisableControlAction(0, 30, true)
+            DisableControlAction(0, 31, true)
+            DisableControlAction(0, 32, true)
+            DisableControlAction(0, 33, true)
+            DisableControlAction(0, 34, true)
+            DisableControlAction(0, 35, true)
+            DisableControlAction(0, 44, true)
+            DisableControlAction(0, 21, true)
+            DisableControlAction(0, 22, true)
+            DisableControlAction(0, 24, true)
+            DisableControlAction(0, 25, true)
+            DisableControlAction(0, 263, true)
+            DisableControlAction(0, 264, true)
+            Citizen.Wait(0)
+        end
+        persoPhotoState.controlThread = nil
+    end)
+end
+
+local function handlePersoPhotoStart(data)
+    if not data or not data.sessionId then return end
+    if not cfg.persoPhoto or not cfg.persoPhoto.enabled then
+        TriggerServerEvent('myDocuments:persoPhotoResult', data.sessionId, false, { error = 'Fotofunktion deaktiviert' })
+        return
+    end
+
+    if persoPhotoState.active then
+        TriggerServerEvent('myDocuments:persoPhotoResult', data.sessionId, false, { error = 'Bereits im Fotomodus' })
+        return
+    end
+
+    local ped = PlayerPedId()
+    if IsEntityDead(ped) or IsPedRagdoll(ped) then
+        TriggerServerEvent('myDocuments:persoPhotoResult', data.sessionId, false, { error = 'Spieler ist nicht einsatzfähig' })
+        return
+    end
+
+    persoPhotoState.active = true
+    persoPhotoState.sessionId = data.sessionId
+    persoPhotoState.originalCoords = GetEntityCoords(ped)
+    persoPhotoState.originalHeading = GetEntityHeading(ped)
+
+    if IsPedInAnyVehicle(ped, false) then
+        TaskLeaveAnyVehicle(ped, 0, 16)
+        local timeout = GetGameTimer() + 5000
+        while IsPedInAnyVehicle(ped, false) and GetGameTimer() < timeout do
+            Citizen.Wait(50)
+        end
+    end
+
+    if data.requesterName and data.requesterName ~= '' then
+        ShowNotification(('~b~%s~s~ möchte ein Ausweisfoto erstellen.'):format(data.requesterName))
+    else
+        ShowNotification('~b~Ein Ausweisfoto wird erstellt.')
+    end
+
+    DoScreenFadeOut(400)
+    Citizen.Wait(450)
+
+    local targetPos = getPersoPhotoPosition()
+    SetEntityCoordsNoOffset(ped, targetPos.x, targetPos.y, targetPos.z, false, false, false)
+    RequestCollisionAtCoord(targetPos.x, targetPos.y, targetPos.z)
+    while not HasCollisionLoadedAroundEntity(ped) do
+        Citizen.Wait(10)
+    end
+    SetEntityHeading(ped, targetPos.heading)
+    ClearPedTasksImmediately(ped)
+    ExecuteCommand('emotecancel')
+
+    DoScreenFadeIn(400)
+    Citizen.Wait(200)
+
+    if cfg.persoPhoto.animation and cfg.persoPhoto.animation ~= '' then
+        ExecuteCommand(('e %s'):format(cfg.persoPhoto.animation))
+    end
+
+    if cfg.persoPhoto.lockPlayer then
+        startPersoPhotoControlThread()
+    end
+
+    Citizen.CreateThread(function()
+        Citizen.Wait(cfg.persoPhoto.captureDelay or 2000)
+        uploadPersoPhoto()
+    end)
+end
+
+RegisterNetEvent('myDocuments:startPersoPhoto')
+AddEventHandler('myDocuments:startPersoPhoto', function(data)
+    handlePersoPhotoStart(data or {})
+end)
+
 local function stopDocumentThread()
     isDocOpen = false
     documentThread = nil

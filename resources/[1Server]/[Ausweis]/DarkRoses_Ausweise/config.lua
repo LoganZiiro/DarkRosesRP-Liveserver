@@ -56,6 +56,23 @@ cfg.useQSSmartphone = false
 cfg.phoneEntry = 'phone'
 -- PHONE --
 
+-- AUTOMATISCHES PERSONALAUSWEIS-FOTO
+cfg.persoPhoto = {
+    enabled = true,
+    command = 'persobild',
+    adminGroups = {'admin', 'superadmin'},
+    capturePosition = { x = -1299.2642, y = -574.2675, z = 34.3749, heading = 48.0836 },
+    animation = 'airforce01',
+    captureDelay = 2000, -- Millisekunden bis der Screenshot ausgelöst wird
+    lockPlayer = true, -- Bewegung während des Fotos sperren
+    zipline = {
+        url = 'https://files.darkroses-rp.de/',
+        apiToken = 'MTc2NDg2NTI1NTI4MQ==.NjU4NTkxMDEyZmVlYzQyN2Y3MjkyNmIzNTljOWJlNDQuMTIzYTg1OTk4OTQ1NTZhNWQ3NzQwMTg5YmY3MjBiNzhiZGE3Y2RlYjhlMmVhMzBlODVjODhmNzc2NDcxNzk1ZjRkMjY0MzM3MzA0NDE4MjE4Yjg4NzNkZTk5NjdjM2E4NDczYmJhMDE5NGU4MDkxNGVlYTg2ODgxZWFjMzlhYWRlNGViMWNhMTcyYmJjZjk0YzFiOGE3NzY5ZGFlOWVhMg==',
+        folderId = 'cmirn6rcg00oi01pgs2feipn4',
+        fieldName = 'file'
+    }
+}
+
 Translation = {
     ['de'] = {
         ['idcard'] = 'Personalausweis',

@@ -42,6 +42,30 @@ function GetGiveableLicenses()
     return cfg.giveableLicenses
 end
 
+local persoPhotoSessions = {}
+local persoPhotoSessionCounter = 0
+
+local function isPersoPhotoEnabled()
+    return cfg.persoPhoto ~= nil and cfg.persoPhoto.enabled and cfg.persoPhoto.command ~= nil and cfg.persoPhoto.capturePosition ~= nil
+end
+
+local function isPersoPhotoGroupAllowed(group)
+    if not cfg.persoPhoto or not cfg.persoPhoto.adminGroups then return false end
+    local current = string.lower(group or '')
+    for _, allowed in ipairs(cfg.persoPhoto.adminGroups) do
+        if string.lower(allowed or '') == current then
+            return true
+        end
+    end
+    return false
+end
+
+local function notifyPlayer(target, message)
+    if target and GetPlayerPing(target) > 0 then
+        TriggerClientEvent('esx:showNotification', target, message)
+    end
+end
+
 RegisterServerEvent('myDocuments:showDocumentToSomebody')
 AddEventHandler('myDocuments:showDocumentToSomebody', function(playerID, type)
     if playerID ~= nil then
@@ -495,6 +519,89 @@ AddEventHandler("myDocuments:addLicenses", function(licenses, targetIdentifier)
     end
     TriggerClientEvent("myDocuments:showNotification", src, Translation[cfg.Locale]["giveLicenseSender"])
 end)
+
+if isPersoPhotoEnabled() then
+    RegisterCommand(cfg.persoPhoto.command, function(source, args)
+        local xPlayer = ESX.GetPlayerFromId(source)
+        if not xPlayer then return end
+
+        if not isPersoPhotoGroupAllowed(xPlayer.getGroup()) then
+            notifyPlayer(source, '~r~Du hast keine Berechtigung für diesen Befehl.')
+            return
+        end
+
+        local targetId = tonumber(args[1] or '')
+        if not targetId then
+            notifyPlayer(source, ('~y~Verwendung: /%s [Server-ID]'):format(cfg.persoPhoto.command))
+            return
+        end
+
+        if persoPhotoSessions[targetId] then
+            notifyPlayer(source, '~r~Dieser Spieler erstellt bereits ein Foto.')
+            return
+        end
+
+        local targetPlayer = ESX.GetPlayerFromId(targetId)
+        if not targetPlayer then
+            notifyPlayer(source, '~r~Spieler ist nicht online.')
+            return
+        end
+
+        persoPhotoSessionCounter = persoPhotoSessionCounter + 1
+        local sessionId = ('%s:%s'):format(targetId, persoPhotoSessionCounter)
+
+        persoPhotoSessions[targetId] = {
+            requester = source,
+            sessionId = sessionId,
+            identifier = targetPlayer.identifier
+        }
+
+        TriggerClientEvent('myDocuments:startPersoPhoto', targetId, {
+            sessionId = sessionId,
+            requesterName = xPlayer.getName()
+        })
+
+        notifyPlayer(source, ('~g~Foto-Prozess für %s gestartet.'):format(targetPlayer.getName()))
+        notifyPlayer(targetId, '~b~Ein Admin erstellt gerade ein Ausweisfoto mit dir. Bitte folge den Anweisungen.')
+    end, false)
+
+    RegisterNetEvent('myDocuments:persoPhotoResult')
+    AddEventHandler('myDocuments:persoPhotoResult', function(sessionId, success, payload)
+        local src = source
+        local session = persoPhotoSessions[src]
+        if not session or session.sessionId ~= sessionId then
+            print(('[myDocuments] Ungültige oder abgelaufene Foto-Session von %s'):format(src))
+            return
+        end
+
+        persoPhotoSessions[src] = nil
+        local adminSource = session.requester
+        local identifier = session.identifier
+
+        if success and payload and payload.url then
+            MySQL.Async.execute('UPDATE users SET perso_bild = @image WHERE identifier = @identifier', {
+                ['@image'] = payload.url,
+                ['@identifier'] = identifier
+            }, function(rowsChanged)
+                if rowsChanged and rowsChanged > 0 then
+                    notifyPlayer(src, '~g~Dein Ausweisfoto wurde aktualisiert.')
+                    notifyPlayer(adminSource, ('~g~Foto gespeichert: %s'):format(GetPlayerName(src) or 'Spieler'))
+                else
+                    notifyPlayer(src, '~r~Das Foto konnte nicht gespeichert werden.')
+                    notifyPlayer(adminSource, '~r~Fehler beim Speichern in der Datenbank.')
+                end
+            end)
+        else
+            local errorMsg = (payload and payload.error) or 'Unbekannter Fehler'
+            notifyPlayer(src, ('~r~Foto fehlgeschlagen: %s'):format(errorMsg))
+            notifyPlayer(adminSource, ('~r~Foto fehlgeschlagen: %s'):format(errorMsg))
+        end
+    end)
+
+    AddEventHandler('playerDropped', function()
+        persoPhotoSessions[source] = nil
+    end)
+end
 
 RegisterCommand('setpersobild', function(source, args, rawCommand)
     local xPlayer = ESX.GetPlayerFromId(source)
