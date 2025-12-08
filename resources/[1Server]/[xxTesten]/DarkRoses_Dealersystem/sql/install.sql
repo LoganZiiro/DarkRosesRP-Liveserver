@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS `darkroses_dealer_locations` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `label` VARCHAR(80) NOT NULL,
+    `x` DOUBLE NOT NULL,
+    `y` DOUBLE NOT NULL,
+    `z` DOUBLE NOT NULL,
+    `heading` FLOAT NOT NULL DEFAULT 0,
+    `ped_model` VARCHAR(60) NOT NULL DEFAULT 'a_m_m_business_01',
+    `created_by` VARCHAR(64) DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `darkroses_dealer_reputation` (
+    `identifier` VARCHAR(64) NOT NULL,
+    `reputation` INT NOT NULL DEFAULT 0,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`identifier`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
