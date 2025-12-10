@@ -26,6 +26,11 @@ Config.itemMetadata = {
             pack = 'po1'
         }
     },
+    ['album'] = {
+        metadata = {
+            pack = 'po1'
+        }
+    },
     ['boosterpack_p01'] = {
         metadata = {
             pack = 'po1'
@@ -91,7 +96,7 @@ Config.specialShopTypes = {
         {id = 103, Item = 'beerpong_cups', label = 'Set für Bierpong', description = 'Um Bierpong zu spielen', amount = 99, price = 6, category = 'Partyspiele'},
         {id = 104, Item = 'basketball', label = 'Basketball', description = 'Ball zum basketball spielen', amount = 99, price = 6, category = 'Sport'},
         {id = 105, Item = 'basketball_hoop', label = 'Basketball Korb', description = 'Einen Basketball Korb für Zuhause', amount = 99, price = 6, category = 'Sport'},
-        {id = 106, Item = 'album_p01', label = 'Album für Sammelkarten', description = 'Verstaue die Sammelkarten der P01 Kollektion in ein Album', amount = 5, price = 6, category = 'Boosterpacks'},
+        {id = 106, Item = 'album', label = 'Album für Sammelkarten', description = 'Verstaue die Sammelkarten in ein Album', amount = 5, price = 6, category = 'Boosterpacks'},
         {id = 107, Item = 'boosterpack_p01', label = 'Boosterpack - P01', description = 'Sammle jetzt Sammelkarte für die Kollektion P01', amount = 5, price = 80, category = 'Boosterpacks'},
         {id = 108, Item = 'boosterpack', label = 'Boosterpack - Test', description = 'Sammle jetzt Sammelkarte für die Kollektion P01', amount = 5, price = 80, category = 'Boosterpacks'},
     },

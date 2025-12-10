@@ -34,7 +34,7 @@ RegisterNetEvent("t3_lib:showMetadata", function(data)
     if Config.Inventory == 'ox' then
         if data.metadata then
             for k,v in pairs(data.metadata) do
-                exports.ox_inventory:displayMetadata(v.name,v.label)
+                exports['tgiann-inventory']:DisplayMetadata(v.name, v.label)
             end
         end
     elseif Config.Inventory == 'tgiann' then
@@ -123,7 +123,9 @@ RegisterNetEvent("t3_lib:closeInv", function()
 end)
 local function openInventory(data)
     if Config.Inventory == 'ox' then
-        exports.ox_inventory:openInventory(data.type or 'stash', data.id)
+            TriggerServerEvent("tgiann-inventory:server:openInventory", "stash", data.id)
+        elseif data.type == 'shop' then
+            TriggerServerEvent("tgiann-inventory:server:openInventory", "shop", data.id)
     elseif Config.Inventory == 'tgiann' then
         if data.type == 'stash' then
             TriggerServerEvent("tgiann-inventory:server:openInventory", "stash", data.id)
@@ -140,7 +142,7 @@ RegisterNetEvent("t3_lib:openInventory", function(data)
 end)
 local function getCurrentWeapon()
     if Config.Inventory == 'ox' then
-        return exports.ox_inventory:getCurrentWeapon()
+        return exports['tgiann-inventory']:getCurrentWeapon()
     elseif Config.Inventory == 'tgiann' then
         return exports['tgiann-inventory']:getCurrentWeapon()
     elseif Config.Inventory == 'qs' then
@@ -153,7 +155,7 @@ RegisterNetEvent("t3_lib:getCurrentWeapon", function()
 end)
 local function getItemCount(data)
     if Config.Inventory == 'ox' then
-        return exports.ox_inventory:Search('count', data.item)
+        return exports['tgiann-inventory']:Search('count', data.item)
     elseif Config.Inventory == 'tgiann' then
         return exports['tgiann-inventory']:Search('count', data.item)
     elseif Config.Inventory == 'qs' then

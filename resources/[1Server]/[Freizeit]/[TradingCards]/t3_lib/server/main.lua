@@ -69,10 +69,10 @@ if Config.Framework == 'ESX' then
     RegisterNetEvent("t3_lib:addItem", function(data)
         local _source = data.target
         if Config.Inventory == 'ox' then
-            local ox_inventory = exports['ox_inventory']
-            local canCarryItem = ox_inventory:CanCarryItem(_source, data.item, data.qty)
-            if (canCarryItem) then
-                ox_inventory:AddItem(_source, data.item, data.qty, data.metadata)
+            local tgiann_inventory = exports["tgiann-inventory"]
+            local canCarryItem = tgiann_inventory:CanCarryItem(_source, data.item, data.qty)
+            if canCarryItem then
+                tgiann_inventory:AddItem(_source, data.item, data.qty, data.slot, data.metadata)
             end
         elseif Config.Inventory == 'tgiann' then
             local tgiann_inventory = exports["tgiann-inventory"]
@@ -98,8 +98,8 @@ if Config.Framework == 'ESX' then
     RegisterNetEvent("t3_lib:removeItem", function(data)
         local _source = data.target
         if Config.Inventory == 'ox' then
-            local ox_inventory = exports['ox_inventory']
-            ox_inventory:RemoveItem(_source, data.item, data.qty, data.metadata, data.slot)
+            ocal tgiann_inventory = exports["tgiann-inventory"]
+            tgiann_inventory:RemoveItem(_source, data.item, data.qty, data.slot, data.metadata)
         elseif Config.Inventory == 'tgiann' then
             local tgiann_inventory = exports["tgiann-inventory"]
             tgiann_inventory:RemoveItem(_source, data.item, data.qty, data.slot, data.metadata)
@@ -122,8 +122,8 @@ if Config.Framework == 'ESX' then
     local function getItemBySlot(data)
         local _source = data.target
         if Config.Inventory == 'ox' then
-            local ox_inventory = exports["ox_inventory"]
-            return ox_inventory:GetSlot(_source, data.slot)
+            local tgiann_inventory = exports["tgiann-inventory"]
+            return tgiann_inventory:GetItemBySlot(_source, data.slot)
         elseif Config.Inventory == 'tgiann' then
             local tgiann_inventory = exports["tgiann-inventory"]
             return tgiann_inventory:GetItemBySlot(_source, data.slot)
@@ -152,8 +152,8 @@ if Config.Framework == 'ESX' then
     local function getItemsByName(data)
         local _source = data.target
         if Config.Inventory == 'ox' then
-            local ox_inventory = exports["ox_inventory"]
-            return ox_inventory:Search(_source, 'slots', data.item)
+             local tgiann_inventory = exports["tgiann-inventory"]
+            return tgiann_inventory:Search(_source, 'slots', data.item)
         elseif Config.Inventory == 'tgiann' then
             local tgiann_inventory = exports["tgiann-inventory"]
             return tgiann_inventory:Search(_source, 'slots', data.item)
@@ -183,8 +183,8 @@ if Config.Framework == 'ESX' then
     RegisterNetEvent("t3_lib:setMetadata", function(data)
         local _source = data.target
         if Config.Inventory == 'ox' then
-            local ox_inventory = exports["ox_inventory"]
-            ox_inventory:SetMetadata(_source, data.slot, data.metadata)
+            local tgiann_inventory = exports["tgiann-inventory"]
+            tgiann_inventory:UpdateItemMetadata(_source, data.item, data.slot, data.metadata)
         elseif Config.Inventory == 'tgiann' then
             local tgiann_inventory = exports["tgiann-inventory"]
             tgiann_inventory:UpdateItemMetadata(_source, data.item, data.slot, data.metadata)
@@ -275,10 +275,10 @@ elseif Config.Framework == 'QB' then
     RegisterNetEvent("t3_lib:addItem", function(data)
         local src = data.target
         if Config.Inventory == 'ox' then
-            local ox_inventory = exports['ox_inventory']
-            local canCarryItem = ox_inventory:CanCarryItem(src, data.item, data.qty)
-            if (canCarryItem) then
-                ox_inventory:AddItem(src, data.item, data.qty, data.metadata)
+            local tgiann_inventory = exports["tgiann-inventory"]
+            local canCarryItem = tgiann_inventory:CanCarryItem(src, data.item, data.qty)
+            if canCarryItem then
+                tgiann_inventory:AddItem(src, data.item, data.qty, data.slot, data.metadata)
             end
         elseif Config.Inventory == 'tgiann' then
             local tgiann_inventory = exports["tgiann-inventory"]
@@ -307,8 +307,8 @@ elseif Config.Framework == 'QB' then
     RegisterNetEvent("t3_lib:removeItem", function(data)
         local src = data.target
         if Config.Inventory == 'ox' then
-            local ox_inventory = exports['ox_inventory']
-            ox_inventory:RemoveItem(src, data.item, data.qty, data.metadata, data.slot)
+            local tgiann_inventory = exports["tgiann-inventory"]
+            tgiann_inventory:RemoveItem(src, data.item, data.qty, data.slot, data.metadata)
         elseif Config.Inventory == 'tgiann' then
             local tgiann_inventory = exports["tgiann-inventory"]
             tgiann_inventory:RemoveItem(src, data.item, data.qty, data.slot, data.metadata)
@@ -325,8 +325,8 @@ elseif Config.Framework == 'QB' then
     local function getItemBySlot(data)
         local src = data.target
         if Config.Inventory == 'ox' then
-            local ox_inventory = exports["ox_inventory"]
-            return ox_inventory:GetSlot(src, data.slot)
+            local tgiann_inventory = exports["tgiann-inventory"]
+            return tgiann_inventory:GetItemBySlot(src, data.slot)
         elseif Config.Inventory == 'tgiann' then
             local tgiann_inventory = exports["tgiann-inventory"]
             return tgiann_inventory:GetItemBySlot(src, data.slot)
@@ -346,8 +346,8 @@ elseif Config.Framework == 'QB' then
     local function getItemsByName(data)
         local src = data.target
         if Config.Inventory == 'ox' then
-            local ox_inventory = exports["ox_inventory"]
-            return ox_inventory:Search(src, 'slots', data.item)
+            local tgiann_inventory = exports["tgiann-inventory"]
+            return tgiann_inventory:Search(src, 'slots', data.item)
         elseif Config.Inventory == 'tgiann' then
             local tgiann_inventory = exports["tgiann-inventory"]
             return tgiann_inventory:Search(src, 'slots', data.item)
@@ -367,8 +367,8 @@ elseif Config.Framework == 'QB' then
     RegisterNetEvent("t3_lib:setMetadata", function(data)
         local src = data.target
         if Config.Inventory == 'ox' then
-            local ox_inventory = exports["ox_inventory"]
-            ox_inventory:SetMetadata(src, data.slot, data.metadata)
+            local tgiann_inventory = exports["tgiann-inventory"]
+            tgiann_inventory:UpdateItemMetadata(src, data.item, data.slot, data.metadata)
         elseif Config.Inventory == 'tgiann' then
             local tgiann_inventory = exports["tgiann-inventory"]
             tgiann_inventory:UpdateItemMetadata(src, data.item, data.slot, data.metadata)
