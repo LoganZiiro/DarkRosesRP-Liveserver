@@ -3,6 +3,16 @@ Translation = {}
 
 Config.Locale = 'de'
 
+-- inventory integration
+Config.useTgiannInventory = true
+Config.TgiannInventoryResource = 'tgiann-inventory'
+
+-- blacklist items that must never be sold via vending machines
+Config.BlacklistedItems = {
+    'money',
+    'black_money',
+}
+
 -- 
 Config.MenuPosition = {x = 0, y = 0}
 
@@ -22,6 +32,7 @@ Config.ShowMarker = true
 -- if the log is activated the vending owner can see who purchased something from his vending machine
 -- this causes more sql requests and inserts -> usually this option can always be enabled. Only when your server has a pretty slow sql you can disable this to optimize your requests.
 Config.useLog = true
+Config.LogRetentionDays = 30 -- set to 0 to disable automatic cleanup
 
 -- if this option is enabled then you can access the vending machines without an owner (default items below)
 Config.enableNotOwnedVendingMachines = true
@@ -114,6 +125,7 @@ Translation = {
         ['buy_vend_confirm'] = '~g~Automaten kaufen',
         ['how_much_buy'] = 'Wie viel möchtest du kaufen?',
         ['not_enough_items'] = '~r~Nicht mehr genug vom gewünschten Artikel vorhanden!',
+        ['inventory_full'] = '~r~Du hast nicht genug Platz im Inventar!',
         ['_stored'] = 'x vorrätig',
         ['_stored2'] = 'x ~s~vorrätig',
         ['how_much_pay_out'] = 'Wie viel möchtest du auszahlen?',
@@ -124,6 +136,7 @@ Translation = {
         ['price'] = 'Preis: ',
         ['added_to_vending'] = ' ~g~zum Automaten hinzugefügt!',
         ['license_required'] = '~r~Dieses Item kann nicht verkauft werden. Evtl. wird eine Lizenz benötigt!',
+        ['blacklisted_item'] = '~r~Dieses Item darf nicht im Automaten verkauft werden!',
         ['license_unlocked'] = '~g~Du hast erfolgreich folgende Lizenz freigeschaltet: \n~w~- ',
         ['vending_sold'] = '~g~Automaten erfolgreich verkauft. Du erhältst ~w~',
         ['manage_income'] = 'Einnahmen verwalten',
@@ -174,6 +187,7 @@ Translation = {
         ['buy_vend_confirm'] = '~g~Buy vending machine',
         ['how_much_buy'] = 'How much do you want to buy?',
         ['not_enough_items'] = '~r~You can not buy that much!',
+        ['inventory_full'] = '~r~You do not have enough inventory space!',
         ['_stored'] = 'x available',
         ['_stored2'] = 'x ~s~available',
         ['how_much_pay_out'] = 'How much do you want to withdraw?',
@@ -184,6 +198,7 @@ Translation = {
         ['price'] = 'Price: ',
         ['added_to_vending'] = ' ~g~added to the vending machine!',
         ['license_required'] = '~r~This item can not be sold! Maybe a license is required',
+        ['blacklisted_item'] = '~r~This item can not be sold via vending machines!',
         ['license_unlocked'] = '~g~You have successfully unlocked following license: \n~w~- ',
         ['vending_sold'] = '~g~Vending machine sold. You get ~w~',
         ['manage_income'] = 'Manage income',

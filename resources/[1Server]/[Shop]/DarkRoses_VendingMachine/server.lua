@@ -1,6 +1,144 @@
 
 ESX = exports["es_extended"]:getSharedObject()
 
+local function usingTgiann()
+    return Config.useTgiannInventory and Config.TgiannInventoryResource ~= nil and Config.TgiannInventoryResource ~= ''
+end
+
+local function getTranslation(key, fallback)
+    if Translation[Config.Locale] ~= nil and Translation[Config.Locale][key] ~= nil then
+        return Translation[Config.Locale][key]
+    end
+    return fallback
+end
+
+local function notifyPlayer(target, key, fallback)
+    local message = getTranslation(key, fallback)
+    if not message then return end
+
+    if type(target) == 'table' and target.showNotification ~= nil then
+        target.showNotification(message)
+    elseif type(target) == 'number' then
+        TriggerClientEvent('esx:showNotification', target, message)
+    end
+end
+
+local function canCarryItem(src, item, amount)
+    if usingTgiann() then
+        local ok, result = pcall(function()
+            return exports[Config.TgiannInventoryResource]:CanCarryItem(src, item, amount)
+        end)
+        if ok and result ~= nil then
+            return result
+        end
+    end
+
+    local xPlayer = ESX.GetPlayerFromId(src)
+    if xPlayer ~= nil and xPlayer.canCarryItem ~= nil then
+        return xPlayer.canCarryItem(item, amount)
+    end
+
+    return true
+end
+
+local function loadPlayerInventory(src)
+    if usingTgiann() then
+        local ok, result = pcall(function()
+            return exports[Config.TgiannInventoryResource]:LoadInventory(src)
+        end)
+        if ok and type(result) == 'table' then
+            local itemsTable = result.items or result
+            local formatted = {}
+            for _, item in pairs(itemsTable) do
+                if item ~= nil and item.name ~= nil then
+                    local count = item.count or item.amount or item.quantity
+                    if not count and item.info and item.info.count then
+                        count = item.info.count
+                    end
+                    if count and count > 0 then
+                        table.insert(formatted, {
+                            name = item.name,
+                            label = item.label or item.name,
+                            count = count
+                        })
+                    end
+                end
+            end
+
+            return formatted
+        end
+    end
+
+    local xPlayer = ESX.GetPlayerFromId(src)
+    if xPlayer ~= nil then
+        return xPlayer.getInventory(false) or {}
+    end
+
+    return {}
+end
+
+local function isItemBlacklisted(itemname)
+    if Config.BlacklistedItems == nil then
+        return false
+    end
+
+    for _, blacklisted in ipairs(Config.BlacklistedItems) do
+        if blacklisted == itemname then
+            return true
+        end
+    end
+
+    return false
+end
+
+local function shouldUseLogCleanup()
+    return Config.useLog and Config.LogRetentionDays ~= nil and Config.LogRetentionDays > 0
+end
+
+local function deleteOldLogs()
+    if not shouldUseLogCleanup() then
+        return
+    end
+
+    local retentionSeconds = Config.LogRetentionDays * 86400
+    local threshold = os.time() - retentionSeconds
+
+    MySQL.Async.execute('DELETE FROM vending_log WHERE logCreatedAt IS NOT NULL AND logCreatedAt < @threshold', {
+        ['@threshold'] = threshold
+    })
+end
+
+local logCleanupInitialized = false
+
+local function startLogCleanup()
+    if logCleanupInitialized or not shouldUseLogCleanup() then
+        return
+    end
+
+    logCleanupInitialized = true
+
+    MySQL.Async.execute('ALTER TABLE `vending_log` ADD COLUMN IF NOT EXISTS `logCreatedAt` INT(11) NULL DEFAULT NULL', {}, function()
+        MySQL.Async.execute('UPDATE vending_log SET logCreatedAt = UNIX_TIMESTAMP() WHERE logCreatedAt IS NULL', {}, function()
+            deleteOldLogs()
+        end)
+    end)
+end
+
+if MySQL and MySQL.ready then
+    MySQL.ready(function()
+        startLogCleanup()
+    end)
+else
+    Citizen.CreateThread(function()
+        while MySQL == nil or MySQL.ready == nil do
+            Citizen.Wait(100)
+        end
+        MySQL.ready(function()
+            startLogCleanup()
+        end)
+    end)
+end
+
 ESX.RegisterServerCallback('myVending:getPlayerLicenses', function(source, cb)
     local xPlayer = ESX.GetPlayerFromId(source)
     MySQL.Async.fetchAll('SELECT * FROM user_licenses WHERE owner = @owner', {
@@ -39,6 +177,14 @@ end)
 RegisterServerEvent('myVending:buyItemFromDefault')
 AddEventHandler('myVending:buyItemFromDefault', function(itemname, itemlabel, amount, price)
     local xPlayer = ESX.GetPlayerFromId(source)
+    if xPlayer == nil then
+        return
+    end
+
+    if not canCarryItem(source, itemname, amount) then
+        notifyPlayer(xPlayer, 'inventory_full', '~r~Inventory full')
+        return
+    end
     
     local totalPrice = amount * price
     xPlayer.removeMoney(totalPrice)
@@ -59,6 +205,14 @@ end)
 RegisterServerEvent('myVending:buyItem')
 AddEventHandler('myVending:buyItem', function(vendingID, itemname, itemlabel, amount, price)
     local xPlayer = ESX.GetPlayerFromId(source)
+    if xPlayer == nil then
+        return
+    end
+
+    if not canCarryItem(source, itemname, amount) then
+        notifyPlayer(xPlayer, 'inventory_full', '~r~Inventory full')
+        return
+    end
     
     local totalPrice = amount * price
 
@@ -120,14 +274,16 @@ function addLogEntry(vendingID, itemlabel, amount, revenue, purchaser)
 	else
 		dateString = os.date("%x | %H:%M")
 	end
+    local createdAt = os.time()
 
-    MySQL.Async.execute('INSERT INTO vending_log (vendingID, timeStamp, itemlabel, amount, revenue, buyer) VALUES (@vendingID, @timeStamp, @itemlabel, @amount, @revenue, @buyer)', {
+    MySQL.Async.execute('INSERT INTO vending_log (vendingID, timeStamp, itemlabel, amount, revenue, buyer, logCreatedAt) VALUES (@vendingID, @timeStamp, @itemlabel, @amount, @revenue, @buyer, @logCreatedAt)', {
         ['@vendingID'] = vendingID,
         ['@timeStamp'] = dateString,
         ['@itemlabel'] = itemlabel,
         ['@amount'] = amount,
         ['@revenue'] = revenue,
         ['@buyer'] = purchaser,
+        ['@logCreatedAt'] = createdAt,
     })
 
 end
@@ -214,8 +370,15 @@ end)
 RegisterServerEvent('myVending:giveItemBack')
 AddEventHandler('myVending:giveItemBack', function(vendingID, itemname, amount)
     local xPlayer = ESX.GetPlayerFromId(source)
+    if xPlayer == nil then
+        return
+    end
 
-    
+    if not canCarryItem(source, itemname, amount) then
+        notifyPlayer(xPlayer, 'inventory_full', '~r~Inventory full')
+        return
+    end
+
     MySQL.Async.execute('DELETE FROM vending_items WHERE vendingID = @vendingID AND itemname = @itemname LIMIT 1', {
         ['@vendingID'] = vendingID,
         ['@itemname'] = itemname,
@@ -229,8 +392,16 @@ RegisterServerEvent('myVending:addItemToVending')
 AddEventHandler('myVending:addItemToVending', function(vendingID, itemname, itemlabel, amount, price)
 
     local xPlayer = ESX.GetPlayerFromId(source)
-    if xPlayer ~= nil then
-        xPlayer.removeInventoryItem(itemname, amount)
+    if xPlayer == nil then
+        return
+    end
+
+    if isItemBlacklisted(itemname) then
+        notifyPlayer(xPlayer, 'blacklisted_item', '~r~This item can not be sold.')
+        return
+    end
+
+    xPlayer.removeInventoryItem(itemname, amount)
 
         MySQL.Async.fetchAll('SELECT amount FROM vending_items WHERE (vendingID = @vendingID AND itemname = @itemname) LIMIT 1', {
             ['@vendingID'] = vendingID, 
@@ -262,8 +433,7 @@ AddEventHandler('myVending:addItemToVending', function(vendingID, itemname, item
 end)
 
 ESX.RegisterServerCallback('myVending:getPlayerInventory', function(source, cb)
-    local xPlayer = ESX.GetPlayerFromId(source) 
-    cb(xPlayer.getInventory(false))
+    cb(loadPlayerInventory(source))
 
 end)
 

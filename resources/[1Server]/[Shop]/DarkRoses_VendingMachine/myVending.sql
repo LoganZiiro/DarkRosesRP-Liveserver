@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS `vending_log` (
   `amount` varchar(50) NOT NULL,
   `revenue` int(11) NOT NULL,
   `buyer` varchar(60) NOT NULL,
+  `logCreatedAt` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4;
 
