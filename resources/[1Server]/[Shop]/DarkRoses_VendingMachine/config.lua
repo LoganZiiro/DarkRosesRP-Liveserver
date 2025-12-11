@@ -42,7 +42,7 @@ Config.useSociety = true
 Config.society = 'society_justiz'
 -- When enabled, there is a VAT (Mehrwertsteuer) removed from the profit of every purchase
 Config.useVAT = true
-Config.VATPercentage = 19
+Config.VATPercentage = 10
 Config.VATSociety = 'society_justiz'
 
 -- the amount of money you'll get back when you sell your vending machine

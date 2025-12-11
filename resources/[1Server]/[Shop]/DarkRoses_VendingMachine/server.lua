@@ -55,7 +55,7 @@ local function loadPlayerInventory(src)
                     if not count and item.info and item.info.count then
                         count = item.info.count
                     end
-                    if count and count > 0 then
+                    if count and count > 0 and not isItemBlacklisted(item.name) then
                         table.insert(formatted, {
                             name = item.name,
                             label = item.label or item.name,
@@ -71,7 +71,19 @@ local function loadPlayerInventory(src)
 
     local xPlayer = ESX.GetPlayerFromId(src)
     if xPlayer ~= nil then
-        return xPlayer.getInventory(false) or {}
+        local inventory = xPlayer.getInventory(false) or {}
+        if #inventory > 0 then
+            local filtered = {}
+            for _, item in pairs(inventory) do
+                if item and item.name and item.count and item.count > 0 then
+                    if not isItemBlacklisted(item.name) then
+                        table.insert(filtered, item)
+                    end
+                end
+            end
+            return filtered
+        end
+        return inventory
     end
 
     return {}
