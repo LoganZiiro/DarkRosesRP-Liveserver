@@ -48,7 +48,7 @@ Config.VATSociety = 'society_justiz'
 -- the amount of money you'll get back when you sell your vending machine
 Config.SellMultiplier = 0.5
 
-Config.ignoreAllowedItems = false
+Config.ignoreAllowedItems = true
 
 Config.vendingObjects = {
     {prop = 'prop_vend_soda_02',
