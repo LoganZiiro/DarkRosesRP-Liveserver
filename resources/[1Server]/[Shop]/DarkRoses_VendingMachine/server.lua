@@ -41,6 +41,20 @@ local function canCarryItem(src, item, amount)
     return true
 end
 
+local function isItemBlacklisted(itemname)
+    if Config.BlacklistedItems == nil then
+        return false
+    end
+
+    for _, blacklisted in ipairs(Config.BlacklistedItems) do
+        if blacklisted == itemname then
+            return true
+        end
+    end
+
+    return false
+end
+
 local function loadPlayerInventory(src)
     if usingTgiann() then
         local ok, result = pcall(function()
@@ -84,20 +98,6 @@ local function loadPlayerInventory(src)
     end
 
     return {}
-end
-
-local function isItemBlacklisted(itemname)
-    if Config.BlacklistedItems == nil then
-        return false
-    end
-
-    for _, blacklisted in ipairs(Config.BlacklistedItems) do
-        if blacklisted == itemname then
-            return true
-        end
-    end
-
-    return false
 end
 
 local function shouldUseLogCleanup()
