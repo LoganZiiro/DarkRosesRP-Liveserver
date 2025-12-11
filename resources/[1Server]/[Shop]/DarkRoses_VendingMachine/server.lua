@@ -427,9 +427,6 @@ AddEventHandler('myVending:addItemToVending', function(vendingID, itemname, item
             end
         
         end)
-        
-    end
-
 end)
 
 ESX.RegisterServerCallback('myVending:getPlayerInventory', function(source, cb)
