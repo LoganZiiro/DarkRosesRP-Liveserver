@@ -2,13 +2,11 @@
 ESX = exports["es_extended"]:getSharedObject()
 
 
-local nearRadius = 1.0
-local isAtVending = false
 local currVending
 local currentVendingCoords
 local currentVendingProp
 local currentVendingObject
--- local objectModelHash = GetHashKey("prop_vend_soda_02")
+-- Variablen werden jetzt in OX_Target-Callbacks gesetzt
 
 -- Menu stuff
 local _menuPool
@@ -23,127 +21,9 @@ local vendingBuyMenu
 --
 local closestLoc
 
--- checks for nearby objects
-Citizen.CreateThread(function()
-    while true do
-        Citizen.Wait(350)
+-- Thread für nahe Automaten wurde entfernt - OX_Target übernimmt jetzt die Interaktion
 
-        local playerPos = GetEntityCoords(PlayerPedId())
-        closestLoc = 1000.0
-		isAtVending = false
-
-		for k, v in pairs(Config.vendingObjects) do
-			local nearbyObjects = GetClosestObjectOfType(playerPos, nearRadius, GetHashKey(v.prop), false, false, false)
-
-			-- print(nearbyObjects)
-			if nearbyObjects ~= 0 then
-				
-				local entityCoords = GetEntityCoords(nearbyObjects)
-				local dist = #(GetEntityCoords(PlayerPedId()) - entityCoords)
-					-- print(dist)
-				
-				if dist < closestLoc then
-					closestLoc = dist
-					currentVendingCoords = {x = math.round(entityCoords.x, 2), y = math.round(entityCoords.y, 2), z = math.round(entityCoords.z, 2)}
-					currentVendingProp = v.prop
-					currentVendingObject = nearbyObjects
-					currVending = v
-					isAtVending = true
-				end
-				-- closestLoc = 1000.0
-			end
-		end
-        
-    end
-end)
-
-Citizen.CreateThread(function()
-	while true do
-		if isAtVending then
-
-			if not Config.useOxMenu and _menuPool ~= nil then
-				if _menuPool:IsAnyMenuOpen() then
-					_menuPool:ProcessMenus()
-				end
-			end
-
-			showInfobar(Translation[Config.Locale]['infobar'])
-
-			if IsControlJustReleased(0, 38) then
-				ESX.TriggerServerCallback('myVending:checkIsOwner', function(isOwner, vendingID)
-					if vendingID ~= nil then 
-						if Config.useOxMenu then
-							openBuyMenu_ox(vendingID)
-						else
-							openBuyMenu(vendingID)
-						end
-					else
-						-- not owned vending machine
-						if currVending.defaultContent ~= nil and #currVending.defaultContent > 0 then
-							if Config.useOxMenu then
-								openBuyMenu_Default_ox(currVending.defaultContent)
-							else
-								openBuyMenu_Default(currVending.defaultContent)
-							end
-						else
-							ShowNotification(Translation[Config.Locale]['not_owned'])
-						end
-						
-						
-
-					end
-				end, currentVendingProp, currentVendingCoords)
-				
-			elseif IsControlJustReleased(0, 47) then
-
-				-- TriggerServerEvent('myVending:buyMachine', currentVendingProp, currentVendingCoords, 10)
-				ESX.TriggerServerCallback('myVending:checkIsOwner', function(isOwner, vendingID)
-					if isOwner then
-						if Config.useOxMenu then
-							openManageMenu_ox(vendingID)
-						else
-							openManageMenu(vendingID)
-						end
-					elseif vendingID ~= nil then
-						-- vending is owned by somebody
-						ShowNotification(Translation[Config.Locale]['not_owned_self'])
-					elseif vendingID == nil then
-						-- license check optional 
-						if currVending.requiredLicense ~= nil then
-							ESX.TriggerServerCallback('myVending:getPlayerLicenses', function(plicenses)
-								if has_License(plicenses, currVending.requiredLicense) then
-									if Config.useOxMenu then
-										openVendingMachineBuyMenu_ox()
-									else
-										openVendingMachineBuyMenu()
-									end
-								else
-									ShowNotification('~r~License missing!')
-								end
-							end)
-							
-						else
-							if Config.useOxMenu then
-								openVendingMachineBuyMenu_ox()
-							else
-								openVendingMachineBuyMenu()
-							end
-						end
-		
-					end
-				
-				end, currentVendingProp, currentVendingCoords)
-				
-			end
-
-			if Config.ShowMarker then
-				DrawMarker(27, currentVendingCoords.x, currentVendingCoords.y, GetEntityCoords(PlayerPedId()).z - 0.95, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0*1.3, 1.0*1.3, 0.5, 10, 164, 235, 235, false, false, 2, false, false, false, false)
-			end
-		end
-
-		Citizen.Wait(2)
-	end
-end)
+-- Tastendruck-Interaktionen wurden entfernt - jetzt nur noch OX_Target
 
 RegisterNetEvent('myVending:BuyVendingInteract_OX')
 AddEventHandler('myVending:BuyVendingInteract_OX', function()
@@ -985,3 +865,117 @@ function ShowNotification(text)
     AddTextComponentString(text)
 	DrawNotification(false, true)
 end
+
+-- OX_Target Setup für Automaten
+local function setupVendingTarget(vendingProp)
+	local model = GetHashKey(vendingProp)
+	
+	exports.ox_target:addModel(model, {
+		{
+			name = 'vending_buy',
+			label = 'Etwas kaufen',
+			icon = 'fas fa-shopping-cart',
+			onSelect = function(data)
+				local entity = data.entity
+				local entityCoords = GetEntityCoords(entity)
+				local coords = {x = math.round(entityCoords.x, 2), y = math.round(entityCoords.y, 2), z = math.round(entityCoords.z, 2)}
+				
+				-- Setze aktuelle Variablen
+				currentVendingCoords = coords
+				currentVendingProp = vendingProp
+				currentVendingObject = entity
+				for k, v in pairs(Config.vendingObjects) do
+					if v.prop == vendingProp then
+						currVending = v
+						break
+					end
+				end
+				
+				ESX.TriggerServerCallback('myVending:checkIsOwner', function(isOwner, vendingID)
+					if vendingID ~= nil then 
+						if Config.useOxMenu then
+							openBuyMenu_ox(vendingID)
+						else
+							openBuyMenu(vendingID)
+						end
+					else
+						-- not owned vending machine
+						if currVending.defaultContent ~= nil and #currVending.defaultContent > 0 then
+							if Config.useOxMenu then
+								openBuyMenu_Default_ox(currVending.defaultContent)
+							else
+								openBuyMenu_Default(currVending.defaultContent)
+							end
+						else
+							ShowNotification(Translation[Config.Locale]['not_owned'])
+						end
+					end
+				end, currentVendingProp, currentVendingCoords)
+			end
+		},
+		{
+			name = 'vending_manage',
+			label = 'Automaten verwalten',
+			icon = 'fas fa-cog',
+			onSelect = function(data)
+				local entity = data.entity
+				local entityCoords = GetEntityCoords(entity)
+				local coords = {x = math.round(entityCoords.x, 2), y = math.round(entityCoords.y, 2), z = math.round(entityCoords.z, 2)}
+				
+				-- Setze aktuelle Variablen
+				currentVendingCoords = coords
+				currentVendingProp = vendingProp
+				currentVendingObject = entity
+				for k, v in pairs(Config.vendingObjects) do
+					if v.prop == vendingProp then
+						currVending = v
+						break
+					end
+				end
+				
+				ESX.TriggerServerCallback('myVending:checkIsOwner', function(isOwner, vendingID)
+					if isOwner then
+						if Config.useOxMenu then
+							openManageMenu_ox(vendingID)
+						else
+							openManageMenu(vendingID)
+						end
+					elseif vendingID ~= nil then
+						-- vending is owned by somebody
+						ShowNotification(Translation[Config.Locale]['not_owned_self'])
+					elseif vendingID == nil then
+						-- license check optional 
+						if currVending.requiredLicense ~= nil then
+							ESX.TriggerServerCallback('myVending:getPlayerLicenses', function(plicenses)
+								if has_License(plicenses, currVending.requiredLicense) then
+									if Config.useOxMenu then
+										openVendingMachineBuyMenu_ox()
+									else
+										openVendingMachineBuyMenu()
+									end
+								else
+									ShowNotification('~r~License missing!')
+								end
+							end)
+							
+						else
+							if Config.useOxMenu then
+								openVendingMachineBuyMenu_ox()
+							else
+								openVendingMachineBuyMenu()
+							end
+						end
+					end
+				end, currentVendingProp, currentVendingCoords)
+			end
+		}
+	})
+end
+
+-- Registriere OX_Target für alle Automaten-Props
+Citizen.CreateThread(function()
+	Citizen.Wait(1000) -- Warte bis alles geladen ist
+	for k, v in pairs(Config.vendingObjects) do
+		setupVendingTarget(v.prop)
+	end
+end)
