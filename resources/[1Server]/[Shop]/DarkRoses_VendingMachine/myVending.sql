@@ -35,6 +35,10 @@ CREATE TABLE IF NOT EXISTS `vending_owned` (
   `currentProfit` int(11) DEFAULT 0,
   `licenses` text NOT NULL,
   `owner` varchar(80) NOT NULL,
+  `emptySince` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4;
+
+-- Migration for existing tables: Add emptySince column if it doesn't exist
+-- ALTER TABLE `vending_owned` ADD COLUMN IF NOT EXISTS `emptySince` INT(11) NULL DEFAULT NULL;
 

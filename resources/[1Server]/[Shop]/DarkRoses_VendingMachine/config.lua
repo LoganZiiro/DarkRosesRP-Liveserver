@@ -48,6 +48,12 @@ Config.VATSociety = 'society_justiz'
 -- the amount of money you'll get back when you sell your vending machine
 Config.SellMultiplier = 0.5
 
+-- Auto-release empty vending machines after a certain time
+-- When enabled, vending machines that have been empty for the specified time will be automatically released
+-- The owner will receive the money from the vending machine's cash register to their bank account
+Config.AutoReleaseEmptyMachines = true
+Config.AutoReleaseAfterDays = 7 -- Number of days a machine must be empty before it gets released (default: 7 = 1 week)
+
 Config.ignoreAllowedItems = true
 
 Config.vendingObjects = {
@@ -172,6 +178,8 @@ Translation = {
         ['confirm'] = '~g~Bestätigen',
         ['confirm_desc'] = 'Klicke hier, um den Automaten wirklich zu verkaufen',
         ['not_enough_sync'] = '~r~Nicht mehr genug vom gewünschten Artikel vorhanden!',
+        ['auto_release_warning'] = '~o~Dein Automat ist seit %s Tagen leer! Er wird in %s Tagen automatisch freigegeben.',
+        ['auto_release_complete'] = '~r~Dein Automat wurde automatisch freigegeben, da er über 1 Woche leer war. Du hast ~g~%s$~r~ auf dein Konto erhalten.',
     },
     ['en'] = {
         ['infobar'] = 'Press ~g~E~s~, to buy something\nPress ~p~G~s~, to manage the vending machine',
@@ -234,5 +242,7 @@ Translation = {
         ['confirm'] = '~g~Confirm',
         ['confirm_desc'] = 'Click here to sell the vending machine',
         ['not_enough_sync'] = '~r~Not enough of this item available!',
+        ['auto_release_warning'] = '~o~Your vending machine has been empty for %s days! It will be automatically released in %s days.',
+        ['auto_release_complete'] = '~r~Your vending machine was automatically released because it was empty for over 1 week. You received ~g~%s$~r~ to your bank account.',
     },
 }

@@ -541,3 +541,174 @@ function setVendingOwned(prop, coords, owner)
         ['@owner'] = owner,
     })
 end
+
+-- ============================================
+-- AUTO-RELEASE EMPTY VENDING MACHINES SYSTEM
+-- ============================================
+
+local autoReleaseInitialized = false
+
+local function shouldUseAutoRelease()
+    return Config.AutoReleaseEmptyMachines == true and Config.AutoReleaseAfterDays ~= nil and Config.AutoReleaseAfterDays > 0
+end
+
+-- Pay out money to owner's bank account (even if offline)
+local function payoutToOwnerBank(ownerIdentifier, amount)
+    if amount <= 0 then
+        return
+    end
+    
+    -- Try to find online player first
+    local xPlayer = ESX.GetPlayerFromIdentifier(ownerIdentifier)
+    if xPlayer then
+        -- Player is online - add money directly to bank
+        xPlayer.addAccountMoney('bank', amount)
+        
+        -- Notify the player
+        local message = Translation[Config.Locale]['auto_release_complete']
+        if message then
+            message = string.format(message, amount)
+            xPlayer.showNotification(message)
+        end
+    else
+        -- Player is offline - update database directly
+        MySQL.Async.execute('UPDATE users SET bank = bank + @amount WHERE identifier = @identifier', {
+            ['@amount'] = amount,
+            ['@identifier'] = ownerIdentifier
+        })
+    end
+end
+
+-- Release a vending machine and pay out the owner
+local function releaseVendingMachine(vendingData)
+    local vendingID = vendingData.id
+    local owner = vendingData.owner
+    local currentProfit = vendingData.currentProfit or 0
+    
+    print('[VendingMachine] Auto-releasing vending machine ID: ' .. vendingID .. ' | Owner: ' .. owner .. ' | Payout: ' .. currentProfit .. '$')
+    
+    -- Delete all items from this vending machine
+    MySQL.Async.execute('DELETE FROM vending_items WHERE vendingID = @vendingID', {
+        ['@vendingID'] = vendingID
+    })
+    
+    -- Delete the vending ownership
+    MySQL.Async.execute('DELETE FROM vending_owned WHERE id = @vendingID', {
+        ['@vendingID'] = vendingID
+    })
+    
+    -- Pay out the remaining money to the owner's bank account
+    payoutToOwnerBank(owner, currentProfit)
+end
+
+-- Update emptySince timestamp for a vending machine
+local function updateEmptySince(vendingID, isEmpty)
+    if isEmpty then
+        -- Set emptySince to current time if not already set
+        MySQL.Async.execute('UPDATE vending_owned SET emptySince = @now WHERE id = @vendingID AND emptySince IS NULL', {
+            ['@vendingID'] = vendingID,
+            ['@now'] = os.time()
+        })
+    else
+        -- Machine has items, reset emptySince
+        MySQL.Async.execute('UPDATE vending_owned SET emptySince = NULL WHERE id = @vendingID', {
+            ['@vendingID'] = vendingID
+        })
+    end
+end
+
+-- Check all vending machines for empty status and auto-release
+local function checkEmptyVendingMachines()
+    if not shouldUseAutoRelease() then
+        return
+    end
+    
+    local releaseThresholdSeconds = Config.AutoReleaseAfterDays * 86400 -- Days to seconds
+    local currentTime = os.time()
+    
+    -- Get all owned vending machines
+    MySQL.Async.fetchAll('SELECT * FROM vending_owned', {}, function(vendingMachines)
+        if vendingMachines == nil or #vendingMachines == 0 then
+            return
+        end
+        
+        for _, vending in ipairs(vendingMachines) do
+            local vendingID = vending.id
+            
+            -- Check if this machine has any items
+            MySQL.Async.fetchScalar('SELECT COUNT(*) FROM vending_items WHERE vendingID = @vendingID', {
+                ['@vendingID'] = vendingID
+            }, function(itemCount)
+                itemCount = itemCount or 0
+                local isEmpty = (itemCount == 0)
+                
+                if isEmpty then
+                    -- Machine is empty
+                    if vending.emptySince ~= nil and vending.emptySince > 0 then
+                        -- Check if threshold is reached
+                        local emptyDuration = currentTime - vending.emptySince
+                        
+                        if emptyDuration >= releaseThresholdSeconds then
+                            -- Time to release the machine!
+                            releaseVendingMachine(vending)
+                        else
+                            -- Optional: Warn online owner about pending release
+                            local daysEmpty = math.floor(emptyDuration / 86400)
+                            local daysRemaining = Config.AutoReleaseAfterDays - daysEmpty
+                            
+                            local xPlayer = ESX.GetPlayerFromIdentifier(vending.owner)
+                            if xPlayer and daysEmpty >= 3 then -- Only warn after 3 days
+                                local message = Translation[Config.Locale]['auto_release_warning']
+                                if message then
+                                    message = string.format(message, daysEmpty, daysRemaining)
+                                    xPlayer.showNotification(message)
+                                end
+                            end
+                        end
+                    else
+                        -- First time detecting empty, set timestamp
+                        updateEmptySince(vendingID, true)
+                    end
+                else
+                    -- Machine has items, reset emptySince if it was set
+                    if vending.emptySince ~= nil then
+                        updateEmptySince(vendingID, false)
+                    end
+                end
+            end)
+        end
+    end)
+end
+
+-- Initialize the auto-release system
+local function startAutoReleaseCheck()
+    if autoReleaseInitialized or not shouldUseAutoRelease() then
+        return
+    end
+    
+    autoReleaseInitialized = true
+    
+    -- Add emptySince column if it doesn't exist (migration)
+    MySQL.Async.execute('ALTER TABLE `vending_owned` ADD COLUMN IF NOT EXISTS `emptySince` INT(11) NULL DEFAULT NULL', {}, function()
+        print('[VendingMachine] Auto-release system initialized. Running check on resource start.')
+        
+        -- Run check only on resource start
+        checkEmptyVendingMachines()
+    end)
+end
+
+-- Start the auto-release system when MySQL is ready
+if MySQL and MySQL.ready then
+    MySQL.ready(function()
+        startAutoReleaseCheck()
+    end)
+else
+    Citizen.CreateThread(function()
+        while MySQL == nil or MySQL.ready == nil do
+            Citizen.Wait(100)
+        end
+        MySQL.ready(function()
+            startAutoReleaseCheck()
+        end)
+    end)
+end
