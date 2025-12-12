@@ -188,7 +188,7 @@ Config.depthHandlingQuality = {
 -- Options to decrease traction when theres snow on the roads or the weather is snowy
 Config.snow = {
     enabled = true,
-    tractionLoss = 50,
+    tractionLoss = 20,
 
     weathers = {
         'XMAS',
@@ -198,7 +198,7 @@ Config.snow = {
 -- Options to decrease traction when its raining
 Config.rain = {
     enabled = true,
-    tractionLoss = 20,
+    tractionLoss = 12.5,
 }
 
 
