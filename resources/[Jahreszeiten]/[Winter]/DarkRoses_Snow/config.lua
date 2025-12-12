@@ -17,7 +17,7 @@ Config.RemoveTraction = 2.0 --remove traction my x percentage 2.0 = 250% badder 
 Config.SupressMessageAfterSeconds = 5; --if set to nil, message is always there
 
 -- added by LuxCoding
-Config.BetterTractionOnOffRoadWheels = true --set to true if you want to have Better Traction with Off Road Wheels 
+Config.BetterTractionOnOffRoadWheels = false --set to true if you want to have Better Traction with Off Road Wheels 
 
 Config.UseFreezingRain = true --set to true if you want to use FreezingRain
 Config.FreezingRainChance = 5 --Chance for Freezing Rain 
