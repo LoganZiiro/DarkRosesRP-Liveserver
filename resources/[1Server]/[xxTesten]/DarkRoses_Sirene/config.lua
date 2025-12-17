@@ -24,6 +24,13 @@ Config.Settings = {
     -- Sollen die Lichter beim Aussteigen anbleiben?
     KeepLightsOnExit = true,
     
+    -- Kann der Beifahrer auch die Sirene steuern?
+    AllowPassenger = true,
+    
+    -- Welche Sitze dürfen die Sirene steuern? (nur relevant wenn AllowPassenger = true)
+    -- -1 = Fahrer, 0 = Beifahrer vorne, 1 = Hinten links, 2 = Hinten rechts
+    AllowedSeats = { -1, 0 },  -- Standard: Fahrer und Beifahrer vorne
+    
     -- Debug-Modus (zeigt Nachrichten in F8 Konsole)
     Debug = false,
 }
@@ -118,8 +125,20 @@ Config.SirenAssignments = {
 
 Config.Keys = {
     ToggleLights = "E",      -- Blaulicht an/aus
-    ToggleSiren = "LALT",    -- Sirenen-Ton an/aus
+    ToggleSiren = "LMENU",   -- Sirenen-Ton an/aus (LMENU = Linke ALT Taste)
     ChangeMode = "Q",        -- Sirenen-Modus wechseln
     Horn = "R",              -- Horn
 }
+
+--[[
+    TASTEN-REFERENZ:
+    ═══════════════════════════════════════════════════════════════
+    LMENU = Linke ALT Taste
+    RMENU = Rechte ALT Taste
+    LCONTROL = Linke STRG Taste
+    LSHIFT = Linke Shift Taste
+    TAB = Tab Taste
+    
+    Alle Tasten: https://docs.fivem.net/docs/game-references/input-mapper-parameter-ids/keyboard/
+]]
 
