@@ -1,6 +1,6 @@
 -- DarkRoses Sirenen System
 -- Client-seitiges Script mit Config-Unterstützung
--- Version 2.1 - Mit Multiplayer Synchronisation
+-- Version 2.3 - Vollständige Multiplayer Synchronisation
 
 local isUIOpen = false
 local lightsOn = false
@@ -9,6 +9,14 @@ local currentToneIndex = 1
 local hornActive = false
 local currentVehicle = nil
 local currentVehicleModel = nil
+
+-- Sound IDs
+local sirenSoundId = nil
+local hornSoundId = nil
+
+-- Sounds von anderen Spielern
+local otherPlayersSirenSounds = {}
+local otherPlayersHornSounds = {}
 
 -- Aktuelle Sirenen-Konfiguration für das Fahrzeug
 local currentTones = {}
@@ -36,15 +44,12 @@ local function GetVehicleModelName(vehicle)
 end
 
 local function GetPedVehicleSeat(ped, vehicle)
-    -- Finde heraus auf welchem Sitz der Spieler sitzt
     local maxSeats = GetVehicleMaxNumberOfPassengers(vehicle)
     
-    -- Prüfe Fahrersitz (-1)
     if GetPedInVehicleSeat(vehicle, -1) == ped then
         return -1
     end
     
-    -- Prüfe Passagier-Sitze (0 bis maxSeats-1)
     for seat = 0, maxSeats - 1 do
         if GetPedInVehicleSeat(vehicle, seat) == ped then
             return seat
@@ -55,7 +60,6 @@ local function GetPedVehicleSeat(ped, vehicle)
 end
 
 local function IsSeatAllowed(seat)
-    -- Prüfe ob der Sitz in der erlaubten Liste ist
     for _, allowedSeat in ipairs(Config.Settings.AllowedSeats) do
         if allowedSeat == seat then
             return true
@@ -77,19 +81,16 @@ local function IsInEmergencyVehicle()
         return false, nil
     end
     
-    -- Finde den Sitz des Spielers
     local seat = GetPedVehicleSeat(ped, vehicle)
     
     if seat == nil then
         return false, nil
     end
     
-    -- Fahrer hat immer Zugriff
     if seat == -1 then
         return true, vehicle
     end
     
-    -- Passagier-Zugriff prüfen
     if Config.Settings.AllowPassenger and IsSeatAllowed(seat) then
         return true, vehicle
     end
@@ -134,6 +135,20 @@ local function GetCurrentToneName()
         return currentTones[currentToneIndex].name
     end
     return "---"
+end
+
+local function GetCurrentToneSound()
+    if currentTones[currentToneIndex] then
+        return currentTones[currentToneIndex].sound
+    end
+    return "VEHICLES_HORNS_SIREN_1"
+end
+
+local function GetHornSoundString()
+    if Config.Sirens[currentHornId] then
+        return Config.Sirens[currentHornId].String
+    end
+    return "SIRENS_AIRHORN"
 end
 
 local function ToggleUI(show)
@@ -181,6 +196,15 @@ local function ToggleLights()
     if not lightsOn then
         if sirenOn then
             sirenOn = false
+            -- Sirene stoppen
+            if sirenSoundId then
+                StopSound(sirenSoundId)
+                ReleaseSoundId(sirenSoundId)
+                sirenSoundId = nil
+            end
+            -- Server-Event
+            local netId = NetworkGetNetworkIdFromEntity(vehicle)
+            TriggerServerEvent('DarkRoses_Sirene:StopSiren', netId)
             SendNUIMessage({ action = "updateSiren", state = false })
         end
     end
@@ -190,9 +214,34 @@ local function ToggleLights()
 end
 
 -- ============================================
--- SIRENEN-TON STEUERUNG (Nativ - Synchronisiert!)
--- Verwendet die native GTA Sirene die alle Spieler hören
+-- SIRENEN-TON STEUERUNG (Custom Sounds + Server-Sync!)
 -- ============================================
+
+local function PlaySirenSoundLocal(vehicle)
+    -- Lokalen Sound stoppen falls vorhanden
+    if sirenSoundId then
+        StopSound(sirenSoundId)
+        ReleaseSoundId(sirenSoundId)
+        sirenSoundId = nil
+    end
+    
+    if not vehicle or not DoesEntityExist(vehicle) then return end
+    
+    local sirenSound = GetCurrentToneSound()
+    sirenSoundId = GetSoundId()
+    PlaySoundFromEntity(sirenSoundId, sirenSound, vehicle, 0, true, 0)
+    
+    DebugPrint("Sirene gestartet: " .. sirenSound)
+end
+
+local function StopSirenSoundLocal()
+    if sirenSoundId then
+        StopSound(sirenSoundId)
+        ReleaseSoundId(sirenSoundId)
+        sirenSoundId = nil
+        DebugPrint("Sirene gestoppt")
+    end
+end
 
 local function ToggleSiren()
     local currentTime = GetGameTimer()
@@ -211,14 +260,16 @@ local function ToggleSiren()
     
     sirenOn = not sirenOn
     
+    local netId = NetworkGetNetworkIdFromEntity(vehicle)
+    
     if sirenOn then
-        -- Sirene AN - Native GTA Sirene (alle Spieler hören das!)
-        SetVehicleHasMutedSirens(vehicle, false)
-        DebugPrint("Sirene AN (nativ)")
+        -- Sirene AN
+        PlaySirenSoundLocal(vehicle)
+        TriggerServerEvent('DarkRoses_Sirene:StartSiren', netId, GetCurrentToneSound())
     else
         -- Sirene AUS
-        SetVehicleHasMutedSirens(vehicle, true)
-        DebugPrint("Sirene AUS")
+        StopSirenSoundLocal()
+        TriggerServerEvent('DarkRoses_Sirene:StopSiren', netId)
     end
     
     SendNUIMessage({ action = "updateSiren", state = sirenOn })
@@ -226,7 +277,6 @@ end
 
 -- ============================================
 -- SIRENEN-MODUS WECHSELN
--- Wechselt die native GTA Sirene durch Horn-Taste Simulation
 -- ============================================
 
 local function ChangeSirenMode()
@@ -246,24 +296,18 @@ local function ChangeSirenMode()
     
     DebugPrint("Modus gewechselt zu: " .. GetCurrentToneName())
     
-    -- Wenn Sirene läuft, native Sirene durchschalten
-    -- Bei aktiver Sirene wechselt SoundVehicleHornThisFrame zum nächsten Ton
+    -- Wenn Sirene läuft, Sound wechseln
     if sirenOn then
-        Citizen.CreateThread(function()
-            local startTime = GetGameTimer()
-            while GetGameTimer() - startTime < 100 do
-                SoundVehicleHornThisFrame(vehicle)
-                Citizen.Wait(0)
-            end
-        end)
+        PlaySirenSoundLocal(vehicle)
+        local netId = NetworkGetNetworkIdFromEntity(vehicle)
+        TriggerServerEvent('DarkRoses_Sirene:ChangeSirenMode', netId, GetCurrentToneSound())
     end
     
     SendNUIMessage({ action = "updateMode", mode = GetCurrentToneName() })
 end
 
 -- ============================================
--- HORN STEUERUNG (Nativ - Synchronisiert!)
--- Verwendet SoundVehicleHornThisFrame - alle Spieler hören das!
+-- HORN STEUERUNG (Custom Sounds + Server-Sync!)
 -- ============================================
 
 local sirenWasOn = false
@@ -275,47 +319,139 @@ local function StartHorn()
     hornActive = true
     SendNUIMessage({ action = "updateHorn", state = true })
     
-    -- Merke ob Sirene an war (wir müssen sie pausieren für Horn)
+    -- Sirene pausieren
     sirenWasOn = sirenOn
-    
-    -- Wenn Sirene an war, stumm schalten damit Horn hörbar ist
     if sirenWasOn then
-        SetVehicleHasMutedSirens(vehicle, true)
+        StopSirenSoundLocal()
     end
     
-    DebugPrint("Horn gestartet")
+    -- Horn-Sound lokal starten
+    local hornSound = GetHornSoundString()
+    hornSoundId = GetSoundId()
+    PlaySoundFromEntity(hornSoundId, hornSound, vehicle, 0, true, 0)
     
-    -- Horn-Thread: Native Horn-Funktion (alle Spieler hören das!)
-    Citizen.CreateThread(function()
-        while hornActive do
-            local ped = PlayerPedId()
-            local veh = GetVehiclePedIsIn(ped, false)
-            if veh ~= 0 then
-                -- Native Horn - synchronisiert für alle Spieler!
-                SoundVehicleHornThisFrame(veh)
-            else
-                hornActive = false
-            end
-            Citizen.Wait(0)
-        end
-        
-        -- Horn beendet - Sirene wieder aktivieren falls sie an war
-        if sirenWasOn and sirenOn then
-            local isEmergency2, vehicle2 = IsInEmergencyVehicle()
-            if isEmergency2 and vehicle2 then
-                SetVehicleHasMutedSirens(vehicle2, false)
-            end
-        end
-        sirenWasOn = false
-        
-        DebugPrint("Horn gestoppt")
-        SendNUIMessage({ action = "updateHorn", state = false })
-    end)
+    -- Server-Event
+    local netId = NetworkGetNetworkIdFromEntity(vehicle)
+    TriggerServerEvent('DarkRoses_Sirene:PlayHorn', netId, hornSound)
+    
+    DebugPrint("Horn gestartet: " .. hornSound)
 end
 
 local function StopHorn()
+    if not hornActive then return end
+    
     hornActive = false
+    
+    -- Horn stoppen
+    if hornSoundId then
+        StopSound(hornSoundId)
+        ReleaseSoundId(hornSoundId)
+        hornSoundId = nil
+    end
+    
+    -- Server-Event
+    local isEmergency, vehicle = IsInEmergencyVehicle()
+    if vehicle and vehicle ~= 0 then
+        local netId = NetworkGetNetworkIdFromEntity(vehicle)
+        TriggerServerEvent('DarkRoses_Sirene:StopHorn', netId)
+        
+        -- Sirene wieder starten
+        if sirenWasOn and sirenOn then
+            PlaySirenSoundLocal(vehicle)
+        end
+    end
+    sirenWasOn = false
+    
+    DebugPrint("Horn gestoppt")
+    SendNUIMessage({ action = "updateHorn", state = false })
 end
+
+-- ============================================
+-- EVENTS VON ANDEREN SPIELERN
+-- ============================================
+
+-- Sirene starten (von anderem Spieler)
+RegisterNetEvent('DarkRoses_Sirene:PlaySirenSound')
+AddEventHandler('DarkRoses_Sirene:PlaySirenSound', function(sourcePlayer, netId, sirenSound)
+    if sourcePlayer == GetPlayerServerId(PlayerId()) then return end
+    
+    local vehicle = NetworkGetEntityFromNetworkId(netId)
+    if not vehicle or vehicle == 0 or not DoesEntityExist(vehicle) then return end
+    
+    -- Alten Sound stoppen
+    if otherPlayersSirenSounds[netId] then
+        StopSound(otherPlayersSirenSounds[netId])
+        ReleaseSoundId(otherPlayersSirenSounds[netId])
+    end
+    
+    -- Neuen Sound starten
+    local soundId = GetSoundId()
+    PlaySoundFromEntity(soundId, sirenSound, vehicle, 0, true, 0)
+    otherPlayersSirenSounds[netId] = soundId
+    
+    DebugPrint("Sirene von Spieler " .. sourcePlayer .. " empfangen: " .. sirenSound)
+end)
+
+-- Sirene stoppen (von anderem Spieler)
+RegisterNetEvent('DarkRoses_Sirene:StopSirenSound')
+AddEventHandler('DarkRoses_Sirene:StopSirenSound', function(sourcePlayer, netId)
+    if sourcePlayer == GetPlayerServerId(PlayerId()) then return end
+    
+    if otherPlayersSirenSounds[netId] then
+        StopSound(otherPlayersSirenSounds[netId])
+        ReleaseSoundId(otherPlayersSirenSounds[netId])
+        otherPlayersSirenSounds[netId] = nil
+    end
+end)
+
+-- Sirenen-Modus wechseln (von anderem Spieler)
+RegisterNetEvent('DarkRoses_Sirene:ChangeSirenSound')
+AddEventHandler('DarkRoses_Sirene:ChangeSirenSound', function(sourcePlayer, netId, sirenSound)
+    if sourcePlayer == GetPlayerServerId(PlayerId()) then return end
+    
+    local vehicle = NetworkGetEntityFromNetworkId(netId)
+    if not vehicle or vehicle == 0 or not DoesEntityExist(vehicle) then return end
+    
+    -- Alten Sound stoppen
+    if otherPlayersSirenSounds[netId] then
+        StopSound(otherPlayersSirenSounds[netId])
+        ReleaseSoundId(otherPlayersSirenSounds[netId])
+    end
+    
+    -- Neuen Sound starten
+    local soundId = GetSoundId()
+    PlaySoundFromEntity(soundId, sirenSound, vehicle, 0, true, 0)
+    otherPlayersSirenSounds[netId] = soundId
+    
+    DebugPrint("Sirenen-Wechsel von Spieler " .. sourcePlayer .. ": " .. sirenSound)
+end)
+
+-- Horn starten (von anderem Spieler)
+RegisterNetEvent('DarkRoses_Sirene:PlayHornSound')
+AddEventHandler('DarkRoses_Sirene:PlayHornSound', function(sourcePlayer, netId, hornSound)
+    if sourcePlayer == GetPlayerServerId(PlayerId()) then return end
+    
+    local vehicle = NetworkGetEntityFromNetworkId(netId)
+    if not vehicle or vehicle == 0 or not DoesEntityExist(vehicle) then return end
+    
+    local soundId = GetSoundId()
+    PlaySoundFromEntity(soundId, hornSound, vehicle, 0, true, 0)
+    otherPlayersHornSounds[netId] = soundId
+    
+    DebugPrint("Horn von Spieler " .. sourcePlayer .. " empfangen")
+end)
+
+-- Horn stoppen (von anderem Spieler)
+RegisterNetEvent('DarkRoses_Sirene:StopHornSound')
+AddEventHandler('DarkRoses_Sirene:StopHornSound', function(sourcePlayer, netId)
+    if sourcePlayer == GetPlayerServerId(PlayerId()) then return end
+    
+    if otherPlayersHornSounds[netId] then
+        StopSound(otherPlayersHornSounds[netId])
+        ReleaseSoundId(otherPlayersHornSounds[netId])
+        otherPlayersHornSounds[netId] = nil
+    end
+end)
 
 -- ============================================
 -- KEYBINDINGS
@@ -359,17 +495,24 @@ Citizen.CreateThread(function()
             
             -- Fahrzeug-Wechsel erkennen
             if currentVehicle ~= vehicle then
+                -- Alte Sounds stoppen
+                StopSirenSoundLocal()
+                if hornSoundId then
+                    StopSound(hornSoundId)
+                    ReleaseSoundId(hornSoundId)
+                    hornSoundId = nil
+                end
+                
+                -- Neue Sirenen laden
                 LoadVehicleSirens(vehicle)
                 
-                -- Prüfe ob Lichter bereits an sind
+                -- Status prüfen
                 if IsVehicleSirenOn(vehicle) then
                     lightsOn = true
-                    -- Prüfe ob Sirene (nicht stumm) läuft
-                    sirenOn = not IsVehicleSirenAudioOff(vehicle)
                 else
                     lightsOn = false
-                    sirenOn = false
                 end
+                sirenOn = false
                 
                 currentVehicle = vehicle
                 
@@ -392,21 +535,13 @@ Citizen.CreateThread(function()
             DisableControlAction(0, 86, true)
             DisableControlAction(0, 172, true)
             
-            -- Lichter-Status synchronisieren
+            -- Lichter-Status nur synchronisieren (ohne native Sirene)
             if lightsOn then
                 if not IsVehicleSirenOn(vehicle) then
                     SetVehicleSiren(vehicle, true)
                 end
-                -- Mute-Status nur setzen wenn sich was geändert hat
-                if sirenOn then
-                    if IsVehicleSirenAudioOff(vehicle) then
-                        SetVehicleHasMutedSirens(vehicle, false)
-                    end
-                else
-                    if not IsVehicleSirenAudioOff(vehicle) then
-                        SetVehicleHasMutedSirens(vehicle, true)
-                    end
-                end
+                -- Immer stumm - wir verwenden unsere eigenen Sounds
+                SetVehicleHasMutedSirens(vehicle, true)
             end
             
         else
@@ -414,9 +549,19 @@ Citizen.CreateThread(function()
             if isUIOpen then
                 ToggleUI(false)
                 
+                -- Sounds stoppen
+                if sirenOn and currentVehicle then
+                    local netId = NetworkGetNetworkIdFromEntity(currentVehicle)
+                    TriggerServerEvent('DarkRoses_Sirene:StopSiren', netId)
+                end
+                StopSirenSoundLocal()
+                
+                if hornActive then
+                    StopHorn()
+                end
+                
                 -- Beim Aussteigen
                 if currentVehicle and DoesEntityExist(currentVehicle) then
-                    -- Sirene stumm schalten
                     SetVehicleHasMutedSirens(currentVehicle, true)
                     
                     if not Config.Settings.KeepLightsOnExit then
@@ -436,12 +581,29 @@ Citizen.CreateThread(function()
 end)
 
 -- ============================================
--- Native Check Funktion (Fallback)
+-- CLEANUP: Sounds stoppen wenn Resource stoppt
 -- ============================================
 
-if not IsVehicleSirenAudioOff then
-    IsVehicleSirenAudioOff = function(vehicle)
-        -- Können wir nicht direkt prüfen, also false zurückgeben
-        return false
+AddEventHandler('onResourceStop', function(resourceName)
+    if GetCurrentResourceName() ~= resourceName then return end
+    
+    -- Alle lokalen Sounds stoppen
+    if sirenSoundId then
+        StopSound(sirenSoundId)
+        ReleaseSoundId(sirenSoundId)
     end
-end
+    if hornSoundId then
+        StopSound(hornSoundId)
+        ReleaseSoundId(hornSoundId)
+    end
+    
+    -- Sounds von anderen Spielern stoppen
+    for netId, soundId in pairs(otherPlayersSirenSounds) do
+        StopSound(soundId)
+        ReleaseSoundId(soundId)
+    end
+    for netId, soundId in pairs(otherPlayersHornSounds) do
+        StopSound(soundId)
+        ReleaseSoundId(soundId)
+    end
+end)

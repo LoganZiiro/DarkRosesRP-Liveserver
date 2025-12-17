@@ -3,7 +3,7 @@ game 'gta5'
 
 author 'DarkRoses'
 description 'Sirenen System mit UI für Einsatzfahrzeuge'
-version '2.0.0'
+version '2.2.0'
 
 shared_scripts {
     'config.lua'
@@ -11,6 +11,10 @@ shared_scripts {
 
 client_scripts {
     'client/main.lua'
+}
+
+server_scripts {
+    'server/main.lua'
 }
 
 ui_page 'html/index.html'
