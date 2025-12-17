@@ -193,6 +193,8 @@ local function ToggleLights()
     
     lightsOn = not lightsOn
     
+    local netId = NetworkGetNetworkIdFromEntity(vehicle)
+    
     if not lightsOn then
         if sirenOn then
             sirenOn = false
@@ -202,8 +204,6 @@ local function ToggleLights()
                 ReleaseSoundId(sirenSoundId)
                 sirenSoundId = nil
             end
-            -- Server-Event
-            local netId = NetworkGetNetworkIdFromEntity(vehicle)
             TriggerServerEvent('DarkRoses_Sirene:StopSiren', netId)
             SendNUIMessage({ action = "updateSiren", state = false })
         end
@@ -211,6 +211,9 @@ local function ToggleLights()
     
     SetLightsState(vehicle, lightsOn)
     SendNUIMessage({ action = "updateLights", state = lightsOn })
+    
+    -- UI Sync für andere Insassen
+    TriggerServerEvent('DarkRoses_Sirene:ToggleLights', netId, lightsOn)
 end
 
 -- ============================================
@@ -256,6 +259,9 @@ local function ToggleSiren()
         lightsOn = true
         SetLightsState(vehicle, true)
         SendNUIMessage({ action = "updateLights", state = true })
+        -- Auch Lichter syncen
+        local netId = NetworkGetNetworkIdFromEntity(vehicle)
+        TriggerServerEvent('DarkRoses_Sirene:ToggleLights', netId, true)
     end
     
     sirenOn = not sirenOn
@@ -265,7 +271,7 @@ local function ToggleSiren()
     if sirenOn then
         -- Sirene AN
         PlaySirenSoundLocal(vehicle)
-        TriggerServerEvent('DarkRoses_Sirene:StartSiren', netId, GetCurrentToneSound())
+        TriggerServerEvent('DarkRoses_Sirene:StartSiren', netId, GetCurrentToneSound(), GetCurrentToneName())
     else
         -- Sirene AUS
         StopSirenSoundLocal()
@@ -296,11 +302,15 @@ local function ChangeSirenMode()
     
     DebugPrint("Modus gewechselt zu: " .. GetCurrentToneName())
     
+    local netId = NetworkGetNetworkIdFromEntity(vehicle)
+    
     -- Wenn Sirene läuft, Sound wechseln
     if sirenOn then
         PlaySirenSoundLocal(vehicle)
-        local netId = NetworkGetNetworkIdFromEntity(vehicle)
-        TriggerServerEvent('DarkRoses_Sirene:ChangeSirenMode', netId, GetCurrentToneSound())
+        TriggerServerEvent('DarkRoses_Sirene:ChangeSirenMode', netId, GetCurrentToneSound(), GetCurrentToneName())
+    else
+        -- Auch wenn Sirene aus ist, Modus für UI syncen
+        TriggerServerEvent('DarkRoses_Sirene:ChangeSirenMode', netId, GetCurrentToneSound(), GetCurrentToneName())
     end
     
     SendNUIMessage({ action = "updateMode", mode = GetCurrentToneName() })
@@ -450,6 +460,59 @@ AddEventHandler('DarkRoses_Sirene:StopHornSound', function(sourcePlayer, netId)
         StopSound(otherPlayersHornSounds[netId])
         ReleaseSoundId(otherPlayersHornSounds[netId])
         otherPlayersHornSounds[netId] = nil
+    end
+end)
+
+-- ============================================
+-- UI SYNCHRONISATION (für Fahrzeug-Insassen)
+-- ============================================
+
+RegisterNetEvent('DarkRoses_Sirene:SyncUI')
+AddEventHandler('DarkRoses_Sirene:SyncUI', function(sourcePlayer, netId, uiType, state, modeName)
+    -- Nicht für uns selbst (wir haben schon aktualisiert)
+    if sourcePlayer == GetPlayerServerId(PlayerId()) then return end
+    
+    -- Prüfe ob wir im gleichen Fahrzeug sitzen
+    local isEmergency, myVehicle = IsInEmergencyVehicle()
+    if not isEmergency or not myVehicle then return end
+    
+    local myNetId = NetworkGetNetworkIdFromEntity(myVehicle)
+    if myNetId ~= netId then return end
+    
+    -- Wir sind im gleichen Fahrzeug! UI aktualisieren
+    DebugPrint("UI Sync empfangen: " .. uiType)
+    
+    if uiType == 'lights' then
+        lightsOn = state
+        SendNUIMessage({ action = "updateLights", state = state })
+        
+    elseif uiType == 'siren' then
+        sirenOn = state
+        SendNUIMessage({ action = "updateSiren", state = state })
+        if modeName then
+            -- Finde den passenden Modus-Index
+            for i, tone in ipairs(currentTones) do
+                if tone.name == modeName then
+                    currentToneIndex = i
+                    break
+                end
+            end
+            SendNUIMessage({ action = "updateMode", mode = modeName })
+        end
+        
+    elseif uiType == 'mode' then
+        if modeName then
+            for i, tone in ipairs(currentTones) do
+                if tone.name == modeName then
+                    currentToneIndex = i
+                    break
+                end
+            end
+            SendNUIMessage({ action = "updateMode", mode = modeName })
+        end
+        
+    elseif uiType == 'horn' then
+        SendNUIMessage({ action = "updateHorn", state = state })
     end
 end)
 
