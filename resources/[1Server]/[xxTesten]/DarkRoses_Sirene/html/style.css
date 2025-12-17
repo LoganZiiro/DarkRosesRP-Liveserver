@@ -1,0 +1,232 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background: transparent;
+    overflow: hidden;
+    user-select: none;
+}
+
+#siren-ui {
+    position: fixed;
+    top: 50%;
+    right: 20px;
+    transform: translateY(-50%);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+#siren-ui.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-50%) translateX(20px);
+}
+
+.vehicle-badge {
+    background: linear-gradient(135deg, #e67e22, #d35400);
+    color: white;
+    padding: 8px 24px;
+    border-radius: 6px 6px 0 0;
+    font-weight: bold;
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-align: center;
+    box-shadow: 0 -2px 10px rgba(230, 126, 34, 0.4);
+}
+
+.siren-panel {
+    background: linear-gradient(180deg, #2c3e50 0%, #1a252f 100%);
+    border: 2px solid #3d5a73;
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+    padding: 20px;
+    min-width: 280px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Sirenen Modus Section */
+.mode-section {
+    text-align: center;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mode-label {
+    display: block;
+    color: #7f8c8d;
+    font-size: 12px;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+}
+
+.mode-value {
+    display: block;
+    color: #ecf0f1;
+    font-size: 32px;
+    font-weight: bold;
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px rgba(236, 240, 241, 0.3);
+}
+
+/* Buttons Container */
+.buttons-container {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.control-button {
+    flex: 1;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.control-button:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+.control-button:active {
+    transform: translateY(0);
+}
+
+.button-icon {
+    width: 32px;
+    height: 32px;
+    color: #95a5a6;
+    transition: color 0.2s ease;
+}
+
+.control-button.active .button-icon {
+    color: #f39c12;
+    filter: drop-shadow(0 0 8px rgba(243, 156, 18, 0.6));
+}
+
+.button-label {
+    color: #bdc3c7;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.toggle-indicator {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #34495e;
+    border: 2px solid #4a6278;
+    transition: all 0.3s ease;
+}
+
+.control-button.active .toggle-indicator {
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+    border-color: #f39c12;
+    box-shadow: 0 0 15px rgba(243, 156, 18, 0.6),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Keybinds Container */
+.keybinds-container {
+    display: flex;
+    justify-content: space-around;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    padding: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.keybind {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    padding: 8px 15px;
+    border-radius: 6px;
+    transition: background 0.2s ease;
+}
+
+.keybind:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.key {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(180deg, #4a5568 0%, #2d3748 100%);
+    border: 1px solid #5a6a7a;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ecf0f1;
+    font-weight: bold;
+    font-size: 16px;
+    box-shadow: 0 3px 0 #1a202c,
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    transition: all 0.1s ease;
+}
+
+.keybind:active .key,
+.keybind.pressed .key {
+    box-shadow: 0 1px 0 #1a202c;
+    transform: translateY(2px);
+    background: linear-gradient(180deg, #f39c12 0%, #d68910 100%);
+    border-color: #f39c12;
+}
+
+.keybind-label {
+    color: #7f8c8d;
+    font-size: 11px;
+    text-transform: capitalize;
+}
+
+/* Glow-Effekte */
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+.control-button.active .toggle-indicator {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Modus-Wechsel Animation */
+.mode-value.mode-change {
+    animation: modeSwitch 0.2s ease-out;
+}
+
+@keyframes modeSwitch {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.1); opacity: 0.7; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* Responsive */
+@media (max-height: 800px) {
+    .siren-panel {
+        padding: 15px;
+        min-width: 240px;
+    }
+    
+    .mode-value {
+        font-size: 26px;
+    }
+}
+
