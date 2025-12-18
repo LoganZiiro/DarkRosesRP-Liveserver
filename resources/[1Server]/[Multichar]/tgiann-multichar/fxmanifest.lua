@@ -1,7 +1,7 @@
 fx_version "cerulean"
 game "gta5"
 lua54 "yes"
-version "1.6.1"
+version "1.6.2"
 
 dependencies {
 	"ox_lib",
