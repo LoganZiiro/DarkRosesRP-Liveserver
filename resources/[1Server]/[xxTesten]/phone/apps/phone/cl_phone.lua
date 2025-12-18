@@ -276,8 +276,8 @@ end
 -- fix walking when call is started from vehicle
 CreateThread(function()
   while true do
-    Wait(1)
     if calling or onCall then
+      Wait(100) -- Prüfe alle 100ms während eines Anrufs (ausreichend für Animation-Check)
       if GetIsTaskActive(PlayerPedId(), 160) then
         StopAnimTask(PlayerPedId(), 'cellphone@', 'cellphone_text_to_call', 3.0)
         LoadAnimDict('cellphone@', function()
@@ -289,6 +289,8 @@ CreateThread(function()
           TaskPlayAnim(PlayerPedId(), 'cellphone@', 'cellphone_text_to_call', 3.0, 1.0, -1, 50, 0, false, false, false)
         end)
       end
+    else
+      Wait(1000) -- Nur alle Sekunde prüfen wenn nicht am Telefonieren
     end
   end
 end)

@@ -102,29 +102,20 @@ RegisterNetEvent("phone:updateBalance", function(newBalance)
   SendReactMessage("updateBalance", newBalance)
 end)
 
-CreateThread(function()
-  local playerDead = false
+-- Player Death Check Thread wurde entfernt - wird jetzt über Export vom Medicsystem gesteuert
+-- Export: exports['phone']:onPlayerDied() oder exports['phone']:onPlayerRevived()
 
-  while true do
-    local sleep = 1000
-    local player = PlayerId()
+-- Export-Funktion für andere Resources (z.B. Medicsystem) um Tod/Wiederbelebung zu melden
+function OnPlayerDied()
+  TriggerEvent('phone:playerDied')
+end
 
-    if NetworkIsPlayerActive(player) then
-      local playerPed = PlayerPedId()
+function OnPlayerRevived()
+  TriggerEvent('phone:playerRevived')
+end
 
-      if IsPedFatallyInjured(playerPed) and not playerDead then
-        sleep = 0
-        playerDead = true
-        TriggerEvent('phone:playerDied')
-      elseif not IsPedFatallyInjured(playerPed) and playerDead then
-        sleep = 0
-        playerDead = false
-      end
-    end
-
-    Wait(sleep)
-  end
-end)
+exports('onPlayerDied', OnPlayerDied)
+exports('onPlayerRevived', OnPlayerRevived)
 
 if not Config.OpenPhoneWhilstDead then
   AddEventHandler('phone:playerDied', function()
@@ -136,8 +127,8 @@ end
 if Config.WalkWhenOpen then
   CreateThread(function()
     while true do
-      Wait(0)
       if Phone.Open then
+        Wait(0)
         if not cameraFocus then
           DisableAllControlActions(0)
           DisableAllControlActions(2)
@@ -158,6 +149,8 @@ if Config.WalkWhenOpen then
 
         -- push to talk
         EnableControlAction(0, 249, true)
+      else
+        Wait(500) -- Nur alle 500ms prüfen wenn Handy geschlossen
       end
     end
   end)

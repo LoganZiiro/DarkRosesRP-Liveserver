@@ -323,6 +323,15 @@ Phone.API.RegisterServerEvent('phone:addBalance', function(src, amount)
   return false
 end)
 
+-- Export for other resources to handle player death/revive (server-side)
+exports('onPlayerDied', function(source)
+  TriggerClientEvent('phone:playerDied', source)
+end)
+
+exports('onPlayerRevived', function(source)
+  TriggerClientEvent('phone:playerRevived', source)
+end)
+
 -- Export for other resources to add balance
 exports('addPhoneBalance', function(source, amount)
   if not Config.BalanceSystem.enabled then
