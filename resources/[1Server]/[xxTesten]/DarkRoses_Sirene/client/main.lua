@@ -469,9 +469,6 @@ end)
 
 RegisterNetEvent('DarkRoses_Sirene:SyncUI')
 AddEventHandler('DarkRoses_Sirene:SyncUI', function(sourcePlayer, netId, uiType, state, modeName)
-    -- Nicht für uns selbst (wir haben schon aktualisiert)
-    if sourcePlayer == GetPlayerServerId(PlayerId()) then return end
-    
     -- Prüfe ob wir im gleichen Fahrzeug sitzen
     local isEmergency, myVehicle = IsInEmergencyVehicle()
     if not isEmergency or not myVehicle then return end
@@ -480,17 +477,23 @@ AddEventHandler('DarkRoses_Sirene:SyncUI', function(sourcePlayer, netId, uiType,
     if myNetId ~= netId then return end
     
     -- Wir sind im gleichen Fahrzeug! UI aktualisieren
-    DebugPrint("UI Sync empfangen: " .. uiType)
+    DebugPrint("UI Sync empfangen: " .. uiType .. " von Spieler " .. sourcePlayer)
     
     if uiType == 'lights' then
         lightsOn = state
+        -- Auch Fahrzeug-Status setzen
+        if state then
+            SetVehicleSiren(myVehicle, true)
+            SetVehicleHasMutedSirens(myVehicle, true)
+        else
+            SetVehicleSiren(myVehicle, false)
+        end
         SendNUIMessage({ action = "updateLights", state = state })
         
     elseif uiType == 'siren' then
         sirenOn = state
         SendNUIMessage({ action = "updateSiren", state = state })
         if modeName then
-            -- Finde den passenden Modus-Index
             for i, tone in ipairs(currentTones) do
                 if tone.name == modeName then
                     currentToneIndex = i
@@ -514,6 +517,64 @@ AddEventHandler('DarkRoses_Sirene:SyncUI', function(sourcePlayer, netId, uiType,
     elseif uiType == 'horn' then
         SendNUIMessage({ action = "updateHorn", state = state })
     end
+end)
+
+-- ============================================
+-- ACTION BLOCKED (Server hat Aktion abgelehnt)
+-- ============================================
+
+RegisterNetEvent('DarkRoses_Sirene:ActionBlocked')
+AddEventHandler('DarkRoses_Sirene:ActionBlocked', function(netId, actionType, correctState)
+    DebugPrint("Aktion blockiert: " .. actionType .. " - korrekter Status: " .. tostring(correctState))
+    
+    -- UI auf korrekten Status zurücksetzen
+    if actionType == 'lights' then
+        lightsOn = correctState
+        SendNUIMessage({ action = "updateLights", state = correctState })
+        
+        -- Fahrzeug-Status auch korrigieren
+        local isEmergency, vehicle = IsInEmergencyVehicle()
+        if isEmergency and vehicle then
+            if correctState then
+                SetVehicleSiren(vehicle, true)
+                SetVehicleHasMutedSirens(vehicle, true)
+            else
+                SetVehicleSiren(vehicle, false)
+            end
+        end
+        
+    elseif actionType == 'siren' then
+        sirenOn = correctState
+        SendNUIMessage({ action = "updateSiren", state = correctState })
+        
+        -- Sound korrigieren
+        if correctState and not sirenSoundId then
+            local isEmergency, vehicle = IsInEmergencyVehicle()
+            if isEmergency then
+                PlaySirenSoundLocal(vehicle)
+            end
+        elseif not correctState and sirenSoundId then
+            StopSirenSoundLocal()
+        end
+    end
+end)
+
+-- Horn blockiert
+RegisterNetEvent('DarkRoses_Sirene:HornBlocked')
+AddEventHandler('DarkRoses_Sirene:HornBlocked', function(netId)
+    DebugPrint("Horn blockiert - anderer Spieler benutzt es bereits")
+    
+    -- Horn-Status zurücksetzen
+    hornActive = false
+    
+    -- Lokalen Sound stoppen falls gestartet
+    if hornSoundId then
+        StopSound(hornSoundId)
+        ReleaseSoundId(hornSoundId)
+        hornSoundId = nil
+    end
+    
+    SendNUIMessage({ action = "updateHorn", state = false })
 end)
 
 -- ============================================
@@ -640,6 +701,78 @@ Citizen.CreateThread(function()
         end
         
         Citizen.Wait(sleep)
+    end
+end)
+
+-- ============================================
+-- WICHTIG: Native Sirenen bei ALLEN Fahrzeugen stumm schalten!
+-- Das verhindert dass neu gejoinnte Spieler die GTA-Sirene hören
+-- ============================================
+
+Citizen.CreateThread(function()
+    while true do
+        -- Alle Fahrzeuge im Umkreis prüfen
+        local vehicles = GetGamePool('CVehicle')
+        
+        for _, vehicle in ipairs(vehicles) do
+            if DoesEntityExist(vehicle) then
+                local vehicleClass = GetVehicleClass(vehicle)
+                
+                -- Nur Einsatzfahrzeuge (Klasse 18)
+                if vehicleClass == 18 then
+                    -- IMMER die native Sirene stumm schalten!
+                    if IsVehicleSirenOn(vehicle) then
+                        SetVehicleHasMutedSirens(vehicle, true)
+                    end
+                end
+            end
+        end
+        
+        Citizen.Wait(500)
+    end
+end)
+
+-- ============================================
+-- STATE SYNCHRONISATION
+-- Fragt beim Spawnen den Server nach aktiven Sirenen
+-- ============================================
+
+local hasRequestedState = false
+
+Citizen.CreateThread(function()
+    -- Warte bis Spieler vollständig geladen ist
+    while not NetworkIsPlayerActive(PlayerId()) do
+        Citizen.Wait(100)
+    end
+    
+    -- Kurz warten damit alles geladen ist
+    Citizen.Wait(2000)
+    
+    -- Status vom Server anfragen
+    if not hasRequestedState then
+        hasRequestedState = true
+        TriggerServerEvent('DarkRoses_Sirene:RequestState')
+        DebugPrint("State vom Server angefragt")
+    end
+end)
+
+-- Status vom Server empfangen
+RegisterNetEvent('DarkRoses_Sirene:ReceiveState')
+AddEventHandler('DarkRoses_Sirene:ReceiveState', function(serverSirens, serverLights)
+    DebugPrint("State vom Server empfangen: " .. (serverSirens and #serverSirens or 0) .. " aktive Sirenen")
+    
+    -- Für jede aktive Sirene den Sound starten
+    for netId, sirenData in pairs(serverSirens) do
+        local vehicle = NetworkGetEntityFromNetworkId(netId)
+        
+        if vehicle and vehicle ~= 0 and DoesEntityExist(vehicle) then
+            -- Sound starten
+            local soundId = GetSoundId()
+            PlaySoundFromEntity(soundId, sirenData.sound, vehicle, 0, true, 0)
+            otherPlayersSirenSounds[netId] = soundId
+            
+            DebugPrint("Sirene gestartet für NetId " .. netId .. ": " .. sirenData.sound)
+        end
     end
 end)
 
