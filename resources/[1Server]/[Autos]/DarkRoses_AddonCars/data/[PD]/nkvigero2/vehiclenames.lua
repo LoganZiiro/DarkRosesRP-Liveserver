@@ -1,0 +1,126 @@
+local data = {
+    -- Model name
+    ["nkvigero2"] = "Vigero Police Interceptor",
+    -- Callsigns Left
+    ["NKVIG2_CSIGN_L0"] = "Num. O",
+    ["NKVIG2_CSIGN_L1"] = "Num. 1",
+    ["NKVIG2_CSIGN_L2"] = "Num. 2",
+    ["NKVIG2_CSIGN_L3"] = "Num. 3",
+    ["NKVIG2_CSIGN_L4"] = "Num. 4",
+    ["NKVIG2_CSIGN_L5"] = "Num. 5",
+    ["NKVIG2_CSIGN_L6"] = "Num. 6",
+    ["NKVIG2_CSIGN_L7"] = "Num. 7",
+    ["NKVIG2_CSIGN_L8"] = "Num. 8",
+    ["NKVIG2_CSIGN_L9"] = "Num. 9",
+    -- Callsigns Center
+    ["NKVIG2_CSIGN_C0"] = "Num. 0",
+    ["NKVIG2_CSIGN_C1"] = "Num. 1",
+    ["NKVIG2_CSIGN_C2"] = "Num. 2",
+    ["NKVIG2_CSIGN_C3"] = "Num. 3",
+    ["NKVIG2_CSIGN_C4"] = "Num. 4",
+    ["NKVIG2_CSIGN_C5"] = "Num. 5",
+    ["NKVIG2_CSIGN_C6"] = "Num. 6",
+    ["NKVIG2_CSIGN_C7"] = "Num. 7",
+    ["NKVIG2_CSIGN_C8"] = "Num. 8",
+    ["NKVIG2_CSIGN_C9"] = "Num. 9",
+    -- Callsigns Right
+    ["NKVIG2_CSIGN_R0"] = "Num. 0",
+    ["NKVIG2_CSIGN_R1"] = "Num. 1",
+    ["NKVIG2_CSIGN_R2"] = "Num. 2",
+    ["NKVIG2_CSIGN_R3"] = "Num. 3",
+    ["NKVIG2_CSIGN_R4"] = "Num. 4",
+    ["NKVIG2_CSIGN_R5"] = "Num. 5",
+    ["NKVIG2_CSIGN_R6"] = "Num. 6",
+    ["NKVIG2_CSIGN_R7"] = "Num. 7",
+    ["NKVIG2_CSIGN_R8"] = "Num. 8",
+    ["NKVIG2_CSIGN_R9"] = "Num. 9",
+    -- Callsigns Boot Left
+    ["NKVIG2_CSIGN_RL0"] = "Num. 0",
+    ["NKVIG2_CSIGN_RL1"] = "Num. 1",
+    ["NKVIG2_CSIGN_RL2"] = "Num. 2",
+    ["NKVIG2_CSIGN_RL3"] = "Num. 3",
+    ["NKVIG2_CSIGN_RL4"] = "Num. 4",
+    ["NKVIG2_CSIGN_RL5"] = "Num. 5",
+    ["NKVIG2_CSIGN_RL6"] = "Num. 6",
+    ["NKVIG2_CSIGN_RL7"] = "Num. 7",
+    ["NKVIG2_CSIGN_RL8"] = "Num. 8",
+    ["NKVIG2_CSIGN_RL9"] = "Num. 9",
+    -- Callsigns Boot Right
+    ["NKVIG2_CSIGN_RR0"] = "Num. 0",
+    ["NKVIG2_CSIGN_RR1"] = "Num. 1",
+    ["NKVIG2_CSIGN_RR2"] = "Num. 2",
+    ["NKVIG2_CSIGN_RR3"] = "Num. 3",
+    ["NKVIG2_CSIGN_RR4"] = "Num. 4",
+    ["NKVIG2_CSIGN_RR5"] = "Num. 5",
+    ["NKVIG2_CSIGN_RR6"] = "Num. 6",
+    ["NKVIG2_CSIGN_RR7"] = "Num. 7",
+    ["NKVIG2_CSIGN_RR8"] = "Num. 8",
+    ["NKVIG2_CSIGN_RR9"] = "Num. 9",
+    -- Callsigns Letters
+    ["NKVIG2_CSIGN_A"] = "Char. A",
+    ["NKVIG2_CSIGN_B"] = "Char. B",
+    ["NKVIG2_CSIGN_C"] = "Char. C",
+    ["NKVIG2_CSIGN_D"] = "Char. D",
+    ["NKVIG2_CSIGN_E"] = "Char. E",
+    ["NKVIG2_CSIGN_F"] = "Char. F",
+    -- ALPR's
+    ["NKVIG2_ALPRS"] = "Lightbar ALPR's",
+    ["NKVIG2_ALPROLD1"] = "Old Type ALPR Front",
+    ["NKVIG2_ALPROLD2"] = "Old Type ALPR Rear",
+    ["NKVIG2_ALPROLD3"] = "Old Type ALPR Together",
+    -- Rank System
+    ["NKVIG2_PUNIT_L"] = "Black Patrol Unit",
+    ["NKVIG2_COMM_L"] = "Black Command",
+    ["NKVIG2_SVISOR_L"] = "Black Supervisor",
+    ["NKVIG2_K9UNIT_L"] = "Black K9 Unit",
+    ["NKVIG2_GUNIT_L"] = "Black Gang Unit",
+    ["NKVIG2_BSQUAD_L"] = "Black Bomb Squad",
+    -- Rank System White
+    ["NKVIG2_PUNIT_L_W"] = "White Patrol Unit",
+    ["NKVIG2_COMM_L_W"] = "White Command",
+    ["NKVIG2_SVISOR_L_W"] = "White Supervisor",
+    ["NKVIG2_K9UNIT_L_W"] = "White K9 Unit",
+    ["NKVIG2_GUNIT_L_W"] = "White Gang Unit",
+    ["NKVIG2_BSQUAD_L_W"] = "White Bomb Squad",
+    -- Spotlights
+    ["NKVIG2_SLIGHTB"] = "Folded Spotlight",
+    ["NKVIG2_SLIGHTC"] = "One Unfolded Spotlight",
+    ["NKVIG2_SLIGHTD"] = "Folded Spotlights",
+    ["NKVIG2_SLIGHTE"] = "One Folded Spotlight",
+    ["NKVIG2_SLIGHTF"] = "Unfolded Spotlights",
+    -- Loudspeaker
+    ["NKVIG2_LSPEAKER"] = "Pushbar Loudspeaker",
+    -- Antennas
+    ["NKVIG2_ANT_1A"] = "Antennas Opt. 1",
+    ["NKVIG2_ANT_1B"] = "Antennas Opt. 2",
+    ["NKVIG2_ANT_1C"] = "Antennas Opt. 3",
+    ["NKVIG2_ANT_1D"] = "Antennas Opt. 4",
+
+    ["NKVIG2_ANT_2A"] = "Antennas Opt. 1",
+    ["NKVIG2_ANT_3A"] = "Antennas Opt. 2",
+    ["NKVIG2_ANT_2C"] = "Antennas Opt. 3",
+    ["NKVIG2_ANT_3B"] = "Antennas Opt. 4",
+    ["NKVIG2_ANT_2D"] = "Antennas Opt. 5",
+    ["NKVIG2_ANT_3C"] = "Antennas Opt. 6",
+    ["NKVIG2_ANT_2E"] = "Antennas Opt. 7",
+    ["NKVIG2_ANT_3D"] = "Antennas Opt. 8",
+    ["NKVIG2_ANT_2EF"] = "Antennas Opt. 9",
+    ["NKVIG2_ANT_3E"] = "Antennas Opt. 10",
+    ["NKVIG2_ANT_2G"] = "Antennas Opt. 11",
+    ["NKVIG2_ANT_3F"] = "Antennas Opt. 12",
+    -- Police equipment
+    ["NKVIG2_EQUIP"] = "Police Interior Equipment",
+    -- Trunk Supplies
+    ["NKVIG2_TSUPPL"] = "Police Trunk Supplies",
+    -- Disable Spoiler (misc_j)
+    ["NULL"] = "Without Spoiler",
+    -- Liveries
+    ["NKVIG2_LIVLSPD"] = "LSPD Livery",
+    ["NKVIG2_LIVLSPD_G"] = "Police (Ghost) Livery",
+    ["NKVIG2_LIVBCSO"] = "BCSO Livery",
+    ["NKVIG2_LIVSAST"] = "SAST Livery",
+}
+
+for entryHash, entryValue in pairs(data) do
+    AddTextEntry(entryHash, entryValue)
+end
