@@ -139,13 +139,13 @@ Config.DeleteAfterExpiredDays = 30  -- Erhöht auf 30 Tage, da wir jetzt ein Sta
 -- Jobs mit Zugriff auf alle Lager (ohne Passwort)
 -- Diese Jobs können in alle nicht-anonymen Lager einsehen
 Config.AuthorizedJobs = {
-    'test',    -- Developer
+    'police',    -- Developer
     -- Weitere Jobs können hier hinzugefügt werden
 }
 
 -- Job der abgelaufene Lager weitergeben kann (Verlosung)
 -- Dieser Job kann Lager die nicht bezahlt wurden an Spieler in der Nähe weitergeben
-Config.StorageTransferJob = 'test'  -- Ändere dies zu deinem gewünschten Job (z.B. 'police', 'realestateagent', etc.)
+Config.StorageTransferJob = 'police'  -- Ändere dies zu deinem gewünschten Job (z.B. 'police', 'realestateagent', etc.)
 
 -- Maximale Entfernung für Spieler bei der Verlosung (in Metern)
 Config.TransferMaxDistance = 50.0
