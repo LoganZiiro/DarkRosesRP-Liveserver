@@ -20,37 +20,42 @@ local function getPlayerPed()
     return PlayerPedId()
 end
 
-local localeImpl
-local localeSet
+local localeData = {}
+local currentLocale
+
+local function loadLocaleFile(localeCode)
+    local resource = GetCurrentResourceName()
+    local path = ('locales/%s.json'):format(localeCode)
+    local content = LoadResourceFile(resource, path)
+    if not content then return false end
+
+    local ok, parsed = pcall(json.decode, content)
+    if not ok or type(parsed) ~= 'table' then
+        print(('[DarkRoses_Dealer] Failed to decode locale %s: %s'):format(localeCode, tostring(parsed)))
+        return false
+    end
+
+    localeData = parsed
+    currentLocale = localeCode
+    return true
+end
+
 local function ensureLocale()
-    if not localeSet and Config.Locale and lib and lib.setLocale then
-        pcall(function()
-            lib.setLocale(Config.Locale)
-            localeSet = true
-        end)
+    if currentLocale then return true end
+
+    local preferred = (Config.Locale or GetConvar('ox:locale', 'en')):lower()
+    if not loadLocaleFile(preferred) and preferred ~= 'en' then
+        loadLocaleFile('en')
     end
 
-    if not localeImpl then
-        local ok, fn = pcall(function()
-            return lib.locale()
-        end)
-
-        if ok and type(fn) == 'function' then
-            localeImpl = fn
-        end
-    end
-
-    return localeImpl
+    return currentLocale ~= nil
 end
 
 local function locale(key, replacements)
-    local translator = ensureLocale()
-    if translator then
-        return translator(key, replacements)
-    end
+    ensureLocale()
+    local value = (localeData and localeData[key]) or key or ''
 
-    local value = key or ''
-    if replacements then
+    if replacements and type(value) == 'string' then
         for placeholder, replacement in pairs(replacements) do
             value = value:gsub('{{' .. placeholder .. '}}', tostring(replacement))
         end
