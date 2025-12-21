@@ -1,5 +1,5 @@
 {
-  "adminGroup": "admin",
+  "adminGroup": "command",
   "debugEnable": false,
   "keybind": "f9"
 }
