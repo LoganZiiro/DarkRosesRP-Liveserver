@@ -11,7 +11,8 @@ version '0.1.0'
 dependencies {
     'es_extended',
     'oxmysql',
-    'ox_lib'
+    'ox_lib',
+    'phone'
 }
 
 shared_scripts {

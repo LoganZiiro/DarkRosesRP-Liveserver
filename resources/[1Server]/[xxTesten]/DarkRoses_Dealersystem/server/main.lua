@@ -49,6 +49,29 @@ local function sendLocaleNotification(src, titleKey, bodyKey, notifType, replace
     )
 end
 
+local function sendPhoneAssignment(PlayerData, assignment)
+    if not PlayerData or not assignment or not assignment.location then return end
+
+    local coords = assignment.location.coords
+    local gps = coords and { x = coords.x, y = coords.y, z = coords.z } or nil
+    local message = locale('sms_new_body', {
+        label = assignment.location.label,
+        amount = assignment.amount,
+        product = assignment.product.label
+    })
+    local sender = locale('sms_new_title')
+
+    local ok, result = pcall(function()
+        return exports['phone']:sendSMS(PlayerData.source, sender, message, gps, nil)
+    end)
+
+    if not ok then
+        debugPrint('phone SMS export error: %s', result)
+    elseif result == false then
+        debugPrint('phone SMS export returned false for %s', tostring(PlayerData.source))
+    end
+end
+
 local function loadLocations()
     local rows = MySQL.query.await('SELECT id, label, x, y, z, heading, ped_model FROM darkroses_dealer_locations ORDER BY id ASC', {})
     DealerLocations = {}
@@ -279,6 +302,7 @@ local function assignDelivery(PlayerData)
     sendLocaleNotification(PlayerData.source, 'sms_new_title', 'notify_assignment_created', 'info', {
         label = assignment.location.label
     })
+    sendPhoneAssignment(PlayerData, assignment)
 end
 
 local function handleSignup(source)

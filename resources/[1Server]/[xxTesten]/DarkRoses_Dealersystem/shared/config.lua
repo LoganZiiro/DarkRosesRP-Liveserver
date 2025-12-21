@@ -1,7 +1,7 @@
 Config = {}
 
 -- Allgemeine Einstellungen
-Config.Debug = false
+Config.Debug = true
 Config.NotificationDuration = 8000
 Config.PayoutAccount = 'black_money' -- Konto auf das der Gewinn gebucht wird
 
@@ -11,7 +11,7 @@ Config.EntryPed = {
     coords = vec4(-1172.22, -1570.46, 4.495, 32.0),
     scenario = 'WORLD_HUMAN_DRUG_DEALER',
     blip = {
-        enabled = true,
+        enabled = false,
         sprite = 501,
         colour = 25,
         scale = 0.8
@@ -29,25 +29,18 @@ Config.Customer = {
 -- Produkte & Preise
 Config.Products = {
     {
-        item = 'weed_pooch',
+        item = 'bread',
         label = 'Marihuana-Päckchen',
         min = 2,
         max = 5,
         price = 450
     },
     {
-        item = 'coke_pooch',
+        item = 'water',
         label = 'Kokain-Päckchen',
         min = 1,
         max = 3,
         price = 750
-    },
-    {
-        item = 'meth_pooch',
-        label = 'Meth-Päckchen',
-        min = 1,
-        max = 2,
-        price = 680
     }
 }
 
