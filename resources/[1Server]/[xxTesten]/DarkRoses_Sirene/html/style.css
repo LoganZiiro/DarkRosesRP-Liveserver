@@ -11,6 +11,10 @@ body {
     user-select: none;
 }
 
+/* ============================================
+   VERTIKALES LAYOUT (Original)
+   ============================================ */
+
 #siren-ui {
     position: fixed;
     top: 50%;
@@ -25,23 +29,10 @@ body {
     transform: translateY(-50%) translateX(20px);
 }
 
-.vehicle-badge {
-    background: linear-gradient(135deg, #e67e22, #d35400);
-    color: white;
-    padding: 8px 24px;
-    border-radius: 6px 6px 0 0;
-    font-weight: bold;
-    font-size: 14px;
-    letter-spacing: 2px;
-    text-align: center;
-    box-shadow: 0 -2px 10px rgba(230, 126, 34, 0.4);
-}
-
 .siren-panel {
     background: linear-gradient(180deg, #2c3e50 0%, #1a252f 100%);
     border: 2px solid #3d5a73;
-    border-top: none;
-    border-radius: 0 0 12px 12px;
+    border-radius: 12px;
     padding: 20px;
     min-width: 280px;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5),
@@ -230,3 +221,208 @@ body {
     }
 }
 
+/* ============================================
+   HORIZONTALES LAYOUT - 1:1 wie Vertikal
+   ============================================ */
+
+#siren-ui-horizontal {
+    position: fixed;
+    bottom: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+#siren-ui-horizontal.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(20px);
+}
+
+/* Hauptcontainer horizontal */
+.h-main-container {
+    display: flex;
+    align-items: stretch;
+    gap: 15px;
+    background: linear-gradient(180deg, #2c3e50 0%, #1a252f 100%);
+    border: 2px solid #3d5a73;
+    border-radius: 12px;
+    padding: 15px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Sirenen Modus Section - horizontal */
+.h-mode-section {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 15px 25px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    min-width: 140px;
+}
+
+.h-mode-label {
+    display: block;
+    color: #7f8c8d;
+    font-size: 10px;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+}
+
+.h-mode-value {
+    display: block;
+    color: #ecf0f1;
+    font-size: 24px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    text-shadow: 0 0 20px rgba(236, 240, 241, 0.3);
+}
+
+.h-mode-value.mode-change {
+    animation: modeSwitch 0.2s ease-out;
+}
+
+/* Control Buttons - horizontal */
+.h-control-button {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 12px 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 80px;
+}
+
+.h-control-button:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+.h-control-button:active {
+    transform: translateY(0);
+}
+
+.h-button-icon {
+    width: 28px;
+    height: 28px;
+    color: #95a5a6;
+    transition: color 0.2s ease;
+}
+
+.h-control-button.active .h-button-icon {
+    color: #f39c12;
+    filter: drop-shadow(0 0 8px rgba(243, 156, 18, 0.6));
+}
+
+.h-button-label {
+    color: #bdc3c7;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.h-toggle-indicator {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #34495e;
+    border: 2px solid #4a6278;
+    transition: all 0.3s ease;
+}
+
+.h-control-button.active .h-toggle-indicator {
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+    border-color: #f39c12;
+    box-shadow: 0 0 15px rgba(243, 156, 18, 0.6),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.2);
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Keybinds Container - horizontal */
+.h-keybinds-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    padding: 10px 15px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.h-keybind {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 5px 8px;
+    border-radius: 6px;
+    transition: background 0.2s ease;
+}
+
+.h-keybind:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.h-key {
+    width: 30px;
+    height: 30px;
+    background: linear-gradient(180deg, #4a5568 0%, #2d3748 100%);
+    border: 1px solid #5a6a7a;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ecf0f1;
+    font-weight: bold;
+    font-size: 14px;
+    box-shadow: 0 3px 0 #1a202c,
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    transition: all 0.1s ease;
+}
+
+.h-keybind:active .h-key,
+.h-keybind.pressed .h-key {
+    box-shadow: 0 1px 0 #1a202c;
+    transform: translateY(2px);
+    background: linear-gradient(180deg, #f39c12 0%, #d68910 100%);
+    border-color: #f39c12;
+}
+
+.h-keybind-label {
+    color: #7f8c8d;
+    font-size: 11px;
+    text-transform: capitalize;
+}
+
+/* Responsive für horizontales Layout */
+@media (max-width: 700px) {
+    .h-main-container {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .h-mode-section {
+        width: 100%;
+    }
+    
+    .h-keybinds-container {
+        flex-direction: row;
+        width: 100%;
+        justify-content: space-around;
+    }
+    
+    .h-keybind {
+        flex-direction: column;
+    }
+}

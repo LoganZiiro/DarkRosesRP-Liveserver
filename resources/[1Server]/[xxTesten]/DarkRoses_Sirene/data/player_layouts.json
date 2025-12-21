@@ -1,0 +1,12 @@
+{
+    "description": "Spieler-Layout-Einstellungen. Standard ist 'horizontal' für alle Spieler.",
+    "default_layout": "horizontal",
+    "players": {
+        "discord:34876631458591540": "vertical"
+    },
+    "layout_options": {
+        "horizontal": "Horizontales Menü (Standard)",
+        "vertical": "Vertikales Menü (Premium/Admin)"
+    }
+}
+

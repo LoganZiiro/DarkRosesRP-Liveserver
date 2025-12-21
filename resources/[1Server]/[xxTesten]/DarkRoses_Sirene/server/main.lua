@@ -2,6 +2,78 @@
 -- Server-seitiges Script für Sound- und UI-Synchronisation
 
 -- ============================================
+-- PLAYER LAYOUT SYSTEM
+-- Lädt Layout-Einstellungen aus JSON
+-- ============================================
+
+local playerLayouts = {}
+local defaultLayout = "horizontal"
+
+-- JSON Datei laden
+local function LoadPlayerLayouts()
+    local resourcePath = GetResourcePath(GetCurrentResourceName())
+    local filePath = resourcePath .. "/data/player_layouts.json"
+    
+    local file = io.open(filePath, "r")
+    if file then
+        local content = file:read("*all")
+        file:close()
+        
+        local success, data = pcall(json.decode, content)
+        if success and data then
+            playerLayouts = data.players or {}
+            defaultLayout = data.default_layout or "horizontal"
+            print("[DarkRoses Sirene] Layout-Konfiguration geladen: " .. #playerLayouts .. " Spieler-Einträge")
+        else
+            print("[DarkRoses Sirene] Fehler beim Parsen der Layout-Datei")
+        end
+    else
+        print("[DarkRoses Sirene] Layout-Datei nicht gefunden, verwende Standard-Layout: " .. defaultLayout)
+    end
+end
+
+-- Layout-Datei bei Resource-Start laden
+LoadPlayerLayouts()
+
+-- Layout für einen Spieler abrufen
+local function GetPlayerLayout(source)
+    local identifiers = GetPlayerIdentifiers(source)
+    
+    for _, identifier in ipairs(identifiers) do
+        if playerLayouts[identifier] then
+            return playerLayouts[identifier]
+        end
+    end
+    
+    return defaultLayout
+end
+
+-- Spieler fragt sein Layout an
+RegisterNetEvent('DarkRoses_Sirene:RequestLayout')
+AddEventHandler('DarkRoses_Sirene:RequestLayout', function()
+    local source = source
+    local layout = GetPlayerLayout(source)
+    TriggerClientEvent('DarkRoses_Sirene:SetLayout', source, layout)
+end)
+
+-- Admin-Befehl zum Neuladen der Layout-Datei
+RegisterCommand('sirenreloadlayouts', function(source, args, rawCommand)
+    if source == 0 then
+        -- Server-Konsole
+        LoadPlayerLayouts()
+        print("[DarkRoses Sirene] Layouts neu geladen!")
+    else
+        -- Spieler - hier könntest du eine Permission-Prüfung hinzufügen
+        LoadPlayerLayouts()
+        TriggerClientEvent('chat:addMessage', source, {
+            color = {255, 165, 0},
+            multiline = true,
+            args = {"DarkRoses Sirene", "Layouts wurden neu geladen!"}
+        })
+    end
+end, true)
+
+-- ============================================
 -- STATE SYNCHRONISATION
 -- Speichert alle aktiven Sirenen für neue Spieler
 -- ============================================
@@ -209,4 +281,3 @@ AddEventHandler('DarkRoses_Sirene:StopHorn', function(netId)
     TriggerClientEvent('DarkRoses_Sirene:StopHornSound', -1, source, netId)
     TriggerClientEvent('DarkRoses_Sirene:SyncUI', -1, source, netId, 'horn', false, nil)
 end)
-

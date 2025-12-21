@@ -2,8 +2,8 @@ fx_version 'cerulean'
 game 'gta5'
 
 author 'DarkRoses'
-description 'Sirenen System mit UI für Einsatzfahrzeuge'
-version '2.2.0'
+description 'Sirenen System mit UI für Einsatzfahrzeuge - Horizontales & Vertikales Layout'
+version '2.4.0'
 
 shared_scripts {
     'config.lua'
@@ -22,6 +22,6 @@ ui_page 'html/index.html'
 files {
     'html/index.html',
     'html/style.css',
-    'html/script.js'
+    'html/script.js',
+    'data/player_layouts.json'
 }
-

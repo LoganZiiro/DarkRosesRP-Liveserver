@@ -1,6 +1,6 @@
 -- DarkRoses Sirenen System
 -- Client-seitiges Script mit Config-Unterstützung
--- Version 2.3 - Vollständige Multiplayer Synchronisation
+-- Version 2.4 - Horizontales/Vertikales Layout System
 
 local isUIOpen = false
 local lightsOn = false
@@ -9,6 +9,9 @@ local currentToneIndex = 1
 local hornActive = false
 local currentVehicle = nil
 local currentVehicleModel = nil
+
+-- Layout System
+local playerLayout = "horizontal" -- Standard: horizontal
 
 -- Sound IDs
 local sirenSoundId = nil
@@ -127,6 +130,9 @@ local function LoadVehicleSirens(vehicle)
     
     DebugPrint("Fahrzeug: " .. modelName .. " - " .. #currentTones .. " Sirenen geladen")
     
+    -- Anzahl der Modi an UI senden
+    SendNUIMessage({ action = "setTotalModes", count = #currentTones })
+    
     return currentTones
 end
 
@@ -155,7 +161,8 @@ local function ToggleUI(show)
     isUIOpen = show
     SendNUIMessage({
         action = "toggleUI",
-        show = show
+        show = show,
+        layout = playerLayout
     })
 end
 
@@ -313,7 +320,12 @@ local function ChangeSirenMode()
         TriggerServerEvent('DarkRoses_Sirene:ChangeSirenMode', netId, GetCurrentToneSound(), GetCurrentToneName())
     end
     
-    SendNUIMessage({ action = "updateMode", mode = GetCurrentToneName() })
+    -- Mode Index für horizontales Layout (0-basiert)
+    SendNUIMessage({ 
+        action = "updateMode", 
+        mode = GetCurrentToneName(),
+        modeIndex = currentToneIndex - 1
+    })
 end
 
 -- ============================================
@@ -500,7 +512,11 @@ AddEventHandler('DarkRoses_Sirene:SyncUI', function(sourcePlayer, netId, uiType,
                     break
                 end
             end
-            SendNUIMessage({ action = "updateMode", mode = modeName })
+            SendNUIMessage({ 
+                action = "updateMode", 
+                mode = modeName,
+                modeIndex = currentToneIndex - 1
+            })
         end
         
     elseif uiType == 'mode' then
@@ -511,7 +527,11 @@ AddEventHandler('DarkRoses_Sirene:SyncUI', function(sourcePlayer, netId, uiType,
                     break
                 end
             end
-            SendNUIMessage({ action = "updateMode", mode = modeName })
+            SendNUIMessage({ 
+                action = "updateMode", 
+                mode = modeName,
+                modeIndex = currentToneIndex - 1
+            })
         end
         
     elseif uiType == 'horn' then
@@ -575,6 +595,25 @@ AddEventHandler('DarkRoses_Sirene:HornBlocked', function(netId)
     end
     
     SendNUIMessage({ action = "updateHorn", state = false })
+end)
+
+-- ============================================
+-- LAYOUT SYSTEM
+-- ============================================
+
+-- Layout vom Server empfangen
+RegisterNetEvent('DarkRoses_Sirene:SetLayout')
+AddEventHandler('DarkRoses_Sirene:SetLayout', function(layout)
+    playerLayout = layout
+    DebugPrint("Layout gesetzt: " .. layout)
+    
+    -- UI aktualisieren wenn bereits offen
+    if isUIOpen then
+        SendNUIMessage({
+            action = "setLayout",
+            layout = layout
+        })
+    end
 end)
 
 -- ============================================
@@ -642,13 +681,21 @@ Citizen.CreateThread(function()
                 
                 SendNUIMessage({ action = "updateLights", state = lightsOn })
                 SendNUIMessage({ action = "updateSiren", state = sirenOn })
-                SendNUIMessage({ action = "updateMode", mode = GetCurrentToneName() })
+                SendNUIMessage({ 
+                    action = "updateMode", 
+                    mode = GetCurrentToneName(),
+                    modeIndex = currentToneIndex - 1
+                })
             end
             
             -- UI anzeigen
             if not isUIOpen and Config.Settings.AutoShowUI then
                 ToggleUI(true)
-                SendNUIMessage({ action = "updateMode", mode = GetCurrentToneName() })
+                SendNUIMessage({ 
+                    action = "updateMode", 
+                    mode = GetCurrentToneName(),
+                    modeIndex = currentToneIndex - 1
+                })
                 SendNUIMessage({ action = "updateLights", state = lightsOn })
                 SendNUIMessage({ action = "updateSiren", state = sirenOn })
             end
@@ -734,7 +781,7 @@ end)
 
 -- ============================================
 -- STATE SYNCHRONISATION
--- Fragt beim Spawnen den Server nach aktiven Sirenen
+-- Fragt beim Spawnen den Server nach aktiven Sirenen und Layout
 -- ============================================
 
 local hasRequestedState = false
@@ -752,7 +799,8 @@ Citizen.CreateThread(function()
     if not hasRequestedState then
         hasRequestedState = true
         TriggerServerEvent('DarkRoses_Sirene:RequestState')
-        DebugPrint("State vom Server angefragt")
+        TriggerServerEvent('DarkRoses_Sirene:RequestLayout')
+        DebugPrint("State und Layout vom Server angefragt")
     end
 end)
 
