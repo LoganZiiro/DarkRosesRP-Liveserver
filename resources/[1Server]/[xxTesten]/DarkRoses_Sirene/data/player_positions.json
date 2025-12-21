@@ -1,0 +1,11 @@
+{
+    "description": "Gespeicherte Menü-Positionen pro Spieler. Wird automatisch beim /sirenmove Befehl aktualisiert.",
+    "positions": {
+        "steam:11000015afc7ec8": {
+            "y": 73.61111111111112,
+            "x": 10.72916726271311,
+            "layout": "horizontal",
+            "scale": 0.7
+        }
+    }
+}

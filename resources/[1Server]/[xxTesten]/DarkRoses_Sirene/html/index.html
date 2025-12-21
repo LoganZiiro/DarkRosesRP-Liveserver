@@ -108,6 +108,48 @@
             </div>
         </div>
     </div>
+
+    <!-- Move-Modus Controls -->
+    <div id="move-controls" class="hidden">
+        <!-- Skalierungs-Steuerung -->
+        <div class="scale-controls">
+            <button class="scale-btn" onclick="decreaseScale()">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 13H5v-2h14v2z"/>
+                </svg>
+            </button>
+            <div class="scale-display">
+                <span class="scale-label">Größe</span>
+                <span class="scale-value" id="scale-value">100%</span>
+            </div>
+            <button class="scale-btn" onclick="increaseScale()">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Speichern/Abbrechen -->
+        <div class="move-actions">
+            <button class="move-btn save" onclick="endMoveMode(true)">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                </svg>
+                Speichern
+            </button>
+            <button class="move-btn cancel" onclick="endMoveMode(false)">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                </svg>
+                Abbrechen
+            </button>
+        </div>
+        
+        <!-- Hinweis -->
+        <div class="move-hint">
+            Ziehen zum Verschieben • Mausrad oder +/- für Größe • ESC zum Abbrechen
+        </div>
+    </div>
     
     <script src="script.js"></script>
 </body>

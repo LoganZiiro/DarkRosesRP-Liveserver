@@ -131,6 +131,56 @@ Config.Keys = {
 }
 
 --[[
+    ═══════════════════════════════════════════════════════════════
+    STANDARD-POSITIONEN FÜR DAS MENÜ
+    ═══════════════════════════════════════════════════════════════
+    
+    Hier kannst du die Standard-Positionen für das Sirenen-Menü festlegen.
+    Spieler können ihre eigene Position mit /sirenmove speichern.
+    
+    Position-Werte:
+        x = Horizontale Position (0 = links, 50 = mitte, 100 = rechts)
+        y = Vertikale Position (0 = oben, 50 = mitte, 100 = unten)
+]]
+
+Config.DefaultPositions = {
+    -- Position für das HORIZONTALE Layout (Standard: unten-mitte)
+    horizontal = {
+        x = 10.72916726271311,     -- 50 = horizontal zentriert
+        y = 73.61111111111112,     -- 80 = 80% von oben (also unten)
+    },
+    
+    -- Position für das VERTIKALE Layout (Standard: rechts-mitte)
+    vertical = {
+        x = 95,     -- 95 = rechts (nahe am rechten Rand)
+        y = 50,     -- 50 = vertikal zentriert
+    },
+}
+
+--[[
+    ═══════════════════════════════════════════════════════════════
+    STANDARD-SKALIERUNG FÜR DAS MENÜ
+    ═══════════════════════════════════════════════════════════════
+    
+    Hier kannst du die Standard-Größe für das Sirenen-Menü festlegen.
+    Spieler können ihre eigene Größe mit /sirenmove anpassen.
+    
+    Skalierungs-Werte:
+        0.5 = 50% (sehr klein)
+        0.75 = 75% (klein)
+        1.0 = 100% (normal)
+        1.25 = 125% (groß)
+        1.5 = 150% (sehr groß)
+        
+    Minimum: 0.5 | Maximum: 2.0
+]]
+
+Config.DefaultScale = {
+    horizontal = 0.7,   -- Standard-Skalierung für horizontales Layout
+    vertical = 1.0,     -- Standard-Skalierung für vertikales Layout
+}
+
+--[[
     TASTEN-REFERENZ:
     ═══════════════════════════════════════════════════════════════
     LMENU = Linke ALT Taste

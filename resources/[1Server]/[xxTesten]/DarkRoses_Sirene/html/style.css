@@ -426,3 +426,169 @@ body {
         flex-direction: column;
     }
 }
+
+/* ============================================
+   MOVE-MODUS STYLING
+   ============================================ */
+
+/* Move-Modus aktiv - UI wird hervorgehoben */
+#siren-ui.move-mode,
+#siren-ui-horizontal.move-mode {
+    cursor: grab;
+    outline: 3px dashed #f39c12;
+    outline-offset: 5px;
+    animation: movePulse 1.5s ease-in-out infinite;
+}
+
+#siren-ui.move-mode.dragging,
+#siren-ui-horizontal.move-mode.dragging {
+    cursor: grabbing;
+    outline-color: #2ecc71;
+    animation: none;
+}
+
+@keyframes movePulse {
+    0%, 100% { outline-color: #f39c12; }
+    50% { outline-color: #e74c3c; }
+}
+
+/* Move Controls - Hauptcontainer */
+#move-controls {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    z-index: 10000;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    background: linear-gradient(180deg, rgba(44, 62, 80, 0.95) 0%, rgba(26, 37, 47, 0.95) 100%);
+    border: 2px solid #3d5a73;
+    border-radius: 12px;
+    padding: 15px 20px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+#move-controls.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(-20px);
+}
+
+/* Skalierungs-Steuerung */
+.scale-controls {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.scale-btn {
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #4a5568 0%, #2d3748 100%);
+    color: #ecf0f1;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 0 #1a202c;
+}
+
+.scale-btn:hover {
+    background: linear-gradient(180deg, #5a6a7a 0%, #3d4a5a 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 #1a202c;
+}
+
+.scale-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #1a202c;
+}
+
+.scale-btn svg {
+    width: 24px;
+    height: 24px;
+}
+
+.scale-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 80px;
+}
+
+.scale-label {
+    font-size: 10px;
+    color: #7f8c8d;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.scale-value {
+    font-size: 22px;
+    font-weight: bold;
+    color: #f39c12;
+    text-shadow: 0 0 10px rgba(243, 156, 18, 0.3);
+}
+
+/* Speichern/Abbrechen Buttons */
+.move-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.move-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+.move-btn.save {
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    color: white;
+}
+
+.move-btn.save:hover {
+    background: linear-gradient(135deg, #27ae60, #1e8449);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+}
+
+.move-btn.cancel {
+    background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+    color: white;
+}
+
+.move-btn.cancel:hover {
+    background: linear-gradient(135deg, #7f8c8d, #6c7a7d);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(149, 165, 166, 0.4);
+}
+
+.move-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Move-Hinweis */
+.move-hint {
+    font-size: 11px;
+    color: #95a5a6;
+    text-align: center;
+    padding-top: 5px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    width: 100%;
+}

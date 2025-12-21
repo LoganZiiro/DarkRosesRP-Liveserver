@@ -74,6 +74,190 @@ RegisterCommand('sirenreloadlayouts', function(source, args, rawCommand)
 end, true)
 
 -- ============================================
+-- PLAYER POSITION SYSTEM
+-- Lädt und speichert Menü-Positionen pro Spieler
+-- ============================================
+
+local playerPositions = {}
+local positionsFilePath = nil
+
+-- JSON Datei für Positionen laden
+local function LoadPlayerPositions()
+    local resourcePath = GetResourcePath(GetCurrentResourceName())
+    positionsFilePath = resourcePath .. "/data/player_positions.json"
+    
+    local file = io.open(positionsFilePath, "r")
+    if file then
+        local content = file:read("*all")
+        file:close()
+        
+        local success, data = pcall(json.decode, content)
+        if success and data then
+            playerPositions = data.positions or {}
+            local count = 0
+            for _ in pairs(playerPositions) do count = count + 1 end
+            print("[DarkRoses Sirene] Positionen geladen: " .. count .. " Spieler-Einträge")
+        else
+            print("[DarkRoses Sirene] Fehler beim Parsen der Positions-Datei")
+            playerPositions = {}
+        end
+    else
+        print("[DarkRoses Sirene] Positions-Datei nicht gefunden, verwende Standard-Positionen aus Config")
+        playerPositions = {}
+    end
+end
+
+-- Positionen speichern
+local function SavePlayerPositions()
+    if not positionsFilePath then return end
+    
+    local data = {
+        description = "Gespeicherte Menü-Positionen pro Spieler. Wird automatisch beim /sirenmove Befehl aktualisiert.",
+        positions = playerPositions
+    }
+    
+    local file = io.open(positionsFilePath, "w")
+    if file then
+        file:write(json.encode(data, { indent = true }))
+        file:close()
+        return true
+    else
+        print("[DarkRoses Sirene] Fehler beim Speichern der Positions-Datei!")
+        return false
+    end
+end
+
+-- Positionen bei Resource-Start laden
+LoadPlayerPositions()
+
+-- Primären Identifier eines Spielers abrufen (Steam oder License)
+local function GetPrimaryIdentifier(source)
+    local identifiers = GetPlayerIdentifiers(source)
+    
+    -- Zuerst Steam-ID versuchen
+    for _, identifier in ipairs(identifiers) do
+        if string.find(identifier, "steam:") then
+            return identifier
+        end
+    end
+    
+    -- Dann License
+    for _, identifier in ipairs(identifiers) do
+        if string.find(identifier, "license:") then
+            return identifier
+        end
+    end
+    
+    -- Fallback: Erste ID
+    return identifiers[1]
+end
+
+-- Position für einen Spieler abrufen
+local function GetPlayerPosition(source)
+    local identifier = GetPrimaryIdentifier(source)
+    
+    if identifier and playerPositions[identifier] then
+        return playerPositions[identifier]
+    end
+    
+    return nil -- nil = Standard aus Config verwenden
+end
+
+-- Spieler fragt seine Position an
+RegisterNetEvent('DarkRoses_Sirene:RequestPosition')
+AddEventHandler('DarkRoses_Sirene:RequestPosition', function()
+    local source = source
+    local position = GetPlayerPosition(source)
+    local layout = GetPlayerLayout(source)
+    
+    -- Sende Position (oder nil für Standard aus Config)
+    TriggerClientEvent('DarkRoses_Sirene:SetPosition', source, position, layout)
+end)
+
+-- Spieler speichert seine neue Position und Skalierung
+RegisterNetEvent('DarkRoses_Sirene:SavePosition')
+AddEventHandler('DarkRoses_Sirene:SavePosition', function(x, y, scale, layout)
+    local source = source
+    local identifier = GetPrimaryIdentifier(source)
+    
+    if not identifier then
+        TriggerClientEvent('chat:addMessage', source, {
+            color = {255, 0, 0},
+            multiline = true,
+            args = {"DarkRoses Sirene", "Fehler: Identifier konnte nicht ermittelt werden!"}
+        })
+        return
+    end
+    
+    -- Position und Skalierung speichern
+    playerPositions[identifier] = {
+        x = x,
+        y = y,
+        scale = scale or 1.0,
+        layout = layout
+    }
+    
+    -- In Datei speichern
+    if SavePlayerPositions() then
+        local scalePercent = math.floor((scale or 1.0) * 100)
+        TriggerClientEvent('chat:addMessage', source, {
+            color = {0, 255, 0},
+            multiline = true,
+            args = {"DarkRoses Sirene", "Gespeichert! Position: X=" .. math.floor(x) .. "%, Y=" .. math.floor(y) .. "% | Größe: " .. scalePercent .. "%"}
+        })
+    else
+        TriggerClientEvent('chat:addMessage', source, {
+            color = {255, 165, 0},
+            multiline = true,
+            args = {"DarkRoses Sirene", "Für diese Session gespeichert (Datei konnte nicht geschrieben werden)"}
+        })
+    end
+end)
+
+-- Spieler setzt Position zurück
+RegisterNetEvent('DarkRoses_Sirene:ResetPosition')
+AddEventHandler('DarkRoses_Sirene:ResetPosition', function()
+    local source = source
+    local identifier = GetPrimaryIdentifier(source)
+    
+    if identifier and playerPositions[identifier] then
+        playerPositions[identifier] = nil
+        SavePlayerPositions()
+        
+        TriggerClientEvent('chat:addMessage', source, {
+            color = {0, 255, 0},
+            multiline = true,
+            args = {"DarkRoses Sirene", "Position zurückgesetzt auf Standard!"}
+        })
+    else
+        TriggerClientEvent('chat:addMessage', source, {
+            color = {255, 165, 0},
+            multiline = true,
+            args = {"DarkRoses Sirene", "Du verwendest bereits die Standard-Position."}
+        })
+    end
+    
+    -- Sende Standard-Position zurück
+    local layout = GetPlayerLayout(source)
+    TriggerClientEvent('DarkRoses_Sirene:SetPosition', source, nil, layout)
+end)
+
+-- Admin-Befehl zum Neuladen der Positions-Datei
+RegisterCommand('sirenreloadpositions', function(source, args, rawCommand)
+    if source == 0 then
+        LoadPlayerPositions()
+        print("[DarkRoses Sirene] Positionen neu geladen!")
+    else
+        LoadPlayerPositions()
+        TriggerClientEvent('chat:addMessage', source, {
+            color = {255, 165, 0},
+            multiline = true,
+            args = {"DarkRoses Sirene", "Positionen wurden neu geladen!"}
+        })
+    end
+end, true)
+
+-- ============================================
 -- STATE SYNCHRONISATION
 -- Speichert alle aktiven Sirenen für neue Spieler
 -- ============================================

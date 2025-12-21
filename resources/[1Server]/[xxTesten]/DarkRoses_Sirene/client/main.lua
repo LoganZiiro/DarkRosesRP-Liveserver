@@ -1,6 +1,6 @@
 -- DarkRoses Sirenen System
 -- Client-seitiges Script mit Config-Unterstützung
--- Version 2.4 - Horizontales/Vertikales Layout System
+-- Version 2.5 - Horizontales/Vertikales Layout System + Position System
 
 local isUIOpen = false
 local lightsOn = false
@@ -12,6 +12,11 @@ local currentVehicleModel = nil
 
 -- Layout System
 local playerLayout = "horizontal" -- Standard: horizontal
+
+-- Position System
+local playerPosition = nil -- nil = Standard aus Config verwenden
+local playerScale = nil -- nil = Standard aus Config verwenden
+local isMoveMode = false -- Move-Modus aktiv?
 
 -- Sound IDs
 local sirenSoundId = nil
@@ -157,12 +162,68 @@ local function GetHornSoundString()
     return "SIRENS_AIRHORN"
 end
 
+-- Position für das aktuelle Layout ermitteln
+local function GetCurrentPosition()
+    -- Spieler-Position hat Priorität
+    if playerPosition then
+        return playerPosition.x, playerPosition.y
+    end
+    
+    -- Sonst Standard aus Config
+    if playerLayout == "horizontal" then
+        return Config.DefaultPositions.horizontal.x, Config.DefaultPositions.horizontal.y
+    else
+        return Config.DefaultPositions.vertical.x, Config.DefaultPositions.vertical.y
+    end
+end
+
+-- Skalierung für das aktuelle Layout ermitteln
+local function GetCurrentScale()
+    -- Spieler-Skalierung hat Priorität
+    if playerScale then
+        return playerScale
+    end
+    
+    -- Dann aus playerPosition (falls dort gespeichert)
+    if playerPosition and playerPosition.scale then
+        return playerPosition.scale
+    end
+    
+    -- Sonst Standard aus Config
+    if playerLayout == "horizontal" then
+        return Config.DefaultScale.horizontal
+    else
+        return Config.DefaultScale.vertical
+    end
+end
+
 local function ToggleUI(show)
     isUIOpen = show
+    local posX, posY = GetCurrentPosition()
+    local scale = GetCurrentScale()
+    
     SendNUIMessage({
         action = "toggleUI",
         show = show,
-        layout = playerLayout
+        layout = playerLayout,
+        posX = posX,
+        posY = posY,
+        scale = scale
+    })
+end
+
+-- UI-Position und Skalierung aktualisieren (ohne UI zu zeigen/verstecken)
+local function UpdateUIPosition()
+    if not isUIOpen then return end
+    
+    local posX, posY = GetCurrentPosition()
+    local scale = GetCurrentScale()
+    
+    SendNUIMessage({
+        action = "setPosition",
+        posX = posX,
+        posY = posY,
+        scale = scale
     })
 end
 
@@ -609,12 +670,114 @@ AddEventHandler('DarkRoses_Sirene:SetLayout', function(layout)
     
     -- UI aktualisieren wenn bereits offen
     if isUIOpen then
+        local posX, posY = GetCurrentPosition()
+        local scale = GetCurrentScale()
         SendNUIMessage({
             action = "setLayout",
-            layout = layout
+            layout = layout,
+            posX = posX,
+            posY = posY,
+            scale = scale
         })
     end
 end)
+
+-- ============================================
+-- POSITION & SKALIERUNG SYSTEM
+-- ============================================
+
+-- Position und Skalierung vom Server empfangen
+RegisterNetEvent('DarkRoses_Sirene:SetPosition')
+AddEventHandler('DarkRoses_Sirene:SetPosition', function(position, layout)
+    playerPosition = position
+    if layout then
+        playerLayout = layout
+    end
+    
+    -- Skalierung aus Position extrahieren
+    if position and position.scale then
+        playerScale = position.scale
+    else
+        playerScale = nil
+    end
+    
+    if position then
+        DebugPrint("Position gesetzt: X=" .. position.x .. ", Y=" .. position.y .. ", Scale=" .. (position.scale or "Standard"))
+    else
+        DebugPrint("Position auf Standard gesetzt")
+    end
+    
+    -- UI aktualisieren wenn bereits offen
+    UpdateUIPosition()
+end)
+
+-- Move-Modus beenden (Position und Skalierung speichern)
+RegisterNUICallback('savePosition', function(data, cb)
+    local x = data.x
+    local y = data.y
+    local scale = data.scale or 1.0
+    
+    -- Lokal speichern
+    playerPosition = { x = x, y = y, scale = scale, layout = playerLayout }
+    playerScale = scale
+    
+    -- An Server senden zum Speichern
+    TriggerServerEvent('DarkRoses_Sirene:SavePosition', x, y, scale, playerLayout)
+    
+    -- Move-Modus beenden
+    isMoveMode = false
+    SetNuiFocus(false, false)
+    
+    cb('ok')
+end)
+
+-- Move-Modus abbrechen
+RegisterNUICallback('cancelMove', function(data, cb)
+    isMoveMode = false
+    SetNuiFocus(false, false)
+    
+    -- Position zurücksetzen auf alte Position
+    UpdateUIPosition()
+    
+    cb('ok')
+end)
+
+-- Command: /sirenmove - Startet den Move-Modus
+RegisterCommand('sirenmove', function(source, args, rawCommand)
+    local isEmergency, vehicle = IsInEmergencyVehicle()
+    
+    if not isEmergency or not isUIOpen then
+        TriggerEvent('chat:addMessage', {
+            color = {255, 165, 0},
+            multiline = true,
+            args = {"DarkRoses Sirene", "Du musst in einem Einsatzfahrzeug sitzen, um das Menü anzupassen!"}
+        })
+        return
+    end
+    
+    -- Move-Modus starten
+    isMoveMode = true
+    SetNuiFocus(true, true)
+    
+    local currentScale = GetCurrentScale()
+    
+    SendNUIMessage({
+        action = "startMoveMode",
+        currentScale = currentScale
+    })
+    
+    TriggerEvent('chat:addMessage', {
+        color = {0, 255, 255},
+        multiline = true,
+        args = {"DarkRoses Sirene", "Anpassungs-Modus aktiv! Ziehe das Menü und nutze +/- für die Größe. ESC zum Abbrechen."}
+    })
+end, false)
+
+-- Command: /sirenreset - Setzt Position und Skalierung auf Standard zurück
+RegisterCommand('sirenreset', function(source, args, rawCommand)
+    playerScale = nil
+    TriggerServerEvent('DarkRoses_Sirene:ResetPosition')
+end, false)
 
 -- ============================================
 -- KEYBINDINGS
@@ -800,7 +963,8 @@ Citizen.CreateThread(function()
         hasRequestedState = true
         TriggerServerEvent('DarkRoses_Sirene:RequestState')
         TriggerServerEvent('DarkRoses_Sirene:RequestLayout')
-        DebugPrint("State und Layout vom Server angefragt")
+        TriggerServerEvent('DarkRoses_Sirene:RequestPosition')
+        DebugPrint("State, Layout und Position vom Server angefragt")
     end
 end)
 
