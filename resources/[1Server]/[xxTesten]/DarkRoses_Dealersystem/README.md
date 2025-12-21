@@ -35,7 +35,8 @@ Ein vollständig lokalisiertes Dealer-System für ESX mit ox_lib Menüs, Notifie
   - `Products`: Item-Liste inkl. Preis und Mengen
   - `Assignment`: Intervalle, Deadline, Blip-Einstellungen
   - `Reputation`: Grenzen & Boni/Mali
-  - `Admin`: erlaubte Gruppen + Befehl (Standard `/dealeradmin`)
+- `Locale`: Standard-Sprache (setzt ox_lib Locale, Default `de`)
+- `Admin`: erlaubte Gruppen + Befehl (Standard `/dealeradmin`)
 
 ## Admin-Menü
 - Standard-Kommando: `/dealeradmin`

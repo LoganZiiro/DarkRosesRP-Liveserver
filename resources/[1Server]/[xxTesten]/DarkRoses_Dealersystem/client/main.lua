@@ -1,8 +1,35 @@
 local Config = Config
 local cache = lib.cache
 
+local function getCache()
+    if type(cache) == 'table' then
+        return cache
+    elseif type(cache) == 'function' then
+        local ok, value = pcall(cache)
+        if ok and type(value) == 'table' then
+            return value
+        end
+    end
+end
+
+local function getPlayerPed()
+    local cacheData = getCache()
+    if cacheData and cacheData.ped and cacheData.ped ~= 0 then
+        return cacheData.ped
+    end
+    return PlayerPedId()
+end
+
 local localeImpl
-local function locale(key, replacements)
+local localeSet
+local function ensureLocale()
+    if not localeSet and Config.Locale and lib and lib.setLocale then
+        pcall(function()
+            lib.setLocale(Config.Locale)
+            localeSet = true
+        end)
+    end
+
     if not localeImpl then
         local ok, fn = pcall(function()
             return lib.locale()
@@ -10,19 +37,26 @@ local function locale(key, replacements)
 
         if ok and type(fn) == 'function' then
             localeImpl = fn
-        else
-            localeImpl = function(value, data)
-                if data then
-                    for placeholder, replacement in pairs(data) do
-                        value = value:gsub('{{' .. placeholder .. '}}', tostring(replacement))
-                    end
-                end
-                return value
-            end
         end
     end
 
-    return localeImpl(key, replacements)
+    return localeImpl
+end
+
+local function locale(key, replacements)
+    local translator = ensureLocale()
+    if translator then
+        return translator(key, replacements)
+    end
+
+    local value = key or ''
+    if replacements then
+        for placeholder, replacement in pairs(replacements) do
+            value = value:gsub('{{' .. placeholder .. '}}', tostring(replacement))
+        end
+    end
+
+    return value
 end
 
 local entryPed
@@ -240,7 +274,7 @@ local function handleRunner(ped)
     if not DoesEntityExist(ped) then return end
 
     ClearPedTasks(ped)
-    local playerPed = cache.ped or PlayerPedId()
+    local playerPed = getPlayerPed()
     TaskSmartFleePed(ped, playerPed, Config.Customer.fleeRadius or 25.0, Config.Customer.despawnDelay / 1000, true, true)
     SetPedKeepTask(ped, Config.Customer.keepTask)
 
@@ -345,8 +379,9 @@ AddEventHandler('darkroses_dealer:openAdminMenu', function()
 
                     if not input then return end
 
-                    local coords = GetEntityCoords(cache.ped or PlayerPedId())
-                    local heading = GetEntityHeading(cache.ped or PlayerPedId())
+                    local playerPed = getPlayerPed()
+                    local coords = GetEntityCoords(playerPed)
+                    local heading = GetEntityHeading(playerPed)
                     TriggerServerEvent('darkroses_dealer:adminCreateLocation', {
                         label = input[1],
                         pedModel = input[2] or '',

@@ -1,7 +1,15 @@
 local Config = Config
 
 local localeImpl
-local function locale(key, replacements)
+local localeSet
+local function ensureLocale()
+    if not localeSet and Config.Locale and lib and lib.setLocale then
+        pcall(function()
+            lib.setLocale(Config.Locale)
+            localeSet = true
+        end)
+    end
+
     if not localeImpl then
         local ok, fn = pcall(function()
             return lib.locale()
@@ -9,19 +17,26 @@ local function locale(key, replacements)
 
         if ok and type(fn) == 'function' then
             localeImpl = fn
-        else
-            localeImpl = function(value, data)
-                if data then
-                    for placeholder, replacement in pairs(data) do
-                        value = value:gsub('{{' .. placeholder .. '}}', tostring(replacement))
-                    end
-                end
-                return value
-            end
         end
     end
 
-    return localeImpl(key, replacements)
+    return localeImpl
+end
+
+local function locale(key, replacements)
+    local translator = ensureLocale()
+    if translator then
+        return translator(key, replacements)
+    end
+
+    local value = key or ''
+    if replacements then
+        for placeholder, replacement in pairs(replacements) do
+            value = value:gsub('{{' .. placeholder .. '}}', tostring(replacement))
+        end
+    end
+
+    return value
 end
 
 local ESX

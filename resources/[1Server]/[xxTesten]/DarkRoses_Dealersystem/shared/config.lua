@@ -4,6 +4,7 @@ Config = {}
 Config.Debug = true
 Config.NotificationDuration = 8000
 Config.PayoutAccount = 'black_money' -- Konto auf das der Gewinn gebucht wird
+Config.Locale = 'de' -- Standard-Lokalisierung für ox_lib
 
 -- NPC für Anmeldung
 Config.EntryPed = {
