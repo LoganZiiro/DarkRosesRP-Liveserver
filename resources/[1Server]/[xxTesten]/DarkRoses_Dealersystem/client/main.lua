@@ -36,6 +36,7 @@ local activeTextMessage
 local currentAssignment
 local currentReputation = 0
 local isSignedIn = false
+local openEntryMenu
 
 local function notifier(title, message, notifType, duration)
     exports['Notifier']:ShowNotification(
@@ -182,7 +183,7 @@ local function openSignupPrompt()
     )
 end
 
-local function openEntryMenu()
+openEntryMenu = function()
     local options = {}
 
     if not isSignedIn then
