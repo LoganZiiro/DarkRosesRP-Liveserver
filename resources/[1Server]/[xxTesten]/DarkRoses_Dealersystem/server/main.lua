@@ -1,5 +1,28 @@
 local Config = Config
-local locale = lib.locale()
+
+local localeImpl
+local function locale(key, replacements)
+    if not localeImpl then
+        local ok, fn = pcall(function()
+            return lib.locale()
+        end)
+
+        if ok and type(fn) == 'function' then
+            localeImpl = fn
+        else
+            localeImpl = function(value, data)
+                if data then
+                    for placeholder, replacement in pairs(data) do
+                        value = value:gsub('{{' .. placeholder .. '}}', tostring(replacement))
+                    end
+                end
+                return value
+            end
+        end
+    end
+
+    return localeImpl(key, replacements)
+end
 
 local ESX
 local function ensureESX()
