@@ -12,8 +12,9 @@ config.weaponMaxStack = {
 -- If you have hundreds of thousands of an item, set the max stack to 0, otherwise your server may crash. (Example: money items)
 config.maxStacks = {
     -- item name / max stack amount
-    testitem         = 10,
-    weapon_petrolcan = 1,
+    album            = 1,
+    boosterpack      = 1,
+    tradingcard      = 1,
 
     c_necklace       = 1,
     c_bproof         = 1,
