@@ -532,9 +532,9 @@ function pullCard(e, pack, name, shiny) {
 
 function cardMenu(e, pack, name, shiny, grade) {
 	if (!$(".menu").length) {
-		var menu = `<div class="menu"><h3 class="menu-title">What would you like to do?</h3><button class="menu-button" onclick="putaway(${false},${true},'${pack}','${name}',${grade})">${Lang["store"]}</button><button class="menu-button" onclick="putaway(${false},${false},'${pack}','${name}')">${Lang["pocket"]}</button><button class="menu-button" onclick="showFriend('${pack}','${name}','${shiny}',${grade})">${Lang["friend"]}</button></div>`;
+		var menu = `<div class="menu"><h3 class="menu-title">Was möchtest du tun?</h3><button class="menu-button" onclick="putaway(${false},${true},'${pack}','${name}',${grade})">${Lang["store"]}</button><button class="menu-button" onclick="putaway(${false},${false},'${pack}','${name}')">${Lang["pocket"]}</button><button class="menu-button" onclick="showFriend('${pack}','${name}','${shiny}',${grade})">${Lang["friend"]}</button></div>`;
 		if (grade) {
-			menu = `<div class="menu"><h3 class="menu-title">What would you like to do?</h3><button class="menu-button" onclick="notifyGrade()">${Lang["store"]}</button><button class="menu-button" onclick="putaway(${false},${false},'${pack}','${name}')">${Lang["pocket"]}</button><button class="menu-button" onclick="showFriend('${pack}','${name}','${shiny}',${grade})">${Lang["friend"]}</button><button class="menu-button" onclick="removeGrade('${pack}','${name}','${shiny}',${grade})">${Lang["removeGrade"]}</button></div>`;
+			menu = `<div class="menu"><h3 class="menu-title">Was möchtest du tun?</h3><button class="menu-button" onclick="notifyGrade()">${Lang["store"]}</button><button class="menu-button" onclick="putaway(${false},${false},'${pack}','${name}')">${Lang["pocket"]}</button><button class="menu-button" onclick="showFriend('${pack}','${name}','${shiny}',${grade})">${Lang["friend"]}</button><button class="menu-button" onclick="removeGrade('${pack}','${name}','${shiny}',${grade})">${Lang["removeGrade"]}</button></div>`;
 		}
 		$("#main-container").append(menu);
 		var posx = 0;
@@ -568,7 +568,7 @@ function notifyGrade() {
 
 function cardMenu2(e, pack, name) {
 	if (!$(".menu").length) {
-		var menu = `<div class="menu"><h3 class="menu-title">What would you like to do?</h3><button class="menu-button" onclick="folderputback()">${Lang["putBack"]}</button><button class="menu-button" onclick="foldertakeout('${pack}','${name}')">${Lang["takeOut"]}</button></div>`;
+		var menu = `<div class="menu"><h3 class="menu-title">Was möchtest du tun?</h3><button class="menu-button" onclick="folderputback()">${Lang["putBack"]}</button><button class="menu-button" onclick="foldertakeout('${pack}','${name}')">${Lang["takeOut"]}</button></div>`;
 		$("#main-container").append(menu);
 		var posx = 0;
 		var posy = 0;
