@@ -71,24 +71,13 @@ itemsData = {
 
 
     -- Boosterpack Allgemein
-    tradingcard            = { name = 'tradingcard', label = 'Sammelkarte', weight = 10, type = 'item', image = 'tradingcard.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', }, -- Bild einfuegen
-
+    tradingcard            = { name = 'tradingcard', label = 'Sammelkarte', weight = 10, type = 'item', image = 'tradingcard.webp', rareName = "common", unique = true, useable = true, shouldClose = true, description = '', client = { export = 'DarkRoses_Tradingcards.useCard', }, }, -- Bild einfuegen
+    boosterpack        = { name = 'boosterpack', label = 'Boosterpack', weight = 10, type = 'item', image = 'boosterpack.webp', rareName = "common", unique = true, useable = true, shouldClose = true, description = 'Sammelkarten Boosterpack', client = { export = 'DarkRoses_Tradingcards.boosterpack', }, },
+    album              = { name = 'album', label = 'Album für Sammelkarten', weight = 10, type = 'item', image = 'album.webp', rareName = "common", unique = true, useable = true, shouldClose = true, description = 'Album für die Sammelkarten', client = { export = 'DarkRoses_Tradingcards.album', }, }, -- Bild einfuegen
 
     -- Mapbuilder
     mapbuilder_ramp         = { name = 'mapbuilder_ramp', label = 'Rampen - Mapbuilder', weight = 10, type = 'item', image = 'mapbuilder_ramp.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
     mapbuilder_barrier      = { name = 'mapbuilder_barrier', label = 'Barriere - Mapbuilder', weight = 10, type = 'item', image = 'mapbuilder_barrier.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
-
-    -- Boosterpack P01
-    boosterpack        = { name = 'boosterpack_p01', label = 'Boosterpack P01', weight = 10, type = 'item', image = 'boosterpack_p01.webp', rareName = "common", unique = true, useable = true, shouldClose = true, description = 'Sammelkarten Boosterpack Kollektion P01', client = { export = 't3_tradingcards.boosterpack', }, },
-    boosterpack_p01        = { name = 'boosterpack_p01', label = 'Boosterpack Test', weight = 10, type = 'item', image = 'boosterpack_p01.webp', rareName = "common", unique = true, useable = true, shouldClose = true, description = 'Sammelkarten Boosterpack Kollektion P01', client = { export = 't3_tradingcards.boosterpack', }, },
-    album_p01              = { name = 'album_p01', label = 'Album für Sammelkarten - P01', weight = 10, type = 'item', image = 'album_p01.webp', rareName = "common", unique = true, useable = true, shouldClose = true, description = 'Album für die P01 Kollektion', client = { export = 't3_tradingcards.album', }, }, -- Bild einfuegen
-    album              = { name = 'album', label = 'Album für Sammelkarten', weight = 10, type = 'item', image = 'album.webp', rareName = "common", unique = true, useable = true, shouldClose = true, description = 'Album für die Sammelkarten', client = { export = 't3_tradingcards.album', }, }, -- Bild einfuegen
-    --p01_07_alien           = { name = 'p01_07_alien', label = 'Karte P01 - 07', weight = 10, type = 'item', image = 'p01_07_alien.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', },
-    --p01_07_alien_shiny     = { name = 'p01_07_alien_shiny', label = 'Karte P01 - 07 Shiny', weight = 10, type = 'item', image = 'p01_07_alien_shiny.webp', rareName = "rare", unique = false, useable = true, shouldClose = true, description = '', },
-    --p01_08_kuh             = { name = 'p01_08_kuh', label = 'Karte P01 - 08', weight = 10, type = 'item', image = 'p01_08_kuh.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', },
-    --p01_08_kuh_shiny       = { name = 'p01_08_kuh_shiny', label = 'Karte P01 - 08 Shiny', weight = 10, type = 'item', image = 'p01_08_kuh_shiny.webp', rareName = "rare", unique = false, useable = true, shouldClose = true, description = '', },
-    --p01_09_keksmonster     = { name = 'p01_09_keksmonster', label = 'Karte P01 - 09', weight = 10, type = 'item', image = 'p01_09_keksmonster.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', },
-    --p01_09_keksmonster_shiny = { name = 'p01_09_keksmonster_shiny', label = 'Karte P01 - 09 Shiny', weight = 10, type = 'item', image = 'p01_09_keksmonster_shiny.webp', rareName = "rare", unique = false, useable = true, shouldClose = true, description = '', },
 
     -- Polizei/Sicherheits Items
     cuffs                  = { name = 'cuffs', label = 'Handschellen', weight = 500, type = 'item', image = 'cuffs.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'Standard Handschellen für die Festnahme von Personen' },

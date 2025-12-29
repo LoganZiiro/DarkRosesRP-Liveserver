@@ -35,13 +35,16 @@ config.metadata = {
     },
     
     
-    album_p01 = {
-        { metadata = "pack", value = "Pack:" },
-    },
-    boosterpack_p01 = {
+    album = {
         { metadata = "pack", value = "Pack:" },
     },
     boosterpack = {
         { metadata = "pack", value = "Pack:" },
+    },
+    tradingcard = {
+        { metadata = "pack", value = "Pack:" },
+        { metadata = "card", value = "Karte:" },
+        { metadata = "shiny", value = "Shiny:" },
+        { metadata = "grade", value = "Grade:" },
     },
 }
