@@ -16,30 +16,21 @@ Config.shopItemBlacklist = {
     'black_money',     -- Schwarzgeld
 }
 
--- Meta-Daten für Items beim Kauf
--- Hier kannst du für bestimmte Items Meta-Daten definieren, die beim Kauf automatisch gesetzt werden
--- Format: ['itemname'] = { metadata = { key = value, key2 = value2 } }
--- oder mit Funktion für zufällige/dynamische Werte: ['itemname'] = { metadata = function() return { key = value } end }
+-- Format Beispiele:
+--   [108] = { metadata = { key = value }, customImage = 'https://...' }
+--   ['itemname'] = { metadata = function() return { key = value } end }
 Config.itemMetadata = {
-    ['album_p01'] = {
+    [106] = {
         metadata = {
-            pack = 'po1'
+            pack = 'p01'
         }
     },
-    ['album'] = {
+    [108] = {
         metadata = {
-            pack = 'po1'
-        }
-    },
-    ['boosterpack_p01'] = {
-        metadata = {
-            pack = 'po1'
-        }
-    },
-    ['boosterpack'] = {
-        metadata = {
-            pack = 'po1'
-        }
+            pack = 'p01',
+            imageurl = 'nui://inventory_images/images/boosterpack_p01.webp'
+        },
+        customImage = 'nui://inventory_images/images/boosterpack_p01.webp'
     },
 }
 
@@ -97,8 +88,7 @@ Config.specialShopTypes = {
         {id = 104, Item = 'basketball', label = 'Basketball', description = 'Ball zum basketball spielen', amount = 99, price = 6, category = 'Sport'},
         {id = 105, Item = 'basketball_hoop', label = 'Basketball Korb', description = 'Einen Basketball Korb für Zuhause', amount = 99, price = 6, category = 'Sport'},
         {id = 106, Item = 'album', label = 'Album für Sammelkarten', description = 'Verstaue die Sammelkarten in ein Album', amount = 5, price = 6, category = 'Boosterpacks'},
-        {id = 107, Item = 'boosterpack_p01', label = 'Boosterpack - P01', description = 'Sammle jetzt Sammelkarte für die Kollektion P01', amount = 5, price = 80, category = 'Boosterpacks'},
-        {id = 108, Item = 'boosterpack', label = 'Boosterpack - Test', description = 'Sammle jetzt Sammelkarte für die Kollektion P01', amount = 5, price = 80, category = 'Boosterpacks'},
+        {id = 108, Item = 'boosterpack', label = 'Boosterpack - P01', description = 'Sammle jetzt Sammelkarte für die Kollektion P01', amount = 5, price = 80, category = 'Boosterpacks'},
     },
     -- ['custom'] = {
     --     {id = 1, Item = 'bread', label = 'Bread', description = 'Hmmh...Tasty!', amount = 99, price = 3, category = 'Food'},

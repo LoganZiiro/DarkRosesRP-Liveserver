@@ -88,10 +88,28 @@ RegisterCommand('giveitemtest', function(source, args, rawCommand)
     end
 end, false)
 
+local function resolveMetadataEntry(itemName, itemId)
+    if not Config.itemMetadata then
+        return nil
+    end
+
+    if itemId ~= nil and Config.itemMetadata[itemId] then
+        return Config.itemMetadata[itemId]
+    end
+
+    if itemName and Config.itemMetadata[itemName] then
+        return Config.itemMetadata[itemName]
+    end
+
+    return nil
+end
+
 -- Hilfsfunktion um Meta-Daten für ein Item zu holen
-function getItemMetadata(itemName)
-    if Config.itemMetadata and Config.itemMetadata[itemName] then
-        local metaConfig = Config.itemMetadata[itemName].metadata
+function getItemMetadata(itemName, itemId)
+    local metadataEntry = resolveMetadataEntry(itemName, itemId)
+
+    if metadataEntry then
+        local metaConfig = metadataEntry.metadata
         
         -- Prüfe ob es eine Funktion ist (für dynamische/zufällige Werte)
         if type(metaConfig) == "function" then
@@ -262,7 +280,8 @@ function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer, shop
                         canCarryAll = false
                         break
                     end
-                    table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label})
+                    local resolvedId = v2.id or v.id
+                    table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label, configItemId = resolvedId})
                     v.name = v2.label
                     foundItem = true
                     break
@@ -282,7 +301,8 @@ function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer, shop
                             canCarryAll = false
                             break
                         end
-                        table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label})
+                        local resolvedId = v2.id or v.id
+                        table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label, configItemId = resolvedId})
                         v.name = v2.label
                         foundItem = true
                         break
@@ -306,7 +326,8 @@ function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer, shop
                             canCarryAll = false
                             break
                         end
-                        table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label})
+                        local resolvedId = v2.id or v.id
+                        table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label, configItemId = resolvedId})
                         v.name = v2.label
                         foundItem = true
                         break
@@ -329,7 +350,8 @@ function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer, shop
                         canCarryAll = false
                         break
                     end
-                    table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label})
+                    local resolvedId = v2.id or v.id
+                    table.insert(itemsToAdd, {item = v2.Item, quantity = v.quantity, label = v2.label, configItemId = resolvedId})
                     v.name = v2.label
                     foundItem = true
                     break
@@ -352,7 +374,7 @@ function handleConfigShopPurchase(src, itemlist, moneyType, price, xPlayer, shop
         
         for k, v in pairs(itemsToAdd) do
             -- Prüfe ob das Item Meta-Daten haben soll
-            local metadata = getItemMetadata(v.item)
+            local metadata = getItemMetadata(v.item, v.configItemId)
             
             if metadata then
                 -- Syntax: AddItem(source, itemName, amount, slot, info)
@@ -431,7 +453,7 @@ function handlePlayerShopPurchase(src, shopID, itemlist, moneyType, price, xPlay
         print('[SHOP DEBUG] Füge DB Items hinzu...')
         for k, v in pairs(itemsData) do
             -- Prüfe ob das Item Meta-Daten haben soll
-            local metadata = getItemMetadata(v.itemName)
+            local metadata = getItemMetadata(v.itemName, v.id)
             
             if metadata then
                 -- Syntax: AddItem(source, itemName, amount, slot, info)
@@ -544,7 +566,7 @@ AddEventHandler('my247:buyItem', function(shopID, itemlist, moneyType, price_res
             -- Jetzt alle Items hinzufügen und DB updaten
             for k, v in pairs(itemsData) do
                 -- Prüfe ob das Item Meta-Daten haben soll
-                local metadata = getItemMetadata(v.itemName)
+                local metadata = getItemMetadata(v.itemName, v.id)
                 
                 if metadata then
                     -- Syntax: AddItem(source, itemName, amount, slot, info)
