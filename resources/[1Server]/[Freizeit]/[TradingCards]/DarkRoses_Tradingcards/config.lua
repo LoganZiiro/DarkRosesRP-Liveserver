@@ -7,7 +7,7 @@ Config.Inventory = 'tgiann' -- 'tgiann', 'qb', 'qs', 'ox', 'mf', 'avp-grid'
 Config.InventoryResource = 'tgiann-inventory' -- Resource-Name des Inventars (für Events/Exports)
 Config.ESXSharedObjectEvent = 'esx:getSharedObject'
 Config.OldInv = false
-Config.Debug = true
+Config.Debug = false
 Config.DumpItemsList = false
 Config.DumpESXItemsList = false
 
