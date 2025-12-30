@@ -17,9 +17,9 @@ server_scripts {
 
 shared_scripts {
     '@ox_lib/init.lua',
-	'@t3_lib/init.lua',
 	'lang.lua',
     'config.lua',
+    'shared/t3_bridge.lua',
     'gradingconfig.lua',
 }
 
@@ -27,6 +27,8 @@ files {
 	'html/index.html',
 	'html/images/**/*.png',
 	'html/images/*.png',
+    'html/images/**/*.webp',
+    'html/images/*.webp',
 	'html/sounds/*.mp3',
 	'html/jquery-3.4.1.min.js',
     'html/script.js',
@@ -43,6 +45,7 @@ escrow_ignore {
 exports {
 	'boosterpack',
     'album',
+    'useCard',
 }
 
 data_file 'DLC_ITYP_REQUEST' 'stream/t3mpus_poke.ytyp'

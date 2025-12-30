@@ -11,6 +11,72 @@ local isNearCorporateMarket = false
 local currentCorporateMarket
 local isCorporateAllowed = false
 
+local function shallowCopyTable(tbl)
+    if type(tbl) ~= "table" then
+        return tbl
+    end
+
+    local copy = {}
+    for key, value in pairs(tbl) do
+        copy[key] = value
+    end
+
+    return copy
+end
+
+local function resolveClientMetadataEntry(itemData)
+    if not Config.itemMetadata or type(itemData) ~= "table" then
+        return nil
+    end
+
+    if itemData.id ~= nil and Config.itemMetadata[itemData.id] then
+        return Config.itemMetadata[itemData.id]
+    end
+
+    if itemData.Item and Config.itemMetadata[itemData.Item] then
+        return Config.itemMetadata[itemData.Item]
+    end
+
+    return nil
+end
+
+local function enrichItemWithCustomImage(itemData)
+    if type(itemData) ~= "table" then
+        return itemData
+    end
+
+    local clonedItem = shallowCopyTable(itemData)
+
+    if not clonedItem.customImage then
+        local metadataEntry = resolveClientMetadataEntry(clonedItem)
+        if metadataEntry and metadataEntry.customImage then
+            clonedItem.customImage = metadataEntry.customImage
+        end
+    end
+
+    return clonedItem
+end
+
+local function prepareItemsForUI(items)
+    if type(items) ~= "table" then
+        return items
+    end
+
+    local prepared = {}
+
+    if #items > 0 then
+        for index, item in ipairs(items) do
+            prepared[index] = enrichItemWithCustomImage(item)
+        end
+    else
+        for key, item in pairs(items) do
+            prepared[key] = enrichItemWithCustomImage(item)
+        end
+    end
+
+    return prepared
+end
+
 RegisterNetEvent('my247:msg')
 AddEventHandler('my247:msg', function(msg)
 	ShowNotification(msg)
@@ -242,9 +308,10 @@ Citizen.CreateThread(function()
         if isAtCorporateMarket then
             showInfobar(Translations[Config.Locale]['infobar_buyitems'])
             if IsControlJustReleased(0, 38) then
+                local itemsForUi = prepareItemsForUI(Config.corporateMarketItems[currentCorporateMarket.content])
                 SendNUIMessage({ 
                     action = "show", 
-                    itemsToSell = Config.corporateMarketItems[currentCorporateMarket.content],
+                    itemsToSell = itemsForUi,
                     -- categories = currentStore.categories,
                     shopID = 0,
                     shopOwnerName = currentCorporateMarket.name
@@ -272,9 +339,10 @@ Citizen.CreateThread(function()
                         --
                         --  print('Open UI at ' .. currentStore.id)
                         --  print('Item count at this shop: ' .. #shopItems)
+                        local itemsForUi = prepareItemsForUI(shopItems)
                         SendNUIMessage({ 
                             action = "show", 
-                            itemsToSell = shopItems,
+                            itemsToSell = itemsForUi,
                             -- categories = currentStore.categories,
                             shopID = currentStore.id,
                             shopOwnerName = currentStore.ownerName
@@ -286,9 +354,10 @@ Citizen.CreateThread(function()
                     -- open default shop
                     -- print('default shop')
                     if currentStore.default_shop_type == nil or currentStore.default_shop_type == '' or currentStore.default_shop_type == 'default' or Config.specialShopTypes[currentStore.default_shop_type] == nil then
+                        local itemsForUi = prepareItemsForUI(Config.defaultItems)
                         SendNUIMessage({ 
                             action = "show", 
-                            itemsToSell = Config.defaultItems,
+                            itemsToSell = itemsForUi,
                             -- categories = currentStore.categories,
                             shopID = 0,
                             shopOwnerName = Translations[Config.Locale]['no_owner']
@@ -296,9 +365,10 @@ Citizen.CreateThread(function()
                         SetNuiFocus(true, true)
                     else
                         -- special default shop type
+                        local itemsForUi = prepareItemsForUI(Config.specialShopTypes[currentStore.default_shop_type])
                         SendNUIMessage({ 
                             action = "show", 
-                            itemsToSell = Config.specialShopTypes[currentStore.default_shop_type],
+                            itemsToSell = itemsForUi,
                             -- categories = currentStore.categories,
                             shopID = 0,
                             shopOwnerName = Translations[Config.Locale]['no_owner']
@@ -321,12 +391,13 @@ Citizen.CreateThread(function()
                             -- 
                             -- OPEN UI HERE FOR THE OWNER --
                             --
+                            local itemsForUi = prepareItemsForUI(shopItems)
                             SendNUIMessage({ 
                                 action = "management", 
                                 totalRevenue = _totalRevenue,
                                 currentRevenue = _currentRevenue,
                                 revenueLog = logEntries,
-                                itemsList = shopItems,
+                                itemsList = itemsForUi,
                                 employees = employees,
                                 -- marketItems = Config.MarketItems,
                                 rankList = Config.RankList,
@@ -351,12 +422,13 @@ Citizen.CreateThread(function()
                                     -- 
                                     -- OPEN UI HERE FOR THE EMPLOYEE --
                                     --
+                                    local itemsForUi = prepareItemsForUI(shopItems)
                                     SendNUIMessage({ 
                                         action = "management", 
                                         totalRevenue = _totalRevenue,
                                         currentRevenue = _currentRevenue,
                                         revenueLog = logEntries,
-                                        itemsList = shopItems,
+                                        itemsList = itemsForUi,
                                         employees = employees,
                                         -- marketItems = Config.MarketItems,
                                         rankList = Config.RankList,
@@ -573,7 +645,7 @@ RegisterNUICallback("getUpdatedItemsList", function(result)
         updatedItemList = shopItems
         SendNUIMessage({
             action = 'refreshData',
-            itemsList = updatedItemList
+            itemsList = prepareItemsForUI(updatedItemList)
         })
         -- print('updated the item list')
     end, shopID)

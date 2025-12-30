@@ -1,6 +1,18 @@
 Config = {}
+
+-- Grundlegende Einstellungen
+Config.Framework = 'ESX' -- 'QB' oder 'ESX'
+Config.CoreResource = 'es_extended' -- Name der Core-Resource (z. B. 'qb-core' oder 'es_extended')
+Config.Inventory = 'tgiann' -- 'tgiann', 'qb', 'qs', 'ox', 'mf', 'avp-grid'
+Config.InventoryResource = 'tgiann-inventory' -- Resource-Name des Inventars (für Events/Exports)
+Config.ESXSharedObjectEvent = 'esx:getSharedObject'
+Config.OldInv = false
+Config.Debug = false
+Config.DumpItemsList = false
+Config.DumpESXItemsList = false
+
 Config.EnableBlur = true
-Config.AutoAddToAlbum = true
+Config.AutoAddToAlbum = false
 
 --HTML Settings (NUI)
 Config.HTML = {}
@@ -26,11 +38,11 @@ Config.Packs = {
         ['cardsPerPack'] = {main = 2, fill = 0}, --The amount of cards in this pack per section
         ['main'] = {
             {name = 'p01_07_alien', chance = 900, shiny = false, slot = 1},
-			{name = 'p01_07_alien_shiny', chance = 900, shiny = true, slot = 2},
+			{name = 'p01_07_alien_shiny', chance = 100, shiny = true, slot = 2},
 			{name = 'p01_08_kuh', chance = 900, shiny = false, slot = 3},
-			{name = 'p01_08_kuh_shiny', chance = 900, shiny = true, slot = 4},
+			{name = 'p01_08_kuh_shiny', chance = 100, shiny = true, slot = 4},
 			{name = 'p01_09_keksmonster', chance = 900, shiny = false, slot = 5},
-			{name = 'p01_09_keksmonster_shiny', chance = 900, shiny = true, slot = 6}, --Divide chance by 10, so 650 = 65% chance
+			{name = 'p01_09_keksmonster_shiny', chance = 100, shiny = true, slot = 6}, --Divide chance by 10, so 650 = 65% chance
         },
         ['fill'] = {
 	
