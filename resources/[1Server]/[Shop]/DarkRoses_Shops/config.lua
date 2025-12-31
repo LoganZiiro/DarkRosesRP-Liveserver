@@ -24,7 +24,7 @@ Config.itemMetadata = {
         metadata = {
             pack = 'p01',
             imageurl = 'nui://inventory_images/images/album_p01.webp'
-        }
+        },
         customImage = 'nui://inventory_images/images/album_p01.webp'
     },
     [108] = {
