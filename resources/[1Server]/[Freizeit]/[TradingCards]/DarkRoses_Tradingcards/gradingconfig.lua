@@ -17,7 +17,7 @@ Config.Grading = {
     enable = true,
     useExport = false, --used for player graing via a job, this disables npc/marker grading
     cost = 100, --per card
-    time = 300, --seconds to grade a card
+    time = 60, --seconds to grade a card
     type = 'npc', --Supported types 'npc','marker'
     npc = {ped = 'ig_lifeinvad_01', loc = vector3(-1319.3938, -1514.8661, 3.4367), heading = 182.7084},
     marker = {loc = vector3(-124.67, -71.50, 54.97), drawDist = 8.0, type = 20, scale = vector3(0.25,0.25,0.25), color = {r=255,g=255,b=255,a=255}},
