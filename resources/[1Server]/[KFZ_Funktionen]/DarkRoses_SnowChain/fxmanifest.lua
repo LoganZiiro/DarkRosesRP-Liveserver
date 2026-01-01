@@ -1,11 +1,6 @@
 fx_version 'cerulean'
 games { 'gta5' }
 lua54 'yes'
-
-author 'KuzQuality | Kuzkay'
-description 'Snow Chains System by KuzQuality'
-version '1.3.0'
-
 data_file 'DLC_ITYP_REQUEST' 'stream/kq_snowchains.ytyp'
 
 shared_scripts {

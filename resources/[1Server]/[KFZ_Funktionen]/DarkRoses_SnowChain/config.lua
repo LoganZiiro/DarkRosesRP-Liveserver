@@ -70,7 +70,7 @@ Config.denyOnLockedCars = true
 
 -- Whether to use a minigame for the chain installation
 Config.installMinigame = {
-    enabled = false,
+    enabled = true,
 
     -- Amount of keys to hold
     length = 3,
