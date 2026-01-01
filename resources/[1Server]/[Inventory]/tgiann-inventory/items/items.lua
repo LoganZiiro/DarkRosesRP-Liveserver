@@ -58,7 +58,8 @@ itemsData = {
     phone             = { name = 'phone', label = 'Handy', weight = 10, type = 'item', image = 'phone.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
     funkgerat         = { name = 'funkgerat', label = 'Funkgerät', weight = 10, type = 'item', image = 'funkgerat.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', client = { export = 'DarkRoses_ExportItemUse.DarkRosesOpenRadio', }, }, -- Bild einfuegen
     schlusselbund     = { name = 'schlusselbund', label = 'Schlüsselbund Fahrzeuge', weight = 10, type = 'item', image = 'schlusselbund.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '', client = { export = 'DarkRoses_ExportItemUse.DarkRosesOpenFahrzeugSchlussel', }, }, -- Bild einfuegen
-    
+    snowchain         = { name = 'snowchain', label = 'Schneeketten', weight = 10, type = 'item', image = 'snowchain.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+
     -- Medicitems
     stretcher             = { name = 'stretcher', label = 'Trage', weight = 10, type = 'item', image = 'stretcher.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = 'RTW Trage um Patienten zu Transportieren' }, -- Bild einfuegen
 

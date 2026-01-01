@@ -1,0 +1,19 @@
+{
+  "apply": {
+    "no_access": "Sie haben keinen Zugriff auf dieses Fahrzeug",
+    "not_allowed": "Sie sind nicht berechtigt, diese Aktion auszuführen",
+    "no_vehicle": "Sie sind nicht in der Nähe eines Fahrzeugs",
+    "not_near_wheel": "Sie sind nicht in der Nähe der Räder",
+    "blacklisted_vehicle": "Dieses Fahrzeug kann keine Ketten verwenden"
+  },
+  "remove_chain": {
+    "target": "Kette entfernen",
+    "3d_text": "~y~[~w~E~y~]~w~ Kette entfernen"
+  },
+  "install": {
+    "minigame": {
+      "label": "Schneekette installieren",
+      "info": "Halten Sie die Tasten gedrückt, um zu installieren"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "apply": {
+    "no_access": "You do not have access to this vehicle",
+    "not_allowed": "You are not allowed to perform this action",
+    "no_vehicle": "You are not near any vehicle",
+    "not_near_wheel": "You are not near any wheels",
+    "blacklisted_vehicle": "This vehicle can not use chains"
+  },
+  "remove_chain": {
+    "target": "Remove chain",
+    "3d_text": "~y~[~w~E~y~]~w~ Remove chain"
+  },
+  "install": {
+    "minigame": {
+      "label": "Installing snow chain",
+      "info": "Hold the keys in order to install"
+    }
+  }
+}
