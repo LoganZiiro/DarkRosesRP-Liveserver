@@ -1,6 +1,9 @@
 -- LINKS
 exports('RegisterUsableItem', RegisterUsableItem)
 
+exports('GetPlayerJob', GetPlayerJob)
+exports('GetPlayersWithJob', GetPlayersWithJob)
+
 exports('CanPlayerAfford', CanPlayerAfford)
 exports('AddPlayerMoney', AddPlayerMoney)
 exports('RemovePlayerMoney', RemovePlayerMoney)
@@ -17,4 +20,6 @@ exports('GetStashItems', GetStashItems)
 
 -- RESOURCE
 exports('AddPlayerItemToFit', AddPlayerItemToFit)
+
+exports('RegisterServerCallback', RegisterServerCallback)
 

@@ -18,10 +18,11 @@ Link = {
     --- 'qb-core'
     --- 'ox'
     --- 'qbox'
+    --- 'tmc'
     --- 'vrp' -- You will need to add the necessary vrp imports to the fxmanifest.
     --- 'none' / 'standalone'
 
-    framework = 'esx',
+    framework = 'auto',
 
 
     -- Framework specific detail options (DO NOT REMOVE)
@@ -42,6 +43,8 @@ Link = {
 --- 'core_inventory' -- Core inventory system (c8re)
 --- 'ak47_inventory' -- AK47 inventory system (menan)
 --- 'origen_inventory' -- Origen inventory system
+--- 'chezza' -- Chezza inventory system
+--- 'tgiann-inventory' -- Tgiann inventory system
 Link.inventory = 'auto'
 
 
@@ -55,7 +58,7 @@ Link.inventory = 'auto'
 --- '17mov' -- Notifications system made by 17Movement
 ---
 --- 'standalone' -- A standalone solution will be used for notifications (top left display)
-Link.notifications = 'framework'
+Link.notifications = 'standalone'
 
 
 ------------------------
@@ -76,14 +79,16 @@ Link.input = {
 
     -- Only applicable when target is disabled
     other = {
-        -- '3d-text', 'top-left', 'help-text'
-        inputType = '3d-text',
+        -- The default option "kq" is our custom light-weight interaction system.
+        -- When multiple options are available, scroll through them using your scroll or arrow keys
+        -- 'kq', '3d-text', 'top-left', 'help-text'
+        inputType = 'kq',
 
         textFont = 4,
         textScale = 1.0,
 
         outline = {
-            enabled = true,
+            enabled = false, -- May cause issues in recent FiveM builds
             color = {
                 r = 255,
                 g = 255,

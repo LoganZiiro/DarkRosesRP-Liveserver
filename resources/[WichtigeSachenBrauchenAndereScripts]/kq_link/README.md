@@ -18,6 +18,7 @@ KuzQuality link not only links resources with other resources and frameworks. It
 - qb-core
 - ox-core
 - vrp
+- tmc
   
 > Along the frameworks all scripts using kq_link are able to function on standalone servers due to our mock functions made to always return correct data.
 
@@ -29,8 +30,10 @@ ___
 - codem-inventory
 - core_inventory (c8re)
 - ps-inventory
-- qs-inventory
+- qs-inventory *(discontinued support)*
 - origen_inventory
+- chezza
+- tgiann-inventory
 
 > All framework integrated inventories also are supported. esx_inventory, qb-inventory etc.
 
