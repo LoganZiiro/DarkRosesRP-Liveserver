@@ -10,6 +10,13 @@ local currentRoute = {}
 local routeBlips = {}
 local practiceErrors = 0
 
+-- Hilfsfunktion für Notifications
+function ShowNotification(title, message, notificationType, duration)
+    notificationType = notificationType or 'info'
+    duration = duration or 5000
+    exports['Notifier']:ShowNotification(title, message, notificationType, duration)
+end
+
 -- NEU: Erweiterte Test-Variablen
 local currentWaypoint = 1
 local currentSpeedLimit = 50
@@ -262,11 +269,11 @@ function StartPracticalTest(licenseType)
         if IsSpawnLocationClear(Config.PracticalTest.spawnLocations.backup) then
             spawnCoords = Config.PracticalTest.spawnLocations.backup
             spawnRotation = Config.PracticalTest.spawnLocations.backup.w
-            ESX.ShowNotification(Config.Translations['spawn_blocked_primary'])
-            ESX.ShowNotification(Config.Translations['vehicle_spawned_backup'])
+            ShowNotification('Fahrschule', Config.Translations['spawn_blocked_primary'], 'warning', 5000)
+            ShowNotification('Fahrschule', Config.Translations['vehicle_spawned_backup'], 'info', 5000)
             print("^2[DMV]^7 Backup Spawn-Platz wird verwendet")
         else
-            ESX.ShowNotification(Config.Translations['spawn_blocked_both'])
+            ShowNotification('Fahrschule', Config.Translations['spawn_blocked_both'], 'error', 5000)
             print("^1[DMV]^7 Beide Spawn-Plätze sind blockiert")
             return
         end
@@ -300,7 +307,7 @@ function StartPracticalTest(licenseType)
     
     if not HasModelLoaded(GetHashKey(vehicleModel)) then
         print("^1[DMV]^7 FEHLER: Model konnte nicht geladen werden:", vehicleModel)
-        ESX.ShowNotification("Fehler beim Laden des Fahrzeug-Models!")
+        ShowNotification('Fahrschule', "Fehler beim Laden des Fahrzeug-Models!", 'error', 5000)
         testInProgress = false
         return
     end
@@ -311,7 +318,7 @@ function StartPracticalTest(licenseType)
     
     if not currentVehicle or currentVehicle == 0 then
         print("^1[DMV]^7 FEHLER: Fahrzeug konnte nicht erstellt werden!")
-        ESX.ShowNotification("Fehler beim Erstellen des Fahrzeugs!")
+        ShowNotification('Fahrschule', "Fehler beim Erstellen des Fahrzeugs!", 'error', 5000)
         testInProgress = false
         return
     end
@@ -354,7 +361,7 @@ function StartPracticalTest(licenseType)
     
     if GetVehiclePedIsIn(playerPed, false) ~= currentVehicle then
         print("^1[DMV]^7 FEHLER: Spieler konnte nicht ins Fahrzeug gesetzt werden!")
-        ESX.ShowNotification("Fehler: Konnte nicht ins Fahrzeug einsteigen!")
+        ShowNotification('Fahrschule', "Fehler: Konnte nicht ins Fahrzeug einsteigen!", 'error', 5000)
         EndPracticalTest(licenseType, false, 'spawn_error')
         return
     end
@@ -368,12 +375,12 @@ function StartPracticalTest(licenseType)
     -- Erste Geschwindigkeitsbegrenzung setzen
     if #Config.PracticalTest.route > 0 then
         currentSpeedLimit = Config.PracticalTest.route[1].speedLimit
-        ESX.ShowNotification(string.format(Config.Translations['current_speed_limit'], currentSpeedLimit))
+        ShowNotification('Fahrschule', string.format(Config.Translations['current_speed_limit'], currentSpeedLimit), 'info', 5000)
         print("^2[DMV]^7 Erste Geschwindigkeitsbegrenzung:", currentSpeedLimit)
     end
     
-    ESX.ShowNotification(Config.Translations['follow_route'])
-    ESX.ShowNotification(Config.Translations['examiner_intro'])
+    ShowNotification('Fahrschule', Config.Translations['follow_route'], 'info', 5000)
+    ShowNotification('Fahrschule', Config.Translations['examiner_intro'], 'info', 5000)
     
     print("^2[DMV]^7 === PRAKTISCHER TEST GESTARTET ===")
     
@@ -552,7 +559,7 @@ function MonitorPracticalTest(licenseType)
             -- Prüfen ob Spieler der Fahrer ist
             if GetPedInVehicleSeat(vehicle, -1) ~= playerPed then
                 print("^3[DMV]^7 Spieler ist nicht der Fahrer")
-                ESX.ShowNotification(Config.Translations['not_driver'])
+                ShowNotification('Fahrschule', Config.Translations['not_driver'], 'error', 5000)
                 EndPracticalTest(licenseType, false, 'not_driver')
                 break
             end
@@ -602,7 +609,7 @@ function CheckSpeed(vehicle, licenseType)
     if speed > speedLimit + tolerance then
         practiceErrors = practiceErrors + 1
         local speedMessage = string.format(Config.Translations['speed_limit_exceeded'], math.floor(speed), speedLimit)
-        ESX.ShowNotification(speedMessage)
+        ShowNotification('Fahrschule', speedMessage, 'warning', 5000)
         
         -- NPC Prüfer Kommentar
         if examinerNpc and DoesEntityExist(examinerNpc) then
@@ -622,7 +629,7 @@ function CheckVehicleDamage(vehicle, licenseType)
     
     if healthDifference > 50 then -- Erheblicher Schaden
         practiceErrors = practiceErrors + 1
-        ESX.ShowNotification(Config.Translations['vehicle_damaged'])
+        ShowNotification('Fahrschule', Config.Translations['vehicle_damaged'], 'warning', 5000)
         lastVehicleHealth = currentHealth
         
         -- NPC Prüfer Kommentar
@@ -644,7 +651,7 @@ function CheckWaypoints(playerPed, licenseType)
         if distance < 20.0 then
             -- Wegpunkt erreicht
             local waypointMessage = string.format(Config.Translations['waypoint_reached'], currentRoute[currentWaypoint].description or "Wegpunkt " .. currentWaypoint)
-            ESX.ShowNotification(waypointMessage)
+            ShowNotification('Fahrschule', waypointMessage, 'info', 5000)
             
             -- Blip aktualisieren
             if routeBlips[currentWaypoint] then
@@ -658,7 +665,7 @@ function CheckWaypoints(playerPed, licenseType)
                 -- Nächster Wegpunkt
                 currentSpeedLimit = currentRoute[currentWaypoint].speedLimit
                 local speedMessage = string.format(Config.Translations['current_speed_limit'], currentSpeedLimit)
-                ESX.ShowNotification(speedMessage)
+                ShowNotification('Fahrschule', speedMessage, 'info', 5000)
                 
                 -- Nächsten Blip aktivieren
                 if routeBlips[currentWaypoint] then
@@ -782,7 +789,7 @@ function EndPracticalTest(licenseType, passed, reason)
     })
     
     if passed then
-        ESX.ShowNotification(Config.Translations['practical_passed'])
+        ShowNotification('Fahrschule', Config.Translations['practical_passed'], 'success', 5000)
         -- NPC finale positive Rückmeldung
         TriggerEvent('chat:addMessage', {
             template = '<div style="padding: 0.5vw; margin: 0.5vw; background-color: rgba(0, 150, 0, 0.8); border-radius: 3px;"><b>Fahrprüfer:</b> {0}</div>',
@@ -802,7 +809,7 @@ function EndPracticalTest(licenseType, passed, reason)
             ['spawn_error'] = 'Test abgebrochen: Spawn-Fehler.'
         }
         
-        ESX.ShowNotification(failureMessages[reason] or Config.Translations['practical_failed'])
+        ShowNotification('Fahrschule', failureMessages[reason] or Config.Translations['practical_failed'], 'error', 5000)
         
         -- NPC finale negative Rückmeldung
         TriggerEvent('chat:addMessage', {
@@ -936,7 +943,7 @@ if Config.Debug then
         if testInProgress then
             practiceErrors = practiceErrors + 1
             print("^2[DMV]^7 Debug: Fehler hinzugefügt. Total:", practiceErrors)
-            ESX.ShowNotification("Debug: Fehler hinzugefügt (" .. practiceErrors .. "/" .. Config.PracticalTest.maxErrors .. ")")
+            ShowNotification('Fahrschule', "Debug: Fehler hinzugefügt (" .. practiceErrors .. "/" .. Config.PracticalTest.maxErrors .. ")", 'info', 5000)
         end
     end, false)
 end

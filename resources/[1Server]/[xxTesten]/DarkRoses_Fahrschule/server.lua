@@ -280,7 +280,7 @@ function RegisterCallbacksAndEvents()
                 xPlayer.removeMoney(amount)
                 print("^2[DMV]^7 Bargeld entfernt:", amount)
             else
-                TriggerClientEvent('esx:showNotification', source, 'Nicht genug Bargeld!')
+                TriggerClientEvent('showNotification', source, 'Fahrschule', 'Nicht genug Bargeld!', 'error', 5000)
                 print("^1[DMV]^7 Nicht genug Bargeld")
             end
         elseif account == "bank" then
@@ -288,7 +288,7 @@ function RegisterCallbacksAndEvents()
                 xPlayer.removeAccountMoney('bank', amount)
                 print("^2[DMV]^7 Bank-Geld entfernt:", amount)
             else
-                TriggerClientEvent('esx:showNotification', source, 'Nicht genug Geld auf der Bank!')
+                TriggerClientEvent('showNotification', source, 'Fahrschule', 'Nicht genug Geld auf der Bank!', 'error', 5000)
                 print("^1[DMV]^7 Nicht genug Bank-Geld")
             end
         end
@@ -324,7 +324,7 @@ function RegisterCallbacksAndEvents()
                     print('^2[DMV]^7 Theorie für ' .. xPlayer.getName() .. ' bestanden: ' .. licenseType)
                 end
                 
-                TriggerClientEvent('esx:showNotification', source, 'Theorieprüfung bestanden!')
+                TriggerClientEvent('showNotification', source, 'Fahrschule', 'Theorieprüfung bestanden!', 'success', 5000)
                 
                 -- FIX: Direkte Funktion statt ESX.TriggerServerCallback
                 GetUserLicensesAndUpdate(source)
@@ -361,7 +361,7 @@ function RegisterCallbacksAndEvents()
                 if timeLeft > 0 then
                     local hoursLeft = math.ceil(timeLeft / 3600)
                     local message = "Sie müssen noch " .. hoursLeft .. " Stunde(n) warten, bevor Sie die praktische Prüfung wiederholen können."
-                    TriggerClientEvent('esx:showNotification', source, message)
+                    TriggerClientEvent('showNotification', source, 'Fahrschule', message, 'warning', 5000)
                     print("^3[DMV]^7 Praktische Prüfung verweigert für " .. xPlayer.getName() .. ": " .. message)
                     -- UI wieder öffnen wenn verweigert
                     TriggerClientEvent('dmv:reopenUI', source)
@@ -393,7 +393,7 @@ function RegisterCallbacksAndEvents()
         }, function(insertId)
             if insertId then
                 print("^2[DMV]^7 Praktischer Test Fehlschlag gespeichert mit ID:", insertId)
-                TriggerClientEvent('esx:showNotification', source, 'Praktische Prüfung nicht bestanden! Sie müssen 24 Stunden warten, bevor Sie es erneut versuchen können.')
+                TriggerClientEvent('showNotification', source, 'Fahrschule', 'Praktische Prüfung nicht bestanden! Sie müssen 24 Stunden warten, bevor Sie es erneut versuchen können.', 'error', 5000)
             else
                 print("^1[DMV]^7 Fehler beim Speichern des praktischen Test Fehlschlags")
             end
@@ -435,7 +435,7 @@ function RegisterCallbacksAndEvents()
             identifier, actualLicense
         }, function(result)
             if #result > 0 then
-                TriggerClientEvent('esx:showNotification', source, 'Sie haben bereits diese Lizenz!')
+                TriggerClientEvent('showNotification', source, 'Fahrschule', 'Sie haben bereits diese Lizenz!', 'warning', 5000)
                 print("^3[DMV]^7 Spieler hat bereits Lizenz:", actualLicense)
                 return
             end
@@ -445,7 +445,7 @@ function RegisterCallbacksAndEvents()
                 actualLicense, identifier
             }, function(insertId)
                 if insertId then
-                    TriggerClientEvent('esx:showNotification', source, 'Herzlichen Glückwunsch! Sie haben Ihren ' .. licenseData.label .. ' erhalten!')
+                    TriggerClientEvent('showNotification', source, 'Fahrschule', 'Herzlichen Glückwunsch! Sie haben Ihren ' .. licenseData.label .. ' erhalten!', 'success', 5000)
                     print("^2[DMV]^7 Lizenz vergeben - ID:", insertId, "Typ:", actualLicense)
                     
                     if Config.Debug then
