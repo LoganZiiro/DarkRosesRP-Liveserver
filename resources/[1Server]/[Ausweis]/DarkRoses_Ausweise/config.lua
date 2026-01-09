@@ -160,8 +160,8 @@ cfg.giveableLicenses = {
 
 cfg.drivingLicenseContent = {
     {databasename = 'drive', label = Translation[cfg.Locale]['car']},
-    {databasename = 'bike', label = Translation[cfg.Locale]['bike']},
-    {databasename = 'truck', label = Translation[cfg.Locale]['truck']},
+    {databasename = 'drive_bike', label = Translation[cfg.Locale]['bike']},
+    {databasename = 'drive_truck', label = Translation[cfg.Locale]['truck']},
 }
 
 -- If you enable this also go to the fxmanifest and reenable the NativeUI line at client scripts
