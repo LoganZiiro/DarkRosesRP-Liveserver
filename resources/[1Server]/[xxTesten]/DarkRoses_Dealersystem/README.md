@@ -4,7 +4,7 @@ Ein vollständig lokalisiertes Dealer-System für ESX mit ox_lib Menüs, Notifie
 
 ## Features
 - Anmeldung über NPC mit `ShowInteractiveNotification`
-- Dynamische SMS-Aufträge inkl. GPS-Blip/Käufer-NPC und automatischer Handy-SMS (phone-Export)
+- Dynamische SMS-Aufträge inkl. GPS-Blip und Käufer-NPC
 - Verkaufskontrolle (Item-Check, Bezahlung auf konfigurierbares Konto)
 - Reputation (Pluspunkte bei pünktlicher Lieferung, Minuspunkte bei Versagen)
 - Admin-Menü (ox_lib Context) zum Speichern/Löschen von Käufer-Locations direkt im Spiel
@@ -16,7 +16,6 @@ Ein vollständig lokalisiertes Dealer-System für ESX mit ox_lib Menüs, Notifie
 - [ox_lib](https://github.com/overextended/ox_lib)
 - [oxmysql](https://github.com/overextended/oxmysql)
 - Eine Ressource `Notifier` mit den Exporten `ShowNotification` und `ShowInteractiveNotification`
-- Eine Ressource `phone` mit `exports['phone']:sendSMS`
 
 ## Installation
 1. Ordner `DarkRoses_Dealersystem` in den `resources`-Ordner legen.
@@ -35,8 +34,7 @@ Ein vollständig lokalisiertes Dealer-System für ESX mit ox_lib Menüs, Notifie
   - `Products`: Item-Liste inkl. Preis und Mengen
   - `Assignment`: Intervalle, Deadline, Blip-Einstellungen
   - `Reputation`: Grenzen & Boni/Mali
-- `Locale`: Standard-Sprache (setzt ox_lib Locale, Default `de`)
-- `Admin`: erlaubte Gruppen + Befehl (Standard `/dealeradmin`)
+  - `Admin`: erlaubte Gruppen + Befehl (Standard `/dealeradmin`)
 
 ## Admin-Menü
 - Standard-Kommando: `/dealeradmin`

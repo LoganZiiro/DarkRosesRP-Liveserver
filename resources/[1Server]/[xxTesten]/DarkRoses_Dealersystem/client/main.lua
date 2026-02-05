@@ -1,68 +1,6 @@
 local Config = Config
+local locale = lib.locale()
 local cache = lib.cache
-
-local function getCache()
-    if type(cache) == 'table' then
-        return cache
-    elseif type(cache) == 'function' then
-        local ok, value = pcall(cache)
-        if ok and type(value) == 'table' then
-            return value
-        end
-    end
-end
-
-local function getPlayerPed()
-    local cacheData = getCache()
-    if cacheData and cacheData.ped and cacheData.ped ~= 0 then
-        return cacheData.ped
-    end
-    return PlayerPedId()
-end
-
-local localeData = {}
-local currentLocale
-
-local function loadLocaleFile(localeCode)
-    local resource = GetCurrentResourceName()
-    local path = ('locales/%s.json'):format(localeCode)
-    local content = LoadResourceFile(resource, path)
-    if not content then return false end
-
-    local ok, parsed = pcall(json.decode, content)
-    if not ok or type(parsed) ~= 'table' then
-        print(('[DarkRoses_Dealer] Failed to decode locale %s: %s'):format(localeCode, tostring(parsed)))
-        return false
-    end
-
-    localeData = parsed
-    currentLocale = localeCode
-    return true
-end
-
-local function ensureLocale()
-    if currentLocale then return true end
-
-    local preferred = (Config.Locale or GetConvar('ox:locale', 'en')):lower()
-    if not loadLocaleFile(preferred) and preferred ~= 'en' then
-        loadLocaleFile('en')
-    end
-
-    return currentLocale ~= nil
-end
-
-local function locale(key, replacements)
-    ensureLocale()
-    local value = (localeData and localeData[key]) or key or ''
-
-    if replacements and type(value) == 'string' then
-        for placeholder, replacement in pairs(replacements) do
-            value = value:gsub('{{' .. placeholder .. '}}', tostring(replacement))
-        end
-    end
-
-    return value
-end
 
 local entryPed
 local entryPoint
@@ -75,7 +13,6 @@ local activeTextMessage
 local currentAssignment
 local currentReputation = 0
 local isSignedIn = false
-local openEntryMenu
 
 local function notifier(title, message, notifType, duration)
     exports['Notifier']:ShowNotification(
@@ -222,7 +159,7 @@ local function openSignupPrompt()
     )
 end
 
-openEntryMenu = function()
+local function openEntryMenu()
     local options = {}
 
     if not isSignedIn then
@@ -279,7 +216,7 @@ local function handleRunner(ped)
     if not DoesEntityExist(ped) then return end
 
     ClearPedTasks(ped)
-    local playerPed = getPlayerPed()
+    local playerPed = cache.ped or PlayerPedId()
     TaskSmartFleePed(ped, playerPed, Config.Customer.fleeRadius or 25.0, Config.Customer.despawnDelay / 1000, true, true)
     SetPedKeepTask(ped, Config.Customer.keepTask)
 
@@ -384,9 +321,8 @@ AddEventHandler('darkroses_dealer:openAdminMenu', function()
 
                     if not input then return end
 
-                    local playerPed = getPlayerPed()
-                    local coords = GetEntityCoords(playerPed)
-                    local heading = GetEntityHeading(playerPed)
+                    local coords = GetEntityCoords(cache.ped or PlayerPedId())
+                    local heading = GetEntityHeading(cache.ped or PlayerPedId())
                     TriggerServerEvent('darkroses_dealer:adminCreateLocation', {
                         label = input[1],
                         pedModel = input[2] or '',

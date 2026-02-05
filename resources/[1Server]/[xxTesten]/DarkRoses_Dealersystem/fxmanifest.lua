@@ -8,13 +8,10 @@ author 'DarkRosesRP'
 description 'Dealer- und Reputation-System mit ox_lib Menüs'
 version '0.1.0'
 
-locale 'de'
-
 dependencies {
     'es_extended',
     'oxmysql',
-    'ox_lib',
-    'phone'
+    'ox_lib'
 }
 
 shared_scripts {

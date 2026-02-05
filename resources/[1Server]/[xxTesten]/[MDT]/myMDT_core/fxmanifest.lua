@@ -21,7 +21,6 @@ escrow_ignore {
 	'client/client.lua',
 	'server/server.lua',
 	'server/database_functions.lua',
-	'server/database.lua',
 	'server/fw_Wrapper.lua',
 	'server/sync/*',
 	'server/sync.lua',
@@ -42,7 +41,6 @@ server_scripts {
 	'server/sync/*',
 	'server/functions.lua',
 	'server/DatabaseFunctions.lua',
-	'server/database.lua',
 	'server/server.lua',
 	'server/sync.lua'
 }

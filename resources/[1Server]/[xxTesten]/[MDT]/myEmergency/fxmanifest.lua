@@ -15,7 +15,6 @@ escrow_ignore {
 	'client/client.lua',
 	'server/server.lua',
 	'server/database_functions.lua',
-	'server/database.lua',
 }
 
 -- What to run
@@ -34,7 +33,6 @@ server_scripts {
 	'server/modules/*',
 	'server/functions.lua',
 	'server/database_functions.lua',
-	'server/database.lua',
 	'server/server.lua'
 }
 

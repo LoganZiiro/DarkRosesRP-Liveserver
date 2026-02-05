@@ -4,12 +4,11 @@ Config = {}
 Config.Debug = true
 Config.NotificationDuration = 8000
 Config.PayoutAccount = 'black_money' -- Konto auf das der Gewinn gebucht wird
-Config.Locale = 'de' -- Standard-Lokalisierung für ox_lib
 
 -- NPC für Anmeldung
 Config.EntryPed = {
     model = 'g_m_m_chicold_01',
-    coords = vec4(-1174.1687, -1573.7678, 4.3725, 123.6194),
+    coords = vec4(-1172.22, -1570.46, 4.495, 32.0),
     scenario = 'WORLD_HUMAN_DRUG_DEALER',
     blip = {
         enabled = false,
