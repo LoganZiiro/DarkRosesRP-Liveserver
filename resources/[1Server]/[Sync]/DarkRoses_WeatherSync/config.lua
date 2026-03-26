@@ -3,7 +3,7 @@
 Config = {}
 
 -- Debug Mode
-Config.Debug = true -- Set to true to enable debug information in console
+Config.Debug = false -- Set to true to enable debug information in console
 
 -- Synchronization Modes
 Config.SyncModes = {
