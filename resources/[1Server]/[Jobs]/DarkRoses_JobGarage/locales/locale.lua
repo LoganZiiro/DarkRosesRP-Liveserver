@@ -1,5 +1,12 @@
 Locales = {}
 
+-- Debug-Funktion
+local function DebugPrint(...)
+    if Config and Config.Debug then
+        print(...)
+    end
+end
+
 function _(str, ...)
     local locale = Config and Config.Locale or 'de'
     
@@ -8,11 +15,11 @@ function _(str, ...)
             return string.format(Locales[locale][str], ...)
         else
             -- Debug: Zeige welcher Key fehlt
-            print('[DarkRoses Garage] Fehlende Übersetzung: [' .. locale .. '][' .. str .. ']')
+            DebugPrint('[Homelands Garage] Fehlende Übersetzung: [' .. locale .. '][' .. str .. ']')
             return 'Translation [' .. locale .. '][' .. str .. '] does not exist'
         end
     else
-        print('[DarkRoses Garage] Sprache nicht geladen: ' .. locale)
+        DebugPrint('[Homelands Garage] Sprache nicht geladen: ' .. locale)
         return 'Locale [' .. locale .. '] not loaded'
     end
 end
@@ -26,25 +33,25 @@ if IsDuplicityVersion() then
     -- Server-seitig
     CreateThread(function()
         Wait(2000)
-        print('[DarkRoses Garage] SERVER - Geladene Locales:')
+        DebugPrint('[Homelands Garage] SERVER - Geladene Locales:')
         for locale, keys in pairs(Locales) do
             local count = 0
             for key in pairs(keys) do count = count + 1 end
-            print('  - ' .. locale .. ': ' .. count .. ' Übersetzungen')
+            DebugPrint('  - ' .. locale .. ': ' .. count .. ' Übersetzungen')
         end
-        print('[DarkRoses Garage] SERVER - Aktive Sprache: ' .. (Config and Config.Locale or 'nicht gesetzt'))
+        DebugPrint('[Homelands Garage] SERVER - Aktive Sprache: ' .. (Config and Config.Locale or 'nicht gesetzt'))
     end)
 else
     -- Client-seitig
     CreateThread(function()
         Wait(2000)
-        print('[DarkRoses Garage] CLIENT - Geladene Locales:')
+        DebugPrint('[Homelands Garage] CLIENT - Geladene Locales:')
         for locale, keys in pairs(Locales) do
             local count = 0
             for key in pairs(keys) do count = count + 1 end
-            print('  - ' .. locale .. ': ' .. count .. ' Übersetzungen')
+            DebugPrint('  - ' .. locale .. ': ' .. count .. ' Übersetzungen')
         end
-        print('[DarkRoses Garage] CLIENT - Aktive Sprache: ' .. (Config and Config.Locale or 'nicht gesetzt'))
+        DebugPrint('[Homelands Garage] CLIENT - Aktive Sprache: ' .. (Config and Config.Locale or 'nicht gesetzt'))
     end)
 end
 

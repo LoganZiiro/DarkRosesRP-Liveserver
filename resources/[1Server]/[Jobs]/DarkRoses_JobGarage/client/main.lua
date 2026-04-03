@@ -5,6 +5,14 @@ local isInGarage = false
 local currentGarage = nil
 local vehicleTargets = {} -- Track OX_Target IDs für Fahrzeuge
 local spawnedNPCs = {} -- Track gespawnte NPCs: {garageName = npcEntity}
+local garageBlips = {} -- { garageName = blipHandle }
+
+-- Debug-Funktion
+local function DebugPrint(...)
+    if Config and Config.Debug then
+        print(...)
+    end
+end
 
 -- Initialisierung
 CreateThread(function()
@@ -26,17 +34,18 @@ end)
 RegisterNetEvent('esx:setJob')
 AddEventHandler('esx:setJob', function(job)
     PlayerData.job = job
+    CreateGarageBlips()
 end)
 
 -- Event um Garagen neu zu laden
-RegisterNetEvent('darkroses_garage:client:refreshGarages')
-AddEventHandler('darkroses_garage:client:refreshGarages', function()
+RegisterNetEvent('homelands_garage:client:refreshGarages')
+AddEventHandler('homelands_garage:client:refreshGarages', function()
     LoadGarages()
 end)
 
 -- Lade alle Garagen
 function LoadGarages()
-    ESX.TriggerServerCallback('darkroses_garage:getGarages', function(allGarages)
+    ESX.TriggerServerCallback('homelands_garage:getGarages', function(allGarages)
         garages = allGarages
         
         -- Entferne alte NPCs (inkl. OX_Target wird automatisch entfernt)
@@ -57,7 +66,9 @@ function LoadGarages()
             SpawnNPCForGarage(name, data)
         end
         
-        print('[DarkRoses Garage] ' .. GetTableLength(garages) .. ' Garagen geladen')
+        DebugPrint('[Homelands Garage] ' .. GetTableLength(garages) .. ' Garagen geladen')
+        
+        CreateGarageBlips()
         
         -- Starte Fahrzeug-Tracking für OX_Target
         StartVehicleTracking()
@@ -145,24 +156,40 @@ function StartVehicleTracking()
     end)
 end
 
--- Prüfe ob Spieler Zugriff auf Garage hat
-function HasAccessToGarage(garageData)
-    if not garageData.allowedJobs or #garageData.allowedJobs == 0 then
-        return true
-    end
-    
-    for idx, job in ipairs(garageData.allowedJobs) do
-        if PlayerData.job and PlayerData.job.name == job then
-            return true
+-- HasAccessToGarage: modules/client/GarageAccess.lua (ESX.GetPlayerData, Escrow-frei)
+
+function RemoveAllGarageBlips()
+    for name, blip in pairs(garageBlips) do
+        if blip and DoesBlipExist(blip) then
+            RemoveBlip(blip)
         end
     end
-    
-    return false
+    garageBlips = {}
+end
+
+function CreateGarageBlips()
+    RemoveAllGarageBlips()
+    for name, data in pairs(garages) do
+        local cfg = MergeGarageBlipConfig(data.blip)
+        if cfg.enabled and HasAccessToGarage(data) then
+            local c = data.coords
+            local b = AddBlipForCoord(c.x, c.y, c.z)
+            SetBlipSprite(b, cfg.sprite)
+            SetBlipColour(b, cfg.color)
+            SetBlipScale(b, cfg.scale)
+            SetBlipAsShortRange(b, cfg.shortRange)
+            SetBlipDisplay(b, cfg.display or 4)
+            BeginTextCommandSetBlipName('STRING')
+            AddTextComponentSubstringPlayerName(cfg.name or data.label)
+            EndTextCommandSetBlipName(b)
+            garageBlips[name] = b
+        end
+    end
 end
 
 -- Öffne Garagen-Menü
 function OpenGarageMenu(garageName, garageData)
-    ESX.TriggerServerCallback('darkroses_garage:getVehicles', function(vehicles)
+    ESX.TriggerServerCallback('homelands_garage:getVehicles', function(vehicles)
         -- Wenn keine Fahrzeuge eingeparkt sind, öffne kein Menü
         if not vehicles or #vehicles == 0 then
             ShowNotification(_('no_vehicles_stored') or 'Keine Fahrzeuge in der Garage', 'info')
@@ -205,7 +232,7 @@ function SpawnVehicle(vehicleId, garageName, garageData)
         return
     end
     
-    ESX.TriggerServerCallback('darkroses_garage:spawnVehicle', function(success, vehicleData, reason)
+    ESX.TriggerServerCallback('homelands_garage:spawnVehicle', function(success, vehicleData, reason)
         if success then
             local vehicleProps = json.decode(vehicleData.vehicle_data)
             
@@ -214,14 +241,14 @@ function SpawnVehicle(vehicleId, garageName, garageData)
                     ESX.Game.SetVehicleProperties(vehicle, vehicleProps)
                     SetVehicleNumberPlateText(vehicle, vehicleData.plate)
                     
-                    -- Setze gespeicherten Sprit-Stand
+                    -- Setze gespeicherten Sprit-Stand (über Module)
                     if vehicleProps.fuelLevel then
-                        exports["DarkRoses_Gasstation"]:SetFuel(vehicle, vehicleProps.fuelLevel)
+                        SetVehicleFuel(vehicle, vehicleProps.fuelLevel)
                     end
                     
-                    -- Setze gespeicherte Fahrzeug-Deformation (Schäden/Beulen)
+                    -- Setze gespeicherte Fahrzeug-Deformation (Schäden/Beulen) (über Module)
                     if vehicleProps.deformation then
-                        exports['VehicleDeformation']:SetVehicleDeformation(vehicle, vehicleProps.deformation)
+                        SetVehicleDeformation(vehicle, vehicleProps.deformation)
                     end
                     
                     -- ⚠️ WICHTIG: Kein Tracking beim Ausparken!
@@ -297,12 +324,12 @@ function StoreVehicle(garageName, garageData)
     local plate = GetVehicleNumberPlateText(vehicle)
     local vehicleProps = ESX.Game.GetVehicleProperties(vehicle)
     
-    -- Speichere aktuellen Sprit-Stand
-    local fuelLevel = exports["DarkRoses_Gasstation"]:GetFuel(vehicle)
+    -- Speichere aktuellen Sprit-Stand (über Module)
+    local fuelLevel = GetVehicleFuel(vehicle)
     vehicleProps.fuelLevel = fuelLevel
     
-    -- Speichere Fahrzeug-Deformation (Schäden/Beulen)
-    local deformation = exports['VehicleDeformation']:GetVehicleDeformation(vehicle)
+    -- Speichere Fahrzeug-Deformation (Schäden/Beulen) (über Module)
+    local deformation = GetVehicleDeformation(vehicle)
     vehicleProps.deformation = deformation
     
     -- Prüfe ob Fahrzeug erlaubt ist
@@ -324,12 +351,12 @@ function StoreVehicle(garageName, garageData)
     end
     
     -- Starte Tracking (Fahrzeug bleibt stehen und wird nach Config-Zeit automatisch eingeparkt)
-    TriggerServerEvent('darkroses_garage:server:startTracking', vehicleProps, garageName, plate)
+    TriggerServerEvent('homelands_garage:server:startTracking', vehicleProps, garageName, plate)
 end
 
 -- ⚠️ Interaktions-Tracking wurde entfernt
 -- Fahrzeuge werden nur noch getrackt, wenn der Spieler aktiv auf "Einparken" drückt
--- Das Tracking läuft dann automatisch server-seitig über darkroses_garage_tracking
+-- Das Tracking läuft dann automatisch server-seitig über homelands_garage_tracking
 
 -- Überwache ob Spieler in ein Fahrzeug einsteigt (bricht Tracking ab)
 CreateThread(function()
@@ -350,7 +377,7 @@ CreateThread(function()
                 
                 -- Benachrichtige Server, dass Spieler eingestiegen ist
                 -- Server prüft ob Fahrzeug im Tracking ist und stoppt es
-                TriggerServerEvent('darkroses_garage:server:playerEnteredVehicle', plate)
+                TriggerServerEvent('homelands_garage:server:playerEnteredVehicle', plate)
             end
         end
         
@@ -359,8 +386,8 @@ CreateThread(function()
 end)
 
 -- Event zum Löschen von Fahrzeugen (nach Timeout)
-RegisterNetEvent('darkroses_garage:client:deleteVehicle')
-AddEventHandler('darkroses_garage:client:deleteVehicle', function(plate)
+RegisterNetEvent('homelands_garage:client:deleteVehicle')
+AddEventHandler('homelands_garage:client:deleteVehicle', function(plate)
     local vehicles = ESX.Game.GetVehicles()
     
     for idx, vehicle in ipairs(vehicles) do
@@ -372,19 +399,7 @@ AddEventHandler('darkroses_garage:client:deleteVehicle', function(plate)
     end
 end)
 
--- Notification-Helper
-RegisterNetEvent('darkroses_garage:client:notify')
-AddEventHandler('darkroses_garage:client:notify', function(message, type)
-    ShowNotification(message, type)
-end)
-
-function ShowNotification(message, type)
-    lib.notify({
-        title = _('garage_title'),
-        description = message,
-        type = type or 'info'
-    })
-end
+-- ShowNotification wird aus modules/client/ShowNotification.lua geladen
 
 -- Hilfsfunktion für Tabellenlänge
 function GetTableLength(t)
@@ -533,11 +548,11 @@ RegisterCommand('getcoords', function()
     local coords = GetEntityCoords(playerPed)
     local heading = GetEntityHeading(playerPed)
     
-    print('Coords: vector3(' .. coords.x .. ', ' .. coords.y .. ', ' .. coords.z .. ')')
-    print('Heading: ' .. heading)
+    DebugPrint('Coords: vector3(' .. coords.x .. ', ' .. coords.y .. ', ' .. coords.z .. ')')
+    DebugPrint('Heading: ' .. heading)
     
     ShowNotification(_('coords_printed'), 'info')
 end)
 
-print('[DarkRoses Garage] Client-Script erfolgreich geladen')
+DebugPrint('[Homelands Garage] Client-Script erfolgreich geladen')
 

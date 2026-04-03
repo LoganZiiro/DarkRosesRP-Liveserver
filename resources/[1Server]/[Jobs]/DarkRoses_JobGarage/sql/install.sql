@@ -1,5 +1,5 @@
 -- Tabelle für gespeicherte Fahrzeuge in Garagen
-CREATE TABLE IF NOT EXISTS `darkroses_garage_vehicles` (
+CREATE TABLE IF NOT EXISTS `homelands_garage_vehicles` (
     `id` INT(11) NOT NULL AUTO_INCREMENT,
     `owner` VARCHAR(60) NOT NULL,
     `plate` VARCHAR(15) NOT NULL,
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS `darkroses_garage_vehicles` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabelle für benutzerdefinierte Garagen (über Admin-Menü erstellt)
-CREATE TABLE IF NOT EXISTS `darkroses_garages` (
+CREATE TABLE IF NOT EXISTS `homelands_garages` (
     `id` INT(11) NOT NULL AUTO_INCREMENT,
     `name` VARCHAR(60) NOT NULL UNIQUE,
     `label` VARCHAR(100) NOT NULL,
@@ -28,12 +28,20 @@ CREATE TABLE IF NOT EXISTS `darkroses_garages` (
     `allowed_vehicles` TEXT NULL DEFAULT NULL,
     `spawn_points` TEXT NULL DEFAULT NULL,
     `npc_config` TEXT NULL DEFAULT NULL,
+    `blip_config` TEXT NULL DEFAULT NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Blip-Overrides nur für Garagen aus der config.lua (ohne eigene DB-Zeile)
+CREATE TABLE IF NOT EXISTS `homelands_garage_blip_overrides` (
+    `garage_name` VARCHAR(60) NOT NULL,
+    `blip_config` TEXT NOT NULL,
+    PRIMARY KEY (`garage_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Tabelle für Fahrzeug-Tracking (für 2-Stunden-Timer)
-CREATE TABLE IF NOT EXISTS `darkroses_garage_tracking` (
+CREATE TABLE IF NOT EXISTS `homelands_garage_tracking` (
     `id` INT(11) NOT NULL AUTO_INCREMENT,
     `plate` VARCHAR(15) NOT NULL,
     `owner` VARCHAR(60) NOT NULL,

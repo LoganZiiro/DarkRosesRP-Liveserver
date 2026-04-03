@@ -2,13 +2,37 @@
 -- ADMIN MENÜ - CLIENT
 -- ===================================
 
+-- Debug-Funktion
+local function DebugPrint(...)
+    if Config and Config.Debug then
+        print(...)
+    end
+end
+
+-- Vollständiges Garage-Payload für Server-Updates (NPC/Blip gehen nicht verloren)
+local function BuildGarageUpdatePayload(garage, patch)
+    patch = patch or {}
+    return {
+        label = patch.label ~= nil and patch.label or garage.label,
+        coords = patch.coords ~= nil and patch.coords or garage.coords,
+        heading = patch.heading ~= nil and patch.heading or garage.heading,
+        radius = patch.radius ~= nil and patch.radius or garage.radius,
+        parkingTimeout = patch.parkingTimeout ~= nil and patch.parkingTimeout or garage.parkingTimeout,
+        allowedJobs = patch.allowedJobs ~= nil and patch.allowedJobs or (garage.allowedJobs or {}),
+        allowedVehicles = patch.allowedVehicles ~= nil and patch.allowedVehicles or (garage.allowedVehicles or {}),
+        spawnPoints = patch.spawnPoints ~= nil and patch.spawnPoints or garage.spawnPoints,
+        npc = patch.npc ~= nil and patch.npc or garage.npc,
+        blip = patch.blip ~= nil and patch.blip or garage.blip,
+    }
+end
+
 -- Admin-Menü öffnen (über Command)
 RegisterCommand(Config.AdminCommand, function()
     OpenAdminMenu()
 end)
 
 function OpenAdminMenu()
-    ESX.TriggerServerCallback('darkroses_garage:admin:getGarages', function(allGarages)
+    ESX.TriggerServerCallback('homelands_garage:admin:getGarages', function(allGarages)
         if not allGarages then
             ShowNotification(_('no_permission'), 'error')
             return
@@ -103,10 +127,11 @@ function CreateGarageDialog()
         parkingTimeout = input[4],
         allowedJobs = allowedJobs,
         allowedVehicles = allowedVehicles,
-        spawnPoints = spawnPoints
+        spawnPoints = spawnPoints,
+        blip = MergeGarageBlipConfig(nil)
     }
     
-    TriggerServerEvent('darkroses_garage:admin:createGarage', garageData)
+    TriggerServerEvent('homelands_garage:admin:createGarage', garageData)
 end
 
 function EditGarageMenu(garage)
@@ -134,6 +159,14 @@ function EditGarageMenu(garage)
             onSelect = function()
                 ManageNPC(garage)
             end
+        },
+        {
+            title = _('manage_blip'),
+            description = _('manage_blip_desc'),
+            icon = 'map',
+            onSelect = function()
+                ManageBlip(garage)
+            end
         }
     }
     
@@ -156,7 +189,7 @@ function EditGarageMenu(garage)
                 })
                 
                 if alert == 'confirm' then
-                    TriggerServerEvent('darkroses_garage:admin:deleteGarage', garage.name)
+                    TriggerServerEvent('homelands_garage:admin:deleteGarage', garage.name)
                 end
             end
         })
@@ -200,18 +233,15 @@ function EditGarageDialog(garage)
         end
     end
     
-    local garageData = {
+    local garageData = BuildGarageUpdatePayload(garage, {
         label = input[1],
-        coords = garage.coords,
-        heading = garage.heading,
         radius = input[2],
         parkingTimeout = input[3],
         allowedJobs = allowedJobs,
-        allowedVehicles = allowedVehicles,
-        spawnPoints = garage.spawnPoints
-    }
+        allowedVehicles = allowedVehicles
+    })
     
-    TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+    TriggerServerEvent('homelands_garage:admin:updateGarage', garage.name, garageData)
 end
 
 function ManageSpawnPoints(garage)
@@ -241,19 +271,9 @@ function ManageSpawnPoints(garage)
                 -- Füge neuen Punkt hinzu
                 table.insert(spawnPoints, newSpawnPoint)
                 
-                -- Update Garage
-                local garageData = {
-                    label = garage.label,
-                    coords = garage.coords,
-                    heading = garage.heading,
-                    radius = garage.radius,
-                    parkingTimeout = garage.parkingTimeout,
-                    allowedJobs = garage.allowedJobs or {},
-                    allowedVehicles = garage.allowedVehicles or {},
-                    spawnPoints = spawnPoints
-                }
+                local garageData = BuildGarageUpdatePayload(garage, { spawnPoints = spawnPoints })
                 
-                TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                TriggerServerEvent('homelands_garage:admin:updateGarage', garage.name, garageData)
                 ShowNotification(_('spawn_point_added'), 'success')
             end
         }
@@ -308,19 +328,9 @@ function ManageSpawnPoints(garage)
                             end
                         end
                         
-                        -- Update Garage
-                        local garageData = {
-                            label = garage.label,
-                            coords = garage.coords,
-                            heading = garage.heading,
-                            radius = garage.radius,
-                            parkingTimeout = garage.parkingTimeout,
-                            allowedJobs = garage.allowedJobs or {},
-                            allowedVehicles = garage.allowedVehicles or {},
-                            spawnPoints = spawnPoints
-                        }
+                        local garageData = BuildGarageUpdatePayload(garage, { spawnPoints = spawnPoints })
                         
-                        TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                        TriggerServerEvent('homelands_garage:admin:updateGarage', garage.name, garageData)
                         ShowNotification(_('spawn_point_removed'), 'success')
                     end
                 end
@@ -372,20 +382,9 @@ function ManageNPC(garage)
                 }
                 npcConfig.enabled = true
                 
-                -- Update Garage
-                local garageData = {
-                    label = garage.label,
-                    coords = garage.coords,
-                    heading = garage.heading,
-                    radius = garage.radius,
-                    parkingTimeout = garage.parkingTimeout,
-                    allowedJobs = garage.allowedJobs or {},
-                    allowedVehicles = garage.allowedVehicles or {},
-                    spawnPoints = garage.spawnPoints,
-                    npc = npcConfig
-                }
+                local garageData = BuildGarageUpdatePayload(garage, { npc = npcConfig })
                 
-                TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                TriggerServerEvent('homelands_garage:admin:updateGarage', garage.name, garageData)
                 ShowNotification(_('npc_extra_coords_set'), 'success')
             end
         }
@@ -457,20 +456,9 @@ function ManageNPC(garage)
                     -- Entferne Extra-Koordinate
                     npcConfig.extraCoords = nil
                     
-                    -- Update Garage
-                    local garageData = {
-                        label = garage.label,
-                        coords = garage.coords,
-                        heading = garage.heading,
-                        radius = garage.radius,
-                        parkingTimeout = garage.parkingTimeout,
-                        allowedJobs = garage.allowedJobs or {},
-                        allowedVehicles = garage.allowedVehicles or {},
-                        spawnPoints = garage.spawnPoints,
-                        npc = npcConfig
-                    }
+                    local garageData = BuildGarageUpdatePayload(garage, { npc = npcConfig })
                     
-                    TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                    TriggerServerEvent('homelands_garage:admin:updateGarage', garage.name, garageData)
                     ShowNotification(_('npc_extra_coords_removed'), 'success')
                 end
             end
@@ -540,6 +528,182 @@ function ManageNPC(garage)
     })
     
     lib.showContext('npc_menu')
+end
+
+-- Häufig genutzte Blip-Sprites (GTA-IDs)
+local CommonBlipSprites = {
+    { id = 357, label = 'Garage / Lager' },
+    { id = 50, label = 'Fahrzeug' },
+    { id = 225, label = 'Werkstatt' },
+    { id = 446, label = 'LKW / Transport' },
+    { id = 523, label = 'Helikopter' },
+    { id = 410, label = 'Boot' },
+    { id = 60, label = 'Polizei' },
+    { id = 61, label = 'Medizin' },
+    { id = 72, label = 'Shop' },
+    { id = 478, label = 'Industrie' },
+}
+
+function ManageBlip(garage)
+    local function saveBlipState(partial)
+        local cur = MergeGarageBlipConfig(garage.blip)
+        for k, v in pairs(partial) do
+            cur[k] = v
+        end
+        local toSave = {
+            enabled = cur.enabled,
+            sprite = cur.sprite,
+            color = cur.color,
+            scale = cur.scale,
+            shortRange = cur.shortRange,
+            display = cur.display,
+            name = cur.name
+        }
+        TriggerServerEvent('homelands_garage:admin:setGarageBlip', garage.name, toSave)
+        garage.blip = toSave
+    end
+    
+    local st = MergeGarageBlipConfig(garage.blip)
+    
+    local elements = {
+        {
+            title = st.enabled and _('blip_disable') or _('blip_enable'),
+            description = _('blip_toggle_desc'),
+            icon = st.enabled and 'toggle-on' or 'toggle-off',
+            onSelect = function()
+                saveBlipState({ enabled = not st.enabled })
+                ManageBlip(garage)
+            end
+        },
+        {
+            title = _('blip_sprite_menu'),
+            description = _('blip_sprite_menu_desc') .. ' (' .. tostring(st.sprite) .. ')',
+            icon = 'shapes',
+            onSelect = function()
+                local spriteOpts = {}
+                for _, entry in ipairs(CommonBlipSprites) do
+                    table.insert(spriteOpts, {
+                        title = entry.label .. ' (' .. entry.id .. ')',
+                        description = entry.id == st.sprite and '✓' or '',
+                        icon = entry.id == st.sprite and 'check' or 'circle',
+                        onSelect = function()
+                            saveBlipState({ sprite = entry.id })
+                            ManageBlip(garage)
+                        end
+                    })
+                end
+                table.insert(spriteOpts, {
+                    title = '───────────────',
+                    description = '',
+                    disabled = true
+                })
+                table.insert(spriteOpts, {
+                    title = _('blip_sprite_custom'),
+                    description = _('blip_sprite_custom_desc'),
+                    icon = 'hashtag',
+                    onSelect = function()
+                        local input = lib.inputDialog(_('blip_sprite_menu'), {
+                            { type = 'number', label = _('blip_sprite_id'), default = st.sprite, min = 0, max = 921, required = true }
+                        })
+                        if input and input[1] then
+                            saveBlipState({ sprite = math.floor(input[1]) })
+                            ManageBlip(garage)
+                        end
+                    end
+                })
+                lib.registerContext({
+                    id = 'blip_sprite_sub',
+                    title = _('blip_sprite_menu'),
+                    menu = 'blip_menu',
+                    options = spriteOpts
+                })
+                lib.showContext('blip_sprite_sub')
+            end
+        },
+        {
+            title = _('blip_color'),
+            description = _('blip_color_desc') .. ' (' .. tostring(st.color) .. ')',
+            icon = 'palette',
+            onSelect = function()
+                local input = lib.inputDialog(_('blip_color'), {
+                    { type = 'number', label = _('blip_color_id'), default = st.color, min = 0, max = 85, required = true, description = _('blip_color_hint') }
+                })
+                if input and input[1] ~= nil then
+                    saveBlipState({ color = math.floor(input[1]) })
+                    ManageBlip(garage)
+                end
+            end
+        },
+        {
+            title = _('blip_scale'),
+            description = _('blip_scale_desc') .. ' (' .. string.format('%.2f', st.scale) .. ')',
+            icon = 'maximize',
+            onSelect = function()
+                local input = lib.inputDialog(_('blip_scale'), {
+                    { type = 'number', label = _('blip_scale_value'), default = st.scale, min = 0.3, max = 2.0, required = true }
+                })
+                if input and input[1] then
+                    saveBlipState({ scale = input[1] + 0.0 })
+                    ManageBlip(garage)
+                end
+            end
+        },
+        {
+            title = _('blip_short_range'),
+            description = (st.shortRange and _('blip_short_yes') or _('blip_short_no')) .. ' – ' .. _('blip_short_range_desc'),
+            icon = 'street-view',
+            onSelect = function()
+                saveBlipState({ shortRange = not st.shortRange })
+                ManageBlip(garage)
+            end
+        },
+        {
+            title = _('blip_display'),
+            description = _('blip_display_desc') .. ' (' .. tostring(st.display) .. ')',
+            icon = 'eye',
+            onSelect = function()
+                local input = lib.inputDialog(_('blip_display'), {
+                    { type = 'number', label = _('blip_display_id'), default = st.display, min = 0, max = 8, required = true, description = _('blip_display_hint') }
+                })
+                if input and input[1] ~= nil then
+                    saveBlipState({ display = math.floor(input[1]) })
+                    ManageBlip(garage)
+                end
+            end
+        },
+        {
+            title = _('blip_map_name'),
+            description = _('blip_map_name_desc'),
+            icon = 'font',
+            onSelect = function()
+                local input = lib.inputDialog(_('blip_map_name'), {
+                    { type = 'input', label = _('blip_map_name_label'), default = st.name or '', required = false, description = _('blip_map_name_hint') }
+                })
+                if input then
+                    local nameVal = input[1]
+                    if nameVal == '' then
+                        nameVal = nil
+                    end
+                    saveBlipState({ name = nameVal })
+                    ManageBlip(garage)
+                end
+            end
+        },
+        {
+            title = '───────────────',
+            description = _('blip_docs_hint'),
+            disabled = true
+        }
+    }
+    
+    lib.registerContext({
+        id = 'blip_menu',
+        title = _('manage_blip') .. ' – ' .. garage.label,
+        menu = 'edit_garage_menu',
+        options = elements
+    })
+    
+    lib.showContext('blip_menu')
 end
 
 -- Häufig verwendete NPC-Modelle
@@ -640,20 +804,9 @@ function EditNPCModel(garage)
                 npcConfig.model = model
                 npcConfig.enabled = true
                 
-                -- Update Garage
-                local garageData = {
-                    label = garage.label,
-                    coords = garage.coords,
-                    heading = garage.heading,
-                    radius = garage.radius,
-                    parkingTimeout = garage.parkingTimeout,
-                    allowedJobs = garage.allowedJobs or {},
-                    allowedVehicles = garage.allowedVehicles or {},
-                    spawnPoints = garage.spawnPoints,
-                    npc = npcConfig
-                }
+                local garageData = BuildGarageUpdatePayload(garage, { npc = npcConfig })
                 
-                TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                TriggerServerEvent('homelands_garage:admin:updateGarage', garage.name, garageData)
                 ShowNotification(_('npc_model_updated'), 'success')
             end
         })
@@ -689,20 +842,9 @@ function EditNPCModel(garage)
                 npcConfig.model = input[1]
                 npcConfig.enabled = true
                 
-                -- Update Garage
-                local garageData = {
-                    label = garage.label,
-                    coords = garage.coords,
-                    heading = garage.heading,
-                    radius = garage.radius,
-                    parkingTimeout = garage.parkingTimeout,
-                    allowedJobs = garage.allowedJobs or {},
-                    allowedVehicles = garage.allowedVehicles or {},
-                    spawnPoints = garage.spawnPoints,
-                    npc = npcConfig
-                }
+                local garageData = BuildGarageUpdatePayload(garage, { npc = npcConfig })
                 
-                TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                TriggerServerEvent('homelands_garage:admin:updateGarage', garage.name, garageData)
                 ShowNotification(_('npc_model_updated'), 'success')
             end
         end
@@ -741,20 +883,9 @@ function EditNPCScenario(garage)
                 npcConfig.scenario = scenario.value
                 npcConfig.enabled = true
                 
-                -- Update Garage
-                local garageData = {
-                    label = garage.label,
-                    coords = garage.coords,
-                    heading = garage.heading,
-                    radius = garage.radius,
-                    parkingTimeout = garage.parkingTimeout,
-                    allowedJobs = garage.allowedJobs or {},
-                    allowedVehicles = garage.allowedVehicles or {},
-                    spawnPoints = garage.spawnPoints,
-                    npc = npcConfig
-                }
+                local garageData = BuildGarageUpdatePayload(garage, { npc = npcConfig })
                 
-                TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                TriggerServerEvent('homelands_garage:admin:updateGarage', garage.name, garageData)
                 ShowNotification(_('npc_scenario_updated'), 'success')
             end
         })
@@ -790,20 +921,9 @@ function EditNPCScenario(garage)
                 npcConfig.scenario = (input[1] and input[1] ~= '') and input[1] or nil
                 npcConfig.enabled = true
                 
-                -- Update Garage
-                local garageData = {
-                    label = garage.label,
-                    coords = garage.coords,
-                    heading = garage.heading,
-                    radius = garage.radius,
-                    parkingTimeout = garage.parkingTimeout,
-                    allowedJobs = garage.allowedJobs or {},
-                    allowedVehicles = garage.allowedVehicles or {},
-                    spawnPoints = garage.spawnPoints,
-                    npc = npcConfig
-                }
+                local garageData = BuildGarageUpdatePayload(garage, { npc = npcConfig })
                 
-                TriggerServerEvent('darkroses_garage:admin:updateGarage', garage.name, garageData)
+                TriggerServerEvent('homelands_garage:admin:updateGarage', garage.name, garageData)
                 ShowNotification(_('npc_scenario_updated'), 'success')
             end
         end
@@ -819,5 +939,5 @@ function EditNPCScenario(garage)
     lib.showContext('npc_scenario_menu')
 end
 
-print('[DarkRoses Garage] Admin-Client-Script erfolgreich geladen')
+DebugPrint('[Homelands Garage] Admin-Client-Script erfolgreich geladen')
 

@@ -3,7 +3,8 @@ Config = {}
 -- Allgemeine Einstellungen
 Config.ParkingTimeout = 7200 -- 2 Stunden in Sekunden (7200)
 Config.DefaultRadius = 50.0 -- Standard-Radius für Fahrzeug-Anzeige
-Config.CheckInterval = 120000 -- Prüfung alle 60 Sekunden
+Config.CheckInterval = 120000 -- Prüfung alle 120 Sekunden
+Config.Debug = false -- Debug-Modus (print-Statements aktivieren)
 
 -- Admin-Berechtigungen
 Config.AdminGroups = {
@@ -11,8 +12,23 @@ Config.AdminGroups = {
     'superadmin'
 }
 
+-- Spracheinstellung
+-- Verfügbare Sprachen: 'de', 'en'
+Config.Locale = 'de'
+
 -- Admin-Commands
 Config.AdminCommand = 'garageadmin' -- Command zum Öffnen des Admin-Menüs
+
+-- Karten-Blip (Standard; pro Garage im Admin-Menü überschreibbar)
+-- Sprite/Farben: https://docs.fivem.net/docs/game-references/blips/
+Config.DefaultBlip = {
+    enabled = false,
+    sprite = 357,
+    color = 3,
+    scale = 0.85,
+    shortRange = true,
+    display = 4
+}
 
 -- NPC-Einstellungen (Standardwerte für alle Garagen)
 Config.DefaultNPC = {
@@ -119,21 +135,3 @@ Config.Garages = {
     }
     --]]
 }
-
--- Spracheinstellung
--- Verfügbare Sprachen: 'de', 'en'
-Config.Locale = 'de'
-
--- ============================================
--- PERSISTENZ-EINSTELLUNGEN
--- ============================================
--- Das System speichert automatisch:
--- ✅ Sprit-Stand (DarkRoses_Gasstation)
--- ✅ Fahrzeug-Schäden (VehicleDeformation)
--- ✅ Fahrzeug-Properties (ESX Standard)
--- 
--- SICHERHEIT:
--- ✅ Schlüssel-Prüfung (VehicleKeyChain)
---    Nur Spieler mit Fahrzeugschlüssel können
---    ein- und ausparken!
--- ============================================

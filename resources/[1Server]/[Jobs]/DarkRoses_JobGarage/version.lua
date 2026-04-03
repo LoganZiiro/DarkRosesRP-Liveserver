@@ -18,10 +18,17 @@ Version = {
     }
 }
 
+-- Debug-Funktion
+local function DebugPrint(...)
+    if Config and Config.Debug then
+        print(...)
+    end
+end
+
 -- Version-Check beim Start
-print('^2===========================================^0')
-print('^3DarkRoses Job Garage System^0')
-print('^2Version: ^0' .. Version.current)
-print('^2Datum: ^0' .. Version.date)
-print('^2===========================================^0')
+DebugPrint('^2===========================================^0')
+DebugPrint('^3Homelands Job Garage System^0')
+DebugPrint('^2Version: ^0' .. Version.current)
+DebugPrint('^2Datum: ^0' .. Version.date)
+DebugPrint('^2===========================================^0')
 

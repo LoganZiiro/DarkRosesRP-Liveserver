@@ -1,8 +1,16 @@
 ESX = exports['es_extended']:getSharedObject()
 
+-- Debug-Funktion
+local function DebugPrint(...)
+    if Config and Config.Debug then
+        print(...)
+    end
+end
+
 -- Tracking für ausgeparkte Fahrzeuge
 local spawnedVehicles = {}
 garageCache = {} -- Global, damit admin.lua darauf zugreifen kann
+blipOverrides = {} -- Blip-Daten für reine Config-Garagen (Tabelle homelands_garage_blip_overrides)
 
 -- Lade Garagen beim Start
 CreateThread(function()
@@ -13,7 +21,7 @@ end)
 
 -- Lade benutzerdefinierte Garagen aus der Datenbank
 function LoadCustomGarages()
-    MySQL.Async.fetchAll('SELECT * FROM darkroses_garages', {}, function(results)
+    MySQL.Async.fetchAll('SELECT * FROM homelands_garages', {}, function(results)
         if results then
             for _, garage in ipairs(results) do
                 local coords = json.decode(garage.coords)
@@ -42,6 +50,11 @@ function LoadCustomGarages()
                     end
                 end
                 
+                local blipRaw = nil
+                if garage.blip_config and garage.blip_config ~= '' then
+                    blipRaw = json.decode(garage.blip_config)
+                end
+                
                 garageCache[garage.name] = {
                     label = garage.label,
                     coords = vector3(coords.x, coords.y, coords.z),
@@ -51,10 +64,24 @@ function LoadCustomGarages()
                     allowedJobs = allowedJobs,
                     allowedVehicles = allowedVehicles,
                     spawnPoints = spawnPoints,
-                    npc = npcConfig
+                    npc = npcConfig,
+                    blip = MergeGarageBlipConfig(blipRaw)
                 }
             end
-            print('[DarkRoses Garage] ' .. #results .. ' benutzerdefinierte Garagen geladen')
+            DebugPrint('[Homelands Garage] ' .. #results .. ' benutzerdefinierte Garagen geladen')
+        end
+        LoadBlipOverrides()
+    end)
+end
+
+function LoadBlipOverrides()
+    MySQL.Async.fetchAll('SELECT * FROM homelands_garage_blip_overrides', {}, function(rows)
+        blipOverrides = {}
+        if rows then
+            for _, row in ipairs(rows) do
+                blipOverrides[row.garage_name] = json.decode(row.blip_config)
+            end
+            DebugPrint('[Homelands Garage] ' .. #rows .. ' Blip-Overrides geladen')
         end
     end)
 end
@@ -68,15 +95,15 @@ function StartVehicleTracking()
             local currentTime = os.time()
             
             -- Prüfe alle getrackte Fahrzeuge
-            MySQL.Async.fetchAll('SELECT *, UNIX_TIMESTAMP(spawn_time) as spawn_timestamp FROM darkroses_garage_tracking', {}, function(vehicles)
+            MySQL.Async.fetchAll('SELECT *, UNIX_TIMESTAMP(spawn_time) as spawn_timestamp FROM homelands_garage_tracking', {}, function(vehicles)
                 if vehicles then
                     for _, vehicle in ipairs(vehicles) do
                         -- Verwende UNIX_TIMESTAMP direkt von MySQL für bessere Kompatibilität
                         local spawnTime = tonumber(vehicle.spawn_timestamp)
                         
                         if not spawnTime then
-                            print('[DarkRoses Garage] Fehler: spawn_timestamp ist NULL für Plate: ' .. (vehicle.plate or 'unknown'))
-                            print('[DarkRoses Garage] Debug: spawn_time = ' .. tostring(vehicle.spawn_time))
+                            DebugPrint('[Homelands Garage] Fehler: spawn_timestamp ist NULL für Plate: ' .. (vehicle.plate or 'unknown'))
+                            DebugPrint('[Homelands Garage] Debug: spawn_time = ' .. tostring(vehicle.spawn_time))
                             goto continue
                         end
                         
@@ -92,7 +119,7 @@ function StartVehicleTracking()
                         
                         -- Wenn die konfigurierte Zeit seit dem Einparken vergangen ist
                         if timeDiff >= parkingTimeout then
-                            print('[DarkRoses Garage] Auto-Einparken: ' .. vehicle.plate .. ' (Zeit abgelaufen: ' .. hoursElapsed .. ' Stunden)')
+                            DebugPrint('[Homelands Garage] Auto-Einparken: ' .. vehicle.plate .. ' (Zeit abgelaufen: ' .. hoursElapsed .. ' Stunden)')
                             AutoStoreVehicle(vehicle.plate, vehicle.owner, vehicle.garage, vehicle.vehicle_data)
                         end
                         
@@ -104,66 +131,80 @@ function StartVehicleTracking()
     end)
 end
 
--- Lösche Fahrzeug aus AdvancedParking anhand des Kennzeichens
+--- Entfernt ein Fahrzeug anhand des Kennzeichens: AdvancedParking (wenn gestartet), sonst Native DeleteEntity.
 function DeleteVehicleFromAdvancedParking(plate)
-    -- Entferne Leerzeichen vom Kennzeichen für den Vergleich
-    local cleanPlate = string.gsub(plate, "%s+", "")
-    
-    -- Durchsuche alle Fahrzeuge auf dem Server
+    local cleanPlate = string.gsub(plate, '%s+', '')
     local allVehicles = GetAllVehicles()
-    
+
     for _, vehicle in ipairs(allVehicles) do
         if DoesEntityExist(vehicle) then
             local vehiclePlate = GetVehicleNumberPlateText(vehicle)
-            local cleanVehiclePlate = string.gsub(vehiclePlate, "%s+", "")
-            
-            -- Vergleiche Kennzeichen (ohne Leerzeichen)
+            local cleanVehiclePlate = string.gsub(vehiclePlate, '%s+', '')
+
             if cleanVehiclePlate == cleanPlate then
-                -- Rufe AdvancedParking Export auf um Fahrzeug zu löschen
-                local success = exports["AdvancedParking"]:DeleteVehicle(vehicle, false)
-                
-                if success then
-                    print('[DarkRoses Garage] Fahrzeug ' .. plate .. ' erfolgreich aus AdvancedParking gelöscht')
-                else
-                    print('[DarkRoses Garage] Warnung: Fahrzeug ' .. plate .. ' konnte nicht aus AdvancedParking gelöscht werden')
+                local removed = false
+                if GetResourceState('AdvancedParking') == 'started' then
+                    local ok, success = pcall(function()
+                        return exports['AdvancedParking']:DeleteVehicle(vehicle, false)
+                    end)
+                    if ok and success then
+                        DebugPrint('[Homelands Garage] Fahrzeug ' .. plate .. ' über AdvancedParking entfernt')
+                        removed = true
+                    elseif ok and not success then
+                        DebugPrint('[Homelands Garage] AdvancedParking DeleteVehicle fehlgeschlagen, nutze Native-Fallback')
+                    end
                 end
-                
+
+                if not removed then
+                    -- Kein SetEntityAsMissionEntity: auf dem FX-Server meist kein Native (nur Client).
+                    if type(DeleteEntity) == 'function' then
+                        local delOk, delErr = pcall(DeleteEntity, vehicle)
+                        if delOk then
+                            DebugPrint('[Homelands Garage] Fahrzeug ' .. plate .. ' per DeleteEntity entfernt')
+                        else
+                            DebugPrint('[Homelands Garage] DeleteEntity fehlgeschlagen: ' .. tostring(delErr))
+                        end
+                    else
+                        DebugPrint('[Homelands Garage] DeleteEntity nicht verfügbar – Client-Event in AutoStoreVehicle übernimmt')
+                    end
+                end
+
                 return true
             end
         end
     end
-    
-    print('[DarkRoses Garage] Fahrzeug ' .. plate .. ' nicht in der Welt gefunden (möglicherweise bereits gelöscht)')
+
+    DebugPrint('[Homelands Garage] Fahrzeug ' .. plate .. ' nicht in der Welt gefunden (möglicherweise bereits gelöscht)')
     return false
 end
 
 -- Automatisches Einparken nach Timeout
 function AutoStoreVehicle(plate, owner, garage, vehicleData)
     -- Entferne Fahrzeug aus Tracking
-    MySQL.Async.execute('DELETE FROM darkroses_garage_tracking WHERE plate = @plate', {
+    MySQL.Async.execute('DELETE FROM homelands_garage_tracking WHERE plate = @plate', {
         ['@plate'] = plate
     })
     
     -- Speichere Fahrzeug in Garage (state=0 = eingeparkt)
     -- Normalerweise sollte das Fahrzeug NICHT in der DB sein, da es beim Ausparken gelöscht wurde.
     -- Aber zur Sicherheit prüfen wir es trotzdem.
-    MySQL.Async.fetchAll('SELECT * FROM darkroses_garage_vehicles WHERE plate = @plate AND owner = @owner', {
+    MySQL.Async.fetchAll('SELECT * FROM homelands_garage_vehicles WHERE plate = @plate AND owner = @owner', {
         ['@plate'] = plate,
         ['@owner'] = owner
     }, function(results)
         if results and results[1] then
             -- Seltener Fall: Fahrzeug existiert bereits (sollte nicht passieren)
             -- Update auf state = 0 (eingeparkt)
-            MySQL.Async.execute('UPDATE darkroses_garage_vehicles SET state = 0, stored_time = NOW(), vehicle_data = @vehicleData, garage = @garage WHERE plate = @plate AND owner = @owner', {
+            MySQL.Async.execute('UPDATE homelands_garage_vehicles SET state = 0, stored_time = NOW(), vehicle_data = @vehicleData, garage = @garage WHERE plate = @plate AND owner = @owner', {
                 ['@plate'] = plate,
                 ['@owner'] = owner,
                 ['@vehicleData'] = vehicleData,
                 ['@garage'] = garage
             })
-            print('[DarkRoses Garage] WARNUNG: Fahrzeug ' .. plate .. ' war bereits in DB (UPDATE)')
+            DebugPrint('[Homelands Garage] WARNUNG: Fahrzeug ' .. plate .. ' war bereits in DB (UPDATE)')
         else
             -- Normaler Fall: Erstelle neuen Eintrag
-            MySQL.Async.execute('INSERT INTO darkroses_garage_vehicles (owner, plate, vehicle, garage, state, stored_time, vehicle_data) VALUES (@owner, @plate, @vehicle, @garage, 0, NOW(), @vehicleData)', {
+            MySQL.Async.execute('INSERT INTO homelands_garage_vehicles (owner, plate, vehicle, garage, state, stored_time, vehicle_data) VALUES (@owner, @plate, @vehicle, @garage, 0, NOW(), @vehicleData)', {
                 ['@owner'] = owner,
                 ['@plate'] = plate,
                 ['@vehicle'] = json.decode(vehicleData).model,
@@ -177,21 +218,26 @@ function AutoStoreVehicle(plate, owner, garage, vehicleData)
     DeleteVehicleFromAdvancedParking(plate)
     
     -- Lösche Fahrzeug im Spiel (Client-seitig als Fallback)
-    TriggerClientEvent('darkroses_garage:client:deleteVehicle', -1, plate)
+    TriggerClientEvent('homelands_garage:client:deleteVehicle', -1, plate)
     
-    print('[DarkRoses Garage] Fahrzeug ' .. plate .. ' automatisch eingeparkt (Timeout)')
+    DebugPrint('[Homelands Garage] Fahrzeug ' .. plate .. ' automatisch eingeparkt (Timeout)')
 end
 
 -- Hole alle Garagen (Config + Custom)
-ESX.RegisterServerCallback('darkroses_garage:getGarages', function(source, cb)
+ESX.RegisterServerCallback('homelands_garage:getGarages', function(source, cb)
     local allGarages = {}
     
-    -- Config-Garagen hinzufügen
+    -- Config-Garagen (Kopie, damit Blip-Overrides die Tabelle nicht verändern)
     for name, data in pairs(Config.Garages) do
-        allGarages[name] = data
+        local copy = {}
+        for k, v in pairs(data) do
+            copy[k] = v
+        end
+        copy.blip = MergeGarageBlipConfig(blipOverrides[name] or data.blip)
+        allGarages[name] = copy
     end
     
-    -- Custom-Garagen hinzufügen
+    -- Custom-Garagen hinzufügen (überschreibt gleiche Namen aus Config)
     for name, data in pairs(garageCache) do
         allGarages[name] = data
     end
@@ -200,16 +246,21 @@ ESX.RegisterServerCallback('darkroses_garage:getGarages', function(source, cb)
 end)
 
 -- Hole Fahrzeuge in einer Garage
-ESX.RegisterServerCallback('darkroses_garage:getVehicles', function(source, cb, garageName)
+ESX.RegisterServerCallback('homelands_garage:getVehicles', function(source, cb, garageName)
     local xPlayer = ESX.GetPlayerFromId(source)
     
     if not xPlayer then
         cb({})
         return
     end
+
+    if not PlayerHasGarageJobAccess(source, garageName) then
+        cb({})
+        return
+    end
     
     -- Hole alle Fahrzeuge in der Garage
-    MySQL.Async.fetchAll('SELECT * FROM darkroses_garage_vehicles WHERE garage = @garage AND state = 0', {
+    MySQL.Async.fetchAll('SELECT * FROM homelands_garage_vehicles WHERE garage = @garage AND state = 0', {
         ['@garage'] = garageName
     }, function(allVehicles)
         if not allVehicles then
@@ -217,34 +268,13 @@ ESX.RegisterServerCallback('darkroses_garage:getVehicles', function(source, cb, 
             return
         end
         
-        -- Filtere Fahrzeuge: Nur die, für die Spieler Owner ist ODER einen Schlüssel hat
         local accessibleVehicles = {}
-        local keys = exports["VehicleKeyChain"]:GetPlayerKeys(source)
-        
-        -- Erstelle eine Tabelle mit allen Plates, für die der Spieler einen Schlüssel hat
-        local keyPlates = {}
-        for i = 1, #keys do
-            keyPlates[keys[i][1]] = true
-        end
         
         for _, vehicle in ipairs(allVehicles) do
-            local hasAccess = false
-            
-            -- Prüfe ob Spieler Owner ist
-            if vehicle.owner == xPlayer.identifier then
-                hasAccess = true
-            -- Prüfe ob Spieler einen Schlüssel hat
-            elseif keyPlates[vehicle.plate] then
-                hasAccess = true
-            -- Prüfe auch über VehicleKeyChain ob Owner
-            else
-                local isOwner = exports["VehicleKeyChain"]:IsVehicleOwnerUsingIdentifier(xPlayer.identifier, vehicle.plate)
-                if isOwner then
-                    hasAccess = true
-                end
-            end
-            
-            if hasAccess then
+            local vData = vehicle.vehicle_data and json.decode(vehicle.vehicle_data) or nil
+            local model = vData and vData.model
+            local canUse = vehicle.owner == xPlayer.identifier or PlayerCanParkOrUnparkVehicle(source, vehicle.plate, model)
+            if canUse then
                 table.insert(accessibleVehicles, vehicle)
             end
         end
@@ -253,54 +283,41 @@ ESX.RegisterServerCallback('darkroses_garage:getVehicles', function(source, cb, 
     end)
 end)
 
--- Hilfsfunktion: Prüfe ob Spieler einen Schlüssel hat oder Owner ist
-function HasVehicleKey(playerId, plate)
-    local xPlayer = ESX.GetPlayerFromId(playerId)
-    if not xPlayer then
-        return false
-    end
-    
-    -- 1. Prüfe ob Spieler einen Schlüssel besitzt
-    local keys = exports["VehicleKeyChain"]:GetPlayerKeys(playerId)
-    
-    for i = 1, #keys do
-        if keys[i][1] == plate then
-            return true  -- Hat Schlüssel
-        end
-    end
-    
-    -- 2. Wenn kein Schlüssel, prüfe ob er der Owner ist
-    local isOwner = exports["VehicleKeyChain"]:IsVehicleOwnerUsingIdentifier(xPlayer.identifier, plate)
-    
-    return isOwner
-end
-
 -- Parke Fahrzeug aus
-ESX.RegisterServerCallback('darkroses_garage:spawnVehicle', function(source, cb, vehicleId, spawnPoint, garageName)
+ESX.RegisterServerCallback('homelands_garage:spawnVehicle', function(source, cb, vehicleId, spawnPoint, garageName)
     local xPlayer = ESX.GetPlayerFromId(source)
     
     if not xPlayer then
         cb(false)
         return
     end
+
+    if not PlayerHasGarageJobAccess(source, garageName) then
+        cb(false, nil, 'no_permission')
+        return
+    end
     
     -- Hole Fahrzeug aus Garage (ohne Owner-Prüfung)
-    MySQL.Async.fetchAll('SELECT * FROM darkroses_garage_vehicles WHERE id = @id', {
+    MySQL.Async.fetchAll('SELECT * FROM homelands_garage_vehicles WHERE id = @id', {
         ['@id'] = vehicleId
     }, function(results)
         if results and results[1] then
             local vehicle = results[1]
-            
-            -- Prüfe ob Spieler einen Schlüssel für das Fahrzeug hat ODER Owner ist
-            local hasKey = HasVehicleKey(source, vehicle.plate)
-            
-            if not hasKey then
+
+            if vehicle.garage ~= garageName then
+                cb(false, nil, 'no_permission')
+                return
+            end
+
+            local vData = vehicle.vehicle_data and json.decode(vehicle.vehicle_data) or nil
+            local model = vData and vData.model
+            if not PlayerCanParkOrUnparkVehicle(source, vehicle.plate, model) then
                 cb(false, nil, 'no_key')
                 return
             end
             
             -- Lösche Fahrzeug aus Garage
-            MySQL.Async.execute('DELETE FROM darkroses_garage_vehicles WHERE id = @id', {
+            MySQL.Async.execute('DELETE FROM homelands_garage_vehicles WHERE id = @id', {
                 ['@id'] = vehicleId
             })
             
@@ -315,66 +332,66 @@ ESX.RegisterServerCallback('darkroses_garage:spawnVehicle', function(source, cb,
 end)
 
 -- Starte Tracking für Fahrzeug (Fahrzeug bleibt draußen)
-RegisterNetEvent('darkroses_garage:server:startTracking')
-AddEventHandler('darkroses_garage:server:startTracking', function(vehicleProps, garageName, plate)
+RegisterNetEvent('homelands_garage:server:startTracking')
+AddEventHandler('homelands_garage:server:startTracking', function(vehicleProps, garageName, plate)
     local _source = source  -- Speichere source für Callbacks
     local xPlayer = ESX.GetPlayerFromId(_source)
     
     if not xPlayer then
         return
     end
+
+    local garageData = GetGarageDefinition(garageName)
+    if not garageData then
+        SendNotification(_source, _('no_permission'), 'error')
+        return
+    end
+
+    if not PlayerHasGarageJobAccess(_source, garageName) then
+        SendNotification(_source, _('no_permission'), 'error')
+        return
+    end
     
-    -- Hole Fahrzeugmodell (Hash als int)
     local vehicleModel = vehicleProps.model
     if not vehicleModel then
-        TriggerClientEvent('darkroses_garage:client:notify', _source, _('invalid_vehicle_data'), 'error')
+        SendNotification(_source, _('invalid_vehicle_data'), 'error')
+        return
+    end
+
+    if not VehicleModelAllowedInGarage(garageData, vehicleModel) then
+        SendNotification(_source, _('vehicle_not_allowed'), 'error')
+        return
+    end
+
+    local propsPlate = vehicleProps.plate
+    if propsPlate and not PlatesMatch(propsPlate, plate) then
+        SendNotification(_source, _('invalid_vehicle_data'), 'error')
+        return
+    end
+
+    if not PlayerCanParkOrUnparkVehicle(_source, plate, vehicleModel) then
+        SendNotification(_source, _('no_vehicle_key'), 'error')
         return
     end
     
-    -- 1. Prüfe ob Spieler KeyOwner ist
-    local isKeyOwner = exports["VehicleKeyChain"]:IsKeyOwner(_source, plate, vehicleModel)
-    local hasAccess = false
-    
-    if isKeyOwner then
-        hasAccess = true
-    else
-        -- 2. Wenn nicht KeyOwner, prüfe ob er einen Schlüssel hat
-        local keys = exports["VehicleKeyChain"]:GetPlayerKeys(_source)
-        
-        for i = 1, #keys do
-            if keys[i][1] == plate then
-                hasAccess = true
-                break
-            end
-        end
-    end
-    
-    if not hasAccess then
-        -- Weder KeyOwner noch Schlüssel → Fehler
-        TriggerClientEvent('darkroses_garage:client:notify', _source, _('no_vehicle_key'), 'error')
-        return
-    end
-    
-    -- 3. Spieler hat Zugriff → verwende ihn als Owner (er parkt das Fahrzeug ein)
+    -- Spieler hat Zugriff → verwende ihn als Owner (er parkt das Fahrzeug ein)
     local vehicleOwner = xPlayer.identifier
     
-    -- ⚠️ WICHTIG: Fahrzeug wird NICHT in darkroses_garage_vehicles gespeichert!
+    -- ⚠️ WICHTIG: Fahrzeug wird NICHT in homelands_garage_vehicles gespeichert!
     -- Es wird nur im Tracking gespeichert und erst nach Ablauf der Zeit
-    -- automatisch in die Garage (darkroses_garage_vehicles) verschoben.
+    -- automatisch in die Garage (homelands_garage_vehicles) verschoben.
     
     -- Füge zum Tracking hinzu (Fahrzeug bleibt draußen)
-    MySQL.Async.execute('INSERT INTO darkroses_garage_tracking (plate, owner, garage, spawn_time, last_interaction, vehicle_data) VALUES (@plate, @owner, @garage, NOW(), NOW(), @vehicleData) ON DUPLICATE KEY UPDATE last_interaction = NOW(), vehicle_data = @vehicleData', {
+    MySQL.Async.execute('INSERT INTO homelands_garage_tracking (plate, owner, garage, spawn_time, last_interaction, vehicle_data) VALUES (@plate, @owner, @garage, NOW(), NOW(), @vehicleData) ON DUPLICATE KEY UPDATE last_interaction = NOW(), vehicle_data = @vehicleData', {
         ['@plate'] = plate,
         ['@owner'] = vehicleOwner,
         ['@garage'] = garageName,
         ['@vehicleData'] = json.encode(vehicleProps)
     })
     
-    -- Hole Garage-spezifischen Timeout für korrekte Benachrichtigung
-    local garage = garageCache[garageName] or Config.Garages[garageName]
-    local parkingTimeout = (garage and garage.parkingTimeout) or Config.ParkingTimeout
+    local parkingTimeout = (garageData and garageData.parkingTimeout) or Config.ParkingTimeout
     local hours = math.floor(parkingTimeout / 3600)
-    TriggerClientEvent('darkroses_garage:client:notify', _source, _('vehicle_tracking_started', hours), 'success')
+    SendNotification(_source, _('vehicle_tracking_started', hours), 'success')
 end)
 
 -- ⚠️ Update-Interaktion wurde entfernt
@@ -382,28 +399,28 @@ end)
 -- Keine Aktualisierung der last_interaction mehr - Fahrzeug verschwindet nach fester Zeit
 
 -- Stoppe Tracking wenn Spieler in Fahrzeug einsteigt
-RegisterNetEvent('darkroses_garage:server:playerEnteredVehicle')
-AddEventHandler('darkroses_garage:server:playerEnteredVehicle', function(plate)
+RegisterNetEvent('homelands_garage:server:playerEnteredVehicle')
+AddEventHandler('homelands_garage:server:playerEnteredVehicle', function(plate)
     local _source = source
     
     -- Prüfe ob Fahrzeug im Tracking ist
-    MySQL.Async.fetchAll('SELECT * FROM darkroses_garage_tracking WHERE plate = @plate', {
+    MySQL.Async.fetchAll('SELECT * FROM homelands_garage_tracking WHERE plate = @plate', {
         ['@plate'] = plate
     }, function(results)
         if results and results[1] then
             -- Fahrzeug war im Tracking - beende es
-            MySQL.Async.execute('DELETE FROM darkroses_garage_tracking WHERE plate = @plate', {
+            MySQL.Async.execute('DELETE FROM homelands_garage_tracking WHERE plate = @plate', {
                 ['@plate'] = plate
             })
             
-            print('[DarkRoses Garage] Tracking abgebrochen für ' .. plate .. ' (Spieler eingestiegen)')
-            TriggerClientEvent('darkroses_garage:client:notify', _source, _('tracking_cancelled'), 'info')
+            DebugPrint('[Homelands Garage] Tracking abgebrochen für ' .. plate .. ' (Spieler eingestiegen)')
+            SendNotification(_source, _('tracking_cancelled'), 'info')
         end
     end)
 end)
 
 -- Prüfe Spawn-Punkt
-ESX.RegisterServerCallback('darkroses_garage:checkSpawnPoint', function(source, cb, coords, radius)
+ESX.RegisterServerCallback('homelands_garage:checkSpawnPoint', function(source, cb, coords, radius)
     local players = ESX.GetExtendedPlayers()
     local occupied = false
     
@@ -423,5 +440,5 @@ ESX.RegisterServerCallback('darkroses_garage:checkSpawnPoint', function(source, 
     cb(occupied)
 end)
 
-print('[DarkRoses Garage] Server-Script erfolgreich geladen')
+DebugPrint('[Homelands Garage] Server-Script erfolgreich geladen')
 
