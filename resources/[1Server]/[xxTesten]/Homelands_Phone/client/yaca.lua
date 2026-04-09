@@ -1,0 +1,2 @@
+-- YaCA-Integration wurde in apps/settings/client.lua verschoben.
+-- Diese Datei wird nicht mehr im fxmanifest eingebunden.
