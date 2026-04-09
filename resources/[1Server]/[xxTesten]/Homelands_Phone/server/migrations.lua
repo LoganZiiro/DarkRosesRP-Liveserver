@@ -164,11 +164,15 @@ local function DiffColumns(tableName, expectedCols, cb)
             end
 
             -- Fehlende Spalten ermitteln
+            -- AUTO_INCREMENT-Spalten werden übersprungen: Sie sind PRIMARY KEY und
+            -- können nicht per einfachem ALTER TABLE ADD COLUMN ergänzt werden.
             local missing = {}
             for colName, colDef in pairs(expectedCols) do
+                if colDef:upper():find('AUTO_INCREMENT') then goto skipCol end
                 if not existing[colName] then
                     missing[#missing + 1] = { name = colName, def = colDef }
                 end
+                ::skipCol::
             end
 
             if #missing == 0 then cb(0) return end
@@ -218,24 +222,15 @@ local function MigrateSource(name, sqlPath, applied, cb)
     local migKey = 'schema_' .. name
 
     if not applied[migKey] then
+        -- Tabellen noch nie angelegt → CREATE TABLE ausführen.
+        -- Kein Spalten-Diff nötig: alle Spalten wurden gerade erstellt.
         ExecuteStatements(sql, function()
-            -- Als angewendet markieren
             exports.oxmysql:execute(
                 'INSERT IGNORE INTO `phone_migrations` (`name`) VALUES (?)',
                 { migKey },
                 function()
-                    LogOK(('  ✓ Tabellen für [%s] erstellt/geprüft'):format(name))
-                    -- ── Phase 2: Spalten-Diff ─────────────────────────────
-                    local t = 0
-                    local function nextTable()
-                        t = t + 1
-                        if t > #tables then cb() return end
-                        local tbl = tables[t]
-                        DiffColumns(tbl, schema[tbl].columns, function()
-                            nextTable()
-                        end)
-                    end
-                    nextTable()
+                    LogOK(('  ✓ [%s] Tabellen angelegt'):format(name))
+                    cb()
                 end
             )
         end)
