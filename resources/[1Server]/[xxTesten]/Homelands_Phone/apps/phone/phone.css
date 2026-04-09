@@ -193,3 +193,61 @@
     align-items: center;
     padding: 4px;
 }
+
+/* Eigene Nummer */
+.phone-my-number {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-3);
+    letter-spacing: 0.06em;
+    padding: 0 0 8px;
+    flex-shrink: 0;
+}
+
+/* Letzte Anrufe (neue Struktur) */
+.recent-icon {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-3);
+}
+
+.recent-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.recent-name {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.recent-meta {
+    font-size: 11px;
+    color: var(--text-3);
+    margin-top: 2px;
+}
+
+.recent-call-back {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-3);
+    transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.recent-call-back:hover {
+    background: var(--bg-3);
+    color: var(--green);
+}

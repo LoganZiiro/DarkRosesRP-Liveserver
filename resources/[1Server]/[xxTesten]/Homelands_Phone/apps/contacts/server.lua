@@ -2,60 +2,55 @@
 -- App: Kontakte — Server
 -- ══════════════════════════════════════════════════════════════════════════
 
-local contacts = {}   -- { [src] = { { id, name, number }, ... } }
+-- ─── Hilfsfunktion ──────────────────────────────────────────────────────
 
--- ─── Hilfsfunktionen ────────────────────────────────────────────────────
-
-local function GetList(src)
-    if not contacts[src] then contacts[src] = {} end
-    return contacts[src]
+--- Lädt alle Kontakte eines Spielers aus der DB und sendet sie zurück.
+---@param src number
+local function SendContacts(src)
+    local owner = GetIdentifier(src)
+    exports.oxmysql:fetch(
+        'SELECT `id`, `name`, `number` FROM `phone_contacts` WHERE `owner` = ? ORDER BY `name` ASC',
+        { owner },
+        function(rows)
+            TriggerClientEvent('homelands_phone:contacts:receive', src, rows or {})
+        end
+    )
 end
-
-local function Send(src)
-    TriggerClientEvent('homelands_phone:contacts:receive', src, GetList(src))
-end
-
--- ─── Spieler-Lifecycle ──────────────────────────────────────────────────
-
-AddEventHandler('playerJoining', function()
-    contacts[source] = {}
-    -- TODO: Aus DB laden
-    -- MySQL.query('SELECT * FROM phone_contacts WHERE owner = ?', { source }, function(rows)
-    --     contacts[source] = rows or {}
-    -- end)
-end)
-
-AddEventHandler('playerDropped', function()
-    contacts[source] = nil
-end)
 
 -- ─── Events ─────────────────────────────────────────────────────────────
 
--- Kontakte senden
+-- Kontakte laden
 RegisterNetEvent('homelands_phone:contacts:get', function()
-    Send(source)
+    SendContacts(source)
 end)
 
--- Kontakt anlegen
+-- Kontakt speichern
 RegisterNetEvent('homelands_phone:contacts:save', function(contact)
-    local src  = source
-    local list = GetList(src)
-    contact.id = #list + 1
-    table.insert(list, contact)
-    -- TODO: In DB schreiben
-    Send(src)
+    local src   = source
+    local owner = GetIdentifier(src)
+
+    if not contact.name or contact.name == '' then return end
+
+    exports.oxmysql:insert(
+        'INSERT INTO `phone_contacts` (`owner`, `name`, `number`) VALUES (?, ?, ?)',
+        { owner, contact.name:sub(1, 100), (contact.number or ''):sub(1, 20) },
+        function()
+            SendContacts(src)
+        end
+    )
 end)
 
 -- Kontakt löschen
-RegisterNetEvent('homelands_phone:contacts:delete', function(id)
-    local src  = source
-    local list = GetList(src)
-    for i, c in ipairs(list) do
-        if c.id == id then
-            table.remove(list, i)
-            break
+RegisterNetEvent('homelands_phone:contacts:delete', function(contactId)
+    local src   = source
+    local owner = GetIdentifier(src)
+
+    -- owner-Check verhindert, dass fremde Kontakte gelöscht werden
+    exports.oxmysql:execute(
+        'DELETE FROM `phone_contacts` WHERE `id` = ? AND `owner` = ?',
+        { tonumber(contactId), owner },
+        function()
+            SendContacts(src)
         end
-    end
-    -- TODO: Aus DB löschen
-    Send(src)
+    )
 end)

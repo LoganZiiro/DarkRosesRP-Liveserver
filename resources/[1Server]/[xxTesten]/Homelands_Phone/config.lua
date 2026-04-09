@@ -1,13 +1,8 @@
 Config = {}
 
--- YaCA Voice Integration
+-- YaCA Voice Integration (nur für Telefonate)
 Config.YaCA = {
-    Enabled = true,             -- Auf false setzen wenn YaCA nicht installiert ist
-    Ranges = {
-        { label = 'Flüstern',  range = 1  },
-        { label = 'Normal',    range = 3  },
-        { label = 'Rufen',     range = 8  },
-    }
+    Enabled = true,   -- Auf false setzen wenn YaCA nicht installiert ist
 }
 
 -- Aktive Module (Ordnernamen aus /modules)
@@ -18,5 +13,5 @@ Config.Modules = {
 
 -- Handy-Einstellungen
 Config.Phone = {
-    ShowInVehicle = true,       -- Handy auch im Fahrzeug nutzbar
+    ShowInVehicle = true,
 }

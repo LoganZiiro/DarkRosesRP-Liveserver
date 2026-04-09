@@ -15,6 +15,8 @@ window.registerApp({
                  a2 2 0 0 1 2.11-.45c.93.35 1.9.6 2.9.72A2 2 0 0 1 22 16.92z"/>
     </svg>`,
 
+    _msgHandler: null,
+
     // ── HTML-Vorlage ──────────────────────────────────────────────────────
 
     render() {
@@ -71,6 +73,8 @@ window.registerApp({
                     </button>
                 </div>
 
+                <div class="phone-my-number" id="phone-my-number">Lade…</div>
+
                 <div class="recent-section">
                     <div class="recent-header">Letzte Anrufe</div>
                     <div id="phone-recent-list">
@@ -87,9 +91,10 @@ window.registerApp({
     onOpen(container) {
         let number = '';
 
-        const display  = container.querySelector('#phone-number-display');
-        const callBtn  = container.querySelector('#phone-call-btn');
+        const display   = container.querySelector('#phone-number-display');
+        const callBtn   = container.querySelector('#phone-call-btn');
         const deleteBtn = container.querySelector('#phone-delete-btn');
+        const myNumEl   = container.querySelector('#phone-my-number');
 
         function setNumber(n) {
             number = n;
@@ -117,19 +122,98 @@ window.registerApp({
 
         // Lang-drücken → alles löschen
         let deleteTimer;
-        deleteBtn.addEventListener('mousedown', () => {
-            deleteTimer = setTimeout(() => setNumber(''), 600);
-        });
-        deleteBtn.addEventListener('mouseup',   () => clearTimeout(deleteTimer));
+        deleteBtn.addEventListener('mousedown',  () => { deleteTimer = setTimeout(() => setNumber(''), 600); });
+        deleteBtn.addEventListener('mouseup',    () => clearTimeout(deleteTimer));
         deleteBtn.addEventListener('mouseleave', () => clearTimeout(deleteTimer));
 
-        // Anruf (Platzhalter — Anruf-System kommt separat)
+        // Anruf starten
         callBtn.addEventListener('click', () => {
             if (!number || callBtn.classList.contains('disabled')) return;
-            console.log('[Phone] Anruf:', number);
-            // TODO: TriggerServerEvent('homelands_phone:call', number)
+            nuiPost('phone:call', { number });
+            setNumber('');
+        });
+
+        // NUI-Nachrichten für diese App
+        this._msgHandler = (e) => {
+            const msg = e.data;
+            if (msg.action === 'phone:myNumber') {
+                if (myNumEl) myNumEl.textContent = `Deine Nummer: ${msg.data.number}`;
+            }
+            if (msg.action === 'phone:receiveRecents') {
+                this._renderRecents(container, (msg.data && msg.data.recents) || []);
+            }
+        };
+        window.addEventListener('message', this._msgHandler);
+
+        // Eigene Nummer + Letzte Anrufe laden
+        nuiPost('phone:getMyNumber');
+        nuiPost('phone:getRecents');
+    },
+
+    // ── Letzte Anrufe rendern ─────────────────────────────────────────────
+
+    _renderRecents(container, recents) {
+        const list = container.querySelector('#phone-recent-list');
+        if (!list) return;
+
+        if (!recents.length) {
+            list.innerHTML = '<p class="recent-empty">Keine Anrufe vorhanden</p>';
+            return;
+        }
+
+        const colors = { outgoing: '#4CAF7D', incoming: '#5A9FE0', missed: '#E05555' };
+        const labels = { outgoing: 'Ausgehend', incoming: 'Eingehend', missed: 'Verpasst' };
+
+        list.innerHTML = recents.map(r => {
+            const color = colors[r.call_type] || '#888';
+            const label = labels[r.call_type] || r.call_type;
+            const dur   = r.duration
+                ? `${Math.floor(r.duration / 60)}:${String(r.duration % 60).padStart(2, '0')}`
+                : '';
+            const time  = r.time
+                ? new Date(r.time * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+                : '';
+            return `
+                <div class="recent-item">
+                    <div class="recent-icon" style="color:${color}">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 2.1 5.18A2 2 0 0 1 4.11 3h3
+                                     a2 2 0 0 1 2 1.72c.13 1 .37 1.97.72 2.9a2 2 0 0 1-.45 2.11L8.09 10.91
+                                     a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.93.35 1.9.6 2.9.72
+                                     A2 2 0 0 1 22 16.92z"/>
+                        </svg>
+                    </div>
+                    <div class="recent-info">
+                        <div class="recent-name" style="color:${color}">${r.name || r.number}</div>
+                        <div class="recent-meta">${label}${dur ? ' · ' + dur : ''}${time ? ' · ' + time : ''}</div>
+                    </div>
+                    <button class="recent-call-back" data-number="${r.number}" title="Zurückrufen">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 2.1 5.18A2 2 0 0 1 4.11 3h3
+                                     a2 2 0 0 1 2 1.72c.13 1 .37 1.97.72 2.9a2 2 0 0 1-.45 2.11L8.09 10.91
+                                     a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.93.35 1.9.6 2.9.72
+                                     A2 2 0 0 1 22 16.92z"/>
+                        </svg>
+                    </button>
+                </div>`;
+        }).join('');
+
+        list.querySelectorAll('.recent-call-back').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const num = btn.dataset.number;
+                if (num) nuiPost('phone:call', { number: num });
+            });
         });
     },
 
-    onClose() {},
+    // ── Aufräumen ─────────────────────────────────────────────────────────
+
+    onClose() {
+        if (this._msgHandler) {
+            window.removeEventListener('message', this._msgHandler);
+            this._msgHandler = null;
+        }
+    },
 });

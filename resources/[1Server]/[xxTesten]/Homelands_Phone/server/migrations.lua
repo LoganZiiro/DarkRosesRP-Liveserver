@@ -218,38 +218,41 @@ local function MigrateSource(name, sqlPath, applied, cb)
 
     Log(('Verarbeite [%s] — %d Tabelle(n)'):format(name, #tables))
 
-    -- ── Phase 1: CREATE TABLE IF NOT EXISTS ──────────────────────────────
-    local migKey = 'schema_' .. name
+    local migKey   = 'schema_' .. name
+    local isNew    = not applied[migKey]
 
-    if not applied[migKey] then
-        -- Tabellen noch nie angelegt → CREATE TABLE ausführen.
-        -- Kein Spalten-Diff nötig: alle Spalten wurden gerade erstellt.
-        ExecuteStatements(sql, function()
-            exports.oxmysql:execute(
-                'INSERT IGNORE INTO `phone_migrations` (`name`) VALUES (?)',
-                { migKey },
-                function()
+    -- ── Phase 1: CREATE TABLE IF NOT EXISTS (immer — idempotent) ─────────
+    -- Dadurch werden neu hinzugefügte Tabellen auch bei bestehenden Installs erstellt.
+    ExecuteStatements(sql, function()
+
+        -- ── Phase 2: Migration als bekannt markieren ──────────────────────
+        exports.oxmysql:execute(
+            'INSERT IGNORE INTO `phone_migrations` (`name`) VALUES (?)',
+            { migKey },
+            function()
+                if isNew then
+                    -- Frisch erstellt — alle Spalten vorhanden, kein Diff nötig
                     LogOK(('  ✓ [%s] Tabellen angelegt'):format(name))
                     cb()
+                else
+                    -- Bereits bekannt — fehlende Spalten ergänzen
+                    local t = 0
+                    local function nextTable()
+                        t = t + 1
+                        if t > #tables then cb() return end
+                        local tbl = tables[t]
+                        DiffColumns(tbl, schema[tbl].columns, function(added)
+                            if added > 0 then
+                                LogOK(('  ✓ %d fehlende Spalte(n) in `%s` ergänzt'):format(added, tbl))
+                            end
+                            nextTable()
+                        end)
+                    end
+                    nextTable()
                 end
-            )
-        end)
-    else
-        -- Bereits initialisiert — nur Spalten prüfen
-        local t = 0
-        local function nextTable()
-            t = t + 1
-            if t > #tables then cb() return end
-            local tbl = tables[t]
-            DiffColumns(tbl, schema[tbl].columns, function(added)
-                if added > 0 then
-                    LogOK(('  ✓ %d fehlende Spalte(n) in `%s` ergänzt'):format(added, tbl))
-                end
-                nextTable()
-            end)
-        end
-        nextTable()
-    end
+            end
+        )
+    end)
 end
 
 -- ─── Haupt-Einstiegspunkt ────────────────────────────────────────────────

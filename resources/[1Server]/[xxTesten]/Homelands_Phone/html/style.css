@@ -611,3 +611,134 @@ input, textarea {
 }
 
 .btn-danger:hover { background: rgba(224,85,85,0.25); }
+
+/* ── Anruf-Overlays ───────────────────────────────────────────────────── */
+
+.call-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 52px 24px 44px;
+    background: linear-gradient(180deg, #071A0D 0%, #050E07 55%, #030A05 100%);
+    animation: callOverlayIn var(--dur-mid) var(--ease);
+}
+
+@keyframes callOverlayIn {
+    from { opacity: 0; transform: scale(0.98); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+/* ── Anruf-Avatar ─────────────────────────────────────────────────────── */
+
+.call-overlay .call-avatar {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: var(--bg-3);
+    border: 2px solid var(--gold-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 24px;
+    position: relative;
+    flex-shrink: 0;
+}
+
+/* Pulsierender Ring beim eingehenden Anruf */
+#incoming-call-overlay .call-avatar::before,
+#incoming-call-overlay .call-avatar::after {
+    content: '';
+    position: absolute;
+    inset: -14px;
+    border-radius: 50%;
+    border: 2px solid var(--green);
+    animation: ringPulse 2s ease-out infinite;
+    pointer-events: none;
+}
+
+#incoming-call-overlay .call-avatar::after {
+    animation-delay: 0.75s;
+}
+
+@keyframes ringPulse {
+    0%   { opacity: 0.55; transform: scale(1); }
+    100% { opacity: 0;    transform: scale(1.4); }
+}
+
+/* ── Anruf-Texte ──────────────────────────────────────────────────────── */
+
+.call-overlay .call-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-1);
+    text-align: center;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+}
+
+.call-overlay .call-sub {
+    font-size: 12px;
+    color: var(--text-3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-align: center;
+    flex: 1;
+}
+
+/* "Rufe an…" pulsiert */
+.call-overlay.calling .call-sub {
+    animation: textPulse 1.6s ease-in-out infinite;
+    color: var(--green);
+}
+
+@keyframes textPulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.35; }
+}
+
+/* ── Anruf-Buttons ────────────────────────────────────────────────────── */
+
+.call-actions-row {
+    display: flex;
+    gap: 56px;
+    align-items: flex-end;
+    margin-top: auto;
+}
+
+.call-action-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Scoped unter .call-overlay, damit phone.css .call-btn (grüner Wählen-Button) nicht überschrieben wird */
+.call-overlay .call-btn {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform var(--dur-fast), opacity var(--dur-fast);
+    flex-shrink: 0;
+}
+
+.call-overlay .call-btn:hover  { opacity: 0.88; }
+.call-overlay .call-btn:active { transform: scale(0.91); }
+
+.call-overlay .accept-btn  { background: var(--green); }
+.call-overlay .decline-btn { background: var(--red); }
+.call-overlay .hangup-btn  { background: var(--red); }
+
+.call-btn-label {
+    font-size: 11px;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+}

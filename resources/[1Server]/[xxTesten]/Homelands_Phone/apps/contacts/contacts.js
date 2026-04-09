@@ -14,10 +14,12 @@ window.registerApp({
         <circle cx="12" cy="7" r="4"/>
     </svg>`,
 
-    // ── State ─────────────────────────────────────────────────────────────
+    // ── Interner State ────────────────────────────────────────────────────
 
-    _contacts: [],
-    _search: '',
+    _contacts:   [],
+    _search:     '',
+    _container:  null,
+    _msgHandler: null,
 
     // ── Avatar-Farben ─────────────────────────────────────────────────────
 
@@ -33,7 +35,7 @@ window.registerApp({
     },
 
     _initials(name) {
-        return name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+        return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
     },
 
     // ── HTML-Vorlage ──────────────────────────────────────────────────────
@@ -41,7 +43,6 @@ window.registerApp({
     render() {
         return `
             <div class="contacts-app">
-
                 <div class="search-bar">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -50,9 +51,16 @@ window.registerApp({
                     </svg>
                     <input id="contacts-search" type="text" placeholder="Kontakt suchen…">
                 </div>
-
-                <div class="contacts-list scroll-list" id="contacts-list"></div>
-
+                <div class="contacts-list scroll-list" id="contacts-list">
+                    <div class="empty-state">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        <p>Kontakte werden geladen…</p>
+                    </div>
+                </div>
                 <button class="fab-btn" id="contacts-add-btn">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                          stroke-width="2.5" stroke-linecap="round">
@@ -60,39 +68,44 @@ window.registerApp({
                         <line x1="5" y1="12" x2="19" y2="12"/>
                     </svg>
                 </button>
-
-            </div>
-        `;
+            </div>`;
     },
 
-    // ── Logik ─────────────────────────────────────────────────────────────
+    // ── App-Logik ─────────────────────────────────────────────────────────
 
     onOpen(container) {
         this._container = container;
         this._contacts  = [];
+        this._search    = '';
 
-        // Kontakte vom Server laden
-        window.nuiPost('getContacts').then(data => {
-            if (data && data.contacts) {
-                this._contacts = data.contacts;
+        // NUI-Message Listener:
+        // Kontakte kommen als separate Message (nicht als nuiPost-Antwort),
+        // weil die DB-Abfrage server-seitig asynchron läuft.
+        this._msgHandler = (e) => {
+            const msg = e.data;
+            if (msg.action === 'receiveContacts') {
+                this._contacts = (msg.data && msg.data.contacts) ? msg.data.contacts : [];
                 this._render(container);
             }
-        });
+        };
+        window.addEventListener('message', this._msgHandler);
+
+        // Kontakte beim Server anfordern
+        window.nuiPost('getContacts');
 
         // Suche
-        const search = container.querySelector('#contacts-search');
-        search.addEventListener('input', () => {
-            this._search = search.value.toLowerCase();
+        container.querySelector('#contacts-search').addEventListener('input', (e) => {
+            this._search = e.target.value.toLowerCase();
             this._render(container);
         });
 
-        // Neu-Button
+        // Neuer Kontakt
         container.querySelector('#contacts-add-btn').addEventListener('click', () => {
             this._openAddSheet(container);
         });
-
-        this._render(container);
     },
+
+    // ── Liste rendern ─────────────────────────────────────────────────────
 
     _render(container) {
         const list = container.querySelector('#contacts-list');
@@ -116,9 +129,7 @@ window.registerApp({
             return;
         }
 
-        // Alphabetisch sortiert
-        const sorted = [...filtered].sort((a, b) => a.name.localeCompare(b.name, 'de'));
-        list.innerHTML = sorted.map(c => {
+        list.innerHTML = filtered.map(c => {
             const color    = this._getColor(c.name);
             const initials = this._initials(c.name);
             return `
@@ -148,7 +159,6 @@ window.registerApp({
                 </div>`;
         }).join('');
 
-        // Events
         list.querySelectorAll('.contact-item').forEach(item => {
             const id = parseInt(item.dataset.id);
             const c  = this._contacts.find(x => x.id === id);
@@ -156,14 +166,16 @@ window.registerApp({
 
             item.querySelector('.call').addEventListener('click', e => {
                 e.stopPropagation();
-                console.log('[Phone] Anruf:', c.number);
+                // TODO: Anruf starten
             });
             item.querySelector('.msg').addEventListener('click', e => {
                 e.stopPropagation();
-                console.log('[Phone] Nachricht an:', c.number);
+                // TODO: Nachricht öffnen
             });
         });
     },
+
+    // ── Kontakt hinzufügen ────────────────────────────────────────────────
 
     _openAddSheet(container) {
         const overlay = document.createElement('div');
@@ -178,14 +190,13 @@ window.registerApp({
                 </div>
                 <div class="form-group">
                     <label class="form-label">Nummer</label>
-                    <input class="form-input" id="new-contact-number" placeholder="12345" maxlength="15"
-                           inputmode="numeric">
+                    <input class="form-input" id="new-contact-number" placeholder="12345"
+                           maxlength="15" inputmode="numeric">
                 </div>
                 <button class="btn-primary" id="save-contact-btn">Speichern</button>
             </div>`;
 
         container.querySelector('.contacts-app').appendChild(overlay);
-
         overlay.querySelector('#new-contact-name').focus();
 
         overlay.querySelector('#save-contact-btn').addEventListener('click', () => {
@@ -193,12 +204,11 @@ window.registerApp({
             const number = overlay.querySelector('#new-contact-number').value.trim();
             if (!name) return;
 
-            const contact = { name, number };
-            window.nuiPost('saveContact', contact).then(() => {
-                this._contacts.push({ ...contact, id: Date.now() });
-                overlay.remove();
-                this._render(container);
-            });
+            overlay.remove();
+
+            // Server speichert in DB → sendet receiveContacts zurück
+            // → wird vom _msgHandler verarbeitet → Liste aktualisiert sich automatisch
+            window.nuiPost('saveContact', { name, number });
         });
 
         overlay.addEventListener('click', e => {
@@ -206,8 +216,15 @@ window.registerApp({
         });
     },
 
+    // ── Aufräumen ─────────────────────────────────────────────────────────
+
     onClose() {
-        this._contacts = [];
-        this._search   = '';
+        if (this._msgHandler) {
+            window.removeEventListener('message', this._msgHandler);
+            this._msgHandler = null;
+        }
+        this._contacts  = [];
+        this._search    = '';
+        this._container = null;
     },
 });

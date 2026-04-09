@@ -38,7 +38,7 @@ client_scripts {
     'apps/phone/client.lua',
     'apps/contacts/client.lua',
     'apps/messages/client.lua',
-    'apps/settings/client.lua',    -- inkl. YaCA-Voice
+    'apps/settings/client.lua',
 }
 
 server_scripts {

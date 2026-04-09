@@ -34,6 +34,82 @@ const PhoneManager = (() => {
 
     const el = {};
 
+    // ── Anruf-State ────────────────────────────────────────────────────
+
+    let callTimer     = null;
+    let callStartTime = null;
+    let currentCall   = null; // { name, number } des Gesprächspartners
+
+    function getInitials(name) {
+        return (name || '?').split(' ').map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
+    }
+
+    function startCallTimer() {
+        callStartTime = Date.now();
+        callTimer = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - callStartTime) / 1000);
+            const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+            const s = String(elapsed % 60).padStart(2, '0');
+            if (el.activeStatus) el.activeStatus.textContent = `${m}:${s}`;
+        }, 1000);
+    }
+
+    function stopCallTimer() {
+        if (callTimer) { clearInterval(callTimer); callTimer = null; }
+        callStartTime = null;
+    }
+
+    // Eingehender Anruf anzeigen
+    function showIncomingCall(data) {
+        currentCall = data;
+        el.incomingName.textContent   = data.name   || data.number || 'Unbekannt';
+        el.incomingAvatar.textContent = getInitials(data.name || data.number || '?');
+        el.incomingOverlay.classList.remove('hidden');
+    }
+
+    // Ausgehender Anruf (klingelt beim Ziel)
+    function showCallingState(data) {
+        currentCall = { name: data.number, number: data.number };
+        el.activeName.textContent   = data.number || 'Unbekannt';
+        el.activeAvatar.textContent = getInitials(data.number);
+        el.activeStatus.textContent = 'Rufe an…';
+        el.activeOverlay.classList.remove('hidden');
+        el.activeOverlay.classList.add('calling');
+    }
+
+    // Anruf wurde verbunden → Timer starten
+    function showActiveCall() {
+        // Für den Empfänger: incoming-Overlay ersetzen durch active-Overlay
+        el.incomingOverlay.classList.add('hidden');
+        if (currentCall) {
+            el.activeName.textContent   = currentCall.name   || currentCall.number || 'Unbekannt';
+            el.activeAvatar.textContent = getInitials(currentCall.name || currentCall.number || '?');
+        }
+        el.activeOverlay.classList.remove('hidden', 'calling');
+        el.activeStatus.textContent = '00:00';
+        startCallTimer();
+    }
+
+    // Anruf beendet
+    function endCallUI() {
+        stopCallTimer();
+        el.incomingOverlay.classList.add('hidden');
+        el.activeOverlay.classList.remove('calling');
+        el.activeOverlay.classList.add('hidden');
+        currentCall = null;
+    }
+
+    // Anruf fehlgeschlagen (kein Anschluss / besetzt)
+    function callFailed(reason) {
+        const msgs = { unavailable: 'Kein Anschluss', busy: 'Besetzt' };
+        el.activeName.textContent   = msgs[reason] || 'Kein Anschluss';
+        el.activeAvatar.textContent = '!';
+        el.activeStatus.textContent = '';
+        el.activeOverlay.classList.remove('hidden', 'calling');
+        setTimeout(() => el.activeOverlay.classList.add('hidden'), 2500);
+        currentCall = null;
+    }
+
     // ── Initialisierung ────────────────────────────────────────────────
 
     function init() {
@@ -46,8 +122,22 @@ const PhoneManager = (() => {
         el.greeting   = document.getElementById('homescreen-greeting');
         el.playerName = document.getElementById('homescreen-name');
 
+        // Anruf-Overlay-Elemente
+        el.incomingOverlay = document.getElementById('incoming-call-overlay');
+        el.incomingName    = document.getElementById('incoming-name');
+        el.incomingAvatar  = document.getElementById('incoming-avatar');
+        el.activeOverlay   = document.getElementById('active-call-overlay');
+        el.activeName      = document.getElementById('active-name');
+        el.activeAvatar    = document.getElementById('active-avatar');
+        el.activeStatus    = document.getElementById('active-status');
+
         document.getElementById('back-btn').addEventListener('click', goHome);
         document.getElementById('home-btn').addEventListener('click', goHome);
+
+        // Anruf-Buttons
+        document.getElementById('btn-accept').addEventListener('click',  () => nuiPost('phone:accept'));
+        document.getElementById('btn-decline').addEventListener('click', () => nuiPost('phone:decline'));
+        document.getElementById('btn-hangup').addEventListener('click',  () => nuiPost('phone:hangup'));
 
         // Bug-Fix: ESC muss im Browser abgefangen werden,
         // da SetNuiFocus(true,true) alle Tasten-Events vom Lua-Thread fernhält.
@@ -209,11 +299,17 @@ const PhoneManager = (() => {
     // ── NUI-Nachrichten ────────────────────────────────────────────────
 
     function handleNUIMessage(msg) {
+        const d = msg.data || {};
         switch (msg.action) {
-            case 'open':       open(msg.data || {});                    break;
-            case 'close':      close();                                  break;
-            case 'updateTime': updateTime((msg.data || {}).time || ''); break;
-            case 'voiceState': updateVoice((msg.data || {}).talking);   break;
+            case 'open':               open(d);                          break;
+            case 'close':              close();                          break;
+            case 'updateTime':         updateTime(d.time || '');        break;
+            case 'voiceState':         updateVoice(d.talking);          break;
+            case 'phone:incoming':     showIncomingCall(d);             break;
+            case 'phone:calling':      showCallingState(d);             break;
+            case 'phone:callConnected':showActiveCall();                 break;
+            case 'phone:callEnded':    endCallUI();                      break;
+            case 'phone:callFailed':   callFailed(d.reason);            break;
         }
     }
 
