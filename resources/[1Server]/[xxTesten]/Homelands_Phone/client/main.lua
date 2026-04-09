@@ -52,17 +52,6 @@ RegisterNUICallback('getPlayerData', function(_, cb)
     })
 end)
 
--- ─── ESC schließt das Handy ─────────────────────────────────────────────
-
-CreateThread(function()
-    while true do
-        Wait(0)
-        if phoneOpen and IsControlJustPressed(0, 200) then
-            ClosePhone()
-        end
-    end
-end)
-
 -- ─── Spielzeit aktualisieren ────────────────────────────────────────────
 
 CreateThread(function()

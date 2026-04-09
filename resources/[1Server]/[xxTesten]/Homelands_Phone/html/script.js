@@ -1,9 +1,13 @@
 /* ══════════════════════════════════════════════════════════════════════════
    HOMELANDS PHONE — Kern-Controller
-   Verwaltet: Phone-State, App-Registry, Modul-Loader, NUI-Kommunikation
 ══════════════════════════════════════════════════════════════════════════ */
 
 'use strict';
+
+// ─── NUI Basis-URL (berechnet aus window.location, vermeidet ../ Probleme) ──
+// Bsp: https://cfx-nui-homelands_phone/html/index.html
+//   →  https://cfx-nui-homelands_phone/
+const NUI_BASE = window.location.href.replace(/html\/[^/?#]*.*$/, '');
 
 // ─── FiveM Helper ─────────────────────────────────────────────────────────
 
@@ -23,33 +27,36 @@ function nuiPost(endpoint, data = {}) {
 // ─── PhoneManager ─────────────────────────────────────────────────────────
 
 const PhoneManager = (() => {
-    // Registrierte Apps { id -> app }
     const apps = new Map();
 
-    let isOpen       = false;
-    let currentApp   = null;
+    let isOpen     = false;
+    let currentApp = null;
 
-    // DOM-Referenzen (nach DOMContentLoaded befüllt)
     const el = {};
 
     // ── Initialisierung ────────────────────────────────────────────────
 
     function init() {
-        el.wrapper     = document.getElementById('phone-wrapper');
-        el.homescreen  = document.getElementById('homescreen');
-        el.appView     = document.getElementById('app-view');
-        el.appGrid     = document.getElementById('app-grid');
-        el.appContent  = document.getElementById('app-content');
-        el.appTitle    = document.getElementById('app-title');
-        el.statusTime  = document.getElementById('status-time');
-        el.voiceInd    = document.getElementById('voice-indicator');
-        el.greeting    = document.getElementById('homescreen-greeting');
-        el.playerName  = document.getElementById('homescreen-name');
-        el.backBtn     = document.getElementById('back-btn');
-        el.homeBtn     = document.getElementById('home-btn');
+        el.wrapper    = document.getElementById('phone-wrapper');
+        el.appGrid    = document.getElementById('app-grid');
+        el.appContent = document.getElementById('app-content');
+        el.appTitle   = document.getElementById('app-title');
+        el.statusTime = document.getElementById('status-time');
+        el.voiceInd   = document.getElementById('voice-indicator');
+        el.greeting   = document.getElementById('homescreen-greeting');
+        el.playerName = document.getElementById('homescreen-name');
 
-        el.backBtn.addEventListener('click', goHome);
-        el.homeBtn.addEventListener('click', goHome);
+        document.getElementById('back-btn').addEventListener('click', goHome);
+        document.getElementById('home-btn').addEventListener('click', goHome);
+
+        // Bug-Fix: ESC muss im Browser abgefangen werden,
+        // da SetNuiFocus(true,true) alle Tasten-Events vom Lua-Thread fernhält.
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && isOpen) {
+                nuiPost('close');
+                close();
+            }
+        });
 
         // NUI-Nachrichten empfangen
         window.addEventListener('message', e => handleNUIMessage(e.data));
@@ -61,7 +68,7 @@ const PhoneManager = (() => {
 
     function registerApp(app) {
         if (!app.id || !app.name) {
-            console.warn('[Phone] App registrierung fehlerhaft:', app);
+            console.warn('[Phone] App-Registrierung fehlerhaft:', app);
             return;
         }
         apps.set(app.id, app);
@@ -75,13 +82,14 @@ const PhoneManager = (() => {
         el.wrapper.classList.remove('hidden');
 
         if (data.time) updateTime(data.time);
-        if (data.modules && data.modules.length) loadModules(data.modules);
+        if (Array.isArray(data.modules) && data.modules.length) {
+            loadModules(data.modules);
+        }
 
-        // Spielerdaten laden
         nuiPost('getPlayerData').then(d => {
             if (!d) return;
-            el.playerName.textContent  = d.name  || 'Spieler';
-            el.greeting.textContent    = getGreeting();
+            el.playerName.textContent = d.name || 'Spieler';
+            el.greeting.textContent   = getGreeting();
         });
 
         showHomescreen();
@@ -95,7 +103,6 @@ const PhoneManager = (() => {
             currentApp = null;
         }
         el.wrapper.classList.add('hidden');
-        // Screens zurücksetzen
         setActiveScreen('homescreen');
     }
 
@@ -135,8 +142,8 @@ const PhoneManager = (() => {
 
     function setActiveScreen(id) {
         document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-        const target = document.getElementById(id);
-        if (target) target.classList.add('active');
+        const t = document.getElementById(id);
+        if (t) t.classList.add('active');
     }
 
     // ── App-Grid rendern ───────────────────────────────────────────────
@@ -184,16 +191,17 @@ const PhoneManager = (() => {
     }
 
     // ── Modul-Loader ───────────────────────────────────────────────────
+    // Nutzt NUI_BASE statt ../ — zuverlässiger in FiveM NUI
 
     function loadModules(modules) {
         modules.forEach(name => {
-            const link   = document.createElement('link');
-            link.rel     = 'stylesheet';
-            link.href    = `../modules/${name}/style.css`;
+            const link = document.createElement('link');
+            link.rel   = 'stylesheet';
+            link.href  = `${NUI_BASE}modules/${name}/style.css`;
             document.head.appendChild(link);
 
             const script = document.createElement('script');
-            script.src   = `../modules/${name}/script.js`;
+            script.src   = `${NUI_BASE}modules/${name}/script.js`;
             document.head.appendChild(script);
         });
     }
@@ -209,19 +217,40 @@ const PhoneManager = (() => {
         }
     }
 
-    // ── Öffentliche API ────────────────────────────────────────────────
-
-    return { init, registerApp, openApp, goHome, nuiPost };
+    return { init, registerApp };
 })();
 
 // ─── Globale Helfer für App-Skripte ───────────────────────────────────────
 
-/** App registrieren — wird von jedem App-Script aufgerufen */
+// registerApp: Arrow-Function auf die IIFE-interne Funktion — kein Konflikt
 window.registerApp = app => PhoneManager.registerApp(app);
 
-/** NUI-Request aus einer App heraus */
-window.nuiPost = (endpoint, data) => nuiPost(endpoint, data);
+// nuiPost: function-Declaration im globalen Scope setzt window.nuiPost bereits.
+// KEINE Neuzuweisung — das würde window.nuiPost auf sich selbst zeigen lassen (→ Stack-Overflow).
+
+// ─── App-Scripts dynamisch laden ──────────────────────────────────────────
+// Verwendet NUI_BASE statt relativer ../apps/ Pfade.
+// Alle 4 Apps werden geladen bevor der Spieler das Handy öffnen kann.
+
+function loadAppScripts(names) {
+    names.forEach(name => {
+        // CSS
+        const link = document.createElement('link');
+        link.rel   = 'stylesheet';
+        link.href  = `${NUI_BASE}apps/${name}/${name}.css`;
+        document.head.appendChild(link);
+
+        // JS
+        const script = document.createElement('script');
+        script.src   = `${NUI_BASE}apps/${name}/${name}.js`;
+        script.onerror = () => console.warn(`[Phone] App '${name}' konnte nicht geladen werden`);
+        document.head.appendChild(script);
+    });
+}
 
 // ─── Start ────────────────────────────────────────────────────────────────
 
-document.addEventListener('DOMContentLoaded', () => PhoneManager.init());
+document.addEventListener('DOMContentLoaded', () => {
+    PhoneManager.init();
+    loadAppScripts(['phone', 'contacts', 'messages', 'settings']);
+});
