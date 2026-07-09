@@ -55,7 +55,13 @@ Config.PhoneApp = {
     
     -- Animationen aktivieren/deaktivieren
     EnableAnimations = true,
-    
+
+    -- Gruppenanrufe aktivieren/deaktivieren
+    EnableGroupCalls = true,
+
+    -- Maximale Teilnehmerzahl bei einem Gruppenanruf (inkl. Ersteller)
+    MaxGroupCallParticipants = 5,
+
     -- Anrufhistorie Einstellungen
     CallHistory = {
         -- Maximale Anzahl der angezeigten Anrufe

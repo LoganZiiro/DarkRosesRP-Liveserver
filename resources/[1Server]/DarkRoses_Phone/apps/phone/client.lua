@@ -148,6 +148,62 @@ RegisterNUICallback('endCall', function(data, cb)
     end, currentCall.id, data.duration or 0)
 end)
 
+-- Person zu laufendem Anruf einladen (Gruppenanruf)
+RegisterNUICallback('inviteToGroupCall', function(data, cb)
+    if not currentCall or not data.number or data.number == '' then
+        cb({success = false})
+        return
+    end
+
+    ESX.TriggerServerCallback('phone:inviteToGroupCall', function(success)
+        cb({success = success})
+
+        if success then
+            ESX.ShowNotification('Einladung gesendet an ' .. data.number)
+        end
+    end, currentCall.id, data.number)
+end)
+
+-- Gruppenanruf-Einladung annehmen
+RegisterNUICallback('acceptGroupCall', function(data, cb)
+    if not currentCall then
+        cb({success = false})
+        return
+    end
+
+    ESX.TriggerServerCallback('phone:acceptGroupCall', function(success, result)
+        if success then
+            callActive = true
+            cb({success = true, participants = result and result.participants or {}})
+
+            ESX.ShowNotification('Gruppenanruf beigetreten')
+
+            if Config.PhoneApp and Config.PhoneApp.EnableAnimations then
+                TriggerEvent('phone:startCallAnimation')
+            end
+        else
+            cb({success = false})
+            ESX.ShowNotification('Fehler beim Beitreten des Gruppenanrufs')
+        end
+    end, currentCall.id)
+end)
+
+-- Gruppenanruf-Einladung ablehnen
+RegisterNUICallback('rejectGroupCall', function(data, cb)
+    if not currentCall then
+        cb({success = false})
+        return
+    end
+
+    ESX.TriggerServerCallback('phone:rejectGroupCall', function(success)
+        if success then
+            currentCall = nil
+            callActive = false
+        end
+        cb({success = success})
+    end, currentCall.id)
+end)
+
 -- Kontakt nach Nummer suchen
 RegisterNUICallback('findContactByNumber', function(data, cb)
     if not data.number then
@@ -257,6 +313,48 @@ AddEventHandler('phone:callRejected', function(callId)
             end
             TriggerEvent('phone:stopCallAnimation')
         end
+    end
+end)
+
+-- Eingehende Gruppenanruf-Einladung
+RegisterNetEvent('phone:incomingGroupCall')
+AddEventHandler('phone:incomingGroupCall', function(callData)
+    currentCall = {
+        id = callData.callId,
+        number = callData.inviterNumber,
+        isGroupInvite = true
+    }
+
+    ESX.ShowNotification('Gruppenanruf-Einladung: ' .. callData.inviterNumber)
+
+    SendNUIMessage({
+        action = "incomingGroupCall",
+        number = callData.inviterNumber,
+        id = callData.callId,
+        participants = callData.participants
+    })
+end)
+
+-- Neuer Teilnehmer im Gruppenanruf beigetreten
+RegisterNetEvent('phone:groupParticipantJoined')
+AddEventHandler('phone:groupParticipantJoined', function(data)
+    if currentCall and currentCall.id == data.callId then
+        SendNUIMessage({
+            action = "groupParticipantJoined",
+            number = data.number
+        })
+    end
+end)
+
+-- Teilnehmer hat den Gruppenanruf verlassen
+RegisterNetEvent('phone:groupParticipantLeft')
+AddEventHandler('phone:groupParticipantLeft', function(data)
+    if currentCall and currentCall.id == data.callId then
+        SendNUIMessage({
+            action = "groupParticipantLeft",
+            number = data.number,
+            status = data.status
+        })
     end
 end)
 

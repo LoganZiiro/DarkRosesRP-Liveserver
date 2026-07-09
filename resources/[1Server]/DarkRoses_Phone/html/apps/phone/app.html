@@ -57,12 +57,22 @@
                 </div>
             </div>
 
+            <div class="call-participants-row hidden" id="call-participants-row"></div>
+
+            <div class="group-invite-panel hidden" id="group-invite-panel">
+                <div class="dialer-search-bar">
+                    <span class="icon icon-search"></span>
+                    <input type="text" id="group-invite-number" placeholder="Nummer eingeben">
+                </div>
+                <button id="group-invite-send-btn" class="group-invite-send-btn">Einladen</button>
+            </div>
+
             <div class="call-action-row">
                 <button id="mute-toggle-btn" class="call-round-btn" data-state="off">
                     <span class="call-round-icon icon-mic"></span>
                     <span class="call-round-label">Stumm</span>
                 </button>
-                <button id="group-call-btn" class="call-round-btn disabled" title="Gruppenanruf demnächst verfügbar">
+                <button id="group-call-btn" class="call-round-btn disabled" title="Person zum Anruf hinzufügen">
                     <span class="call-round-icon icon-plus"></span>
                     <span class="call-round-label">Gruppe</span>
                 </button>

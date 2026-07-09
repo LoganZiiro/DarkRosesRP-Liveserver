@@ -169,6 +169,93 @@ $(document).ready(function() {
         updateMuteUI(false);
         updateSpeakerUIState(false);
         groupCallBtn.addClass("disabled");
+        $("#group-invite-panel").addClass("hidden");
+        $("#call-participants-row").addClass("hidden").empty();
+    }
+
+    // Gruppenanruf: Teilnehmerliste rendern und verwalten
+    function updateGroupCallUI() {
+        const isActiveCall = activeCall && activeCall.status === 'active' && !activeCall.isGroupInvite;
+        groupCallBtn.toggleClass('disabled', !isActiveCall);
+        if (!isActiveCall) {
+            $("#group-invite-panel").addClass("hidden");
+        }
+    }
+
+    function renderParticipants() {
+        const row = $("#call-participants-row");
+
+        if (!activeCall || !activeCall.participants || activeCall.participants.length <= 2) {
+            row.addClass("hidden").empty();
+            return;
+        }
+
+        callInfoName.text('Gruppenanruf');
+        callInfoNumber.text(activeCall.participants.length + ' Teilnehmer');
+
+        let html = '';
+        activeCall.participants.forEach(p => {
+            const isSelf = p.number === ownPhoneNumber;
+            const label = isSelf ? 'Du' : (p.name || p.number);
+            const initials = label.charAt(0).toUpperCase();
+            const avatarColor = getAvatarColor(label);
+            const stateClass = p.status === 'active' ? 'active' : 'ringing';
+
+            html += `
+                <div class="participant-chip ${stateClass}" title="${label}">
+                    <span class="participant-avatar" style="background-color: ${avatarColor}">${initials}</span>
+                    <span class="participant-name">${label}</span>
+                </div>
+            `;
+        });
+
+        row.removeClass("hidden").html(html);
+    }
+
+    function resolveParticipantName(number) {
+        $.post('https://DarkRoses_Phone/findContactByNumber', JSON.stringify({
+            number: number
+        }), function(response) {
+            if (response && response.contact && activeCall && activeCall.participants) {
+                const p = activeCall.participants.find(pp => pp.number === number);
+                if (p) {
+                    p.name = response.contact.name;
+                    renderParticipants();
+                }
+            }
+        });
+    }
+
+    function ensureParticipantsInitialized() {
+        if (!activeCall) return;
+        if (!activeCall.participants) {
+            activeCall.participants = [
+                { number: ownPhoneNumber, name: 'Du', status: 'active', isHost: true },
+                { number: activeCall.number, name: activeCall.name, status: 'active', isHost: false }
+            ];
+        }
+    }
+
+    function addOrUpdateParticipant(number, status, name) {
+        if (!activeCall) return;
+        ensureParticipantsInitialized();
+
+        const existing = activeCall.participants.find(p => p.number === number);
+        if (existing) {
+            existing.status = status;
+            if (name) existing.name = name;
+        } else {
+            activeCall.participants.push({ number: number, name: name || number, status: status, isHost: false });
+            resolveParticipantName(number);
+        }
+
+        renderParticipants();
+    }
+
+    function removeParticipant(number) {
+        if (!activeCall || !activeCall.participants) return;
+        activeCall.participants = activeCall.participants.filter(p => p.number !== number);
+        renderParticipants();
     }
 
     function handleMuteToggle() {
@@ -287,6 +374,10 @@ $(document).ready(function() {
         speakerToggleBtn.removeClass('hidden');
         updateSpeakerUI();
 
+        ensureParticipantsInitialized();
+        renderParticipants();
+        updateGroupCallUI();
+
         startCallTimer();
 
         $.post('https://DarkRoses_Phone/acceptCall', JSON.stringify({
@@ -312,6 +403,7 @@ $(document).ready(function() {
         isSpeakerMode = false;
         updateSpeakerUIState(false);
         updateMuteUI(false);
+        resetCallControls();
 
         activeCall = null;
         loadCallHistory();
@@ -325,8 +417,95 @@ $(document).ready(function() {
         }));
 
         hideCallDialog();
+        resetCallControls();
         activeCall = null;
         loadCallHistory();
+    }
+
+    // Gruppenanruf: eingehende Einladung anzeigen
+    function showIncomingGroupCall(data) {
+        populateCallHeader(data.number, data.number);
+
+        callStatusText.text('Gruppenanruf-Einladung');
+        updateTimerVisibility(false);
+
+        acceptCallBtn.removeClass('hidden');
+        endCallBtn.removeClass('hidden');
+        speakerToggleBtn.addClass('hidden');
+        groupCallBtn.addClass('disabled');
+        updateMuteUI(false);
+
+        showCallDialog();
+
+        activeCall = {
+            id: data.id,
+            number: data.number,
+            name: data.number,
+            direction: 'incoming',
+            status: 'ringing',
+            isGroupInvite: true,
+            participants: (data.participants || []).map(p => ({
+                number: p.number,
+                name: p.number,
+                status: p.status,
+                isHost: p.isHost
+            }))
+        };
+
+        renderParticipants();
+    }
+
+    // Gruppenanruf-Einladung annehmen
+    function acceptGroupCallInvite() {
+        if (!activeCall || !activeCall.isGroupInvite) return;
+
+        $.post('https://DarkRoses_Phone/acceptGroupCall', JSON.stringify({}), function(response) {
+            if (response && response.success) {
+                activeCall.status = 'active';
+                activeCall.direction = 'incoming';
+                activeCall.isGroupInvite = false;
+
+                callStatusText.text('Anruf aktiv');
+                updateTimerVisibility(true);
+
+                acceptCallBtn.addClass('hidden');
+                endCallBtn.removeClass('hidden');
+                speakerToggleBtn.removeClass('hidden');
+                updateSpeakerUI();
+
+                if (response.participants && response.participants.length) {
+                    activeCall.participants = response.participants.map(p => ({
+                        number: p.number,
+                        name: p.number === ownPhoneNumber ? 'Du' : p.number,
+                        status: p.status,
+                        isHost: p.isHost
+                    }));
+                }
+
+                renderParticipants();
+                updateGroupCallUI();
+                startCallTimer();
+
+                setTimeout(() => {
+                    loadSpeakerStatus();
+                }, 500);
+            } else {
+                hideCallDialog();
+                resetCallControls();
+                activeCall = null;
+            }
+        });
+    }
+
+    // Gruppenanruf-Einladung ablehnen
+    function rejectGroupCall() {
+        if (!activeCall) return;
+
+        $.post('https://DarkRoses_Phone/rejectGroupCall', JSON.stringify({}));
+
+        hideCallDialog();
+        resetCallControls();
+        activeCall = null;
     }
 
     function startCallTimer() {
@@ -596,7 +775,9 @@ $(document).ready(function() {
     // Event-Listener für Auflegen-Button
     endCallBtn.click(function() {
         if (activeCall) {
-            if (activeCall.status === 'ringing' && activeCall.direction === 'incoming') {
+            if (activeCall.isGroupInvite) {
+                rejectGroupCall();
+            } else if (activeCall.status === 'ringing' && activeCall.direction === 'incoming') {
                 rejectCall();
             } else {
                 endCall();
@@ -606,8 +787,43 @@ $(document).ready(function() {
 
     // Event-Listener für Annehmen-Button
     acceptCallBtn.click(function() {
-        if (activeCall && activeCall.status === 'ringing' && activeCall.direction === 'incoming') {
-            acceptCall();
+        if (activeCall && activeCall.status === 'ringing') {
+            if (activeCall.isGroupInvite) {
+                acceptGroupCallInvite();
+            } else if (activeCall.direction === 'incoming') {
+                acceptCall();
+            }
+        }
+    });
+
+    // Gruppenanruf: Einladen-Panel öffnen/schließen
+    groupCallBtn.on("click", function() {
+        if (groupCallBtn.hasClass("disabled")) return;
+        $("#group-invite-panel").toggleClass("hidden");
+        $("#group-invite-number").val('').focus();
+    });
+
+    $("#group-invite-send-btn").on("click", function() {
+        const number = $("#group-invite-number").val();
+        if (!number || number.trim() === '') return;
+
+        const trimmedNumber = number.trim();
+
+        $.post('https://DarkRoses_Phone/inviteToGroupCall', JSON.stringify({
+            number: trimmedNumber
+        }), function(response) {
+            if (response && response.success) {
+                addOrUpdateParticipant(trimmedNumber, 'ringing');
+                $("#group-invite-number").val('');
+                $("#group-invite-panel").addClass("hidden");
+            }
+        });
+    });
+
+    $("#group-invite-number").on("keydown", function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            $("#group-invite-send-btn").click();
         }
     });
 
@@ -657,6 +873,16 @@ $(document).ready(function() {
             updateSpeakerUIState(isSpeakerMode);
         } else if (data.action === "muteStatusChanged") {
             updateMuteUI(!!data.muted);
+        } else if (data.action === "incomingGroupCall") {
+            showIncomingGroupCall({
+                number: data.number,
+                id: data.id,
+                participants: data.participants
+            });
+        } else if (data.action === "groupParticipantJoined") {
+            addOrUpdateParticipant(data.number, 'active');
+        } else if (data.action === "groupParticipantLeft") {
+            removeParticipant(data.number);
         }
     });
     
