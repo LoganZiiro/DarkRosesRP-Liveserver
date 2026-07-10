@@ -113,7 +113,7 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
     location?.state?.images ? true : false
   );
   const [cameraModal, setCameraModal] = useState(false);
-  const { account } = useTwitter();
+  const { account, setPage: setTwitterPage } = useTwitter();
   const [defaultTweet, setDefaultTweet] = useState("");
   const [images, setImages] = useState(
     location?.state?.images ? location?.state?.images : []
@@ -203,7 +203,13 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
       <div className="relative h-full">
         <Pages page={page} pages={pages} setPage={setPageInner} />
       </div>
-      <Footer page={page.page} setPage={setPageInner} goToProfile={() => setPage("profile")} />
+      <Footer
+        page={page.page}
+        setPage={setPageInner}
+        goToProfile={() =>
+          setTwitterPage({ page: "userProfile", username: account?.username })
+        }
+      />
 
       <Tooltip title={locales?.tweet} placement="top">
         <button
@@ -527,7 +533,7 @@ const CommentsPage: FC<ICommentsPage> = ({ tweet, onBack }) => {
         </form>
         
         {/* Replies - Full Height Scrollable */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 scrollbar-hide">
           <div className="space-y-3 pr-2">
             {replies.length > 0 ? (
               replies.map((reply: ITweet) => (
@@ -666,7 +672,7 @@ const MainFeed: FC<IPageElement> = ({ args }) => {
   }, []);
 
   return (
-    <div className="w-full h-full px-5 py-2 overflow-auto grid gap-1 content-start">
+    <div className="w-full h-full px-5 py-2 overflow-auto grid gap-1 content-start scrollbar-hide">
       {tweets.length > 0 ? (
         tweets.map((tweet: ITweet) => (
           <Tweet key={tweet.id} {...tweet} reply={args.reply} />
@@ -698,7 +704,7 @@ const FollowingFeed: FC<IPageElement> = ({ args }) => {
   }, []);
 
   return (
-    <div className="w-full h-full px-5 py-2 overflow-auto grid gap-1 content-start">
+    <div className="w-full h-full px-5 py-2 overflow-auto grid gap-1 content-start scrollbar-hide">
       {tweets.length > 0 ? (
         tweets.map((tweet: ITweet) => (
           <Tweet key={tweet.id} {...tweet} reply={args.reply} />
@@ -731,7 +737,7 @@ const DMFeed: FC<IPageElement> = ({ args }) => {
   }, []);
 
   return (
-    <div className="w-full h-full px-5 py-2 overflow-auto grid gap-1 content-start">
+    <div className="w-full h-full px-5 py-2 overflow-auto grid gap-1 content-start scrollbar-hide">
       {tweets.length > 0 ? (
         tweets.map((tweet: ITweet) => (
           <Tweet key={tweet.id} {...tweet} reply={args.reply} />

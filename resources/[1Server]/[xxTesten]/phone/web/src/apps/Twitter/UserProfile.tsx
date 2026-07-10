@@ -143,7 +143,7 @@ const UserProfile: FC<IUserProfile> = ({ username, onBack, setPage }) => {
   }
 
   return (
-    <AppTemplate className="pt-10 overflow-y-auto">
+    <AppTemplate className="pt-10 overflow-y-auto scrollbar-hide">
       {/* Header with Back Button */}
       <div className="flex items-center gap-3 px-5 mb-4">
         <button onClick={onBack} className="text-blue-500 p-2">
@@ -236,7 +236,7 @@ const UserProfile: FC<IUserProfile> = ({ username, onBack, setPage }) => {
         ) : (
           <div className="flex justify-center gap-3 mt-4">
             <button
-              onClick={() => pageSetter("settings")}
+              onClick={() => pageSetter({ page: "profile" })}
               className="px-6 py-2 rounded-full font-medium bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200"
             >
               Einstellungen
