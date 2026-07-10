@@ -3,7 +3,6 @@ import AppStore from "./apps/AppStore";
 import Calculator from "./apps/Calculator";
 import Camera from "./apps/Camera";
 import Contacts from "./apps/Contacts";
-import Dispatch from "./apps/Dispatch";
 import Gallery from "./apps/Gallery";
 import Mail from "./apps/Mail";
 import Messages from "./apps/Messages";
@@ -22,7 +21,6 @@ export const elements: { [key: string]: ReactElement } = {
   ["gallery"]: <Gallery />,
   ["twitter"]: <Twitter />,
   ["notes"]: <Notes />,
-  ["dispatch"]: <Dispatch />,
   ["calculator"]: <Calculator />,
   ["appstore"]: <AppStore />,
   ["settings"]: <Settings />,

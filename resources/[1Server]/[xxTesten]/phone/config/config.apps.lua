@@ -57,9 +57,8 @@ Config.Apps = {
     default = false,
   },
   {
-    id = "dispatch",
-    name = "Dispatch",
-    --jobs = { "police", "ambulance" },
+    id = "twitter",
+    name = "Twitter",
     default = false,
   },
   {

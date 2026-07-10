@@ -142,10 +142,6 @@ Locales = {
     newPassword = 'New Password',
     currentPassword = 'Current Password',
 
-    -- dispatch
-    dispatchTitle = 'Dispatch',
-    noCalloutsFound = 'No Callouts Found',
-    responding = 'Responding',
 
     -- setup
     setupBtn = 'Setup',

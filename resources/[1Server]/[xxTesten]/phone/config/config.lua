@@ -39,11 +39,10 @@ Config.VoicemailZiplineFolderId = "cmg2chroj001901mtc48brlek"
 -- Default Contacts (players cannot remove/edit)
 -- name = Label
 -- number = QB/ESX Job Name
--- connectToDispath = connect to dispatch app
 Config.DefaultContacts = {
-  { name = "Mailbox", number = "mailbox", connectToDispatch = false },
-  { name = "Police", number = "police", connectToDispatch = true },
-  { name = "Medic", number = "medic", connectToDispatch = true }
+  { name = "Mailbox", number = "mailbox" },
+  { name = "Police", number = "police" },
+  { name = "Medic", number = "medic" }
 }
 
 -- Ringtones
@@ -76,8 +75,8 @@ Config.BalanceSystem = {
   
   -- Free numbers (e.g., emergency services)
   freeNumbers = {
-    "police", -- Police dispatch
-    "medic", -- Medical dispatch
+    "police",
+    "medic",
     "911", -- Emergency number
     "112" -- Emergency number
   },

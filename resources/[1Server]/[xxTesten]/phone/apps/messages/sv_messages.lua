@@ -95,21 +95,6 @@ Phone.API.RegisterServerEvent("messages:sendMessage", function(source, msg)
   phone.addMessage(tostring(msg.number), phone.getNumber(), msg.id, messageContent, msg.gps, msg.images, true, os.time(), msg.contact)
   TriggerClientEvent("phone:refreshMessages", source, msg.number)
 
-  local isDispatch = false
-  for k, v in pairs(Config.DefaultContacts) do
-    if v.connectToDispatch then
-      if v.number == msg.number then
-        TriggerEvent('dispatch:add', source, msg.number, messageContent, msg.gps)
-        isDispatch = true
-        break
-      end
-    end
-  end
-
-  if isDispatch then
-    return
-  end
-
   local targetPhone = GetPlayerPhone(GetPlayerFromPhone(msg.number))
   if not targetPhone then
     UpdateMessagesOffline(
