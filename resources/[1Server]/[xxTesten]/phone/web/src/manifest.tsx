@@ -5,6 +5,7 @@ import Camera from "./apps/Camera";
 import Contacts from "./apps/Contacts";
 import Gallery from "./apps/Gallery";
 import Instagram from "./apps/Instagram";
+import Lovely from "./apps/Lovely";
 import Mail from "./apps/Mail";
 import Messages from "./apps/Messages";
 import Notes from "./apps/Notes";
@@ -24,6 +25,7 @@ export const elements: { [key: string]: ReactElement } = {
   ["twitter"]: <Twitter />,
   ["instagram"]: <Instagram />,
   ["threadly"]: <Threadly />,
+  ["lovely"]: <Lovely />,
   ["notes"]: <Notes />,
   ["calculator"]: <Calculator />,
   ["appstore"]: <AppStore />,

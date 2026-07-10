@@ -1,0 +1,24 @@
+<svg width="65" height="65" viewBox="0 0 65 65" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="65" height="65" rx="10" fill="url(#paint0_linear_lv)"/>
+<g filter="url(#filter0_d_lv)">
+<path d="M32.5 48C32.5 48 15 38.5 15 26.5C15 20.5 19.5 16 25 16C28.5 16 31.2 17.8 32.5 20.5C33.8 17.8 36.5 16 40 16C45.5 16 50 20.5 50 26.5C50 38.5 32.5 48 32.5 48Z" fill="white"/>
+<path d="M41 34 L42.2 37 L45.2 38.2 L42.2 39.4 L41 42.4 L39.8 39.4 L36.8 38.2 L39.8 37 Z" fill="#FFE1EA"/>
+</g>
+<defs>
+<filter id="filter0_d_lv" x="10" y="12" width="45" height="45" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_lv"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_lv" result="shape"/>
+</filter>
+<linearGradient id="paint0_linear_lv" x1="6" y1="61" x2="59" y2="4" gradientUnits="userSpaceOnUse">
+<stop stop-color="#BE123C"/>
+<stop offset="0.5" stop-color="#F43F5E"/>
+<stop offset="1" stop-color="#FB923C"/>
+</linearGradient>
+</defs>
+</svg>

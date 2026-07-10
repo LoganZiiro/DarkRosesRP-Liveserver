@@ -72,6 +72,11 @@ Config.Apps = {
     default = false,
   },
   {
+    id = "lovely",
+    name = "Lovely",
+    default = false,
+  },
+  {
     id = "voicemail",
     name = "Voicemail",
     default = true,
