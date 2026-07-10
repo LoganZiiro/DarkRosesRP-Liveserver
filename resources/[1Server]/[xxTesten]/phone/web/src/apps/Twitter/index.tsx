@@ -5,7 +5,6 @@ import {
   FC,
   useContext,
   useEffect,
-  useRef,
   useState,
 } from "react";
 import {
@@ -44,6 +43,7 @@ import ProfilePage from "./Profile";
 import RegisterPage from "./Register";
 import UserProfile from "./UserProfile";
 import AccountSettings from "./AccountSettings";
+import MentionTextarea from "./MentionTextarea";
 
 const TwitterContext = createContext<any>(null);
 
@@ -114,17 +114,15 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
   );
   const [cameraModal, setCameraModal] = useState(false);
   const { account, setPage: setTwitterPage } = useTwitter();
-  const [defaultTweet, setDefaultTweet] = useState("");
+  const [tweetText, setTweetText] = useState("");
   const [images, setImages] = useState(
     location?.state?.images ? location?.state?.images : []
   );
   const [tweeting, setTweeting] = useState(false);
   const { setBigView, locales } = useCore();
 
-  const tweetInput: any = useRef();
-
   const reply = (user: string) => {
-    setDefaultTweet(`@${user} `);
+    setTweetText(`@${user} `);
     setTweetModal(true);
   };
 
@@ -137,13 +135,13 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
 
   useEffect(() => {
     if (location?.state?.data) {
-      setDefaultTweet(location?.state?.data?.tweet);
+      setTweetText(location?.state?.data?.tweet);
     }
   }, []);
 
   useEffect(() => {
     if (!tweetModal) {
-      setDefaultTweet("");
+      setTweetText("");
       setImages([]);
       location!.state = null;
     }
@@ -151,11 +149,11 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
 
   const tweet = async (e: any) => {
     e.preventDefault();
-    if (e.target.msg.value.length > 0 || images.length > 0) {
+    if (tweetText.length > 0 || images.length > 0) {
       setTweeting(true);
       try {
-        await post("tweet", { id: v4(), msg: e.target.msg.value, images });
-        e.target.msg.value = "";
+        await post("tweet", { id: v4(), msg: tweetText, images });
+        setTweetText("");
         setTweetModal(false);
       } catch (error) {
         console.error("Error posting tweet:", error);
@@ -170,7 +168,7 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
       state: {
         images,
         app: "twitter",
-        data: { tweet: tweetInput.current.value },
+        data: { tweet: tweetText },
       },
     });
   };
@@ -223,13 +221,12 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
       <Modal isOpen={tweetModal} close={() => setTweetModal(false)}>
         <p className="mb-2">{locales?.createTweet}</p>
         <form onSubmit={tweet}>
-          <textarea
+          <MentionTextarea
             className="input !resize-none"
-            name="msg"
             rows={7}
             placeholder={locales?.enterTweet}
-            defaultValue={defaultTweet}
-            ref={tweetInput}
+            value={tweetText}
+            onChange={setTweetText}
             minLength={2}
             maxLength={244}
           />
@@ -519,12 +516,12 @@ const CommentsPage: FC<ICommentsPage> = ({ tweet, onBack }) => {
         
         {/* Reply Form */}
         <form onSubmit={handleReply} className="mb-4">
-          <textarea
+          <MentionTextarea
             className="input !resize-none w-full mb-2"
             rows={3}
             placeholder="Antworten..."
             value={replyText}
-            onChange={(e) => setReplyText(e.target.value)}
+            onChange={setReplyText}
             maxLength={244}
           />
           <button type="submit" className="btn-2 bg-blue-500 w-full">

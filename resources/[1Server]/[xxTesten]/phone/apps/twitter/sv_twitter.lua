@@ -716,6 +716,34 @@ Phone.API.RegisterServerEvent("twitter:followUser", function(src, targetUsername
   end
 end)
 
+Phone.API.RegisterServerEvent("twitter:searchUsers", function(src, query)
+  if not query or query == "" then return {} end
+
+  local phone = GetPlayerPhone(src)
+  local account = phone.getAccount("twitter")
+
+  local searchPromise = promise.new()
+  MySQL.Async.fetchAll("SELECT username, avatar, verified FROM homelands_twitter_accounts WHERE username LIKE @query AND username != @self ORDER BY username ASC LIMIT 5", {
+    ["@query"] = query .. "%",
+    ["@self"] = account and account.username or ""
+  }, function(result)
+    searchPromise:resolve(result)
+  end)
+
+  local accounts = Citizen.Await(searchPromise)
+
+  local formatted = {}
+  for _, acc in ipairs(accounts) do
+    table.insert(formatted, {
+      username = acc.username,
+      avatar = acc.avatar,
+      verified = acc.verified == 1
+    })
+  end
+
+  return formatted
+end)
+
 Phone.API.RegisterServerEvent("twitter:getFollowingTweets", function(src)
   local phone = GetPlayerPhone(src)
   local account = phone.getAccount("twitter")

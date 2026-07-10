@@ -117,6 +117,11 @@ RegisterNUICallback("blockUser", function(data, cb)
   cb(result)
 end)
 
+RegisterNUICallback("searchUsers", function(data, cb)
+  local accounts = Phone.API.TriggerServerEvent("twitter:searchUsers", data.query)
+  cb(accounts)
+end)
+
 -- Following Feed
 RegisterNUICallback("getFollowingTweets", function(data, cb)
   local tweets = Phone.API.TriggerServerEvent("twitter:getFollowingTweets")
