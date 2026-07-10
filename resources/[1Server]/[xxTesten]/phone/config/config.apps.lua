@@ -62,6 +62,11 @@ Config.Apps = {
     default = false,
   },
   {
+    id = "instagram",
+    name = "Instagram",
+    default = false,
+  },
+  {
     id = "voicemail",
     name = "Voicemail",
     default = true,
