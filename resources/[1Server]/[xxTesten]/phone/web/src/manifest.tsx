@@ -10,6 +10,7 @@ import Messages from "./apps/Messages";
 import Notes from "./apps/Notes";
 import Phone from "./apps/Phone";
 import Settings from "./apps/Settings";
+import Threadly from "./apps/Threadly";
 import Twitter from "./apps/Twitter";
 import Voicemail from "./apps/Voicemail";
 
@@ -22,6 +23,7 @@ export const elements: { [key: string]: ReactElement } = {
   ["gallery"]: <Gallery />,
   ["twitter"]: <Twitter />,
   ["instagram"]: <Instagram />,
+  ["threadly"]: <Threadly />,
   ["notes"]: <Notes />,
   ["calculator"]: <Calculator />,
   ["appstore"]: <AppStore />,

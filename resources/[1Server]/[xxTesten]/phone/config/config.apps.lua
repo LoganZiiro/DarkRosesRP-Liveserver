@@ -67,6 +67,11 @@ Config.Apps = {
     default = false,
   },
   {
+    id = "threadly",
+    name = "Threadly",
+    default = false,
+  },
+  {
     id = "voicemail",
     name = "Voicemail",
     default = true,
