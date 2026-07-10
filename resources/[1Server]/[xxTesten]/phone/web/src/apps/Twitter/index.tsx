@@ -203,7 +203,7 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
       <div className="relative h-full">
         <Pages page={page} pages={pages} setPage={setPageInner} />
       </div>
-      <Footer page={page.page} setPage={setPageInner} />
+      <Footer page={page.page} setPage={setPageInner} goToProfile={() => setPage("profile")} />
 
       <Tooltip title={locales?.tweet} placement="top">
         <button
@@ -746,9 +746,10 @@ const DMFeed: FC<IPageElement> = ({ args }) => {
 interface IFooter {
   page: string;
   setPage: any;
+  goToProfile: () => void;
 }
 
-const Footer: FC<IFooter> = ({ setPage, page }) => {
+const Footer: FC<IFooter> = ({ setPage, page, goToProfile }) => {
   const [mentions, setMentions] = useState(0);
   const { locales } = useCore();
 
@@ -806,10 +807,8 @@ const Footer: FC<IFooter> = ({ setPage, page }) => {
         <p>{locales?.mentions}</p>
       </div>
       <div
-        onClick={() => setPage({ page: "profile" })}
-        className={`flex flex-col gap-1 items-center w-full cursor-pointer hover:text-blue-500 !bg-opacity-5 ${
-          page === "profile" && "text-blue-500"
-        }`}
+        onClick={goToProfile}
+        className="flex flex-col gap-1 items-center w-full cursor-pointer hover:text-blue-500 !bg-opacity-5"
       >
         <FaUser />
         <p>Profil</p>

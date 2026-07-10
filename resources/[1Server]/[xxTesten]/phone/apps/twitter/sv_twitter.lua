@@ -716,6 +716,65 @@ Phone.API.RegisterServerEvent("twitter:followUser", function(src, targetUsername
   end
 end)
 
+Phone.API.RegisterServerEvent("twitter:getFollowingTweets", function(src)
+  local phone = GetPlayerPhone(src)
+  local account = phone.getAccount("twitter")
+  if not account then return {} end
+
+  local dbAccount = getTwitterAccountByUsername(account.username)
+  if not dbAccount then return {} end
+
+  local tweetsPromise = promise.new()
+  MySQL.Async.fetchAll([[
+    SELECT t.*, a.username, a.avatar, a.banner, a.bio, a.verified,
+           (SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = t.id) as like_count,
+           (SELECT COUNT(*) FROM homelands_twitter_tweets WHERE parent_tweet_id = t.id) as reply_count,
+           UNIX_TIMESTAMP(t.created_at) as created_timestamp
+    FROM homelands_twitter_tweets t
+    JOIN homelands_twitter_accounts a ON t.user_id = a.id
+    WHERE t.parent_tweet_id IS NULL
+      AND t.user_id IN (SELECT following_id FROM homelands_twitter_follows WHERE follower_id = @follower_id)
+    ORDER BY t.created_at DESC
+    LIMIT 50
+  ]], {
+    ["@follower_id"] = dbAccount.id
+  }, function(result)
+    tweetsPromise:resolve(result)
+  end)
+
+  local tweets = Citizen.Await(tweetsPromise)
+
+  local formattedTweets = {}
+  for _, tweet in ipairs(tweets) do
+    local likeCheck = promise.new()
+    MySQL.Async.fetchScalar("SELECT COUNT(*) FROM homelands_twitter_likes WHERE tweet_id = @tweet_id AND user_id = @user_id", {
+      ["@tweet_id"] = tweet.id,
+      ["@user_id"] = dbAccount.id
+    }, function(result)
+      likeCheck:resolve(result > 0)
+    end)
+
+    table.insert(formattedTweets, {
+      id = tweet.id,
+      msg = tweet.content,
+      images = tweet.images and json.decode(tweet.images) or {},
+      user = {
+        name = tweet.username,
+        avatar = tweet.avatar,
+        banner = tweet.banner,
+        bio = tweet.bio,
+        verified = tweet.verified == 1
+      },
+      date = tweet.created_timestamp,
+      likes = tweet.like_count or 0,
+      reply_count = tweet.reply_count or 0,
+      isLiked = Citizen.Await(likeCheck)
+    })
+  end
+
+  return formattedTweets
+end)
+
 -- Comment System
 Phone.API.RegisterServerEvent("twitter:getTweetReplies", function(src, tweetId)
   local promise = promise.new()

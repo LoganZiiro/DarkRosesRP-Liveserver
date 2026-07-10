@@ -143,7 +143,7 @@ const UserProfile: FC<IUserProfile> = ({ username, onBack, setPage }) => {
   }
 
   return (
-    <AppTemplate className="pt-10">
+    <AppTemplate className="pt-10 overflow-y-auto">
       {/* Header with Back Button */}
       <div className="flex items-center gap-3 px-5 mb-4">
         <button onClick={onBack} className="text-blue-500 p-2">
@@ -245,9 +245,9 @@ const UserProfile: FC<IUserProfile> = ({ username, onBack, setPage }) => {
         )}
       </div>
 
-      {/* Tweets Section with Scrollbar */}
+      {/* Tweets Section */}
       <div className="mt-6 border-t border-gray-200 dark:border-gray-700">
-        <div className="h-96 overflow-y-auto px-5 py-4">
+        <div className="px-5 py-4">
           <div className="space-y-3">
             {tweets.map((tweet) => (
               <Tweet
@@ -258,11 +258,11 @@ const UserProfile: FC<IUserProfile> = ({ username, onBack, setPage }) => {
                 currentUser={account}
               />
             ))}
-            
+
             {tweetsLoading && (
               <div className="text-center py-4">Tweets werden geladen...</div>
             )}
-            
+
             {tweets.length > 0 && tweets.length % 20 === 0 && (
               <button
                 onClick={() => loadTweets(offset)}
@@ -272,7 +272,7 @@ const UserProfile: FC<IUserProfile> = ({ username, onBack, setPage }) => {
                 Mehr laden
               </button>
             )}
-            
+
             {tweets.length === 0 && (
               <div className="text-center py-8 text-gray-500">
                 Noch keine Tweets
