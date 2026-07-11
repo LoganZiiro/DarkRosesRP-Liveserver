@@ -16,6 +16,63 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
   self.voicemails = voicemails and json.decode(voicemails) or {}
   self.settings = {}
 
+  -- Prepaid-SIM-System: Nummer, Kontakte, Messages, Anrufliste, Voicemails
+  -- und Guthaben gehoeren zur aktiven SIM (homelands_phone_sims)
+  self.sims = {} -- { { id, number, balance, active } }
+  self.activeSimId = nil
+
+  self.getSims = function()
+    return self.sims
+  end
+
+  self.setSims = function(sims)
+    self.sims = sims or {}
+  end
+
+  self.getActiveSimId = function()
+    return self.activeSimId
+  end
+
+  self.getSimBalance = function()
+    for _, sim in pairs(self.sims) do
+      if sim.id == self.activeSimId then
+        return tonumber(sim.balance) or 0
+      end
+    end
+    return 0
+  end
+
+  self.updateSimBalance = function(simId, balance)
+    for _, sim in pairs(self.sims) do
+      if sim.id == simId then
+        sim.balance = balance
+      end
+    end
+  end
+
+  -- Laedt die Daten einer SIM-Zeile (DB) als aktive Daten ins Handy
+  self.setActiveSimData = function(simRow)
+    self.activeSimId = simRow.id
+    self.number = simRow.phone_number
+    self.contacts = simRow.contacts and json.decode(simRow.contacts) or {}
+    self.messages = simRow.messages and json.decode(simRow.messages) or {}
+    self.callHistory = simRow.call_history and json.decode(simRow.call_history) or {}
+    self.voicemails = simRow.voicemails and json.decode(simRow.voicemails) or {}
+
+    for _, sim in pairs(self.sims) do
+      sim.active = (sim.id == simRow.id)
+    end
+  end
+
+  self.clearActiveSimData = function()
+    self.activeSimId = nil
+    self.number = nil
+    self.contacts = {}
+    self.messages = {}
+    self.callHistory = {}
+    self.voicemails = {}
+  end
+
   self.setSettings = function(settings)
     self.settings = settings
   end

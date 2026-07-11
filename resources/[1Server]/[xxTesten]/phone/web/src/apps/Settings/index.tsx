@@ -10,6 +10,7 @@ import {
   FaImage,
   FaMoon,
   FaPlane,
+  FaSimCard,
   FaSpinner,
   FaSun,
 } from "react-icons/fa";
@@ -24,6 +25,7 @@ import Balance from "./Balance";
 import Notifications from "./Notifications";
 import Position from "./Position";
 import Profile from "./Profile";
+import SimCards from "./SimCards";
 import System from "./System";
 
 const Settings = () => {
@@ -34,6 +36,7 @@ const Settings = () => {
     { name: "profile", Element: Profile },
     { name: "background", Element: Background },
     { name: "balance", Element: Balance },
+    { name: "sims", Element: SimCards },
     { name: "notifications", Element: Notifications },
     { name: "position", Element: Position },
     { name: "system", Element: System },
@@ -174,6 +177,14 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
               {locales?.balance || "Guthaben"}
             </MenuButton>
           )}
+          <MenuButton
+            icon={<FaSimCard />}
+            onClick={() => setPage("sims")}
+            color={"bg-emerald-500"}
+            isMenu={true}
+          >
+            {locales?.simCards || "SIM-Karten"}
+          </MenuButton>
           <MenuButton
             icon={<FaBell />}
             onClick={() => setPage("notifications")}

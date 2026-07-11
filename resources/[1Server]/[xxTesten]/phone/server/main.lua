@@ -58,42 +58,67 @@ Phone.API.RegisterServerEvent("loadPhone", function(source)
     local phoneData = Citizen.Await(p)
 
     if phoneData then
+      -- Kontakte/SMS/Anrufliste/Voicemails + Nummer kommen von der aktiven SIM
       Phones[source] = CreatePhone(
         source,
         identifier,
-        phoneData.phone_number,
+        nil,
         phoneData.avatar,
-        phoneData.contacts,
-        phoneData.messages,
+        nil,
+        nil,
         phoneData.accounts,
         phoneData.mail,
         phoneData.notes,
         phoneData.apps,
         phoneData.gallery,
-        phoneData.call_history,
+        nil,
         phoneData.phone_position,
-        phoneData.voicemails
+        nil
       )
     else
-      local number = GenerateNumber()
+      -- Prepaid: keine automatische Nummer mehr - Nummer gibt es erst mit SIM-Karte
       local createdInDb = promise.new()
-      MySQL.Async.execute("INSERT INTO homelands_phones (identifier, phone_number) VALUES (@identifier, @number)",
+      MySQL.Async.execute("INSERT INTO homelands_phones (identifier) VALUES (@identifier)",
         {
-          ["@identifier"] = identifier,
-          ["@number"] = number
+          ["@identifier"] = identifier
         }, function()
         createdInDb:resolve()
       end)
       Citizen.Await(createdInDb)
-      Phones[source] = CreatePhone(source, identifier, number, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+      Phones[source] = CreatePhone(source, identifier, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
     end
 
-    print(('[^4Phone^7] Phone Loaded ^5"%s^7"'):format(Phones[source].number))
-    
+    -- SIM-Karten des Spielers laden und aktive SIM einlegen
+    local sims = LoadPlayerSims(identifier)
+    Phones[source].setSims(sims)
+
+    local activeSim = nil
+    for _, sim in ipairs(sims) do
+      if sim.active then
+        activeSim = sim
+        break
+      end
+    end
+
+    -- Falls SIMs vorhanden, aber keine aktiv (sollte nicht passieren): erste aktivieren
+    if not activeSim and #sims > 0 then
+      ActivateSim(Phones[source], sims[1].id)
+    elseif activeSim then
+      local simRow = LoadSimRow(activeSim.id)
+      if simRow then
+        Phones[source].setActiveSimData(simRow)
+      end
+    end
+
+    -- Legacy-Spalte synchron halten (externe Ressourcen lesen ggf. homelands_phones)
+    SyncPhoneNumberColumn(Phones[source])
+
+    print(('[^4Phone^7] Phone Loaded ^5"%s^7"'):format(tostring(Phones[source].number or 'Keine SIM')))
+
     -- Get and send balance if balance system is enabled
     local balance = nil
     if Config.BalanceSystem.enabled then
-      balance = GetPlayerBalance(Phones[source].identifier)
+      balance = Phones[source].getSimBalance()
     end
     
     -- Send phone position to client
@@ -310,15 +335,15 @@ AddEventHandler('txAdmin:events:scheduledRestart', function(eventData)
   end
 end)
 
--- Balance System Events
+-- Balance System Events (Guthaben liegt auf der aktiven SIM)
 Phone.API.RegisterServerEvent('phone:getBalance', function(src)
   if not Config.BalanceSystem.enabled then
     return nil
   end
-  
+
   local phone = GetPlayerPhone(src)
   if phone then
-    return GetPlayerBalance(phone.identifier)
+    return phone.getSimBalance()
   end
   return nil
 end)
@@ -327,10 +352,10 @@ Phone.API.RegisterServerEvent('phone:addBalance', function(src, amount)
   if not Config.BalanceSystem.enabled then
     return false
   end
-  
+
   local phone = GetPlayerPhone(src)
-  if phone and amount > 0 then
-    local newBalance = AddBalance(phone.identifier, amount)
+  if phone and phone.getActiveSimId() and amount > 0 then
+    local newBalance = AddSimBalance(phone.getActiveSimId(), amount)
     TriggerClientEvent("phone:updateBalance", src, newBalance)
     return true
   end
@@ -346,15 +371,15 @@ exports('onPlayerRevived', function(source)
   TriggerClientEvent('phone:playerRevived', source)
 end)
 
--- Export for other resources to add balance
+-- Export for other resources to add balance (auf die aktive SIM)
 exports('addPhoneBalance', function(source, amount)
   if not Config.BalanceSystem.enabled then
     return false
   end
-  
+
   local phone = GetPlayerPhone(source)
-  if phone and amount > 0 then
-    local newBalance = AddBalance(phone.identifier, amount)
+  if phone and phone.getActiveSimId() and amount > 0 then
+    local newBalance = AddSimBalance(phone.getActiveSimId(), amount)
     TriggerClientEvent("phone:updateBalance", source, newBalance)
     return true
   end

@@ -266,5 +266,22 @@ Locales = {
     payphoneUse = 'Telefonzelle benutzen',
     payphoneInUse = 'Diese Telefonzelle wird gerade benutzt.',
     payphoneOwnCall = 'Du telefonierst bereits.',
-    payphoneBusy = 'Besetzt.'
+    payphoneBusy = 'Besetzt.',
+
+    -- prepaid sim system
+    simCards = 'SIM-Karten',
+    simActive = 'Aktiv',
+    simActivate = 'Aktivieren',
+    simNoSim = 'Keine aktive SIM-Karte',
+    simNoSimsHint = 'Keine SIM-Karte im Handy. Kaufe eine Prepaid-SIM im Laden und benutze sie.',
+    simMaxReached = 'Maximale Anzahl SIM-Karten erreicht',
+    simInserted = 'Neue SIM-Karte (%s) wurde ins Handy gelegt',
+    simActivated = 'SIM-Karte %s ist jetzt aktiv',
+    simSwitchInCall = 'SIM-Wechsel während eines Anrufs nicht möglich',
+    simNoneForTopup = 'Keine SIM-Karte im Handy',
+    simTopupNoItem = 'Aufladekarte nicht mehr im Inventar',
+    simTopupDone = '%s$ Guthaben aufgeladen',
+    simTopupTitle = 'Guthaben aufladen',
+    simTopupChoose = 'Wähle die SIM-Karte, die aufgeladen werden soll',
+    simCancel = 'Abbrechen'
 }

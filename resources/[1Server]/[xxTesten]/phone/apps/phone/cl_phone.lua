@@ -40,7 +40,14 @@ RegisterNUICallback("call", function(data, cb)
   end
 
   calling = true
-  Phone.API.TriggerServerEvent("phone:call", data.number)
+  local callResult = Phone.API.TriggerServerEvent("phone:call", data.number)
+
+  -- Server hat den Anruf abgelehnt (keine SIM / kein Guthaben)
+  if callResult == false then
+    calling = false
+    cb("OK")
+    return
+  end
 
   if IsPedInAnyVehicle(PlayerPedId(), true) then
     StopAnimTask(PlayerPedId(), 'anim@cellphone@in_car@ps', 'cellphone_text_in', 3.0)

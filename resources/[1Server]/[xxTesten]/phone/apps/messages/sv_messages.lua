@@ -57,9 +57,19 @@ end)
 Phone.API.RegisterServerEvent("messages:sendMessage", function(source, msg)
   local phone = GetPlayerPhone(source)
 
+  -- Ohne aktive SIM keine SMS
+  if not phone.getNumber() then
+    TriggerClientEvent("phone:notify", source, {
+      title = "Messages",
+      description = Locales.simNoSim or "Keine aktive SIM-Karte",
+      type = "error"
+    })
+    return
+  end
+
   -- Check balance if balance system is enabled and number is not free
   if Config.BalanceSystem.enabled and not IsNumberFree(msg.number) then
-    local success, newBalance = DeductBalance(phone.identifier, Config.BalanceSystem.smsCost)
+    local success, newBalance = DeductSimBalance(phone.getActiveSimId(), Config.BalanceSystem.smsCost)
     if not success then
       TriggerClientEvent("phone:notify", source, {
         title = "Messages",
@@ -193,15 +203,17 @@ function FormatedMessages(phone)
   return formated
 end
 
+-- Nachrichten landen auf der SIM mit dieser Nummer
+-- (Besitzer offline oder SIM gerade nicht aktiv)
 function UpdateMessagesOffline(number, from, msg)
-  MySQL.Async.fetchAll("SELECT messages FROM homelands_phones WHERE phone_number=@number", {
+  MySQL.Async.fetchAll("SELECT id, messages FROM homelands_phone_sims WHERE phone_number=@number", {
     ["@number"] = number
   }, function(result)
     if not result[1] then
       return
     end
 
-    local messages = json.decode(result[1].messages)
+    local messages = result[1].messages and json.decode(result[1].messages) or {}
 
     if not messages[from] then
       messages[from] = {}
@@ -210,23 +222,23 @@ function UpdateMessagesOffline(number, from, msg)
 
     messages[from].chat[#messages[from].chat + 1] = msg
 
-    MySQL.Async.execute("UPDATE homelands_phones SET messages=@messages WHERE phone_number=@number",
+    MySQL.Async.execute("UPDATE homelands_phone_sims SET messages=@messages WHERE id=@id",
       {
-        ["@number"] = number,
+        ["@id"] = result[1].id,
         ["@messages"] = json.encode(messages)
       }, function() end)
   end)
 end
 
 function RemoveMessageOffline(number, from, id)
-  MySQL.Async.fetchAll("SELECT messages FROM homelands_phones WHERE phone_number=@number", {
+  MySQL.Async.fetchAll("SELECT id, messages FROM homelands_phone_sims WHERE phone_number=@number", {
     ["@number"] = number
   }, function(result)
     if not result[1] then
       return
     end
 
-    local messages = json.decode(result[1].messages)
+    local messages = result[1].messages and json.decode(result[1].messages) or {}
 
     if not messages[from] then
       messages[from] = {}
@@ -239,9 +251,9 @@ function RemoveMessageOffline(number, from, id)
       end
     end
 
-    MySQL.Async.execute("UPDATE homelands_phones SET messages=@messages WHERE phone_number=@number",
+    MySQL.Async.execute("UPDATE homelands_phone_sims SET messages=@messages WHERE id=@id",
       {
-        ["@number"] = number,
+        ["@id"] = result[1].id,
         ["@messages"] = json.encode(messages)
       }, function() end)
   end)
@@ -352,7 +364,7 @@ exports('sendSMS', function(target, fromNumber, message, gps, images)
       
       if identifier then
         local p = promise.new()
-        MySQL.Async.fetchScalar("SELECT phone_number FROM homelands_phones WHERE identifier=@identifier", {
+        MySQL.Async.fetchScalar("SELECT phone_number FROM homelands_phone_sims WHERE owner_identifier=@identifier AND active=1", {
           ["@identifier"] = identifier
         }, function(number)
           p:resolve(number)

@@ -33,6 +33,16 @@ end)
 Phone.API.RegisterServerEvent("phone:call", function(source, number)
   local phone = GetPlayerPhone(source)
 
+  -- Ohne aktive SIM keine Anrufe
+  if not phone.getNumber() then
+    TriggerClientEvent("phone:notify", source, {
+      title = "Phone",
+      description = Locales.simNoSim or "Keine aktive SIM-Karte",
+      type = "error"
+    })
+    return false
+  end
+
   -- make it so the player cannot call themself
   if phone.getNumber() == number then
     return
@@ -40,14 +50,14 @@ Phone.API.RegisterServerEvent("phone:call", function(source, number)
 
   -- Check balance if balance system is enabled and number is not free
   if Config.BalanceSystem.enabled and not IsNumberFree(number) then
-    local balance = tonumber(GetPlayerBalance(phone.identifier)) or 0
+    local balance = tonumber(phone.getSimBalance()) or 0
     if balance < Config.BalanceSystem.callCostPerMinute then
       TriggerClientEvent("phone:notify", source, {
         title = "Phone",
         description = Config.BalanceSystem.insufficientBalanceMessage,
         type = "error"
       })
-      return
+      return false
     end
   end
 
@@ -144,11 +154,8 @@ Phone.API.RegisterServerEvent("phone:call", function(source, number)
       )
     end
     
-    -- Add missed call to offline player's call history
-    local targetIdentifier = GetIdentifierFromPhone(number)
-    if targetIdentifier then
-      AddMissedCallOffline(targetIdentifier, phone.getNumber(), os.time(), phone.settings.hideNumber or false)
-    end
+    -- Add missed call to the SIM with this number (offline or inactive)
+    AddMissedCallOffline(number, phone.getNumber(), os.time(), phone.settings.hideNumber or false)
     
     -- End the call for the caller will happen after voicemail timer (on client)
   end
@@ -214,6 +221,7 @@ function StartCallBilling(callid, call)
     CallTimers[callid] = {
       startTime = os.time(),
       callerIdentifier = callerPhone.identifier,
+      callerSimId = callerPhone.getActiveSimId(),
       minutesCharged = 0
     }
 
@@ -224,7 +232,7 @@ function StartCallBilling(callid, call)
         if CallTimers[callid] then
           CallTimers[callid].minutesCharged = CallTimers[callid].minutesCharged + 1
           local cost = Config.BalanceSystem.callCostPerMinute
-          local success, newBalance = DeductBalance(CallTimers[callid].callerIdentifier, cost)
+          local success, newBalance = DeductSimBalance(CallTimers[callid].callerSimId, cost)
 
           if success then
             -- Notify about balance deduction
@@ -508,7 +516,7 @@ function FinishCallBilling(callid)
 
   if remainingMinutes > 0 then
     local cost = remainingMinutes * Config.BalanceSystem.callCostPerMinute
-    DeductBalance(timer.callerIdentifier, cost)
+    DeductSimBalance(timer.callerSimId, cost)
 
     local callerSrc = GetPlayerFromIdentifier(timer.callerIdentifier)
     if callerSrc then
@@ -583,19 +591,13 @@ Phone.API.RegisterServerEvent("phone:endVoicemailRecording", function(source, ca
   print("[Voicemail] Received audio format: " .. tostring(audioFormat))
   
   if isOfflineMode then
-    -- Offline mode: save voicemail for the target player
+    -- Offline mode: save voicemail on the SIM with this number
     print("[Voicemail] Processing offline voicemail for: " .. targetNumber)
-    local targetIdentifier = GetIdentifierFromPhone(targetNumber)
-    if targetIdentifier then
-      if audioUrl and audioUrl ~= "" then
-        local voicemailId = math.random(100000, 999999)
-        SaveVoicemailWithAudio(targetIdentifier, phone.getNumber(), duration or 1, os.time(), audioUrl)
-        print("[Voicemail] Voicemail saved for offline player: " .. targetNumber)
-      else
-        print("[Voicemail] Error: No audio URL received for offline voicemail")
-      end
+    if audioUrl and audioUrl ~= "" then
+      SaveVoicemailWithAudio(targetNumber, phone.getNumber(), duration or 1, os.time(), audioUrl)
+      print("[Voicemail] Voicemail saved for offline player: " .. targetNumber)
     else
-      print("[Voicemail] Error: Could not find identifier for phone number: " .. targetNumber)
+      print("[Voicemail] Error: No audio URL received for offline voicemail")
     end
 
     if VoicemailTimers[callid] then

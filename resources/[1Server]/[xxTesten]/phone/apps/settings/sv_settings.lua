@@ -3,10 +3,10 @@ Phone.API.RegisterServerEvent("settings:getProfile", function(source)
   local account = phone.getAccount('main')
   
   local profile = { avatar = account.avatar, name = account.name, email = account.email, number = phone.getNumber() }
-  
-  -- Add balance if balance system is enabled
+
+  -- Add balance if balance system is enabled (Guthaben der aktiven SIM)
   if Config.BalanceSystem.enabled then
-    profile.balance = tonumber(GetPlayerBalance(phone.identifier)) or 0
+    profile.balance = tonumber(phone.getSimBalance()) or 0
     profile.balanceConfig = {
       enabled = true,
       callCostPerMinute = Config.BalanceSystem.callCostPerMinute,

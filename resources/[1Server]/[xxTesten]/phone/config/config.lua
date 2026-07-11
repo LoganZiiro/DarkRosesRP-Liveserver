@@ -91,6 +91,29 @@ Config.BalanceSystem = {
   balanceDeductedMessage = "Balance deducted: $%s"
 }
 
+-- Prepaid-SIM-System
+-- Spieler bekommen KEINE Nummer mehr automatisch. Sie muessen im Laden ein
+-- SIM-Item kaufen und benutzen -> Item verschwindet, SIM (mit Nummer +
+-- Startguthaben) landet automatisch im Handy (Einstellungen -> SIM-Karten).
+-- Aufladekarten-Items laden Guthaben auf eine waehlbare SIM.
+-- WICHTIG: Die Item-Namen muessen als Items im Inventar/Shop existieren!
+Config.PrepaidSystem = {
+  enabled = true,
+  maxSims = 5, -- maximale Anzahl SIM-Karten pro Handy
+
+  -- SIM-Karten Items: Item benutzen -> neue SIM mit Startguthaben
+  simItems = {
+    { item = "prepaid_sim_100", credit = 100.0, label = "Prepaid SIM (100$)" },
+    { item = "prepaid_sim_150", credit = 150.0, label = "Prepaid SIM (150$)" },
+  },
+
+  -- Aufladekarten Items: Item benutzen -> SIM auswaehlen -> Guthaben drauf
+  topupItems = {
+    { item = "prepaid_card_50", credit = 50.0, label = "Guthabenkarte (50$)" },
+    { item = "prepaid_card_100", credit = 100.0, label = "Guthabenkarte (100$)" },
+  },
+}
+
 -- Telefonzellen (Payphones)
 Config.Payphone = {
   enabled = true,

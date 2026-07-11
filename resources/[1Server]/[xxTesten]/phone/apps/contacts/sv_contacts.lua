@@ -18,6 +18,17 @@ end)
 
 Phone.API.RegisterServerEvent("addContact", function(source, contact)
   local phone = GetPlayerPhone(source)
+
+  -- Kontakte liegen auf der SIM - ohne aktive SIM nicht speicherbar
+  if not phone.getActiveSimId() then
+    TriggerClientEvent("phone:notify", source, {
+      title = "Kontakte",
+      description = Locales.simNoSim or "Keine aktive SIM-Karte",
+      type = "error"
+    })
+    return
+  end
+
   phone.addContact(contact.id, contact.name, contact.number, contact.profile, contact.favourite)
 end)
 

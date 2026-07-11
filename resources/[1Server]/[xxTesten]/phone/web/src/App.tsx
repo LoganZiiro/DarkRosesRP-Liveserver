@@ -21,6 +21,7 @@ import VoicemailInterface from "./components/VoicemailInterface";
 import Hidden from "./apps/Hidden";
 import NullApp from "./apps/Null";
 import Payphone from "./components/Payphone";
+import SimTopup from "./components/SimTopup";
 
 const App = () => {
   const location = useLocation();
@@ -486,6 +487,9 @@ const App = () => {
                     <HomeBtn />
                   )}
                 </AnimatePresence>
+
+                {/* Aufladekarte benutzt: SIM-Auswahl fuer Guthaben-Aufladung */}
+                <SimTopup />
 
                 {/* Voicemail Interface - innerhalb des Telefon-Bildschirms */}
                 {voicemailActive && voicemailData && (

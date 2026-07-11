@@ -102,7 +102,7 @@ Phone.API.RegisterServerEvent('appstore:getStore', function(src)
 
   local balance = 0
   if Config.BalanceSystem.enabled then
-    balance = tonumber(GetPlayerBalance(phone.identifier)) or 0
+    balance = tonumber(phone.getSimBalance()) or 0
   end
 
   return {
@@ -129,15 +129,15 @@ Phone.API.RegisterServerEvent('appstore:buyApp', function(src, data)
 
   -- Kostenlose Apps (oder Guthaben-System deaktiviert) brauchen keinen Kauf
   if price <= 0 or not Config.BalanceSystem.enabled then
-    return { success = true, balance = Config.BalanceSystem.enabled and GetPlayerBalance(phone.identifier) or 0 }
+    return { success = true, balance = Config.BalanceSystem.enabled and phone.getSimBalance() or 0 }
   end
 
   -- Bereits gekauft -> Neuinstallation ist kostenlos
   if hasPurchased(phone.identifier, app.id) then
-    return { success = true, balance = GetPlayerBalance(phone.identifier) }
+    return { success = true, balance = phone.getSimBalance() }
   end
 
-  local ok, newBalance = DeductBalance(phone.identifier, price)
+  local ok, newBalance = DeductSimBalance(phone.getActiveSimId(), price)
   if not ok then
     return { success = false, reason = "insufficient", balance = newBalance }
   end
