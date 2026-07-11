@@ -1,6 +1,6 @@
 RegisterNUICallback('getApps', function(data, cb)
   local apps = {}
-  local installedApps = Phone.API.TriggerServerEvent('phone:getInstalledApps')
+  local store = Phone.API.TriggerServerEvent('appstore:getStore')
 
   local data = nil
   if GetData then
@@ -24,7 +24,14 @@ RegisterNUICallback('getApps', function(data, cb)
   end
 
   SetTimeout(250, function()
-    cb({ apps = apps, installed = installedApps })
+    cb({
+      apps = apps,
+      installed = store and store.installed or {},
+      purchased = store and store.purchased or {},
+      balance = store and store.balance or 0,
+      balanceEnabled = store and store.balanceEnabled or false,
+      ratings = store and store.ratings or {}
+    })
   end)
 end)
 
@@ -54,6 +61,28 @@ AddEventHandler("phone:checkWhitelistedApps", function()
   end
 
   setAppData(Phone.Apps)
+end)
+
+-- Kauf einer App vom Handy-Guthaben (Server validiert + zieht ab)
+RegisterNUICallback('buyApp', function(data, cb)
+  local result = Phone.API.TriggerServerEvent('appstore:buyApp', data)
+  cb(result or { success = false, reason = "error" })
+end)
+
+-- Bewertungen
+RegisterNUICallback('appstore:getReviews', function(data, cb)
+  local result = Phone.API.TriggerServerEvent('appstore:getReviews', data)
+  cb(result or { reviews = {}, ratings = {} })
+end)
+
+RegisterNUICallback('appstore:submitReview', function(data, cb)
+  local result = Phone.API.TriggerServerEvent('appstore:submitReview', data)
+  cb(result or { reviews = {}, ratings = {} })
+end)
+
+RegisterNUICallback('appstore:deleteReview', function(data, cb)
+  local result = Phone.API.TriggerServerEvent('appstore:deleteReview', data)
+  cb(result or { reviews = {}, ratings = {} })
 end)
 
 RegisterNUICallback('installApp', function(data, cb)
