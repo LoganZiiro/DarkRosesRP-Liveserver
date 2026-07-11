@@ -1,0 +1,28 @@
+<svg width="65" height="65" viewBox="0 0 65 65" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="65" height="65" rx="10" fill="url(#paint0_linear_ni)"/>
+<g filter="url(#filter0_d_ni)">
+<!-- Preisschild -->
+<path d="M15 24.5C15 22.567 16.567 21 18.5 21H32.3C33.23 21 34.12 21.37 34.77 22.03L48.6 35.85C49.96 37.22 49.96 39.43 48.6 40.8L37.8 51.6C36.43 52.96 34.22 52.96 32.85 51.6L16.03 34.77C15.37 34.12 15 33.23 15 32.3V24.5Z" fill="white"/>
+<circle cx="22.5" cy="28.5" r="2.6" fill="#059669"/>
+<!-- Fragezeichen -->
+<path d="M31.2 33.4C31.2 31.1 33 29.6 35.2 29.6C37.4 29.6 39.1 31.1 39.1 33.2C39.1 36.1 35.9 36.3 35.9 38.9" stroke="#059669" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<circle cx="36" cy="43.2" r="1.7" fill="#059669"/>
+</g>
+<defs>
+<filter id="filter0_d_ni" x="11" y="19" width="43" height="40" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_ni"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_ni" result="shape"/>
+</filter>
+<linearGradient id="paint0_linear_ni" x1="6" y1="61" x2="59" y2="4" gradientUnits="userSpaceOnUse">
+<stop stop-color="#064E3B"/>
+<stop offset="0.5" stop-color="#059669"/>
+<stop offset="1" stop-color="#34D399"/>
+</linearGradient>
+</defs>
+</svg>

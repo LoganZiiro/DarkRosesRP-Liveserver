@@ -127,4 +127,14 @@ Config.Apps = {
     publisher = "cOS Games",
     description = "Der Klassiker mit Biss! Steuere deine Schlange, sammle Futter und werde immer länger. Vorsicht vor den Kreissägeblättern – ein Treffer bedeutet Game Over. Miss dich im Leaderboard mit ganz Los Santos!",
   },
+  {
+    id = "needit",
+    name = "Need it ?",
+    default = false,
+    category = "app",
+    price = 0,
+    featured = true,
+    publisher = "Need it Inc.",
+    description = "Der Marktplatz von Los Santos! Erstelle Anzeigen, verkaufe Items und Fahrzeuge direkt über die Handelspunkte oder starte Auktionen. Verhandle per Preisvorschlag, biete bei Auktionen mit und zahle deine Verkaufserlöse jederzeit auf dein Konto aus.",
+  },
 }

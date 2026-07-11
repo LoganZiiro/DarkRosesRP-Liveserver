@@ -8,6 +8,7 @@ import Instagram from "./apps/Instagram";
 import Lovely from "./apps/Lovely";
 import Mail from "./apps/Mail";
 import Messages from "./apps/Messages";
+import NeedIt from "./apps/NeedIt";
 import Notes from "./apps/Notes";
 import Phone from "./apps/Phone";
 import Settings from "./apps/Settings";
@@ -33,6 +34,7 @@ export const elements: { [key: string]: ReactElement } = {
   ["appstore"]: <AppStore />,
   ["stack"]: <Stack />,
   ["sneaky"]: <Sneaky />,
+  ["needit"]: <NeedIt />,
   ["settings"]: <Settings />,
   ["voicemail"]: <Voicemail setPage={() => {}} args={{}} />,
 };
