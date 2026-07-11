@@ -11,6 +11,7 @@ import Messages from "./apps/Messages";
 import Notes from "./apps/Notes";
 import Phone from "./apps/Phone";
 import Settings from "./apps/Settings";
+import Stack from "./apps/Stack";
 import Threadly from "./apps/Threadly";
 import Twitter from "./apps/Twitter";
 import Voicemail from "./apps/Voicemail";
@@ -29,6 +30,7 @@ export const elements: { [key: string]: ReactElement } = {
   ["notes"]: <Notes />,
   ["calculator"]: <Calculator />,
   ["appstore"]: <AppStore />,
+  ["stack"]: <Stack />,
   ["settings"]: <Settings />,
   ["voicemail"]: <Voicemail setPage={() => {}} args={{}} />,
 };

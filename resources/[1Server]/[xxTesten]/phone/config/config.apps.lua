@@ -109,4 +109,13 @@ Config.Apps = {
     name = "Voicemail",
     default = true,
   },
+  {
+    id = "stack",
+    name = "Stack",
+    default = false,
+    category = "game",
+    price = 0,
+    publisher = "cOS Games",
+    description = "Stapel die Kreise so hoch wie möglich! Klicke im richtigen Moment – der Überstand wird abgeschnitten und dein Kreis wird immer kleiner. Perfekte Treffer bringen ihn zurück. Miss dich im Leaderboard mit ganz Los Santos!",
+  },
 }

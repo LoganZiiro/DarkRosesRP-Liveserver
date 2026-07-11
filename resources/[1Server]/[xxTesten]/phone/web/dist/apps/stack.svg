@@ -1,0 +1,26 @@
+<svg width="65" height="65" viewBox="0 0 65 65" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="65" height="65" rx="10" fill="url(#paint0_linear_st)"/>
+<g filter="url(#filter0_d_st)">
+<ellipse cx="32.5" cy="45" rx="16" ry="6.5" fill="white" fill-opacity="0.5"/>
+<ellipse cx="32.5" cy="35.5" rx="12.5" ry="5" fill="white" fill-opacity="0.72"/>
+<ellipse cx="32.5" cy="27" rx="9" ry="3.8" fill="white"/>
+<circle cx="46" cy="15" r="4" fill="#FDE68A"/>
+</g>
+<defs>
+<filter id="filter0_d_st" x="10" y="6" width="46" height="54" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_st"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_st" result="shape"/>
+</filter>
+<linearGradient id="paint0_linear_st" x1="6" y1="61" x2="59" y2="4" gradientUnits="userSpaceOnUse">
+<stop stop-color="#3B0764"/>
+<stop offset="0.5" stop-color="#7C3AED"/>
+<stop offset="1" stop-color="#22D3EE"/>
+</linearGradient>
+</defs>
+</svg>
