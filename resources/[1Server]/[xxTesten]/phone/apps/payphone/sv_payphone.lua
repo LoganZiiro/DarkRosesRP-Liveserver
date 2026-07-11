@@ -6,10 +6,10 @@ if not Config.Payphone or not Config.Payphone.enabled then
   return
 end
 
-Payphones = {}      -- [id] = { id, number, coords }
+Payphones = {}      -- [id] = { id, number, coords, credit }
 PayphoneCalls = {}  -- [callid] = { fromSrc, fromBoxId, toBoxId, toSrc, callerSrc, answeredBy, connected, free }
 
-local payphoneSessions = {} -- [src] = { boxId, credit, callid }
+local payphoneSessions = {} -- [src] = { boxId, callid }
 local boxUser = {}          -- [boxId] = src (Spieler, der die Zelle gerade benutzt)
 local boxRinging = {}       -- [boxId] = callid (Zelle klingelt gerade)
 
@@ -82,11 +82,20 @@ CreateThread(function()
     Payphones[row.id] = {
       id = row.id,
       number = tostring(row.phone_number),
-      coords = vector3(row.x + 0.0, row.y + 0.0, row.z + 0.0)
+      coords = vector3(row.x + 0.0, row.y + 0.0, row.z + 0.0),
+      credit = tonumber(row.credit) or 0
     }
   end
   print(('[^4Phone^7] %d Telefonzellen geladen'):format(#rows))
 end)
+
+-- Das eingeworfene Geld haengt an der Zelle (nicht an der Session) und wird gespeichert
+local function saveBoxCredit(box)
+  MySQL.Async.execute("UPDATE homelands_payphones SET credit=@credit WHERE id=@id", {
+    ["@credit"] = box.credit,
+    ["@id"] = box.id
+  })
+end
 
 local function getPayphoneByCoords(coords)
   for _, box in pairs(Payphones) do
@@ -109,7 +118,7 @@ local function createPayphone(coords)
     p:resolve(id)
   end)
   local id = Citizen.Await(p)
-  Payphones[id] = { id = id, number = number, coords = coords }
+  Payphones[id] = { id = id, number = number, coords = coords, credit = 0 }
   print(('[^4Phone^7] Neue Telefonzelle ^5"%s"^7 angelegt'):format(number))
   return Payphones[id]
 end
@@ -177,20 +186,19 @@ local function startCreditBilling(callid)
 
   CreateThread(function()
     local src = pc.fromSrc
+    local box = Payphones[pc.fromBoxId]
     while true do
       local current = PayphoneCalls[callid]
-      if not current or not current.connected then break end
+      if not current or not current.connected or not box then break end
 
-      local s = payphoneSessions[src]
-      if not s then break end
-
-      if s.credit < Config.Payphone.costPerMinute then
+      if box.credit < Config.Payphone.costPerMinute then
         PayphoneEndCall(src, callid, false, 'nocredit')
         break
       end
 
-      s.credit = s.credit - Config.Payphone.costPerMinute
-      TriggerClientEvent("payphone:updateCredit", src, s.credit)
+      box.credit = box.credit - Config.Payphone.costPerMinute
+      saveBoxCredit(box)
+      TriggerClientEvent("payphone:updateCredit", src, box.credit)
 
       Wait(60000)
     end
@@ -229,7 +237,8 @@ function PayphoneEndCall(src, callid, missed, reason)
     end
     local s = payphoneSessions[u]
     if s then s.callid = nil end
-    TriggerClientEvent("payphone:callEnded", u, reason or 'ended', s and s.credit or nil)
+    local ubox = s and Payphones[s.boxId] or nil
+    TriggerClientEvent("payphone:callEnded", u, reason or 'ended', ubox and ubox.credit or nil)
   end
 
   -- Steht jemand mit offenem UI an der (noch nicht abgehobenen) Ziel-Zelle,
@@ -237,8 +246,8 @@ function PayphoneEndCall(src, callid, missed, reason)
   if pc.toBoxId and not pc.answeredBy then
     local watcher = boxUser[pc.toBoxId]
     if watcher then
-      local ws = payphoneSessions[watcher]
-      TriggerClientEvent("payphone:callEnded", watcher, 'ended', ws and ws.credit or nil)
+      local wbox = Payphones[pc.toBoxId]
+      TriggerClientEvent("payphone:callEnded", watcher, 'ended', wbox and wbox.credit or nil)
     end
   end
 
@@ -327,9 +336,14 @@ local function closeSession(src)
     PayphoneEndCall(src, s.callid, false, 'ended')
   end
 
+  -- Restguthaben: bleibt normalerweise in der Zelle gespeichert;
+  -- bei refundRemaining=true bekommt der Spieler es beim Verlassen zurueck
   local refunded = 0
-  if Config.Payphone.refundRemaining and s.credit > 0 then
-    refunded = s.credit
+  local box = Payphones[s.boxId]
+  if Config.Payphone.refundRemaining and box and box.credit > 0 then
+    refunded = box.credit
+    box.credit = 0
+    saveBoxCredit(box)
     addCash(src, refunded)
   end
 
@@ -369,13 +383,13 @@ Phone.API.RegisterServerEvent("payphone:open", function(src, pos)
   end
 
   if not payphoneSessions[src] then
-    payphoneSessions[src] = { boxId = box.id, credit = 0, callid = nil }
+    payphoneSessions[src] = { boxId = box.id, callid = nil }
   end
   boxUser[box.id] = src
 
   return {
     number = box.number,
-    credit = payphoneSessions[src].credit,
+    credit = box.credit,
     incoming = boxRinging[box.id] ~= nil
   }
 end)
@@ -389,6 +403,9 @@ Phone.API.RegisterServerEvent("payphone:insertMoney", function(src, amount)
   amount = math.floor(tonumber(amount) or 0)
   if not s or amount <= 0 then return { error = 'invalid' } end
 
+  local box = Payphones[s.boxId]
+  if not box then return { error = 'invalid' } end
+
   local allowed = false
   for _, v in ipairs(Config.Payphone.insertAmounts) do
     if v == amount then
@@ -396,20 +413,21 @@ Phone.API.RegisterServerEvent("payphone:insertMoney", function(src, amount)
       break
     end
   end
-  if not allowed then return { error = 'invalid', credit = s.credit } end
+  if not allowed then return { error = 'invalid', credit = box.credit } end
 
-  if s.credit + amount > Config.Payphone.maxCredit then
-    return { error = 'max', credit = s.credit }
+  if box.credit + amount > Config.Payphone.maxCredit then
+    return { error = 'max', credit = box.credit }
   end
 
   if getCash(src) < amount then
-    return { error = 'nocash', credit = s.credit }
+    return { error = 'nocash', credit = box.credit }
   end
 
   removeCash(src, amount)
-  s.credit = s.credit + amount
+  box.credit = box.credit + amount
+  saveBoxCredit(box)
 
-  return { credit = s.credit }
+  return { credit = box.credit }
 end)
 
 Phone.API.RegisterServerEvent("payphone:call", function(src, number)
@@ -425,7 +443,7 @@ Phone.API.RegisterServerEvent("payphone:call", function(src, number)
   if number == box.number then return { error = 'self' } end
 
   local free = isFreeNumber(number)
-  if not free and s.credit < Config.Payphone.costPerMinute then
+  if not free and box.credit < Config.Payphone.costPerMinute then
     return { error = 'nocredit' }
   end
 

@@ -70,7 +70,12 @@ function OpenPayphone(entity)
 
   TaskTurnPedToFaceEntity(PlayerPedId(), entity, 800)
 
+  -- ox_target raeumt nach onSelect seinen eigenen NUI-Fokus/Keep-Input auf,
+  -- deshalb kurz warten und den Fokus danach selbst setzen
+  Wait(150)
   SetNuiFocus(true, true)
+  SetNuiFocusKeepInput(true)
+
   SendNUIMessage({
     type = "payphone:open",
     data = {
@@ -85,7 +90,18 @@ function OpenPayphone(entity)
     }
   })
 
-  -- Distanz- und Todes-Check: zu weit weg oder tot -> auflegen & schliessen
+  -- Game-Input blockieren, solange das UI offen ist (nur Push-to-Talk bleibt aktiv,
+  -- damit man waehrend des Gespraechs reden kann)
+  CreateThread(function()
+    while PayphoneActive do
+      DisableAllControlActions(0)
+      DisableAllControlActions(2)
+      EnableControlAction(0, 249, true) -- Push to Talk
+      Wait(0)
+    end
+  end)
+
+  -- Distanz-/Todes-Check + Fokus-Wachhund (falls ox_target den Fokus wegnimmt)
   CreateThread(function()
     while PayphoneActive and currentBox do
       Wait(500)
@@ -93,6 +109,10 @@ function OpenPayphone(entity)
       if #(GetEntityCoords(ped) - currentBox.coords) > Config.Payphone.maxUseDistance or IsEntityDead(ped) then
         ClosePayphone(true)
         break
+      end
+      if PayphoneActive and not IsNuiFocused() then
+        SetNuiFocus(true, true)
+        SetNuiFocusKeepInput(true)
       end
     end
   end)
