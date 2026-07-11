@@ -118,4 +118,13 @@ Config.Apps = {
     publisher = "cOS Games",
     description = "Stapel die Kreise so hoch wie möglich! Klicke im richtigen Moment – der Überstand wird abgeschnitten und dein Kreis wird immer kleiner. Perfekte Treffer bringen ihn zurück. Miss dich im Leaderboard mit ganz Los Santos!",
   },
+  {
+    id = "sneaky",
+    name = "Sneaky",
+    default = false,
+    category = "game",
+    price = 0,
+    publisher = "cOS Games",
+    description = "Der Klassiker mit Biss! Steuere deine Schlange, sammle Futter und werde immer länger. Vorsicht vor den Kreissägeblättern – ein Treffer bedeutet Game Over. Miss dich im Leaderboard mit ganz Los Santos!",
+  },
 }

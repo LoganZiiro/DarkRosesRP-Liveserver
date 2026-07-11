@@ -11,6 +11,7 @@ import Messages from "./apps/Messages";
 import Notes from "./apps/Notes";
 import Phone from "./apps/Phone";
 import Settings from "./apps/Settings";
+import Sneaky from "./apps/Sneaky";
 import Stack from "./apps/Stack";
 import Threadly from "./apps/Threadly";
 import Twitter from "./apps/Twitter";
@@ -31,6 +32,7 @@ export const elements: { [key: string]: ReactElement } = {
   ["calculator"]: <Calculator />,
   ["appstore"]: <AppStore />,
   ["stack"]: <Stack />,
+  ["sneaky"]: <Sneaky />,
   ["settings"]: <Settings />,
   ["voicemail"]: <Voicemail setPage={() => {}} args={{}} />,
 };
