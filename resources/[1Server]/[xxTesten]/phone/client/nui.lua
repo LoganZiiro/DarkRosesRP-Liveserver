@@ -65,14 +65,14 @@ RegisterNUICallback("setup:login", function(data, cb)
 end)
 
 RegisterNUICallback('focus', function(data, cb)
-  if Config.WalkWhenOpen then
+  if Config.WalkWhenOpen and not PayphoneActive then
     SetNuiFocusKeepInput(false)
   end
   cb('OK')
 end)
 
 RegisterNUICallback('unfocus', function(data, cb)
-  if Config.WalkWhenOpen then
+  if Config.WalkWhenOpen and not PayphoneActive then
     SetNuiFocusKeepInput(true)
   end
   cb('OK')

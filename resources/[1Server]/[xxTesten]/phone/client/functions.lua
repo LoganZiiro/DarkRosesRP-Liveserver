@@ -19,6 +19,7 @@ local weathers = {
 function OpenPhone()
   if not Phone.Loaded then return end
   if Phone.Locked then return end
+  if PayphoneActive then return end -- kein Handy, waehrend die Telefonzelle benutzt wird
 
   if not Phone.Setup then
     BootPhone()

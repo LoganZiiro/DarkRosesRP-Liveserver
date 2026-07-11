@@ -223,5 +223,11 @@ Locales = {
     resetPosition = 'Position zurücksetzen',
     savePosition = 'Position speichern',
     dragModeActive = 'Drag-Modus aktiv - Ziehe das Handy mit der Maus',
-    unsavedChanges = 'Ungespeicherte Änderungen vorhanden'
+    unsavedChanges = 'Ungespeicherte Änderungen vorhanden',
+
+    -- payphone (Telefonzelle)
+    payphoneUse = 'Telefonzelle benutzen',
+    payphoneInUse = 'Diese Telefonzelle wird gerade benutzt.',
+    payphoneOwnCall = 'Du telefonierst bereits.',
+    payphoneBusy = 'Besetzt.'
 }

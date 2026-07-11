@@ -51,6 +51,12 @@ Phone.API.RegisterServerEvent("phone:call", function(source, number)
     end
   end
 
+  -- Telefonzellen: Anrufe an Zellen-Nummern separat behandeln (apps/payphone)
+  if IsPayphoneNumber and IsPayphoneNumber(number) then
+    PayphoneStartIncoming(source, phone, number)
+    return
+  end
+
   CallID = CallID + 1
   Calls[CallID] = { started = phone.getNumber(), to = number }
 
@@ -156,6 +162,12 @@ Phone.API.RegisterServerEvent("phone:answerCall", function(source, callid)
     return
   end
 
+  -- Telefonzellen-Anruf: eigene Behandlung (apps/payphone)
+  if call.payphone then
+    PayphoneAnswerFromMobile(source, callid)
+    return
+  end
+
   -- Cancel voicemail timer if call is answered
   if VoicemailTimers[callid] then
     print("[Voicemail] Call answered, canceling voicemail timer for call " .. callid)
@@ -188,68 +200,81 @@ Phone.API.RegisterServerEvent("phone:answerCall", function(source, callid)
   end
 
   -- Start billing timer if balance system is enabled
-  if Config.BalanceSystem.enabled then
-    local callerPhone = GetPlayerPhone(GetPlayerFromPhone(call.started))
-    if callerPhone and not IsNumberFree(call.to) then
-      CallTimers[callid] = {
-        startTime = os.time(),
-        callerIdentifier = callerPhone.identifier,
-        minutesCharged = 0
-      }
-      
-      -- Start monitoring balance
-      CreateThread(function()
-        while CallTimers[callid] do
-          Wait(60000) -- Check every minute
-          if CallTimers[callid] then
-            CallTimers[callid].minutesCharged = CallTimers[callid].minutesCharged + 1
-            local cost = Config.BalanceSystem.callCostPerMinute
-            local success, newBalance = DeductBalance(CallTimers[callid].callerIdentifier, cost)
-            
-            if success then
-              -- Notify about balance deduction
-              local callerSrc = GetPlayerFromIdentifier(CallTimers[callid].callerIdentifier)
-              if callerSrc then
+  StartCallBilling(callid, call)
+end)
+
+-- Minutenabrechnung fuer den Anrufer starten (auch von apps/payphone genutzt)
+function StartCallBilling(callid, call)
+  if not Config.BalanceSystem.enabled then
+    return
+  end
+
+  local callerPhone = GetPlayerPhone(GetPlayerFromPhone(call.started))
+  if callerPhone and not IsNumberFree(call.to) then
+    CallTimers[callid] = {
+      startTime = os.time(),
+      callerIdentifier = callerPhone.identifier,
+      minutesCharged = 0
+    }
+
+    -- Start monitoring balance
+    CreateThread(function()
+      while CallTimers[callid] do
+        Wait(60000) -- Check every minute
+        if CallTimers[callid] then
+          CallTimers[callid].minutesCharged = CallTimers[callid].minutesCharged + 1
+          local cost = Config.BalanceSystem.callCostPerMinute
+          local success, newBalance = DeductBalance(CallTimers[callid].callerIdentifier, cost)
+
+          if success then
+            -- Notify about balance deduction
+            local callerSrc = GetPlayerFromIdentifier(CallTimers[callid].callerIdentifier)
+            if callerSrc then
+              TriggerClientEvent("phone:notify", callerSrc, {
+                title = "Phone",
+                description = string.format(Config.BalanceSystem.balanceDeductedMessage, cost),
+                type = "info"
+              })
+
+              -- Check if balance is low
+              if newBalance < Config.BalanceSystem.lowBalanceWarning then
                 TriggerClientEvent("phone:notify", callerSrc, {
                   title = "Phone",
-                  description = string.format(Config.BalanceSystem.balanceDeductedMessage, cost),
-                  type = "info"
+                  description = "Low balance warning",
+                  type = "warning"
                 })
-                
-                -- Check if balance is low
-                if newBalance < Config.BalanceSystem.lowBalanceWarning then
-                  TriggerClientEvent("phone:notify", callerSrc, {
-                    title = "Phone",
-                    description = "Low balance warning",
-                    type = "warning"
-                  })
-                end
               end
-            else
-              -- End call due to insufficient balance
-              local callerSrc = GetPlayerFromIdentifier(CallTimers[callid].callerIdentifier)
-              if callerSrc then
-                TriggerClientEvent("phone:notify", callerSrc, {
-                  title = "Phone",
-                  description = Config.BalanceSystem.callEndedDueToBalanceMessage,
-                  type = "error"
-                })
-                TriggerEvent("phone:endCall", callerSrc, callid, false)
-              end
+            end
+          else
+            -- End call due to insufficient balance
+            local callerSrc = GetPlayerFromIdentifier(CallTimers[callid].callerIdentifier)
+            if callerSrc then
+              TriggerClientEvent("phone:notify", callerSrc, {
+                title = "Phone",
+                description = Config.BalanceSystem.callEndedDueToBalanceMessage,
+                type = "error"
+              })
+              TriggerEvent("phone:endCall", callerSrc, callid, false)
             end
           end
         end
-      end)
-    end
+      end
+    end)
   end
-end)
+end
 
 Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
   local call = Calls[callid]
   if not call then
     return
   end
-  
+
+  -- Telefonzellen-Anruf: eigene Behandlung (apps/payphone)
+  if call.payphone then
+    PayphoneEndCall(source, callid, missed)
+    return
+  end
+
   -- Handle group calls
   if GroupCalls[callid] then
     -- Remove this participant from the group
@@ -357,28 +382,7 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
   end
 
   -- Calculate final call cost if balance system is enabled
-  if Config.BalanceSystem.enabled and CallTimers[callid] then
-    local timer = CallTimers[callid]
-    local duration = os.time() - timer.startTime
-    local minutes = math.ceil(duration / 60) -- Round up to next minute
-    local remainingMinutes = minutes - timer.minutesCharged
-    
-    if remainingMinutes > 0 then
-      local cost = remainingMinutes * Config.BalanceSystem.callCostPerMinute
-      DeductBalance(timer.callerIdentifier, cost)
-      
-      local callerSrc = GetPlayerFromIdentifier(timer.callerIdentifier)
-      if callerSrc then
-        TriggerClientEvent("phone:notify", callerSrc, {
-          title = "Phone",
-          description = string.format("Call ended. Total cost: $%.2f (%d minutes)", minutes * Config.BalanceSystem.callCostPerMinute, minutes),
-          type = "info"
-        })
-      end
-    end
-    
-    CallTimers[callid] = nil
-  end
+  FinishCallBilling(callid)
 
   Calls[callid] = nil
   
@@ -490,6 +494,34 @@ Phone.API.RegisterServerEvent("phone:addParticipant", function(source, callid, p
   end
 end)
 
+
+-- Restliche Minutenkosten beim Auflegen abrechnen (auch von apps/payphone genutzt)
+function FinishCallBilling(callid)
+  if not Config.BalanceSystem.enabled or not CallTimers[callid] then
+    return
+  end
+
+  local timer = CallTimers[callid]
+  local duration = os.time() - timer.startTime
+  local minutes = math.ceil(duration / 60) -- Round up to next minute
+  local remainingMinutes = minutes - timer.minutesCharged
+
+  if remainingMinutes > 0 then
+    local cost = remainingMinutes * Config.BalanceSystem.callCostPerMinute
+    DeductBalance(timer.callerIdentifier, cost)
+
+    local callerSrc = GetPlayerFromIdentifier(timer.callerIdentifier)
+    if callerSrc then
+      TriggerClientEvent("phone:notify", callerSrc, {
+        title = "Phone",
+        description = string.format("Call ended. Total cost: $%.2f (%d minutes)", minutes * Config.BalanceSystem.callCostPerMinute, minutes),
+        type = "info"
+      })
+    end
+  end
+
+  CallTimers[callid] = nil
+end
 
 function GetCallHistory(phone)
   local callHistory = phone.getCallHistory()

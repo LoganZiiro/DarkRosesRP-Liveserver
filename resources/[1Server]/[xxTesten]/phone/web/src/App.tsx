@@ -20,6 +20,7 @@ import Setup from "./apps/Setup";
 import VoicemailInterface from "./components/VoicemailInterface";
 import Hidden from "./apps/Hidden";
 import NullApp from "./apps/Null";
+import Payphone from "./components/Payphone";
 
 const App = () => {
   const location = useLocation();
@@ -212,6 +213,23 @@ const App = () => {
       const notification = data.notification;
       if (!notification || !notification.app) return;
 
+      // Ein-/ausgehende Anrufe: Call-UI (Annehmen/Auflegen) als Notification-Inhalt rendern
+      if (notification.app === "phone" && notification.CallID) {
+        notify({
+          ...notification,
+          canClose: false,
+          duration: -1,
+          content: (n: any) => (
+            <Call
+              notify={n}
+              incoming={notification.incoming}
+              callid={notification.CallID}
+            />
+          ),
+        });
+        return;
+      }
+
       const isCurrentApp = location.pathname.includes(notification.app);
 
       if (
@@ -290,6 +308,8 @@ const App = () => {
         }`}
       >
         <BigView />
+
+        <Payphone />
 
         <AnimatePresence>
           {open && (

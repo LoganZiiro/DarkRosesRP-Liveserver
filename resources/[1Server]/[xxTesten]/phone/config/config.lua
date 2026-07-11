@@ -91,6 +91,31 @@ Config.BalanceSystem = {
   balanceDeductedMessage = "Balance deducted: $%s"
 }
 
+-- Telefonzellen (Payphones)
+Config.Payphone = {
+  enabled = true,
+
+  -- Props, die per ox_target benutzbar sind (beliebig erweiterbar)
+  props = {
+    "prop_phonebox_04",
+    "prop_phonebox_02",
+    "prop_phonebox_01a",
+    "prop_phonebox_01c",
+  },
+
+  startingDigits = "444",       -- Vorwahl der Telefonzellen-Nummern (Rest wird zufaellig generiert)
+  currency = "$",               -- Waehrungszeichen im Display
+  costPerMinute = 5,            -- Bargeld-Kosten pro angefangene Minute
+  insertAmounts = { 1, 5, 10 }, -- Betraege, die eingeworfen werden koennen
+  maxCredit = 100,              -- maximales Guthaben in der Zelle
+  refundRemaining = false,      -- true = Restguthaben wird beim Verlassen zurueckgegeben (Standard: kein Rueckgeld)
+
+  ringTimeout = 25,             -- Sekunden, bis ein unbeantworteter Anruf endet
+  ringDistance = 30.0,          -- Umkreis in Metern, in dem das Klingeln einer Zelle zu hoeren ist
+  targetDistance = 2.0,         -- ox_target Interaktions-Distanz
+  maxUseDistance = 3.0,         -- entfernt sich der Spieler weiter, wird aufgelegt/geschlossen
+}
+
 -- Mailbox System
 Config.MailboxSystem = {
   enabled = true, -- enable/disable mailbox system
