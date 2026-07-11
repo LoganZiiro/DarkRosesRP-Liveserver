@@ -1,0 +1,24 @@
+<svg width="65" height="65" viewBox="0 0 65 65" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="65" height="65" rx="10" fill="url(#paint0_linear_null)"/>
+<rect x="0.75" y="0.75" width="63.5" height="63.5" rx="9.25" stroke="#00E68A" stroke-opacity="0.2" stroke-width="1.5"/>
+<g filter="url(#filter0_glow_null)">
+<circle cx="32.5" cy="32.5" r="12" stroke="#00E68A" stroke-width="3"/>
+<line x1="21.5" y1="43.5" x2="43.5" y2="21.5" stroke="#00E68A" stroke-width="3" stroke-linecap="round"/>
+</g>
+<defs>
+<filter id="filter0_glow_null" x="10" y="10" width="45" height="45" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="2.5" result="effect1_foregroundBlur"/>
+<feMerge>
+<feMergeNode in="effect1_foregroundBlur"/>
+<feMergeNode in="SourceGraphic"/>
+</feMerge>
+</filter>
+<linearGradient id="paint0_linear_null" x1="6" y1="61" x2="59" y2="4" gradientUnits="userSpaceOnUse">
+<stop stop-color="#05080A"/>
+<stop offset="0.55" stop-color="#0B1512"/>
+<stop offset="1" stop-color="#0F1F1A"/>
+</linearGradient>
+</defs>
+</svg>

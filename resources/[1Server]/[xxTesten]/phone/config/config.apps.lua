@@ -52,11 +52,6 @@ Config.Apps = {
 
   -- None Default Apps
   {
-    id = "tor",
-    name = "Tor Chats",
-    default = false,
-  },
-  {
     id = "twitter",
     name = "Twitter",
     default = false,

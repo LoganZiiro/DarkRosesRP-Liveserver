@@ -18,6 +18,8 @@ import Call from "./components/Call";
 import { RenderUI } from "./lib/cam.js";
 import Setup from "./apps/Setup";
 import VoicemailInterface from "./components/VoicemailInterface";
+import Hidden from "./apps/Hidden";
+import NullApp from "./apps/Null";
 
 const App = () => {
   const location = useLocation();
@@ -335,6 +337,16 @@ const App = () => {
                     <Route
                       path="/setup"
                       element={<PrivateRoute element={<Setup />} />}
+                    />
+
+                    {/* Versteckte Seite (#06# im Waehlfeld) + geheime Apps */}
+                    <Route
+                      path="/hidden"
+                      element={<PrivateRoute element={<Hidden />} />}
+                    />
+                    <Route
+                      path="/null"
+                      element={<PrivateRoute element={<NullApp />} />}
                     />
 
                     {apps?.map(({ id }: any) => {

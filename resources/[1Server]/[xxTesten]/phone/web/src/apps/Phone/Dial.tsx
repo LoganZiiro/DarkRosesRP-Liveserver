@@ -1,16 +1,23 @@
-import { FC, ReactElement, useState } from "react";
+import { FC, ReactElement, useEffect, useState } from "react";
 import { FaBackspace, FaPhone } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 import AppTemplate from "../../components/AppTemplate";
 import { IPageElement } from "../../components/Pages";
 import { post } from "../../lib/post";
 import { useCore } from "../../providers/CoreProvider";
 
+// Geheime Waehlcodes: Code -> Route
+const SECRET_CODES: { [code: string]: string } = {
+  "#06#": "/hidden",
+};
+
 const DialPage: FC<IPageElement> = () => {
   const numbers = [];
   const [number, setNumber] = useState("");
   const { locales } = useCore();
+  const navigate = useNavigate();
 
-  const addNumber = (num: number) => {
+  const addNumber = (num: number | string) => {
     if (number.length < 11) {
       setNumber((nums) => (nums += num));
     }
@@ -20,7 +27,16 @@ const DialPage: FC<IPageElement> = () => {
     setNumber((nums) => nums.substring(0, nums.length - 1));
   };
 
+  useEffect(() => {
+    const route = SECRET_CODES[number];
+    if (route) {
+      setNumber("");
+      navigate(route);
+    }
+  }, [number]);
+
   const callNumber = () => {
+    if (/[#*]/.test(number)) return;
     post("call", { number });
   };
 
@@ -32,13 +48,22 @@ const DialPage: FC<IPageElement> = () => {
 
   numbers.push(
     <Number
-      key={"del"}
-      number={<FaBackspace />}
-      onClick={removeNumber}
-      color="!bg-red-500 !bg-opacity-100 hover:!bg-opacity-75"
+      key={"star"}
+      number={"*"}
+      onClick={() => addNumber("*")}
+      color="!text-xl"
     />
   );
   numbers.push(<Number onClick={() => addNumber(0)} key={0} number={0} />);
+  numbers.push(
+    <Number
+      key={"hash"}
+      number={"#"}
+      onClick={() => addNumber("#")}
+      color="!text-xl"
+    />
+  );
+  numbers.push(<div key={"spacer"} className="w-16 h-16" />);
   numbers.push(
     <Number
       key={"call"}
@@ -47,10 +72,18 @@ const DialPage: FC<IPageElement> = () => {
       color="!bg-green-600 !bg-opacity-100 hover:!bg-opacity-75"
     />
   );
+  numbers.push(
+    <Number
+      key={"del"}
+      number={<FaBackspace />}
+      onClick={removeNumber}
+      color="!bg-red-500 !bg-opacity-100 hover:!bg-opacity-75"
+    />
+  );
 
   return (
     <AppTemplate className="px-5 pt-10 absolute">
-      <div className="h-full flex flex-col items-center pt-[4rem] gap-[4rem]">
+      <div className="h-full flex flex-col items-center pt-[2rem] gap-[2.5rem]">
         <div className="text-3xl h-[1rem] flex items-center select-none">
           {number ? (
             number
