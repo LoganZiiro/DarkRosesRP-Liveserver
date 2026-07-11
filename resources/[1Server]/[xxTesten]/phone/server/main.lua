@@ -109,7 +109,8 @@ Phone.API.RegisterServerEvent('phone:syncSettings', function(source, settings)
     phone.setSettings(settings)
     -- Update phone position if provided in settings
     if settings and settings.uiPosition then
-      phone.setPhonePosition({x = settings.uiPosition.x, y = settings.uiPosition.y, z = 0, rx = 0, ry = 0, rz = 0})
+      local currentScale = tonumber(settings.uiScale) or tonumber(phone.getPhonePosition().scale) or 1.0
+      phone.setPhonePosition({x = settings.uiPosition.x, y = settings.uiPosition.y, z = 0, rx = 0, ry = 0, rz = 0, scale = currentScale})
     end
   end
 end)
@@ -117,7 +118,20 @@ end)
 Phone.API.RegisterServerEvent('phone:updatePosition', function(source, position)
   local phone = GetPlayerPhone(source)
   if phone and position then
-    phone.setPhonePosition({x = position.x, y = position.y, z = 0, rx = 0, ry = 0, rz = 0})
+    local currentScale = tonumber(phone.getPhonePosition().scale) or 1.0
+    phone.setPhonePosition({x = position.x, y = position.y, z = 0, rx = 0, ry = 0, rz = 0, scale = currentScale})
+    -- Save immediately to database
+    SavePhone(phone)
+  end
+end)
+
+Phone.API.RegisterServerEvent('phone:updateScale', function(source, scale)
+  local phone = GetPlayerPhone(source)
+  scale = tonumber(scale)
+  if phone and scale and scale > 0 then
+    local position = phone.getPhonePosition()
+    position.scale = scale
+    phone.setPhonePosition(position)
     -- Save immediately to database
     SavePhone(phone)
   end

@@ -18,6 +18,11 @@ RegisterNUICallback('setSetting', function(data, cb)
     -- data.value is already a table for uiPosition, no need to decode
     Phone.API.TriggerServerEvent('phone:updatePosition', value)
   end
+
+  -- If setting uiScale, also save to database (stored in phone_position JSON)
+  if key == "uiScale" and value then
+    Phone.API.TriggerServerEvent('phone:updateScale', tonumber(value))
+  end
   
   Wait(150)
   

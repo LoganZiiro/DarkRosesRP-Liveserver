@@ -55,6 +55,8 @@ const App = () => {
     notifications: notifyEnabled,
     uiPosition,
     setUIPosition,
+    uiScale,
+    setUIScale,
   } = useCore();
   const { notifications, notify } = useNotifications();
 
@@ -91,17 +93,23 @@ const App = () => {
   const [voicemailActive, setVoicemailActive] = useState(false);
   const [voicemailData, setVoicemailData] = useState<any>(null);
 
+  // Resize handlers (Skalierung über Eck-Anfasser)
+  const [isResizeModeEnabled, setIsResizeModeEnabled] = useState(false);
+  const [isResizingPhone, setIsResizingPhone] = useState(false);
+  const [resizeCorner, setResizeCorner] = useState<string | null>(null);
+  const [resizeStart, setResizeStart] = useState({ x: 0, y: 0, scale: 1 });
+
   const handleMouseMove = (e: MouseEvent) => {
     if (isDraggingPhone && isDragModeEnabled) {
       e.preventDefault();
       const deltaX = e.clientX - dragStart.x;
       const deltaY = e.clientY - dragStart.y;
-      
+
       // Get screen dimensions
       const screenWidth = window.innerWidth;
       const screenHeight = window.innerHeight;
-      const phoneWidth = 315;
-      const phoneHeight = 665;
+      const phoneWidth = 315 * uiScale;
+      const phoneHeight = 665 * uiScale;
       
       // Calculate new position
       // Positive X moves phone to the right (away from right edge)
@@ -134,6 +142,49 @@ const App = () => {
     }
   };
 
+  // Richtung, in der eine Ecke "nach außen" zeigt (für die Skalierungsberechnung)
+  const resizeDirections: { [corner: string]: { cx: number; cy: number } } = {
+    topLeft: { cx: -1, cy: -1 },
+    topRight: { cx: 1, cy: -1 },
+    bottomLeft: { cx: -1, cy: 1 },
+    bottomRight: { cx: 1, cy: 1 },
+  };
+
+  const handleResizeMouseDown = (corner: string) => (e: React.MouseEvent) => {
+    if (!isResizeModeEnabled) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setIsResizingPhone(true);
+    setResizeCorner(corner);
+    setResizeStart({ x: e.clientX, y: e.clientY, scale: uiScale });
+  };
+
+  const handleResizeMouseMove = (e: MouseEvent) => {
+    if (!isResizingPhone || !resizeCorner) return;
+    e.preventDefault();
+
+    const { cx, cy } = resizeDirections[resizeCorner];
+    // Bewegung entlang der Ecken-Diagonale: nach außen = größer, nach innen = kleiner
+    const outward = ((e.clientX - resizeStart.x) * cx + (e.clientY - resizeStart.y) * cy) / 2;
+
+    // Handy darf nicht größer werden als der Bildschirm
+    const maxScale = Math.min(
+      1.5,
+      (window.innerHeight - 12) / 665,
+      (window.innerWidth - 12) / 315
+    );
+    const newScale = Math.min(maxScale, Math.max(0.5, resizeStart.scale + outward / 665));
+
+    setUIScale(Math.round(newScale * 100) / 100);
+  };
+
+  const handleResizeMouseUp = () => {
+    if (isResizingPhone) {
+      setIsResizingPhone(false);
+      setResizeCorner(null);
+    }
+  };
+
   // Listen for drag mode from settings
   useEffect(() => {
     const handleDragMode = (e: CustomEvent) => {
@@ -143,10 +194,20 @@ const App = () => {
       }
     };
 
+    const handleResizeMode = (e: CustomEvent) => {
+      setIsResizeModeEnabled(e.detail.enabled);
+      if (!e.detail.enabled) {
+        setIsResizingPhone(false);
+        setResizeCorner(null);
+      }
+    };
+
     window.addEventListener('phoneDragMode', handleDragMode as EventListener);
-    
+    window.addEventListener('phoneResizeMode', handleResizeMode as EventListener);
+
     return () => {
       window.removeEventListener('phoneDragMode', handleDragMode as EventListener);
+      window.removeEventListener('phoneResizeMode', handleResizeMode as EventListener);
     };
   }, []);
 
@@ -155,13 +216,26 @@ const App = () => {
     if (isDraggingPhone) {
       document.addEventListener('mousemove', handleMouseMove);
       document.addEventListener('mouseup', handleMouseUp);
-      
+
       return () => {
         document.removeEventListener('mousemove', handleMouseMove);
         document.removeEventListener('mouseup', handleMouseUp);
       };
     }
-  }, [isDraggingPhone, uiPosition]);
+  }, [isDraggingPhone, uiPosition, uiScale]);
+
+  // Global mouse events for resizing
+  useEffect(() => {
+    if (isResizingPhone) {
+      document.addEventListener('mousemove', handleResizeMouseMove);
+      document.addEventListener('mouseup', handleResizeMouseUp);
+
+      return () => {
+        document.removeEventListener('mousemove', handleResizeMouseMove);
+        document.removeEventListener('mouseup', handleResizeMouseUp);
+      };
+    }
+  }, [isResizingPhone, resizeCorner, resizeStart]);
 
   const listener = ({ data }: any) => {
     if (data.type === "boot") {
@@ -317,7 +391,7 @@ const App = () => {
               ref={phoneRef}
               initial={{ y: 800 }}
               animate={{
-                y: !half ? 0 : 550,
+                y: !half ? 0 : 550 * uiScale,
               }}
               exit={{ y: 800 }}
               transition={{
@@ -325,14 +399,16 @@ const App = () => {
                 duration: animations ? 0.25 : 0,
               }}
               className={`absolute bg-cover w-[315px] h-[665px] ${
-                isDragModeEnabled 
-                  ? (isDraggingPhone ? 'cursor-grabbing' : 'cursor-grab') 
+                isDragModeEnabled
+                  ? (isDraggingPhone ? 'cursor-grabbing' : 'cursor-grab')
                   : 'cursor-default'
               }`}
               style={{
                 right: `${4 - uiPosition.x}px`,
                 bottom: `${4 - uiPosition.y}px`,
                 userSelect: 'none',
+                scale: uiScale,
+                transformOrigin: 'bottom right',
               }}
               onMouseDown={handlePhoneMouseDown}
             >
@@ -340,6 +416,29 @@ const App = () => {
                 className="case"
                 style={{ backgroundImage: "url(./case.svg)" }}
               />
+
+              {/* Skalierungs-Modus: Rahmen + Anfasser in allen vier Ecken (über der Case-Ebene, z-index 999) */}
+              {isResizeModeEnabled && (
+                <>
+                  <div
+                    className="absolute -inset-2 border-2 border-dashed border-blue-400 rounded-[2.5rem] pointer-events-none"
+                    style={{ zIndex: 1000 }}
+                  />
+                  {[
+                    { corner: 'topLeft', pos: { top: -10, left: -10 }, cursor: 'nwse-resize' },
+                    { corner: 'topRight', pos: { top: -10, right: -10 }, cursor: 'nesw-resize' },
+                    { corner: 'bottomLeft', pos: { bottom: -10, left: -10 }, cursor: 'nesw-resize' },
+                    { corner: 'bottomRight', pos: { bottom: -10, right: -10 }, cursor: 'nwse-resize' },
+                  ].map(({ corner, pos, cursor }) => (
+                    <div
+                      key={corner}
+                      className="absolute w-5 h-5 bg-blue-500 border-2 border-white rounded-full shadow-lg hover:bg-blue-400"
+                      style={{ ...pos, cursor, zIndex: 1001 }}
+                      onMouseDown={handleResizeMouseDown(corner)}
+                    />
+                  ))}
+                </>
+              )}
               <Screen background={background}>
                 <Header />
 

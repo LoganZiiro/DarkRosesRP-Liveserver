@@ -28,6 +28,7 @@ interface ICoreContext {
     x: number;
     y: number;
   };
+  uiScale: number;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
   startDownload: (dl: any) => void;
   setDarkMode: (toggle: boolean) => void;
@@ -52,6 +53,7 @@ interface ICoreContext {
   setSettings: (settings: any, ringtones: any) => void;
   setDownloads: (downloads: any) => void;
   setUIPosition: (position: { x: number; y: number }) => void;
+  setUIScale: (scale: number) => void;
 }
 
 const CoreContext = createContext<ICoreContext | null>(null);
@@ -83,6 +85,7 @@ const CoreProvider: FC = ({ children }) => {
   const [locales, setLocales] = useState<any>(null);
   const [downloads, setDownloads] = useState<any>([]);
   const [uiPosition, setUIPosition] = useState({ x: 0, y: 0 });
+  const [uiScale, setUIScale] = useState(1);
 
   function changeBackground(background: string, save: boolean = true) {
     if (!background) return;
@@ -127,6 +130,9 @@ const CoreProvider: FC = ({ children }) => {
     setVolume(typeof settings.volume === 'number' ? settings.volume : 15);
     
     setUIPosition(settings.uiPosition || { x: 0, y: 0 });
+
+    const parsedScale = Number(settings.uiScale);
+    setUIScale(parsedScale > 0 ? parsedScale : 1);
 
     if (settings.ringtone && ringtones && ringtones.length > 0) {
       const matchingRingtone = ringtones.find((rt: any) => rt.id === settings.ringtone);
@@ -231,6 +237,8 @@ const CoreProvider: FC = ({ children }) => {
         startDownload,
         uiPosition,
         setUIPosition,
+        uiScale,
+        setUIScale,
       }}
     >
       {children}

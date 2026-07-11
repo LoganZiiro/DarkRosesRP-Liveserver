@@ -65,19 +65,21 @@ Phone.API.RegisterServerEvent("settings:getSettings", function(source)
       hideNumber = false,
       flightMode = false,
       twitterMentions = true,
-      uiPosition = {x = 0, y = 0}
+      uiPosition = {x = 0, y = 0},
+      uiScale = 1.0
     }
   end
-  
+
   local identifier = phone.identifier
-  
+
   local result = MySQL.Sync.fetchAll("SELECT * FROM homelands_phone_settings WHERE identifier=@identifier", {
     ["@identifier"] = identifier
   })
-  
+
   -- Get UI position from phone_position (3D model position is used for UI position)
   local phonePosition = phone.getPhonePosition()
   local uiPosition = {x = phonePosition.x, y = phonePosition.y}
+  local uiScale = tonumber(phonePosition.scale) or 1.0
   
   if result and result[1] then
     local settings = result[1]
@@ -113,7 +115,8 @@ Phone.API.RegisterServerEvent("settings:getSettings", function(source)
       hideNumber = toBool(settings.hide_number),
       flightMode = toBool(settings.flight_mode),
       twitterMentions = toBool(settings.twitter_mentions),
-      uiPosition = uiPosition
+      uiPosition = uiPosition,
+      uiScale = uiScale
     }
     
     print('[^4Phone Settings^7] Converted settings:')
@@ -140,7 +143,8 @@ Phone.API.RegisterServerEvent("settings:getSettings", function(source)
       hideNumber = false,
       flightMode = false,
       twitterMentions = true,
-      uiPosition = uiPosition
+      uiPosition = uiPosition,
+      uiScale = uiScale
     }
     
     -- Insert default settings into database

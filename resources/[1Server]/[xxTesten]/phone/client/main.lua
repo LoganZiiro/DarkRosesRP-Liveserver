@@ -86,6 +86,7 @@ end)
 RegisterNetEvent("phone:setPosition", function(position)
   -- Save phone position to KVP for UI usage
   SetResourceKvp("uiPosition", json.encode({x = position.x, y = position.y}))
+  SetResourceKvp("uiScale", tostring(tonumber(position.scale) or 1.0))
   
   -- Apply position to phone model if it exists
   if Phone.Model then

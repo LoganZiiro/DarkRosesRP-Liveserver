@@ -323,7 +323,8 @@ function GetSettings()
     volume = tonumber(GetResourceKvpString('volume')) or 15,
     ringtone = GetResourceKvpString('ringtone') or "default",
     twitterMentions = asBoolean(GetResourceKvpString('twitterMentions'), true),
-    uiPosition = json.decode(GetResourceKvpString('uiPosition') or '{"x":0,"y":0}')
+    uiPosition = json.decode(GetResourceKvpString('uiPosition') or '{"x":0,"y":0}'),
+    uiScale = tonumber(GetResourceKvpString('uiScale')) or 1.0
   }
 
   return settings
@@ -353,6 +354,7 @@ function LoadSettingsFromDatabase()
     SetResourceKvp('flightMode', tostring(asBoolean(dbSettings.flightMode, false)))
     SetResourceKvp('twitterMentions', tostring(asBoolean(dbSettings.twitterMentions, true)))
     SetResourceKvp('uiPosition', json.encode(dbSettings.uiPosition or {x = 0, y = 0}))
+    SetResourceKvp('uiScale', tostring(tonumber(dbSettings.uiScale) or 1.0))
     
     return dbSettings
   end

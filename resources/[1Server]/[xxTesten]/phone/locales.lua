@@ -215,14 +215,18 @@ Locales = {
     -- phone position
     phonePosition = 'Handy Position',
     adjustPhonePosition = 'Handy Position anpassen',
-    adjustPhonePositionDesc = 'Position des Handy-UI auf dem Bildschirm individuell einstellen',
+    adjustPhonePositionDesc = 'Position und Größe des Handy-UI auf dem Bildschirm individuell einstellen',
     position = 'Position',
     rotation = 'Rotation',
     startDragging = 'Position ändern',
     stopDragging = 'Ziehen beenden',
     resetPosition = 'Position zurücksetzen',
-    savePosition = 'Position speichern',
+    savePosition = 'Speichern',
     dragModeActive = 'Drag-Modus aktiv - Ziehe das Handy mit der Maus',
+    startResizing = 'Größe ändern',
+    stopResizing = 'Skalieren beenden',
+    resetScale = 'Größe zurücksetzen',
+    resizeModeActive = 'Skalierungs-Modus aktiv - Ziehe an einer Ecke des Handys',
     unsavedChanges = 'Ungespeicherte Änderungen vorhanden',
 
     -- payphone (Telefonzelle)
