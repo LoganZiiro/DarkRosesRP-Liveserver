@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { FC, useEffect, useRef, useState } from "react";
 import { FiAward, FiRefreshCw } from "react-icons/fi";
+import { useCore } from "../../providers/CoreProvider";
 
 // Eine Scheibe im Turm (Welt-Koordinaten, y = Oberkante der Scheibe)
 interface Disc {
@@ -44,6 +45,14 @@ const SQUASH = 0.32; // Ellipsen-Verhaeltnis (Hoehe/Breite) fuer die Draufsicht
 const Game: FC<IGame> = ({ best, onGameOver, onExit }) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Solange das Handy weggesteckt/eingeklappt ist, friert der Mover ein,
+  // damit die Partie beim Wiederoeffnen exakt so weitergeht wie verlassen.
+  const { open: phoneOpen, half: phoneHalf } = useCore();
+  const phoneActiveRef = useRef(true);
+  useEffect(() => {
+    phoneActiveRef.current = phoneOpen && !phoneHalf;
+  }, [phoneOpen, phoneHalf]);
 
   const [score, setScore] = useState(0);
   const [over, setOver] = useState(false);
@@ -244,7 +253,7 @@ const Game: FC<IGame> = ({ best, onGameOver, onExit }) => {
       last = now;
 
       // Mover hin- und herpendeln lassen (wird mit dem Score schneller)
-      if (!s.over) {
+      if (!s.over && phoneActiveRef.current) {
         const speed = Math.min(150 + s.score * 5, 460);
         s.mover.x += s.mover.dir * speed * dt;
         if (s.mover.x + s.mover.r > s.width - 4) {

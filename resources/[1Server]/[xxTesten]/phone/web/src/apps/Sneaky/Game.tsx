@@ -8,6 +8,7 @@ import {
   FiAward,
   FiRefreshCw,
 } from "react-icons/fi";
+import { useCore } from "../../providers/CoreProvider";
 
 type Dir = "up" | "down" | "left" | "right";
 interface Cell {
@@ -45,6 +46,14 @@ const STEP: { [k in Dir]: Cell } = {
 const Game: FC<IGame> = ({ best, onGameOver, onExit }) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Solange das Handy weggesteckt/eingeklappt ist, pausiert die Schlange,
+  // sonst waere sie beim Wiederoeffnen laengst gegen die Wand gelaufen.
+  const { open: phoneOpen, half: phoneHalf } = useCore();
+  const phoneActiveRef = useRef(true);
+  useEffect(() => {
+    phoneActiveRef.current = phoneOpen && !phoneHalf;
+  }, [phoneOpen, phoneHalf]);
 
   const [score, setScore] = useState(0);
   const [over, setOver] = useState(false);
@@ -244,7 +253,7 @@ const Game: FC<IGame> = ({ best, onGameOver, onExit }) => {
       last = now;
       s.frame += dt;
 
-      if (!s.over && s.started) {
+      if (!s.over && s.started && phoneActiveRef.current) {
         s.acc += dt;
         while (s.acc >= s.tick) {
           s.acc -= s.tick;

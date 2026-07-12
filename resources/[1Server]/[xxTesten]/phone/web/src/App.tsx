@@ -76,7 +76,18 @@ const App = () => {
   };
 
   const closePhone = () => {
-    navigate("/");
+    // Aktuelle App/Route bleibt beim Wegstecken erhalten. Nur die Kamera
+    // muss verlassen werden, weil ihr Unmount-Cleanup den GTA-Sucher beendet.
+    if (location.pathname === "/camera") {
+      navigate("/");
+    }
+
+    // Fokussierte Eingabefelder loslassen (der Text bleibt erhalten) — sonst
+    // faengt das Feld beim naechsten Oeffnen Tastendruecke ab, ohne dass
+    // focusin/focusout erneut feuern und die Laufsteuerung umschalten.
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
 
     if (open) {
       if (half) {
@@ -398,135 +409,135 @@ const App = () => {
 
         <Payphone />
 
-        <AnimatePresence>
-          {open && (
-            <motion.div
-              ref={phoneRef}
-              initial={{ y: 800 }}
-              animate={{
-                y: !half ? 0 : 550 * uiScale,
-              }}
-              exit={{ y: 800 }}
-              transition={{
-                type: "keyframes",
-                duration: animations ? 0.25 : 0,
-              }}
-              className={`absolute bg-cover w-[315px] h-[665px] ${
-                isDragModeEnabled
-                  ? (isDraggingPhone ? 'cursor-grabbing' : 'cursor-grab')
-                  : 'cursor-default'
-              }`}
-              style={{
-                right: `${4 - uiPosition.x}px`,
-                bottom: `${4 - uiPosition.y}px`,
-                userSelect: 'none',
-                scale: uiScale,
-                transformOrigin: 'bottom right',
-              }}
-              onMouseDown={handlePhoneMouseDown}
-            >
+        {/* Das Handy bleibt dauerhaft gemountet und faehrt beim Schliessen nur
+            aus dem Bild — so bleiben App-Zustand, Texteingaben und Scroll-
+            Positionen beim Wegstecken erhalten. */}
+        <motion.div
+          ref={phoneRef}
+          initial={{ y: 800, visibility: "hidden" }}
+          animate={
+            open
+              ? { y: !half ? 0 : 550 * uiScale, visibility: "visible" }
+              : { y: 800, transitionEnd: { visibility: "hidden" } }
+          }
+          transition={{
+            type: "keyframes",
+            duration: animations ? 0.25 : 0,
+          }}
+          className={`absolute bg-cover w-[315px] h-[665px] ${
+            isDragModeEnabled
+              ? (isDraggingPhone ? 'cursor-grabbing' : 'cursor-grab')
+              : 'cursor-default'
+          }`}
+          style={{
+            right: `${4 - uiPosition.x}px`,
+            bottom: `${4 - uiPosition.y}px`,
+            userSelect: 'none',
+            scale: uiScale,
+            transformOrigin: 'bottom right',
+          }}
+          onMouseDown={handlePhoneMouseDown}
+        >
+          <div
+            className="case"
+            style={{ backgroundImage: "url(./case.svg)" }}
+          />
+
+          {/* Skalierungs-Modus: Rahmen + Anfasser in allen vier Ecken (über der Case-Ebene, z-index 999) */}
+          {isResizeModeEnabled && (
+            <>
               <div
-                className="case"
-                style={{ backgroundImage: "url(./case.svg)" }}
+                className="absolute -inset-2 border-2 border-dashed border-blue-400 rounded-[2.5rem] pointer-events-none"
+                style={{ zIndex: 1000 }}
               />
-
-              {/* Skalierungs-Modus: Rahmen + Anfasser in allen vier Ecken (über der Case-Ebene, z-index 999) */}
-              {isResizeModeEnabled && (
-                <>
-                  <div
-                    className="absolute -inset-2 border-2 border-dashed border-blue-400 rounded-[2.5rem] pointer-events-none"
-                    style={{ zIndex: 1000 }}
-                  />
-                  {[
-                    { corner: 'topLeft', pos: { top: -10, left: -10 }, cursor: 'nwse-resize' },
-                    { corner: 'topRight', pos: { top: -10, right: -10 }, cursor: 'nesw-resize' },
-                    { corner: 'bottomLeft', pos: { bottom: -10, left: -10 }, cursor: 'nesw-resize' },
-                    { corner: 'bottomRight', pos: { bottom: -10, right: -10 }, cursor: 'nwse-resize' },
-                  ].map(({ corner, pos, cursor }) => (
-                    <div
-                      key={corner}
-                      className="absolute w-5 h-5 bg-blue-500 border-2 border-white rounded-full shadow-lg hover:bg-blue-400"
-                      style={{ ...pos, cursor, zIndex: 1001 }}
-                      onMouseDown={handleResizeMouseDown(corner)}
-                    />
-                  ))}
-                </>
-              )}
-              <Screen background={background}>
-                <Header />
-
-                <Notifications />
-
-                <AnimatePresence exitBeforeEnter={true}>
-                  <Routes location={location} key={location.pathname}>
-                    <Route path="/lock" element={<Lock />} />
-
-                    <Route
-                      path="/"
-                      element={<PrivateRoute element={<Home apps={apps} />} />}
-                    />
-
-                    <Route
-                      path="/setup"
-                      element={<PrivateRoute element={<Setup />} />}
-                    />
-
-                    {/* Versteckte Seite (#06# im Waehlfeld) + geheime Apps */}
-                    <Route
-                      path="/hidden"
-                      element={<PrivateRoute element={<Hidden />} />}
-                    />
-                    <Route
-                      path="/null"
-                      element={<PrivateRoute element={<NullApp />} />}
-                    />
-                    <Route
-                      path="/wallet"
-                      element={<PrivateRoute element={<Wallet />} />}
-                    />
-                    <Route
-                      path="/blackmarket"
-                      element={<PrivateRoute element={<Blackmarket />} />}
-                    />
-
-                    {apps?.map(({ id }: any) => {
-                      const Element = elements[id];
-                      return (
-                        <Route
-                          key={"route" + id}
-                          path={id}
-                          element={<PrivateRoute element={Element} />}
-                        />
-                      );
-                    })}
-                  </Routes>
-                </AnimatePresence>
-
-                <AnimatePresence>
-                  {["/setup", "/"].indexOf(location.pathname) < 0 && (
-                    <HomeBtn />
-                  )}
-                </AnimatePresence>
-
-                {/* Aufladekarte benutzt: SIM-Auswahl fuer Guthaben-Aufladung */}
-                <SimTopup />
-
-                {/* Voicemail Interface - innerhalb des Telefon-Bildschirms */}
-                {voicemailActive && voicemailData && (
-                  <VoicemailInterface
-                    callid={voicemailData.callid}
-                    callerNumber={voicemailData.callerNumber}
-                    isOfflineMode={voicemailData.isOfflineMode}
-                    onEnd={() => {
-                      setVoicemailActive(false);
-                      setVoicemailData(null);
-                    }}
-                  />
-                )}
-              </Screen>
-            </motion.div>
+              {[
+                { corner: 'topLeft', pos: { top: -10, left: -10 }, cursor: 'nwse-resize' },
+                { corner: 'topRight', pos: { top: -10, right: -10 }, cursor: 'nesw-resize' },
+                { corner: 'bottomLeft', pos: { bottom: -10, left: -10 }, cursor: 'nesw-resize' },
+                { corner: 'bottomRight', pos: { bottom: -10, right: -10 }, cursor: 'nwse-resize' },
+              ].map(({ corner, pos, cursor }) => (
+                <div
+                  key={corner}
+                  className="absolute w-5 h-5 bg-blue-500 border-2 border-white rounded-full shadow-lg hover:bg-blue-400"
+                  style={{ ...pos, cursor, zIndex: 1001 }}
+                  onMouseDown={handleResizeMouseDown(corner)}
+                />
+              ))}
+            </>
           )}
-        </AnimatePresence>
+          <Screen background={background}>
+            <Header />
+
+            <Notifications />
+
+            <AnimatePresence exitBeforeEnter={true}>
+              <Routes location={location} key={location.pathname}>
+                <Route path="/lock" element={<Lock />} />
+
+                <Route
+                  path="/"
+                  element={<PrivateRoute element={<Home apps={apps} />} />}
+                />
+
+                <Route
+                  path="/setup"
+                  element={<PrivateRoute element={<Setup />} />}
+                />
+
+                {/* Versteckte Seite (#06# im Waehlfeld) + geheime Apps */}
+                <Route
+                  path="/hidden"
+                  element={<PrivateRoute element={<Hidden />} />}
+                />
+                <Route
+                  path="/null"
+                  element={<PrivateRoute element={<NullApp />} />}
+                />
+                <Route
+                  path="/wallet"
+                  element={<PrivateRoute element={<Wallet />} />}
+                />
+                <Route
+                  path="/blackmarket"
+                  element={<PrivateRoute element={<Blackmarket />} />}
+                />
+
+                {apps?.map(({ id }: any) => {
+                  const Element = elements[id];
+                  return (
+                    <Route
+                      key={"route" + id}
+                      path={id}
+                      element={<PrivateRoute element={Element} />}
+                    />
+                  );
+                })}
+              </Routes>
+            </AnimatePresence>
+
+            <AnimatePresence>
+              {["/setup", "/"].indexOf(location.pathname) < 0 && (
+                <HomeBtn />
+              )}
+            </AnimatePresence>
+
+            {/* Aufladekarte benutzt: SIM-Auswahl fuer Guthaben-Aufladung */}
+            <SimTopup />
+
+            {/* Voicemail Interface - innerhalb des Telefon-Bildschirms */}
+            {voicemailActive && voicemailData && (
+              <VoicemailInterface
+                callid={voicemailData.callid}
+                callerNumber={voicemailData.callerNumber}
+                isOfflineMode={voicemailData.isOfflineMode}
+                onEnd={() => {
+                  setVoicemailActive(false);
+                  setVoicemailData(null);
+                }}
+              />
+            )}
+          </Screen>
+        </motion.div>
       </div>
     </>
   );
