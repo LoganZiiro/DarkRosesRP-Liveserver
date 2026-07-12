@@ -1,6 +1,14 @@
 import { CircularProgress, Skeleton, Tooltip } from "@mui/material";
 import { motion } from "framer-motion";
-import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FC,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import SwipeableViews from "react-swipeable-views";
 import AppTemplate from "../components/AppTemplate";
@@ -23,8 +31,9 @@ type LayoutApp = { type: "app"; id: string };
 type LayoutFolder = { type: "folder"; id: string; name: string; apps: string[] };
 type LayoutItem = LayoutApp | LayoutFolder;
 
-// Rastermasse des Homescreens — muessen zu den Tailwind-Klassen des Grids
-// passen (grid-cols-4 gap-x-2 gap-y-4 pt-[45px] px-4, Kacheln 60px)
+// Rastermasse des Homescreens. Die Kacheln werden absolut positioniert und
+// per CSS-Transform verschoben — diese Konstanten sind die einzige Quelle
+// fuer die Geometrie (Rendering UND Drag-Trefferberechnung).
 const APPS_PER_PAGE = 28;
 const GRID_COLS = 4;
 const GRID_GAP_X = 8;
@@ -33,7 +42,7 @@ const GRID_PAD_T = 45;
 const TILE = 60;
 const ROW_PITCH = 76;
 
-// Rastermasse des geoeffneten Ordners (grid-cols-3 gap-3, Kacheln 60px)
+// Rastermasse des geoeffneten Ordners
 const FOLDER_COLS = 3;
 const FOLDER_GAP = 12;
 const FOLDER_ROW_PITCH = 72;
@@ -44,8 +53,14 @@ const DRAG_START_DIST = 6;
 // dazwischen liegt eine Totzone, erst ausserhalb wird umsortiert
 const COMBINE_RADIUS = 20;
 const REORDER_RADIUS = 28;
+// So lange muss der Cursor ueber der Ziel-Kachel schweben, bevor ein
+// Loslassen wirklich kombiniert — verhindert Ordner aus Versehen
+const COMBINE_HOLD_MS = 120;
 const PAGE_FLIP_ZONE = 14;
 const PAGE_FLIP_DELAY = 500;
+
+// Sanftes Ausgleiten beim Umsortieren (GPU-Transform, kein Layout-Reflow)
+const TILE_TRANSITION = "transform 0.25s cubic-bezier(0.2, 0.8, 0.25, 1)";
 
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
@@ -119,6 +134,7 @@ const Home: FC<IHome> = ({ apps }) => {
     source: "home" | "folder";
   }>(null);
   const [combineId, setCombineId] = useState<string | null>(null);
+  const [gridW, setGridW] = useState(0);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const gridRefs = useRef<{ [page: number]: HTMLDivElement | null }>({});
@@ -148,10 +164,20 @@ const Home: FC<IHome> = ({ apps }) => {
   useEffect(() => {
     openFolderRef.current = openFolderId;
   }, [openFolderId]);
-  useEffect(() => {
-    layoutRef.current = layout || [];
-    if (layout) cachedLayout = layout;
-  }, [layout]);
+  // layoutRef IMMER synchron mit jeder Aenderung halten — ein useEffect-Sync
+  // waere bei schnellen mousemove-Folgen stale (Effect laeuft erst nach dem
+  // Render) und liesse den Drag mit veralteten Positionen rechnen
+  const applyLayout = (next: LayoutItem[]) => {
+    layoutRef.current = next;
+    cachedLayout = next;
+    setLayout(next);
+  };
+
+  // Breite des Screens einmal messen (vor dem ersten Paint), daraus werden
+  // alle Kachel-Positionen berechnet
+  useLayoutEffect(() => {
+    if (rootRef.current) setGridW(rootRef.current.offsetWidth);
+  }, []);
 
   // Gespeichertes Layout laden (im Dev-Preview ohne NUI: localStorage)
   useEffect(() => {
@@ -182,11 +208,11 @@ const Home: FC<IHome> = ({ apps }) => {
   useEffect(() => {
     if (!loadedSaved || !apps) return;
     if (dragRef.current) return;
-    setLayout((prev) => {
-      const next = normalizeLayout(prev ?? savedRef.current, apps);
-      if (prev && JSON.stringify(prev) === JSON.stringify(next)) return prev;
-      return next;
-    });
+    const base = layout ?? savedRef.current;
+    const next = normalizeLayout(base, apps);
+    if (!layout || JSON.stringify(layout) !== JSON.stringify(next)) {
+      applyLayout(next);
+    }
   }, [apps, loadedSaved]);
 
   const persist = (l: LayoutItem[]) => {
@@ -237,6 +263,15 @@ const Home: FC<IHome> = ({ apps }) => {
   // Das Handy ist per CSS skaliert (uiScale), Mauskoordinaten sind aber in
   // Bildschirm-Pixeln — daher alles ueber offsetWidth zurueckrechnen
 
+  const trackW =
+    gridW > 0
+      ? (gridW - GRID_PAD_X * 2 - (GRID_COLS - 1) * GRID_GAP_X) / GRID_COLS
+      : TILE;
+  const tileX = (idx: number) =>
+    GRID_PAD_X + (idx % GRID_COLS) * (trackW + GRID_GAP_X) + (trackW - TILE) / 2;
+  const tileY = (idx: number) =>
+    GRID_PAD_T + Math.floor(idx / GRID_COLS) * ROW_PITCH;
+
   const getScale = () => {
     const el = rootRef.current;
     if (!el || !el.offsetWidth) return 1;
@@ -257,10 +292,10 @@ const Home: FC<IHome> = ({ apps }) => {
     const grid = gridRefs.current[pageIdxRef.current];
     if (!grid) return null;
     const { x, y, w } = toLocal(grid, clientX, clientY);
-    const trackW =
+    const tw =
       (w - GRID_PAD_X * 2 - (GRID_COLS - 1) * GRID_GAP_X) / GRID_COLS;
     const col = clamp(
-      Math.floor((x - GRID_PAD_X) / (trackW + GRID_GAP_X)),
+      Math.floor((x - GRID_PAD_X) / (tw + GRID_GAP_X)),
       0,
       GRID_COLS - 1
     );
@@ -269,7 +304,7 @@ const Home: FC<IHome> = ({ apps }) => {
       0,
       Math.ceil(APPS_PER_PAGE / GRID_COLS) - 1
     );
-    const cx = GRID_PAD_X + col * (trackW + GRID_GAP_X) + trackW / 2;
+    const cx = GRID_PAD_X + col * (tw + GRID_GAP_X) + tw / 2;
     const cy = GRID_PAD_T + row * ROW_PITCH + TILE / 2;
     return {
       idx: row * GRID_COLS + col,
@@ -283,8 +318,8 @@ const Home: FC<IHome> = ({ apps }) => {
     const grid = folderGridRef.current;
     if (!grid) return null;
     const { x, y, w } = toLocal(grid, clientX, clientY);
-    const trackW = (w - (FOLDER_COLS - 1) * FOLDER_GAP) / FOLDER_COLS;
-    const col = clamp(Math.floor(x / (trackW + FOLDER_GAP)), 0, FOLDER_COLS - 1);
+    const tw = (w - (FOLDER_COLS - 1) * FOLDER_GAP) / FOLDER_COLS;
+    const col = clamp(Math.floor(x / (tw + FOLDER_GAP)), 0, FOLDER_COLS - 1);
     const row = Math.max(0, Math.floor(y / FOLDER_ROW_PITCH));
     return { idx: row * FOLDER_COLS + col };
   };
@@ -312,18 +347,14 @@ const Home: FC<IHome> = ({ apps }) => {
     }
   };
 
-  const handleEdgeFlip = (
-    cell: { x: number; w: number },
-    session: any
-  ) => {
+  const handleEdgeFlip = (cell: { x: number; w: number }, session: any) => {
     const totalPages = Math.max(
       1,
       Math.ceil(layoutRef.current.length / APPS_PER_PAGE)
     );
     const atLeft = cell.x < PAGE_FLIP_ZONE && pageIdxRef.current > 0;
     const atRight =
-      cell.x > cell.w - PAGE_FLIP_ZONE &&
-      pageIdxRef.current < totalPages - 1;
+      cell.x > cell.w - PAGE_FLIP_ZONE && pageIdxRef.current < totalPages - 1;
     const dir = atLeft ? -1 : atRight ? 1 : 0;
 
     if (dir === 0) {
@@ -347,16 +378,14 @@ const Home: FC<IHome> = ({ apps }) => {
       if (newPage === pageIdxRef.current) return;
       setPageIdx(newPage);
       // Gezogenes Element auf die neue Seite mitnehmen
-      setLayout((prev) => {
-        if (!prev) return prev;
-        const from = prev.findIndex((i) => i.id === session.itemId);
-        if (from < 0) return prev;
-        const to =
-          dir > 0
-            ? Math.min(newPage * APPS_PER_PAGE, prev.length - 1)
-            : Math.min((newPage + 1) * APPS_PER_PAGE - 1, prev.length - 1);
-        return arrayMove(prev, from, to);
-      });
+      const cur = layoutRef.current;
+      const from = cur.findIndex((i) => i.id === session.itemId);
+      if (from < 0) return;
+      const to =
+        dir > 0
+          ? Math.min(newPage * APPS_PER_PAGE, cur.length - 1)
+          : Math.min((newPage + 1) * APPS_PER_PAGE - 1, cur.length - 1);
+      applyLayout(arrayMove(cur, from, to));
     }, PAGE_FLIP_DELAY);
   };
 
@@ -387,6 +416,7 @@ const Home: FC<IHome> = ({ apps }) => {
       if (cell.dist < COMBINE_RADIUS && cell.idx < pageItems) {
         if (combineRef.current !== target.id) {
           combineRef.current = target.id;
+          session.combineSince = performance.now();
           setCombineId(target.id);
         }
         return;
@@ -396,14 +426,11 @@ const Home: FC<IHome> = ({ apps }) => {
     }
 
     clearCombine();
-    setLayout((prev) => {
-      if (!prev) return prev;
-      const from = prev.findIndex((i) => i.id === session.itemId);
-      if (from < 0) return prev;
-      const to = Math.min(targetIdx, prev.length - 1);
-      if (from === to) return prev;
-      return arrayMove(prev, from, to);
-    });
+    const cur = layoutRef.current;
+    const curFrom = cur.findIndex((i) => i.id === session.itemId);
+    if (curFrom < 0) return;
+    const to = Math.min(targetIdx, cur.length - 1);
+    if (curFrom !== to) applyLayout(arrayMove(cur, curFrom, to));
   };
 
   const moveFolderDrag = (e: MouseEvent, session: any) => {
@@ -411,19 +438,17 @@ const Home: FC<IHome> = ({ apps }) => {
     if (!folderId) return;
     const cell = folderCellAt(e.clientX, e.clientY);
     if (!cell) return;
-    setLayout((prev) => {
-      if (!prev) return prev;
-      const fi = prev.findIndex((i) => i.id === folderId);
-      if (fi < 0) return prev;
-      const folder = prev[fi];
-      if (folder.type !== "folder") return prev;
-      const from = folder.apps.indexOf(session.itemId);
-      const to = Math.min(cell.idx, folder.apps.length - 1);
-      if (from < 0 || from === to) return prev;
-      const copy = [...prev];
-      copy[fi] = { ...folder, apps: arrayMove(folder.apps, from, to) };
-      return copy;
-    });
+    const cur = layoutRef.current;
+    const fi = cur.findIndex((i) => i.id === folderId);
+    if (fi < 0) return;
+    const folder = cur[fi];
+    if (folder.type !== "folder") return;
+    const from = folder.apps.indexOf(session.itemId);
+    const to = Math.min(cell.idx, folder.apps.length - 1);
+    if (from < 0 || from === to) return;
+    const copy = [...cur];
+    copy[fi] = { ...folder, apps: arrayMove(folder.apps, from, to) };
+    applyLayout(copy);
   };
 
   const beginPress = useCallback(
@@ -436,9 +461,12 @@ const Home: FC<IHome> = ({ apps }) => {
         source,
         startX: e.clientX,
         startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
         armed: editModeRef.current,
         dragging: false,
         flipDir: 0,
+        combineSince: 0,
       };
       pressRef.current = session;
 
@@ -453,6 +481,8 @@ const Home: FC<IHome> = ({ apps }) => {
       const onMove = (ev: MouseEvent) => {
         const s = pressRef.current;
         if (s !== session) return;
+        s.lastX = ev.clientX;
+        s.lastY = ev.clientY;
         if (!s.dragging) {
           const dist = Math.hypot(ev.clientX - s.startX, ev.clientY - s.startY);
           if (dist <= DRAG_START_DIST) return;
@@ -488,31 +518,52 @@ const Home: FC<IHome> = ({ apps }) => {
 
         if (!s.dragging) return;
 
+        // Kombinieren nur, wenn der Cursor beim Loslassen wirklich noch ueber
+        // der Mitte der Ziel-Kachel steht (gegen veraltete Hover-Ziele) und
+        // dort kurz verweilt wurde (gegen Ordner aus Versehen)
         const combineTarget = combineRef.current;
-        if (s.source === "home" && combineTarget) {
+        const combineHeld = s.combineSince
+          ? performance.now() - s.combineSince
+          : 0;
+        let combineValid = false;
+        if (
+          s.source === "home" &&
+          combineTarget &&
+          combineHeld >= COMBINE_HOLD_MS
+        ) {
+          const cell = homeCellAt(s.lastX, s.lastY);
+          const cur = layoutRef.current;
+          const pageStart = pageIdxRef.current * APPS_PER_PAGE;
+          combineValid =
+            !!cell &&
+            cell.dist < COMBINE_RADIUS &&
+            cur[pageStart + cell.idx]?.id === combineTarget;
+        }
+
+        if (combineValid && combineTarget) {
           // App auf App = neuen Ordner erstellen, App auf Ordner = einlegen
-          setLayout((prev) => {
-            if (!prev) return prev;
-            const from = prev.findIndex((i) => i.id === s.itemId);
-            const to = prev.findIndex((i) => i.id === combineTarget);
-            if (from < 0 || to < 0 || from === to) return prev;
-            const dragged = prev[from];
-            const target = prev[to];
-            if (dragged.type !== "app") return prev;
-            const copy = [...prev];
-            if (target.type === "folder") {
-              copy[to] = { ...target, apps: [...target.apps, dragged.id] };
-            } else {
-              copy[to] = {
-                type: "folder",
-                id: "folder_" + Date.now(),
-                name: locales?.folderDefaultName || "Ordner",
-                apps: [target.id, dragged.id],
-              };
+          const cur = layoutRef.current;
+          const from = cur.findIndex((i) => i.id === s.itemId);
+          const to = cur.findIndex((i) => i.id === combineTarget);
+          if (from >= 0 && to >= 0 && from !== to) {
+            const dragged = cur[from];
+            const target = cur[to];
+            if (dragged.type === "app") {
+              const copy = [...cur];
+              if (target.type === "folder") {
+                copy[to] = { ...target, apps: [...target.apps, dragged.id] };
+              } else {
+                copy[to] = {
+                  type: "folder",
+                  id: "folder_" + Date.now(),
+                  name: locales?.folderDefaultName || "Ordner",
+                  apps: [target.id, dragged.id],
+                };
+              }
+              copy.splice(from, 1);
+              applyLayout(copy);
             }
-            copy.splice(from, 1);
-            return copy;
-          });
+          }
         }
 
         dragRef.current = null;
@@ -572,18 +623,16 @@ const Home: FC<IHome> = ({ apps }) => {
     if (rest.length === 0) copy.splice(idx, 1);
     else copy[idx] = { ...folder, apps: rest };
     copy.push({ type: "app", id: appId });
-    setLayout(copy);
+    applyLayout(copy);
     if (rest.length === 0) setOpenFolderId(null);
     scheduleSave();
   };
 
   const renameFolder = (folderId: string, name: string) => {
-    setLayout(
-      (prev) =>
-        prev &&
-        prev.map((i) =>
-          i.id === folderId && i.type === "folder" ? { ...i, name } : i
-        )
+    applyLayout(
+      layoutRef.current.map((i) =>
+        i.id === folderId && i.type === "folder" ? { ...i, name } : i
+      )
     );
     scheduleSave();
   };
@@ -603,6 +652,8 @@ const Home: FC<IHome> = ({ apps }) => {
       : items.find((i) => i.id === drag.itemId)
     : undefined;
 
+  const folderGridW = FOLDER_COLS * TILE + (FOLDER_COLS - 1) * FOLDER_GAP;
+
   return (
     <AppTemplate className="flex flex-col items-center !h-full !bg-transparent w-full">
       <div ref={rootRef} className="absolute inset-0 select-none">
@@ -620,21 +671,36 @@ const Home: FC<IHome> = ({ apps }) => {
               ref={(el) => {
                 gridRefs.current[pi] = el;
               }}
-              className="grid grid-cols-4 gap-x-2 gap-y-4 pt-[45px] content-start w-full h-full px-4 justify-items-center"
+              className="relative w-full h-full"
             >
-              {pageItems.map((item, idx) => (
-                <HomeTile
-                  key={item.id}
-                  item={item}
-                  appsById={appsById}
-                  editMode={editMode}
-                  wiggleAlt={idx % 2 === 1}
-                  dragging={drag?.source === "home" && drag.itemId === item.id}
-                  combineTarget={combineId === item.id}
-                  onMouseDown={(e) => beginPress(e, item.id, "home")}
-                  onClick={() => handleItemClick(item)}
-                />
-              ))}
+              {pageItems.map((item, idx) => {
+                const isDragged =
+                  drag?.source === "home" && drag.itemId === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    className="absolute left-0 top-0"
+                    style={{
+                      width: TILE,
+                      height: TILE,
+                      transform: `translate(${tileX(idx)}px, ${tileY(idx)}px)`,
+                      transition: TILE_TRANSITION,
+                      zIndex: isDragged ? 5 : combineId === item.id ? 2 : 1,
+                    }}
+                  >
+                    <HomeTile
+                      item={item}
+                      appsById={appsById}
+                      editMode={editMode}
+                      wiggleAlt={idx % 2 === 1}
+                      dragging={isDragged}
+                      combineTarget={combineId === item.id}
+                      onMouseDown={(e) => beginPress(e, item.id, "home")}
+                      onClick={() => handleItemClick(item)}
+                    />
+                  </div>
+                );
+              })}
             </div>
           ))}
         </SwipeableViews>
@@ -688,45 +754,68 @@ const Home: FC<IHome> = ({ apps }) => {
             <div className="bg-white/10 rounded-2xl p-4 max-h-[420px] overflow-y-auto">
               <div
                 ref={folderGridRef}
-                className="grid grid-cols-3 gap-3 justify-items-center min-w-[204px]"
+                className="relative"
+                style={{
+                  width: folderGridW,
+                  height:
+                    Math.max(1, Math.ceil(openFolder.apps.length / FOLDER_COLS)) *
+                      FOLDER_ROW_PITCH -
+                    FOLDER_GAP,
+                }}
               >
                 {openFolder.apps.map((id, idx) => (
                   <div
                     key={id}
-                    className={`relative ${
-                      drag?.source === "folder" && drag.itemId === id
-                        ? "opacity-30"
-                        : ""
-                    }`}
+                    className="absolute left-0 top-0"
+                    style={{
+                      width: TILE,
+                      height: TILE,
+                      transform: `translate(${
+                        (idx % FOLDER_COLS) * (TILE + FOLDER_GAP)
+                      }px, ${
+                        Math.floor(idx / FOLDER_COLS) * FOLDER_ROW_PITCH
+                      }px)`,
+                      transition: TILE_TRANSITION,
+                      zIndex:
+                        drag?.source === "folder" && drag.itemId === id ? 5 : 1,
+                    }}
                   >
-                    <Tooltip
-                      title={appsById[id]?.name || id}
-                      disableHoverListener={editMode}
+                    <div
+                      className={`relative w-full h-full ${
+                        drag?.source === "folder" && drag.itemId === id
+                          ? "opacity-30"
+                          : ""
+                      }`}
                     >
-                      <div
-                        onMouseDown={(e) => beginPress(e, id, "folder")}
-                        onClick={() => handleFolderAppClick(id)}
-                        className={`cursor-pointer ${
-                          editMode
-                            ? idx % 2
-                              ? "app-wiggle app-wiggle-alt"
-                              : "app-wiggle"
-                            : ""
-                        }`}
+                      <Tooltip
+                        title={appsById[id]?.name || id}
+                        disableHoverListener={editMode}
                       >
-                        <AppIcon app={appsById[id]} />
-                      </div>
-                    </Tooltip>
-                    {editMode && (
-                      <div
-                        onClick={() => removeFromFolder(openFolder.id, id)}
-                        className="absolute -left-1.5 -top-1.5 z-10 w-5 h-5 rounded-full bg-zinc-200 text-zinc-800 flex items-center justify-center cursor-pointer shadow"
-                      >
-                        <span className="text-sm font-bold leading-none -mt-[2px]">
-                          –
-                        </span>
-                      </div>
-                    )}
+                        <div
+                          onMouseDown={(e) => beginPress(e, id, "folder")}
+                          onClick={() => handleFolderAppClick(id)}
+                          className={`cursor-pointer ${
+                            editMode
+                              ? idx % 2
+                                ? "app-wiggle app-wiggle-alt"
+                                : "app-wiggle"
+                              : ""
+                          }`}
+                        >
+                          <AppIcon app={appsById[id]} />
+                        </div>
+                      </Tooltip>
+                      {editMode && (
+                        <div
+                          onClick={() => removeFromFolder(openFolder.id, id)}
+                          className="absolute -left-1.5 -top-1.5 z-10 w-5 h-5 rounded-full bg-zinc-200 text-zinc-800 flex items-center justify-center cursor-pointer shadow"
+                        >
+                          <span className="text-sm font-bold leading-none -mt-[2px]">
+                            –
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -793,12 +882,12 @@ const HomeTile: FC<IHomeTile> = ({
 
   return (
     <Tooltip title={name || ""} disableHoverListener={editMode}>
-      <motion.div
-        layout
-        transition={{ type: "keyframes", duration: 0.15 }}
+      <div
         onMouseDown={onMouseDown}
         onClick={onClick}
-        className={`relative cursor-pointer ${dragging ? "opacity-30" : ""}`}
+        className={`relative w-full h-full cursor-pointer ${
+          dragging ? "opacity-30" : ""
+        }`}
       >
         <div
           className={`rounded-xl ${
@@ -815,7 +904,7 @@ const HomeTile: FC<IHomeTile> = ({
             <AppIcon app={appsById[item.id]} />
           )}
         </div>
-      </motion.div>
+      </div>
     </Tooltip>
   );
 };
