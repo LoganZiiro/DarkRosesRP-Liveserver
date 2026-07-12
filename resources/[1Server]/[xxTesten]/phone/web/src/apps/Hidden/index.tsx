@@ -6,7 +6,8 @@ import { useCore } from "../../providers/CoreProvider";
 
 // Geheime Seite - erreichbar nur ueber #06# im Waehlfeld.
 // Hier landen alle "mysterioesen" Apps. Neue Apps einfach unten eintragen.
-const SECRET_APPS: { id: string; name: string; path: string }[] = [
+// Exportiert, damit der HomeBtn weiss, welche Routen zur verborgenen Seite gehoeren.
+export const SECRET_APPS: { id: string; name: string; path: string }[] = [
   { id: "null", name: "Null", path: "/null" },
   { id: "wallet", name: "Wallet", path: "/wallet" },
   { id: "blackmarket", name: "Markt", path: "/blackmarket" },
@@ -14,6 +15,7 @@ const SECRET_APPS: { id: string; name: string; path: string }[] = [
 
 const Hidden = () => {
   const { animations } = useCore();
+  const navigate = useNavigate();
 
   return (
     <AppTemplate className="!bg-[#030504] !text-white overflow-hidden">
@@ -32,6 +34,17 @@ const Hidden = () => {
             "repeating-linear-gradient(0deg, transparent, transparent 3px, #00E68A 3px, #00E68A 4px)",
         }}
       />
+
+      {/* Zurueck zum normalen Homescreen */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: animations ? 0.4 : 0 }}
+        onClick={() => navigate("/")}
+        className="absolute top-[34px] left-3 z-10 px-2 py-1 cursor-pointer select-none font-mono text-[10px] tracking-[0.25em] text-[#00E68A] opacity-60 hover:opacity-100"
+      >
+        &lsaquo; ZUR&Uuml;CK
+      </motion.div>
 
       <div className="relative h-full flex flex-col items-center pt-[55px] px-4">
         <motion.div
