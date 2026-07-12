@@ -341,7 +341,7 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
       -- Remove the oldest voicemail
       table.remove(self.voicemails, 1)
     end
-    
+
     table.insert(self.voicemails, {
       id = id,
       from = from,
@@ -350,12 +350,16 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
       audioUrl = audioUrl,
       listened = false
     })
+
+    -- In der DB (aktive SIM) speichern, damit die Voicemail einen Relog ueberlebt
+    SaveActiveSim(self)
   end
 
   self.deleteVoicemail = function(id)
     for k, v in pairs(self.voicemails) do
       if v.id == id then
         table.remove(self.voicemails, k)
+        SaveActiveSim(self)
         break
       end
     end
@@ -364,7 +368,11 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
   self.markVoicemailListened = function(id)
     for k, v in pairs(self.voicemails) do
       if v.id == id then
-        self.voicemails[k].listened = true
+        -- Nur speichern, wenn sich der Status tatsaechlich aendert
+        if not self.voicemails[k].listened then
+          self.voicemails[k].listened = true
+          SaveActiveSim(self)
+        end
         break
       end
     end

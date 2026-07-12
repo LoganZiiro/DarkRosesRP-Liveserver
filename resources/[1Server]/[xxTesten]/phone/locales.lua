@@ -271,6 +271,15 @@ Locales = {
     stopRecording = 'Aufnahme beenden',
     messageFor = 'Nachricht für',
     callFrom = 'Anruf von',
+    voicemailNew = 'Neu',
+    voicemailMessages = 'Nachrichten',
+    voicemailNoMessages = 'Keine Voicemails',
+    voicemailNoMessagesDesc = 'Verpasste Anrufe mit Nachricht erscheinen hier.',
+    voicemailCallBack = 'Zurückrufen',
+    voicemailDelete = 'Voicemail löschen',
+    voicemailDeleteConfirm = 'Möchtest du diese Voicemail wirklich löschen?',
+    voicemailMarkAllRead = 'Alle als gehört markieren',
+    voicemailUnknown = 'Unbekannt',
     
     -- phone position
     phonePosition = 'Handy Position',
