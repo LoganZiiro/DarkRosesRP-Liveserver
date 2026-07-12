@@ -49,13 +49,17 @@ const FOLDER_ROW_PITCH = 72;
 
 const LONG_PRESS_MS = 500;
 const DRAG_START_DIST = 6;
-// Innerhalb dieses Radius um die Kachelmitte wird kombiniert (Ordner),
-// dazwischen liegt eine Totzone, erst ausserhalb wird umsortiert
-const COMBINE_RADIUS = 20;
-const REORDER_RADIUS = 28;
+// Innerhalb dieses Radius um die Kachelmitte gilt Ordner-Absicht (kombinieren),
+// ausserhalb Umsortier-Absicht. Kombinieren hat Vorrang.
+const COMBINE_RADIUS = 24;
+// Umsortieren feuert erst nach kurzem Verweilen ueber derselben Zelle —
+// sonst schiebt das blosse Ueberqueren alles durcheinander und die
+// Ziel-Kachel "fluechtet", bevor man ihre Mitte erreicht (Ordner unmoeglich).
+// Bei schnellem Loslassen wird die ausstehende Umsortierung sofort ausgefuehrt.
+const REORDER_DELAY_MS = 180;
 // So lange muss der Cursor ueber der Ziel-Kachel schweben, bevor ein
 // Loslassen wirklich kombiniert — verhindert Ordner aus Versehen
-const COMBINE_HOLD_MS = 120;
+const COMBINE_HOLD_MS = 80;
 const PAGE_FLIP_ZONE = 14;
 const PAGE_FLIP_DELAY = 500;
 
@@ -389,6 +393,14 @@ const Home: FC<IHome> = ({ apps }) => {
     }, PAGE_FLIP_DELAY);
   };
 
+  const cancelPendingReorder = (session: any) => {
+    if (session.reorderTimer) {
+      clearTimeout(session.reorderTimer);
+      session.reorderTimer = null;
+    }
+    session.pendingReorderTo = null;
+  };
+
   const moveHomeDrag = (e: MouseEvent, session: any) => {
     const cell = homeCellAt(e.clientX, e.clientY);
     if (!cell) return;
@@ -406,31 +418,42 @@ const Home: FC<IHome> = ({ apps }) => {
     const target = l[targetIdx];
     if (!target || target.id === session.itemId) {
       clearCombine();
+      cancelPendingReorder(session);
       return;
     }
 
-    if (combineRef.current && combineRef.current !== target.id) clearCombine();
-
     const dragged = l[fromIdx];
-    if (dragged.type === "app") {
-      if (cell.dist < COMBINE_RADIUS && cell.idx < pageItems) {
-        if (combineRef.current !== target.id) {
-          combineRef.current = target.id;
-          session.combineSince = performance.now();
-          setCombineId(target.id);
-        }
-        return;
+
+    // Ordner-Absicht hat Vorrang: nahe der Kachelmitte wird nie umsortiert
+    if (
+      dragged.type === "app" &&
+      cell.dist < COMBINE_RADIUS &&
+      cell.idx < pageItems
+    ) {
+      cancelPendingReorder(session);
+      if (combineRef.current !== target.id) {
+        combineRef.current = target.id;
+        session.combineSince = performance.now();
+        setCombineId(target.id);
       }
-      // Totzone zwischen Kombinieren und Umsortieren gegen Flackern
-      if (cell.dist <= REORDER_RADIUS) return;
+      return;
     }
 
     clearCombine();
-    const cur = layoutRef.current;
-    const curFrom = cur.findIndex((i) => i.id === session.itemId);
-    if (curFrom < 0) return;
-    const to = Math.min(targetIdx, cur.length - 1);
-    if (curFrom !== to) applyLayout(arrayMove(cur, curFrom, to));
+
+    // Umsortieren erst nach kurzem Verweilen ueber derselben Zelle
+    if (session.pendingReorderTo === targetIdx) return;
+    cancelPendingReorder(session);
+    session.pendingReorderTo = targetIdx;
+    session.reorderTimer = setTimeout(() => {
+      session.reorderTimer = null;
+      session.pendingReorderTo = null;
+      const cur = layoutRef.current;
+      const from = cur.findIndex((i) => i.id === session.itemId);
+      if (from < 0) return;
+      const to = Math.min(targetIdx, cur.length - 1);
+      if (from !== to) applyLayout(arrayMove(cur, from, to));
+    }, REORDER_DELAY_MS);
   };
 
   const moveFolderDrag = (e: MouseEvent, session: any) => {
@@ -541,6 +564,7 @@ const Home: FC<IHome> = ({ apps }) => {
         }
 
         if (combineValid && combineTarget) {
+          cancelPendingReorder(s);
           // App auf App = neuen Ordner erstellen, App auf Ordner = einlegen
           const cur = layoutRef.current;
           const from = cur.findIndex((i) => i.id === s.itemId);
@@ -564,6 +588,15 @@ const Home: FC<IHome> = ({ apps }) => {
               applyLayout(copy);
             }
           }
+        } else if (s.pendingReorderTo != null) {
+          // Schnell losgelassen, bevor der Verweil-Timer feuerte:
+          // die beabsichtigte Umsortierung trotzdem ausfuehren
+          const pendingTo = s.pendingReorderTo;
+          cancelPendingReorder(s);
+          const cur = layoutRef.current;
+          const from = cur.findIndex((i) => i.id === s.itemId);
+          const to = Math.min(pendingTo, cur.length - 1);
+          if (from >= 0 && from !== to) applyLayout(arrayMove(cur, from, to));
         }
 
         dragRef.current = null;
