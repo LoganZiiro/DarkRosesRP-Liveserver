@@ -40,11 +40,7 @@ Config.Apps = {
   {
     id = "appstore",
     name = "App Store",
-    default = false,
-    category = "app",
-    price = 0,
-    publisher = "cOS",
-    description = "Der offizielle Store für dein Handy. Lade Apps und Spiele, kaufe Premium-Apps mit deinem Guthaben und bewerte deine Favoriten.",
+    default = true
   },
   {
     id = "mail",
@@ -90,7 +86,7 @@ Config.Apps = {
     name = "Lovely",
     default = false,
     category = "app",
-    price = 0,
+    price = 5,
     featured = true,
     publisher = "Lovely GmbH",
     description = "Finde deinen Match in Los Santos! Swipe dich durch Profile, verteile Likes und lerne neue Leute aus der Stadt kennen.",
