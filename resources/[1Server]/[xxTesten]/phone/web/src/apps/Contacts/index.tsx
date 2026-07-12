@@ -1,15 +1,17 @@
-import { Tooltip } from "@mui/material";
-import { FC, useEffect, useState } from "react";
-import { FaComment, FaPhone, FaPlus, FaStar } from "react-icons/fa";
+import { FC, useEffect, useMemo, useState } from "react";
+import { FaPhone, FaPlus, FaStar, FaUserFriends } from "react-icons/fa";
+import { FiMessageCircle, FiShare2 } from "react-icons/fi";
 import { useLocation, useNavigate } from "react-router-dom";
-import AppTemplate, { AppHeader, Splitter } from "../../components/AppTemplate";
+import AppTemplate, { AppHeader } from "../../components/AppTemplate";
+import Avatar from "../../components/Avatar";
 import { IPageElement, Pages } from "../../components/Pages";
 import { post } from "../../lib/post";
-import AddContactPage from "./Add";
-import ContactPage from "./Contact";
-import { v4 } from "uuid";
 import { useCore } from "../../providers/CoreProvider";
 import FlightModeActive from "../../components/FlightModeActive";
+import AddContactPage from "./Add";
+import ContactPage from "./Contact";
+import SharePage from "./Share";
+import { apiGetContacts, IContact } from "./lib";
 
 const Contacts = () => {
   const location: any = useLocation();
@@ -20,6 +22,7 @@ const Contacts = () => {
     { name: "main", Element: MainPage },
     { name: "contact", Element: ContactPage },
     { name: "add", Element: AddContactPage },
+    { name: "share", Element: SharePage },
   ];
 
   useEffect(() => {
@@ -45,33 +48,23 @@ const Contacts = () => {
 };
 
 const MainPage: FC<IPageElement> = ({ setPage }) => {
-  const [contacts, setContacts] = useState([]);
-  const [filtered, setFiltered]: any = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'contacts' | 'favorites'>('contacts');
+  const [contacts, setContacts] = useState<IContact[]>([]);
+  const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState<"contacts" | "favorites">(
+    "contacts"
+  );
   const { locales } = useCore();
 
-  const handleSearch = (e: any) => {
-    const value = e.target.value.toLowerCase();
-    const contactsToSearch = activeTab === 'favorites' 
-      ? contacts.filter((contact: any) => contact.favourite)
-      : contacts;
-    
-    var results = contactsToSearch.filter((data: any) =>
-      data.name.toLowerCase().includes(value) || 
-      data.number.toLowerCase().includes(value)
-    );
-    setFiltered(results);
-  };
+  useEffect(() => {
+    apiGetContacts().then(setContacts);
+  }, []);
 
   const toggleFavorite = async (contactId: string) => {
     try {
       const result = await post("toggleFavorite", { id: contactId });
-      // Update the contact in the local state
-      setContacts((prevContacts: any) => 
-        prevContacts.map((contact: any) => 
-          contact.id === contactId 
-            ? { ...contact, favourite: result }
-            : contact
+      setContacts((prev) =>
+        prev.map((contact) =>
+          contact.id === contactId ? { ...contact, favourite: result } : contact
         )
       );
     } catch (error) {
@@ -79,168 +72,201 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
     }
   };
 
-  useEffect(() => {
-    setFiltered(null);
-    post("getContacts").then((contacts: any) => {
-      setContacts(contacts);
-    });
-  }, []);
+  const displayed = useMemo(() => {
+    let list =
+      activeTab === "favorites"
+        ? contacts.filter((c) => c.favourite)
+        : contacts;
 
-  const getDisplayContacts = () => {
-    if (activeTab === 'favorites') {
-      return contacts.filter((contact: any) => contact.favourite);
+    const value = search.toLowerCase();
+    if (value) {
+      list = list.filter(
+        (c) =>
+          c.name.toLowerCase().includes(value) ||
+          c.number.toLowerCase().includes(value)
+      );
     }
-    return contacts;
-  };
+
+    return [...list].sort((a, b) => a.name.localeCompare(b.name, "de"));
+  }, [contacts, activeTab, search]);
+
+  const ownContacts = contacts.filter((c) => !c.default);
 
   return (
-    <AppTemplate className="pt-10 pb-10 flex flex-col px-5 absolute">
-      <AppHeader>{locales?.contactsTitle}</AppHeader>
-      
-      {/* Tabs */}
-      <div className="flex mb-4">
+    <AppTemplate className="px-4 pt-10 pb-6 flex flex-col absolute">
+      <AppHeader className="flex justify-between items-start !mb-4">
+        <div>
+          <h1 className="text-3xl font-bold leading-none">
+            {locales?.contactsTitle || "Kontakte"}
+          </h1>
+          <p className="text-xs text-zinc-400 font-normal mt-1">
+            {ownContacts.length}{" "}
+            {ownContacts.length === 1 ? "Kontakt" : "Kontakte"}
+          </p>
+        </div>
+        <div className="flex gap-1.5">
+          <button
+            onClick={() => setPage("share")}
+            title={locales?.shareContact || "Kontakt teilen"}
+            className="h-10 w-10 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-blue-500 flex items-center justify-center transition-all active:scale-95"
+          >
+            <FiShare2 size={16} />
+          </button>
+          <button
+            onClick={() => setPage("add")}
+            title={locales?.add || "Hinzufügen"}
+            className="h-10 w-10 rounded-full bg-blue-500 hover:bg-blue-400 text-white flex items-center justify-center transition-all active:scale-95"
+          >
+            <FaPlus size={14} />
+          </button>
+        </div>
+      </AppHeader>
+
+      <input
+        className="w-full rounded-xl bg-black/5 dark:bg-white/5 p-2 px-3 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:ring-2 hover:bg-black/10 dark:hover:bg-white/10 transition-all ring-blue-400 outline-none font-medium"
+        placeholder={locales?.searchContacts || "Kontakte durchsuchen..."}
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+
+      {/* Segmentierte Tabs */}
+      <div className="flex mt-2 mb-2 rounded-xl bg-black/5 dark:bg-white/5 p-1 text-sm font-medium">
         <button
-          onClick={() => setActiveTab('contacts')}
-          className={`flex-1 py-2 px-4 text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'contacts'
-              ? 'border-blue-500 text-blue-500'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
+          onClick={() => setActiveTab("contacts")}
+          className={`flex-1 py-1.5 rounded-lg transition-all ${
+            activeTab === "contacts"
+              ? "bg-white dark:bg-zinc-700 shadow text-zinc-900 dark:text-white"
+              : "text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
           }`}
         >
-          Kontakte
+          Alle
         </button>
         <button
-          onClick={() => setActiveTab('favorites')}
-          className={`flex-1 py-2 px-4 text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'favorites'
-              ? 'border-blue-500 text-blue-500'
-              : 'border-transparent text-gray-500 hover:text-gray-700'
+          onClick={() => setActiveTab("favorites")}
+          className={`flex-1 py-1.5 rounded-lg transition-all ${
+            activeTab === "favorites"
+              ? "bg-white dark:bg-zinc-700 shadow text-zinc-900 dark:text-white"
+              : "text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
           }`}
         >
           Favoriten
         </button>
       </div>
 
-      <div className="flex gap-1">
-        <input
-          className="w-full rounded-sm !bg-opacity-5 bg-black dark:bg-white p-1 text-zinc-900 dark:text-white px-2 dark:placeholder:text-white placeholder:!text-opacity-30 focus:ring-2 focus:bg-opacity-10 hover:bg-opacity-10 transition-all ring-blue-400 outline-none font-medium"
-          placeholder={locales?.searchContacts}
-          onChange={handleSearch}
-        />
-        <button
-          onClick={() => setPage("add")}
-          className="btn !w-fit !rounded-sm"
-        >
-          <FaPlus />
-        </button>
-      </div>
-
-      <Splitter />
-
-      <div className="grid gap-1 overflow-auto">
-        {getDisplayContacts().length > 0 ? (
-          filtered ? (
-            filtered.length > 0 &&
-            filtered.map((contact: IContact) => (
-              <Contact
-                key={v4()}
-                number={contact.number}
-                name={contact.name}
-                favourite={contact.favourite}
-                id={contact.id}
-                onClick={() => setPage("contact", contact)}
-                onToggleFavorite={toggleFavorite}
-              />
-            ))
-          ) : (
-            getDisplayContacts().map((contact: IContact) => (
-              <Contact
-                key={v4()}
-                number={contact.number}
-                name={contact.name}
-                favourite={contact.favourite}
-                id={contact.id}
-                onClick={() => setPage("contact", contact)}
-                onToggleFavorite={toggleFavorite}
-              />
-            ))
-          )
+      <div className="flex-1 overflow-auto -mx-1 px-1 flex flex-col gap-1">
+        {displayed.length > 0 ? (
+          displayed.map((contact) => (
+            <ContactRow
+              key={contact.id || contact.number}
+              contact={contact}
+              onClick={() => setPage("contact", contact)}
+              onToggleFavorite={toggleFavorite}
+            />
+          ))
         ) : (
-          <div className="text-center mt-2">
-            {activeTab === 'favorites' ? 'Keine Favoriten gefunden' : locales?.noContactsFound}
-          </div>
+          <EmptyState
+            text={
+              activeTab === "favorites"
+                ? "Keine Favoriten"
+                : locales?.noContactsFound || "Keine Kontakte gefunden"
+            }
+            hint={
+              activeTab === "favorites"
+                ? "Markiere Kontakte mit dem Stern"
+                : "Füge Kontakte hinzu oder lass dir welche teilen"
+            }
+          />
         )}
       </div>
     </AppTemplate>
   );
 };
 
-interface IContact {
-  name: string;
-  number: string;
-  onClick: any;
-  favourite: boolean;
-  id?: string;
-  onToggleFavorite?: (id: string) => void;
+interface IContactRow {
+  contact: IContact;
+  onClick: () => void;
+  onToggleFavorite: (id: string) => void;
 }
 
-const Contact: FC<IContact> = ({ name, number, onClick, favourite, id, onToggleFavorite }) => {
+const ContactRow: FC<IContactRow> = ({ contact, onClick, onToggleFavorite }) => {
   const navigate = useNavigate();
-  const { locales } = useCore();
 
   const call = (e: any) => {
     e.stopPropagation();
-    post("call", { number });
+    post("call", { number: contact.number });
   };
 
   const message = (e: any) => {
     e.stopPropagation();
-    navigate("/messages", { state: { data: { number } } });
-  };
-
-  const handleToggleFavorite = (e: any) => {
-    e.stopPropagation();
-    if (id && onToggleFavorite) {
-      onToggleFavorite(id);
-    }
+    navigate("/messages", { state: { data: { number: contact.number } } });
   };
 
   return (
     <div
       onClick={onClick}
-      className="p-2 cursor-pointer flex justify-between items-center rounded-md hover:!bg-opacity-10 bg-black dark:bg-white !bg-opacity-5"
+      className="group select-none flex items-center gap-3 rounded-2xl p-2.5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
     >
-      <div className="flex gap-2 items-center">
-        <div className="flex flex-col">
-          <div className="flex items-center gap-2">
-            <h1>{name}</h1>
-            {favourite && (
-              <p className="text-yellow-500">
-                <FaStar />
-              </p>
-            )}
-          </div>
-          <p className="text-sm text-gray-400">{number}</p>
+      <Avatar
+        name={contact.name}
+        avatar={contact.profile}
+        className="!w-11 !h-11 !text-sm flex-none"
+      />
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5">
+          <p className="truncate text-[15px] font-medium">{contact.name}</p>
+          {contact.favourite && (
+            <FaStar className="flex-none text-yellow-500" size={11} />
+          )}
         </div>
+        <p className="text-[13px] text-zinc-500 dark:text-zinc-400 truncate">
+          {contact.number}
+        </p>
       </div>
 
-      <div className="flex gap-2 items-center">
-        <Tooltip title={locales?.call}>
-          <button onClick={call} className="p-1 opacity-50 hover:opacity-100">
-            <FaPhone />
-          </button>
-        </Tooltip>
-        <Tooltip title={locales?.message}>
+      <div className="flex gap-1 items-center">
+        <button
+          onClick={call}
+          className="h-8 w-8 rounded-full flex items-center justify-center text-green-500 opacity-60 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition-all"
+        >
+          <FaPhone size={13} />
+        </button>
+        <button
+          onClick={message}
+          className="h-8 w-8 rounded-full flex items-center justify-center text-blue-500 opacity-60 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition-all"
+        >
+          <FiMessageCircle size={15} />
+        </button>
+        {!contact.default && contact.id && (
           <button
-            onClick={message}
-            className="p-1 opacity-50 hover:opacity-100"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleFavorite(contact.id!);
+            }}
+            className={`h-8 w-8 rounded-full flex items-center justify-center transition-all hover:bg-black/5 dark:hover:bg-white/10 ${
+              contact.favourite
+                ? "text-yellow-500 opacity-90"
+                : "text-zinc-400 opacity-40 hover:opacity-100"
+            }`}
           >
-            <FaComment />
+            <FaStar size={13} />
           </button>
-        </Tooltip>
+        )}
       </div>
     </div>
   );
 };
+
+const EmptyState: FC<{ text: string; hint?: string }> = ({ text, hint }) => (
+  <div className="h-full flex flex-col items-center justify-center text-center text-zinc-400 gap-3 py-16">
+    <div className="h-16 w-16 rounded-2xl bg-black/5 dark:bg-white/5 flex items-center justify-center">
+      <FaUserFriends className="opacity-40" size={24} />
+    </div>
+    <div>
+      <p className="text-sm font-medium">{text}</p>
+      {hint && <p className="text-xs opacity-70 mt-1">{hint}</p>}
+    </div>
+  </div>
+);
 
 export default Contacts;

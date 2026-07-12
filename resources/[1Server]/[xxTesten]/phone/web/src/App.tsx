@@ -24,6 +24,7 @@ import Wallet from "./apps/Wallet";
 import Blackmarket from "./apps/Blackmarket";
 import Payphone from "./components/Payphone";
 import SimTopup from "./components/SimTopup";
+import ContactShare from "./components/ContactShare";
 
 const App = () => {
   const location = useLocation();
@@ -523,6 +524,9 @@ const App = () => {
 
             {/* Aufladekarte benutzt: SIM-Auswahl fuer Guthaben-Aufladung */}
             <SimTopup />
+
+            {/* Eingehende Kontakt-Freigabe (AirDrop-Stil) */}
+            <ContactShare />
 
             {/* Voicemail Interface - innerhalb des Telefon-Bildschirms */}
             {voicemailActive && voicemailData && (

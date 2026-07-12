@@ -8,13 +8,15 @@ import {
   FaCoins,
   FaEyeSlash,
   FaImage,
+  FaMobileAlt,
   FaMoon,
   FaPlane,
   FaSimCard,
   FaSpinner,
   FaSun,
 } from "react-icons/fa";
-import AppTemplate, { AppHeader, Splitter } from "../../components/AppTemplate";
+import AppTemplate, { AppHeader, Modal, Splitter } from "../../components/AppTemplate";
+import { apiGetDeviceName, apiSetDeviceName } from "../Contacts/lib";
 import Avatar from "../../components/Avatar";
 import { IPageElement, Pages } from "../../components/Pages";
 import { post } from "../../lib/post";
@@ -65,6 +67,24 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
   } = useCore();
 
   const [profile, setProfile] = useState<any>(null);
+
+  // Handy-Name (Kontakt-Freigabe): Anzeige + Bearbeiten im Modal
+  const [deviceNameModal, setDeviceNameModal] = useState(false);
+  const [deviceName, setDeviceName] = useState("");
+  const [deviceNameFallback, setDeviceNameFallback] = useState("");
+
+  const openDeviceName = () => {
+    apiGetDeviceName().then((res) => {
+      setDeviceName(res?.name || "");
+      setDeviceNameFallback(res?.fallback || "");
+    });
+    setDeviceNameModal(true);
+  };
+
+  const saveDeviceName = () => {
+    apiSetDeviceName(deviceName.trim());
+    setDeviceNameModal(false);
+  };
 
   const handleFlightChange = (e: any) => {
     post("setSetting", { key: "flightMode", value: e.target.checked });
@@ -186,6 +206,14 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
             {locales?.simCards || "SIM-Karten"}
           </MenuButton>
           <MenuButton
+            icon={<FaMobileAlt />}
+            onClick={openDeviceName}
+            color={"bg-sky-500"}
+            isMenu={true}
+          >
+            {locales?.deviceName || "Handy-Name"}
+          </MenuButton>
+          <MenuButton
             icon={<FaBell />}
             onClick={() => setPage("notifications")}
             color={"bg-fuchsia-400"}
@@ -224,6 +252,33 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
           </MenuButton>
         </div>
       </div>
+
+      {/* Handy-Name bearbeiten (Kontakt-Freigabe) */}
+      <Modal isOpen={deviceNameModal} close={() => setDeviceNameModal(false)}>
+        <h1 className="text-lg font-semibold mb-1">
+          {locales?.deviceName || "Handy-Name"}
+        </h1>
+        <p className="text-sm opacity-60 mb-3">
+          {locales?.deviceNameDesc ||
+            "So sehen dich andere beim Kontakt teilen"}
+        </p>
+        <input
+          className="w-full rounded-xl bg-black/5 dark:bg-white/5 p-2 px-3 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:ring-2 hover:bg-black/10 dark:hover:bg-white/10 transition-all ring-blue-400 outline-none font-medium"
+          placeholder={
+            deviceNameFallback ||
+            locales?.deviceNamePlaceholder ||
+            "z.B. Max' Handy"
+          }
+          maxLength={50}
+          value={deviceName}
+          onChange={(e) => setDeviceName(e.target.value)}
+        />
+        <div className="grid gap-1 mt-3">
+          <button className="btn" onClick={saveDeviceName}>
+            {locales?.save || "Speichern"}
+          </button>
+        </div>
+      </Modal>
     </AppTemplate>
   );
 };

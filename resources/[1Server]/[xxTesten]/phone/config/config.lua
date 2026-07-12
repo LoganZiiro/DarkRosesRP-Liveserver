@@ -45,6 +45,14 @@ Config.DefaultContacts = {
   { name = "Medic", number = "medic" }
 }
 
+-- Kontakt-Freigabe (AirDrop-Stil)
+-- Spieler koennen ihre Nummer + Handy-Namen an Handys in der Naehe senden.
+Config.ContactShare = {
+  range = 10.0,        -- Reichweite in Metern, in der Handys sichtbar sind
+  requestTimeout = 60, -- Sekunden, bis eine Freigabe-Anfrage verfaellt
+  cooldown = 3         -- Sekunden Wartezeit zwischen zwei Sendeversuchen
+}
+
 -- Ringtones
 -- Add ringtones in dist/sounds/ringtones & public/sounds/ringtones
 -- id = Unique ID

@@ -20,6 +20,34 @@ Locales = {
     contactImage = 'Contact Image',
     deleteContact = 'Sure you wanna do this?',
 
+    -- Kontakt-Freigabe (AirDrop-Stil)
+    shareContact = 'Kontakt teilen',
+    shareVisibleAs = 'Sichtbar als',
+    shareNearbyDevices = 'Geräte in der Nähe',
+    shareNoDevices = 'Keine Handys in der Nähe',
+    shareNoDevicesDesc = 'Andere Spieler müssen eine aktive SIM haben und in der Nähe sein.',
+    shareSearching = 'Suche nach Handys...',
+    shareSent = 'Gesendet',
+    shareSending = 'Senden...',
+    shareIncomingTitle = 'Kontakt-Freigabe',
+    shareIncomingText = 'möchte dir einen Kontakt senden',
+    shareIncomingNotify = '%s möchte dir einen Kontakt senden - öffne dein Handy',
+    shareAddContact = 'Zu Kontakten hinzufügen',
+    shareDecline = 'Ablehnen',
+    shareSaved = 'Kontakt gespeichert',
+    shareAlreadyExists = 'Nummer ist bereits in deinen Kontakten',
+    shareAcceptedNotify = '%s hat deinen Kontakt gespeichert',
+    shareDeclinedNotify = '%s hat deine Kontakt-Freigabe abgelehnt',
+    shareExpired = 'Anfrage abgelaufen',
+    shareNoSim = 'Keine aktive SIM-Karte',
+    shareTooFar = 'Das Handy ist nicht mehr in der Nähe',
+    shareNameHint = 'Der Name deines Handys lässt sich in den Einstellungen ändern.',
+
+    -- Handy-Name (Einstellungen)
+    deviceName = 'Handy-Name',
+    deviceNameDesc = 'So sehen dich andere beim Kontakt teilen',
+    deviceNamePlaceholder = 'z.B. Max\' Handy',
+
     -- messages app
     messagesTitle = 'Messages',
     searchMessages = 'Search messages...',
