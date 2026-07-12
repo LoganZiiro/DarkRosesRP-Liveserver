@@ -114,6 +114,39 @@ Config.PrepaidSystem = {
   },
 }
 
+-- Batterie-System
+-- Das Handy hat einen Akku, der sich ueber Spielzeit entlaedt. Bei 0% laesst sich
+-- das Handy nicht mehr oeffnen und Anrufe/Benachrichtigungen kommen nicht mehr an.
+-- Aufladen: Ladeitem benutzen (z.B. Powerbank) oder im Fahrzeug auf das
+-- Ladesymbol (Blitz) in der Statusleiste klicken.
+Config.BatterySystem = {
+  enabled = true, -- komplettes Batterie-System ein-/ausschalten
+
+  -- Akkulaufzeit: Minuten Spielzeit von 100% bis 0%
+  fullBatteryMinutes = 600, -- Standard: 10 Stunden
+  openDrainMultiplier = 2.0, -- Akku entlaedt sich x-fach so schnell, solange das Handy offen ist (1.0 = kein Unterschied)
+
+  -- Anzeige-Farben in der Statusleiste
+  orangeAt = 25, -- unter diesem Wert wird die Batterie-Anzeige orange
+  redAt = 10, -- unter diesem Wert wird die Batterie-Anzeige rot
+
+  lowBatteryNotifyAt = 10, -- einmalige Warnung, wenn der Akku unter diesen Wert faellt (0 = keine Warnung)
+
+  -- Ladeitems: Item benutzen -> Akku wird um "percent" aufgeladen
+  -- remove = true -> Item wird beim Benutzen verbraucht, false -> Item bleibt im Inventar
+  -- WICHTIG: Die Item-Namen muessen als Items im Inventar/Shop existieren!
+  chargeItems = {
+    { item = "powerbank", percent = 50, remove = true, label = "Powerbank" },
+    { item = "phone_charger", percent = 100, remove = true, label = "Ladegeraet" },
+  },
+
+  -- Laden im Fahrzeug: Ladesymbol in der Statusleiste anklicken (nur im Fahrzeug sichtbar)
+  vehicleCharging = {
+    enabled = true,
+    percentPerMinute = 20.0, -- Ladegeschwindigkeit in % pro Minute
+  },
+}
+
 -- Telefonzellen (Payphones)
 Config.Payphone = {
   enabled = true,

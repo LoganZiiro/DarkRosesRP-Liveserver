@@ -24,6 +24,8 @@ interface ICoreContext {
   scale: number;
   playerId: string | null;
   downloads: any;
+  battery: { level: number; charging: boolean; canCharge: boolean } | null;
+  batteryConfig: any;
   uiPosition: {
     x: number;
     y: number;
@@ -54,6 +56,8 @@ interface ICoreContext {
   setDownloads: (downloads: any) => void;
   setUIPosition: (position: { x: number; y: number }) => void;
   setUIScale: (scale: number) => void;
+  setBattery: (battery: any) => void;
+  setBatteryConfig: (config: any) => void;
 }
 
 const CoreContext = createContext<ICoreContext | null>(null);
@@ -86,6 +90,8 @@ const CoreProvider: FC = ({ children }) => {
   const [downloads, setDownloads] = useState<any>([]);
   const [uiPosition, setUIPosition] = useState({ x: 0, y: 0 });
   const [uiScale, setUIScale] = useState(1);
+  const [battery, setBattery] = useState<any>(null);
+  const [batteryConfig, setBatteryConfig] = useState<any>(null);
 
   function changeBackground(background: string, save: boolean = true) {
     if (!background) return;
@@ -239,6 +245,10 @@ const CoreProvider: FC = ({ children }) => {
         setUIPosition,
         uiScale,
         setUIScale,
+        battery,
+        setBattery,
+        batteryConfig,
+        setBatteryConfig,
       }}
     >
       {children}

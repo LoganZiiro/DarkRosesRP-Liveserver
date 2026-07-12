@@ -21,6 +21,12 @@ function OpenPhone()
   if Phone.Locked then return end
   if PayphoneActive then return end -- kein Handy, waehrend die Telefonzelle benutzt wird
 
+  -- Akku leer -> Handy laesst sich nicht oeffnen (apps/battery/cl_battery.lua)
+  if IsBatteryEmpty and IsBatteryEmpty() then
+    ShowBatteryEmptyHint()
+    return
+  end
+
   if not Phone.Setup then
     BootPhone()
     return
@@ -159,6 +165,7 @@ end
 function Notify(notification)
   if not Phone.Loaded then return end
   if not Phone.Setup then return end
+  if IsBatteryEmpty and IsBatteryEmpty() then return end -- Akku leer -> Handy ist "aus"
 
   SendNUIMessage({
     type = "notify",
@@ -200,7 +207,9 @@ function BootPhone(loadedSettings)
     settings = settings,
     locales = Locales,
     balance = Phone.Balance,
-    balanceConfig = Config.BalanceSystem
+    balanceConfig = Config.BalanceSystem,
+    battery = GetBatteryData and GetBatteryData() or nil,
+    batteryConfig = Config.BatterySystem
   })
 
   SendNUIMessage({

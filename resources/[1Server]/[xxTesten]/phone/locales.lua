@@ -283,5 +283,15 @@ Locales = {
     simTopupDone = '%s$ Guthaben aufgeladen',
     simTopupTitle = 'Guthaben aufladen',
     simTopupChoose = 'Wähle die SIM-Karte, die aufgeladen werden soll',
-    simCancel = 'Abbrechen'
+    simCancel = 'Abbrechen',
+
+    -- batterie system
+    batteryTitle = 'Akku',
+    batteryEmpty = 'Der Handy-Akku ist leer',
+    batteryLow = 'Der Handy-Akku ist fast leer (%s%%)',
+    batteryCharged = 'Akku um %s%% aufgeladen',
+    batteryAlreadyFull = 'Der Akku ist bereits voll',
+    batteryChargeItemGone = 'Ladeitem nicht mehr im Inventar',
+    batteryChargeStart = 'Handy laden',
+    batteryChargeStop = 'Laden beenden'
 }

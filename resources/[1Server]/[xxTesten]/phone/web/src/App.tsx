@@ -60,6 +60,8 @@ const App = () => {
     setUIPosition,
     uiScale,
     setUIScale,
+    setBattery,
+    setBatteryConfig,
   } = useCore();
   const { notifications, notify } = useNotifications();
 
@@ -248,6 +250,10 @@ const App = () => {
       setSettings(data.settings, data.ringtones);
       setPlayerId(data.id);
       setLocales(data.locales);
+      setBatteryConfig(data.batteryConfig || null);
+      setBattery(data.battery || null);
+    } else if (data.type === "updateBattery") {
+      setBattery(data.data || null);
     } else if (data.type === "sync") {
       setSyncing(data.toggle);
       if (!data.toggle) {
@@ -366,6 +372,10 @@ const App = () => {
         devApps.push({ id: key, name: key });
       });
       setApps(devApps);
+
+      // Batterie-Anzeige im Dev-Preview testbar machen
+      setBatteryConfig({ enabled: true, orangeAt: 25, redAt: 10 });
+      setBattery({ level: 80, charging: false, canCharge: true });
     }
   }, []);
 
