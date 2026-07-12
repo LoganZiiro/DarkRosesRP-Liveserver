@@ -293,5 +293,10 @@ Locales = {
     batteryAlreadyFull = 'Der Akku ist bereits voll',
     batteryChargeItemGone = 'Ladeitem nicht mehr im Inventar',
     batteryChargeStart = 'Handy laden',
-    batteryChargeStop = 'Laden beenden'
+    batteryChargeStop = 'Laden beenden',
+
+    -- homescreen bearbeiten (Long-Press auf eine App)
+    homeEditDone = 'Fertig',
+    folderDefaultName = 'Ordner',
+    folderNamePlaceholder = 'Ordnername'
 }

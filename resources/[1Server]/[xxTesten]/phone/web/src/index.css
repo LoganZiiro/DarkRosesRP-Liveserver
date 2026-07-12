@@ -8,6 +8,30 @@ body {
   overflow: hidden;
 }
 
+/* Homescreen-Bearbeitungsmodus: Apps wackeln wie bei iOS.
+   Liegt auf einem inneren Wrapper, damit die Rotation nicht mit den
+   framer-motion Layout-Transforms der Kachel kollidiert. */
+@keyframes app-wiggle {
+  0% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(2.4deg);
+  }
+  100% {
+    transform: rotate(-2.4deg);
+  }
+}
+
+.app-wiggle {
+  animation: app-wiggle 0.32s ease-in-out infinite;
+}
+
+.app-wiggle-alt {
+  animation-duration: 0.28s;
+  animation-direction: reverse;
+}
+
 .case {
   position: absolute;
   z-index: 999;
