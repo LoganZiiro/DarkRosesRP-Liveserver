@@ -143,11 +143,22 @@ local function getWalletPayload(identifier)
   local wallet = CryptoGetWallet(identifier)
   if not wallet then return nil end
 
-  local transactions = dbFetchAll([[
+  local rows = dbFetchAll([[
     SELECT amount, label, UNIX_TIMESTAMP(created_at) AS time
     FROM homelands_crypto_transactions
     WHERE wallet_id = @wallet_id ORDER BY id DESC LIMIT 40
   ]], { ["@wallet_id"] = wallet.id })
+
+  -- DECIMAL-Spalten koennen als String ankommen -> immer in Zahlen umwandeln,
+  -- sonst crasht die UI beim Formatieren
+  local transactions = {}
+  for _, row in ipairs(rows) do
+    transactions[#transactions + 1] = {
+      amount = tonumber(row.amount) or 0,
+      label = row.label,
+      time = tonumber(row.time) or 0
+    }
+  end
 
   return {
     address = wallet.address,

@@ -69,7 +69,7 @@ const Blackmarket = () => {
       .then((res: any) => {
         if (res) {
           setOrders(Array.isArray(res.orders) ? res.orders : []);
-          setBalance(res.balance || 0);
+          setBalance(Number(res.balance) || 0);
         }
         setLoaded(true);
       })
@@ -215,7 +215,7 @@ const Blackmarket = () => {
           balance={balance}
           onDone={(res) => {
             setOrders(Array.isArray(res.orders) ? res.orders : []);
-            setBalance(res.balance || 0);
+            setBalance(Number(res.balance) || 0);
             setOrderItem(null);
             setTab("orders");
           }}

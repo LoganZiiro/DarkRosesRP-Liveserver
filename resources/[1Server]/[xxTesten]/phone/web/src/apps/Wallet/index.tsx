@@ -42,13 +42,33 @@ interface WWallet {
 }
 
 // 1.5000 -> "1,5", 2.0000 -> "2" (deutsches Dezimalkomma)
-export const fmtCoins = (value: number): string => {
-  const str = (value || 0).toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+// Robust gegen Strings/undefined aus der Lua-Bruecke (DECIMAL kommt teils als String)
+export const fmtCoins = (value: number | string): string => {
+  const num = typeof value === "number" ? value : parseFloat(value as string);
+  const safe = isNaN(num) ? 0 : num;
+  const str = safe.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
   return str === "" || str === "-" ? "0" : str.replace(".", ",");
 };
 
 const fmtMoney = (value: number): string =>
-  "$" + Math.floor(value || 0).toLocaleString("de-DE");
+  "$" + Math.floor(Number(value) || 0).toLocaleString("de-DE");
+
+// FiveM/Lua serialisiert leere Tabellen als {} statt [] und DECIMAL-Werte
+// teils als String -> Payload vor dem Rendern absichern, sonst crasht React
+const normalizeWallet = (res: any): WWallet | null => {
+  if (!res || !res.config || !res.address) return null;
+  const txs = Array.isArray(res.transactions) ? res.transactions : [];
+  return {
+    address: res.address,
+    balance: Number(res.balance) || 0,
+    config: res.config,
+    transactions: txs.map((tx: any) => ({
+      amount: Number(tx.amount) || 0,
+      label: tx.label || "",
+      time: Number(tx.time) || 0,
+    })),
+  };
+};
 
 const Wallet = () => {
   const { flightMode } = useCore();
@@ -60,7 +80,7 @@ const Wallet = () => {
   const loadWallet = () => {
     post("wallet:get")
       .then((res: any) => {
-        if (res) setWallet(res);
+        setWallet(normalizeWallet(res));
         setLoaded(true);
       })
       .catch(() => setLoaded(true));
@@ -223,7 +243,7 @@ const Wallet = () => {
             close={() => setModal(null)}
             cfg={cfg}
             onDone={(w) => {
-              setWallet(w);
+              setWallet(normalizeWallet(w) || wallet);
               setModal(null);
             }}
           />
@@ -233,7 +253,7 @@ const Wallet = () => {
             cfg={cfg}
             balance={wallet.balance}
             onDone={(w) => {
-              setWallet(w);
+              setWallet(normalizeWallet(w) || wallet);
               setModal(null);
             }}
           />
@@ -243,7 +263,7 @@ const Wallet = () => {
             cfg={cfg}
             balance={wallet.balance}
             onDone={(w) => {
-              setWallet(w);
+              setWallet(normalizeWallet(w) || wallet);
               setModal(null);
             }}
           />
