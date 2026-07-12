@@ -128,6 +128,15 @@ Config.Apps = {
     description = "Der Klassiker mit Biss! Steuere deine Schlange, sammle Futter und werde immer länger. Vorsicht vor den Kreissägeblättern – ein Treffer bedeutet Game Over. Miss dich im Leaderboard mit ganz Los Santos!",
   },
   {
+    id = "guessit",
+    name = "Guess it ?",
+    default = false,
+    category = "game",
+    price = 0,
+    publisher = "cOS Games",
+    description = "Errate das geheime Wort mit 5 Buchstaben in nur sechs Versuchen! Grün bedeutet richtiger Buchstabe am richtigen Platz, Gelb bedeutet richtiger Buchstabe am falschen Platz. Je weniger Versuche, desto mehr Punkte – miss dich im Leaderboard mit ganz Los Santos!",
+  },
+  {
     id = "needit",
     name = "Need it ?",
     default = false,

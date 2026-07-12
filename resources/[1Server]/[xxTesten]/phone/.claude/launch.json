@@ -4,9 +4,9 @@
     {
       "name": "phone-web",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "3000"],
+      "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "3010"],
       "cwd": "web",
-      "port": 3000
+      "port": 3010
     },
     {
       "name": "phone-ui-preview",

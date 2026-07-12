@@ -4,6 +4,7 @@ import Calculator from "./apps/Calculator";
 import Camera from "./apps/Camera";
 import Contacts from "./apps/Contacts";
 import Gallery from "./apps/Gallery";
+import GuessIt from "./apps/GuessIt";
 import Instagram from "./apps/Instagram";
 import Lovely from "./apps/Lovely";
 import Mail from "./apps/Mail";
@@ -34,6 +35,7 @@ export const elements: { [key: string]: ReactElement } = {
   ["appstore"]: <AppStore />,
   ["stack"]: <Stack />,
   ["sneaky"]: <Sneaky />,
+  ["guessit"]: <GuessIt />,
   ["needit"]: <NeedIt />,
   ["settings"]: <Settings />,
   ["voicemail"]: <Voicemail setPage={() => {}} args={{}} />,
