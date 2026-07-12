@@ -221,6 +221,19 @@ function PayphoneEndCall(src, callid, missed, reason)
     stopRinging(pc.toBoxId)
   end
 
+  -- Klingelndes Handy: Sound fuer Umstehende beenden (apps/phone)
+  if StopNearbyRingForCall then
+    StopNearbyRingForCall(callid)
+  end
+
+  -- Gespraechsdauer + bisherige Handy-Kosten fuer die Anrufliste
+  -- (vor FinishCallBilling berechnen, das raeumt den Timer weg)
+  local duration = 0
+  if wasConnected and pc.connectedAt then
+    duration = os.time() - pc.connectedAt
+  end
+  local phoneCost = (duration > 0 and GetCallCost) and GetCallCost(callid) or 0
+
   -- Handy-Minutenabrechnung abschliessen (falls ein Handy die Zelle angerufen hat)
   if FinishCallBilling then
     FinishCallBilling(callid)
@@ -257,7 +270,7 @@ function PayphoneEndCall(src, callid, missed, reason)
     TriggerClientEvent("phone:endCall", pc.callerSrc, callid)
     local callerPhone = GetPlayerPhone(pc.callerSrc)
     if callerPhone and call then
-      callerPhone.addToCallhistory(call.to, os.time(), false, false, true)
+      callerPhone.addToCallhistory(call.to, os.time(), false, false, true, duration, phoneCost, true)
     end
   end
 
@@ -266,7 +279,7 @@ function PayphoneEndCall(src, callid, missed, reason)
     TriggerClientEvent("phone:endCall", pc.toSrc, callid)
     local targetPhone = GetPlayerPhone(pc.toSrc)
     if targetPhone and call then
-      targetPhone.addToCallhistory(call.started, os.time(), not wasConnected, false, wasConnected)
+      targetPhone.addToCallhistory(call.started, os.time(), not wasConnected, false, wasConnected, duration, 0, false)
     end
   end
 end
@@ -278,6 +291,7 @@ function PayphoneAnswerFromMobile(src, callid)
   if pc.toSrc ~= src then return end
 
   pc.connected = true
+  pc.connectedAt = os.time()
 
   TriggerClientEvent("phone:answerCall", src, callid)
   connectVoice(src, pc.fromSrc, callid)
@@ -508,6 +522,7 @@ Phone.API.RegisterServerEvent("payphone:answer", function(src)
   stopRinging(s.boxId)
 
   pc.connected = true
+  pc.connectedAt = os.time()
   pc.answeredBy = src
   s.callid = callid
 

@@ -53,6 +53,15 @@ Config.ContactShare = {
   cooldown = 3         -- Sekunden Wartezeit zwischen zwei Sendeversuchen
 }
 
+-- Klingelndes Handy fuer Umstehende
+-- Spieler im Umkreis hoeren den Klingelton eines eingehenden Anrufs
+-- (Lautstaerke nimmt mit der Entfernung ab). Klingelt das Handy nicht
+-- (z.B. Akku leer), hoeren Umstehende auch nichts.
+Config.RingSound = {
+  enabled = true,
+  distance = 15.0, -- Umkreis in Metern, in dem das Klingeln zu hoeren ist
+}
+
 -- Ringtones
 -- Add ringtones in dist/sounds/ringtones & public/sounds/ringtones
 -- id = Unique ID

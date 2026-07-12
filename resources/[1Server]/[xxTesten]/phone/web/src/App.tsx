@@ -23,6 +23,7 @@ import NullApp from "./apps/Null";
 import Wallet from "./apps/Wallet";
 import Blackmarket from "./apps/Blackmarket";
 import Payphone from "./components/Payphone";
+import NearbyRing from "./components/NearbyRing";
 import SimTopup from "./components/SimTopup";
 import ContactShare from "./components/ContactShare";
 
@@ -409,6 +410,9 @@ const App = () => {
         <BigView />
 
         <Payphone />
+
+        {/* Klingelnde Handys in der Naehe (Config.RingSound) */}
+        <NearbyRing />
 
         {/* Das Handy bleibt dauerhaft gemountet und faehrt beim Schliessen nur
             aus dem Bild — so bleiben App-Zustand, Texteingaben und Scroll-

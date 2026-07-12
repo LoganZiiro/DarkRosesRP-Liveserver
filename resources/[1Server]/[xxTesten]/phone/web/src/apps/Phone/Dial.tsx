@@ -11,8 +11,19 @@ const SECRET_CODES: { [code: string]: string } = {
   "#06#": "/hidden",
 };
 
+// Buchstaben unter den Ziffern (iOS-Stil)
+const KEY_LETTERS: { [key: string]: string } = {
+  "2": "ABC",
+  "3": "DEF",
+  "4": "GHI",
+  "5": "JKL",
+  "6": "MNO",
+  "7": "PQRS",
+  "8": "TUV",
+  "9": "WXYZ",
+};
+
 const DialPage: FC<IPageElement> = () => {
-  const numbers = [];
   const [number, setNumber] = useState("");
   const { locales } = useCore();
   const navigate = useNavigate();
@@ -40,78 +51,85 @@ const DialPage: FC<IPageElement> = () => {
     post("call", { number });
   };
 
-  for (var i = 1; i <= 9; i++) {
-    numbers.push(
-      <Number key={i} number={i} onClick={(num) => addNumber(num)} />
-    );
-  }
-
-  numbers.push(
-    <Number
-      key={"star"}
-      number={"*"}
-      onClick={() => addNumber("*")}
-      color="!text-xl"
-    />
-  );
-  numbers.push(<Number onClick={() => addNumber(0)} key={0} number={0} />);
-  numbers.push(
-    <Number
-      key={"hash"}
-      number={"#"}
-      onClick={() => addNumber("#")}
-      color="!text-xl"
-    />
-  );
-  numbers.push(<div key={"spacer"} className="w-16 h-16" />);
-  numbers.push(
-    <Number
-      key={"call"}
-      onClick={callNumber}
-      number={<FaPhone />}
-      color="!bg-green-600 !bg-opacity-100 hover:!bg-opacity-75"
-    />
-  );
-  numbers.push(
-    <Number
-      key={"del"}
-      number={<FaBackspace />}
-      onClick={removeNumber}
-      color="!bg-red-500 !bg-opacity-100 hover:!bg-opacity-75"
-    />
-  );
+  const keys: (number | string)[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, "*", 0, "#"];
 
   return (
-    <AppTemplate className="px-5 pt-10 absolute">
-      <div className="h-full flex flex-col items-center pt-[2rem] gap-[2.5rem]">
-        <div className="text-3xl h-[1rem] flex items-center select-none">
+    <AppTemplate className="px-5 pt-10 pb-[7rem] absolute flex flex-col">
+      <div className="flex-1 flex flex-col items-center justify-end gap-6">
+        {/* Nummern-Anzeige */}
+        <div className="h-[3.5rem] flex items-center justify-center select-none">
           {number ? (
-            number
+            <p className="text-[2rem] font-light tracking-wider leading-none">
+              {number}
+            </p>
           ) : (
-            <p className="opacity-30 text-2xl">{locales?.enterNumber}</p>
+            <p className="opacity-30 text-xl">{locales?.enterNumber}</p>
           )}
         </div>
-        <div className="flex flex-wrap justify-center gap-5">{numbers}</div>
+
+        {/* Waehltasten */}
+        <div className="grid grid-cols-3 gap-x-6 gap-y-3.5 pb-2">
+          {keys.map((key) => (
+            <Key
+              key={key}
+              onClick={() => addNumber(key)}
+              label={
+                <>
+                  <span
+                    className={`leading-none ${
+                      typeof key === "number" ? "text-2xl" : "text-xl"
+                    } font-light`}
+                  >
+                    {key}
+                  </span>
+                  {KEY_LETTERS[String(key)] && (
+                    <span className="text-[8px] tracking-[0.15em] opacity-50 font-semibold mt-0.5">
+                      {KEY_LETTERS[String(key)]}
+                    </span>
+                  )}
+                </>
+              }
+            />
+          ))}
+
+          {/* Untere Reihe: Platzhalter / Anrufen / Loeschen */}
+          <div className="w-[3.75rem] h-[3.75rem]" />
+          <Key
+            onClick={callNumber}
+            className="!bg-green-500 hover:!bg-green-400 text-white shadow-lg shadow-green-500/30"
+            label={<FaPhone className="text-xl" />}
+          />
+          <div className="w-[3.75rem] h-[3.75rem] flex items-center justify-center">
+            {number.length > 0 && (
+              <button
+                onClick={removeNumber}
+                className="h-full w-full rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 active:scale-90 transition-all"
+              >
+                <FaBackspace className="text-xl" />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </AppTemplate>
   );
 };
 
-interface INumber {
-  number: number | string | ReactElement;
-  color?: string;
-  onClick: (num: any) => void;
+interface IKey {
+  label: ReactElement;
+  className?: string;
+  onClick: () => void;
 }
 
-const Number: FC<INumber> = ({ number, color, onClick }) => {
-  return (
-    <div
-      onClick={() => onClick(number)}
-      className={`rounded-full select-none cursor-pointer hover:!bg-opacity-10 bg-black w-16 h-16 flex items-center justify-center dark:bg-white !bg-opacity-5 ${color}`}
-    >
-      {number}
-    </div>
-  );
-};
+const Key: FC<IKey> = ({ label, className, onClick }) => (
+  <button
+    onClick={onClick}
+    className={`w-[3.75rem] h-[3.75rem] rounded-full select-none cursor-pointer flex flex-col items-center justify-center bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 active:scale-90 transition-all ${
+      className || ""
+    }`}
+  >
+    {label}
+  </button>
+);
 
 export default DialPage;

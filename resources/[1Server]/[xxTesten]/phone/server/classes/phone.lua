@@ -229,8 +229,8 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
     return self.callHistory
   end
 
-  self.addToCallhistory = function(number, time, missed, hidden, read)
-    self.callHistory[#self.callHistory + 1] = { id = #self.callHistory + 1, number = number, hidden = hidden, time = time, missed = missed, read = read }
+  self.addToCallhistory = function(number, time, missed, hidden, read, duration, cost, outgoing)
+    self.callHistory[#self.callHistory + 1] = { id = #self.callHistory + 1, number = number, hidden = hidden, time = time, missed = missed, read = read, duration = duration or 0, cost = cost or 0, outgoing = outgoing or false }
   end
 
   self.deleteCallLog = function(id)

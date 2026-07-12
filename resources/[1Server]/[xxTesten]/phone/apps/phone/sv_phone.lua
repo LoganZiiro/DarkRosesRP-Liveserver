@@ -3,6 +3,71 @@ CallID = 0
 CallTimers = {} -- Track call durations and costs
 GroupCalls = {} -- Track group call participants
 VoicemailTimers = {} -- Track voicemail recording timers
+RingingPhones = {} -- [src] = callid, Handys die gerade hoerbar klingeln (Config.RingSound)
+
+-- Bisher angefallene Kosten eines laufenden Anrufs (angefangene Minuten * Minutenpreis).
+-- Muss VOR FinishCallBilling aufgerufen werden (auch von apps/payphone genutzt).
+function GetCallCost(callid)
+  if not Config.BalanceSystem.enabled or not CallTimers[callid] then
+    return 0
+  end
+
+  local minutes = math.ceil((os.time() - CallTimers[callid].startTime) / 60)
+  if minutes < 1 then minutes = 1 end
+  return minutes * Config.BalanceSystem.callCostPerMinute
+end
+
+-- ========== Klingeln fuer Umstehende (Config.RingSound) ==========
+
+local function GetRingtoneFile(phone)
+  local id = phone and phone.settings and phone.settings.ringtone
+  for _, rt in pairs(Config.Ringtones or {}) do
+    if rt.id == id then
+      return rt.file
+    end
+  end
+  return Config.Ringtones and Config.Ringtones[1] and Config.Ringtones[1].file or "ringtones/rick.mp3"
+end
+
+-- Klingeln eines Spielers beenden (auch von apps/payphone genutzt)
+function StopNearbyRing(src, callid)
+  if not src then return end
+  if RingingPhones[src] and (not callid or RingingPhones[src] == callid) then
+    RingingPhones[src] = nil
+    TriggerClientEvent("phone:nearbyRing", -1, src, false)
+  end
+end
+
+-- Alle zu einem Anruf klingelnden Handys stoppen
+function StopNearbyRingForCall(callid)
+  for src, cid in pairs(RingingPhones) do
+    if cid == callid then
+      StopNearbyRing(src, cid)
+    end
+  end
+end
+
+-- Der angerufene Client meldet, dass sein Handy tatsaechlich klingelt
+-- (klingelt nicht bei leerem Akku o.ae. -> dann auch kein Sound fuer Umstehende)
+Phone.API.RegisterServerEvent("phone:ringingStarted", function(source, callid)
+  if not Config.RingSound or not Config.RingSound.enabled then return end
+
+  local call = Calls[callid]
+  if not call or call.answeredAt then return end
+
+  local phone = GetPlayerPhone(source)
+  if not phone then return end
+
+  -- Nur der tatsaechlich angerufene Spieler darf das Klingeln ausloesen
+  if call.to ~= phone.getNumber() then return end
+
+  RingingPhones[source] = callid
+  TriggerClientEvent("phone:nearbyRing", -1, source, true, GetRingtoneFile(phone))
+end)
+
+AddEventHandler("playerDropped", function()
+  StopNearbyRing(source)
+end)
 
 Phone.API.RegisterServerEvent("phone:getNotifications", function(source)
   local phone = GetPlayerPhone(source)
@@ -169,10 +234,18 @@ Phone.API.RegisterServerEvent("phone:answerCall", function(source, callid)
     return
   end
 
+  -- Umstehende hoeren das Klingeln nicht mehr, sobald abgenommen wird
+  StopNearbyRing(source, callid)
+
   -- Telefonzellen-Anruf: eigene Behandlung (apps/payphone)
   if call.payphone then
     PayphoneAnswerFromMobile(source, callid)
     return
+  end
+
+  -- Startzeitpunkt des Gespraechs fuer Dauer/Kosten in der Anrufliste
+  if not call.answeredAt then
+    call.answeredAt = os.time()
   end
 
   -- Cancel voicemail timer if call is answered
@@ -277,6 +350,9 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
     return
   end
 
+  -- Klingeln fuer Umstehende beenden
+  StopNearbyRingForCall(callid)
+
   -- Telefonzellen-Anruf: eigene Behandlung (apps/payphone)
   if call.payphone then
     PayphoneEndCall(source, callid, missed)
@@ -356,12 +432,20 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
     target = GetPlayerPhone(GetPlayerFromPhone(call.to))
   end
 
+  -- Gespraechsdauer + Kosten (Anrufer) fuer die Anrufliste
+  -- (muss vor FinishCallBilling berechnet werden, das raeumt den Timer weg)
+  local duration = 0
+  if call.answeredAt then
+    duration = os.time() - call.answeredAt
+  end
+  local callerCost = duration > 0 and GetCallCost(callid) or 0
+
   if startedCall then
-    phone.addToCallhistory(call.to, os.time(), false, false, true)
+    phone.addToCallhistory(call.to, os.time(), false, false, true, duration, callerCost, true)
 
     if target then
-      target.addToCallhistory(call.started, os.time(), missed, phone and phone.settings.hideNumber or false, not missed)
-      
+      target.addToCallhistory(call.started, os.time(), missed, phone and phone.settings.hideNumber or false, not missed, duration, 0, false)
+
       -- If call was missed, trigger voicemail
       if missed and Config.MailboxSystem.enabled and Config.MailboxSystem.voicemailEnabled then
         print("[Voicemail] Call missed, triggering voicemail for call " .. callid)
@@ -369,7 +453,7 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
       end
     end
   else
-    phone.addToCallhistory(call.started, os.time(), missed, target and target.settings.hideNumber or false, not missed)
+    phone.addToCallhistory(call.started, os.time(), missed, target and target.settings.hideNumber or false, not missed, duration, 0, false)
 
     if target then
       if Config.VOIP == 'yaca' then
@@ -379,7 +463,7 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
       elseif Config.VOIP:match('salt') then
         exports[Config.VOIP]:RemovePlayerFromCall(callid, target.source)
       end
-      target.addToCallhistory(call.to, os.time(), false, false, true)
+      target.addToCallhistory(call.to, os.time(), false, false, true, duration, callerCost, true)
     end
   end
 
@@ -540,7 +624,16 @@ function GetCallHistory(phone)
     if v.hidden then
       contact.name = 'Unknown Number'
     end
-    formattedCalls[#formattedCalls + 1] = { id = v.id, contact = contact, hidden = v.hidden, date = v.time, missed = v.missed }
+    formattedCalls[#formattedCalls + 1] = {
+      id = v.id,
+      contact = contact,
+      hidden = v.hidden,
+      date = v.time,
+      missed = v.missed,
+      duration = v.duration or 0,
+      cost = v.cost or 0,
+      outgoing = v.outgoing or false
+    }
   end
 
   table.sort(formattedCalls, function(a, b) return tonumber(a.date) > tonumber(b.date) end)

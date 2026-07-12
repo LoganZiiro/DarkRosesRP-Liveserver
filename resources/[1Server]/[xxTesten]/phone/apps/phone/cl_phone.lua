@@ -176,6 +176,68 @@ end)
 RegisterNetEvent("phone:call", function(notify)
   gettingCalled = gettingCalled + 1
   Notify(notify)
+
+  -- Umstehende sollen das Klingeln hoeren - aber nur, wenn das Handy
+  -- tatsaechlich klingelt (gleiche Bedingungen wie Notify in client/functions.lua)
+  if notify.incoming and Config.RingSound and Config.RingSound.enabled then
+    if Phone.Loaded and Phone.Setup and not (IsBatteryEmpty and IsBatteryEmpty()) then
+      Phone.API.TriggerServerEvent("phone:ringingStarted", notify.CallID)
+    end
+  end
+end)
+
+-- Klingelndes Handy in der Naehe: Klingelton fuer Umstehende
+-- (Lautstaerke nach Entfernung, gleiches Muster wie payphone:ring)
+local nearbyRings = {}
+
+RegisterNetEvent("phone:nearbyRing", function(serverId, state, file)
+  -- Das eigene Handy klingelt bereits hoerbar ueber die Call-UI
+  if serverId == GetPlayerServerId(PlayerId()) then return end
+  if not Config.RingSound or not Config.RingSound.enabled then return end
+
+  if not state then
+    nearbyRings[serverId] = nil
+    SendNUIMessage({ type = "phone:nearbyRing", id = serverId, state = false })
+    return
+  end
+
+  if nearbyRings[serverId] then return end
+  nearbyRings[serverId] = true
+
+  CreateThread(function()
+    local maxDist = Config.RingSound.distance
+    local audible = false
+    local started = GetGameTimer()
+
+    while nearbyRings[serverId] do
+      -- Sicherheitsnetz: nie laenger als 60s klingeln
+      if GetGameTimer() - started > 60000 then
+        nearbyRings[serverId] = nil
+        break
+      end
+
+      local player = GetPlayerFromServerId(serverId)
+      local dist = nil
+      if player ~= -1 then
+        dist = #(GetEntityCoords(PlayerPedId()) - GetEntityCoords(GetPlayerPed(player)))
+      end
+
+      if dist and dist <= maxDist then
+        local vol = 1.0 - (dist / maxDist)
+        SendNUIMessage({ type = "phone:nearbyRing", id = serverId, state = true, volume = vol, file = file })
+        audible = true
+      elseif audible then
+        SendNUIMessage({ type = "phone:nearbyRing", id = serverId, state = false })
+        audible = false
+      end
+
+      Wait(400)
+    end
+
+    if audible then
+      SendNUIMessage({ type = "phone:nearbyRing", id = serverId, state = false })
+    end
+  end)
 end)
 
 RegisterCommand('answerCall', function()

@@ -84,7 +84,10 @@ function AddMissedCallOffline(number, callerNumber, timestamp, hidden)
         hidden = hidden,
         time = timestamp,
         missed = true,
-        read = false
+        read = false,
+        duration = 0,
+        cost = 0,
+        outgoing = false
       })
 
       MySQL.Async.execute("UPDATE homelands_phone_sims SET call_history=@call_history WHERE id=@id", {

@@ -8,6 +8,18 @@ Locales = {
     callHistory = 'Call History',
     noCallsFound = 'No Calls Found',
     deleteCall = 'Delete Call',
+    callsCount = 'Anrufe',
+    callsMissedCount = 'verpasst',
+    callIncoming = 'Eingehend',
+    callOutgoing = 'Ausgehend',
+    callMissed = 'Verpasst',
+    callNoAnswer = 'Keine Antwort',
+    callBack = 'Anrufen',
+    callToday = 'Heute',
+    callYesterday = 'Gestern',
+    addToContacts = 'Zu Kontakten hinzufügen',
+    deleteCallConfirm = 'Möchtest du diesen Eintrag wirklich löschen?',
+    noCallsFoundDesc = 'Getätigte und verpasste Anrufe erscheinen hier.',
 
     -- contacts app
     contactsTitle = 'Contacts',

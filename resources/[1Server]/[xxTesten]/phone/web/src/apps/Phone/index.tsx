@@ -1,11 +1,10 @@
-import AppTemplate from "../../components/AppTemplate";
-import { BsGridFill } from "react-icons/bs";
 import { FC, useEffect, useState } from "react";
+import { FiClock, FiGrid } from "react-icons/fi";
 import { Pages } from "../../components/Pages";
+import AppTemplate from "../../components/AppTemplate";
 import DialPage from "./Dial";
 import HistoryPage from "./History";
 import { post } from "../../lib/post";
-import { FaClock } from "react-icons/fa";
 import FlightModeActive from "../../components/FlightModeActive";
 import { useCore } from "../../providers/CoreProvider";
 
@@ -38,38 +37,45 @@ const Footer: FC<IFooter> = ({ setPage, page }) => {
   const { locales } = useCore();
 
   useEffect(() => {
-    post("getMissedCalls").then((calls: any) => {
-      setCalls(calls);
-    });
+    post("getMissedCalls")
+      .then((calls: any) => {
+        setCalls(typeof calls === "number" ? calls : 0);
+      })
+      .catch(() => {});
   }, [page]);
 
-  return (
-    <div className="absolute flex !bg-opacity-5 bg-black dark:bg-white h-[6rem] pt-3 select-none border-black dark:border-white !border-opacity-10 border justify-between bottom-0 left-0 w-full">
-      <div
-        onClick={() => setPage({ page: "main" })}
-        className={`flex flex-col gap-1 items-center w-full cursor-pointer hover:text-blue-500 !bg-opacity-5 ${
-          page === "main" && "text-blue-500"
-        }`}
-      >
-        <BsGridFill />
-        <p>{locales?.dial}</p>
-      </div>
-      <div
-        onClick={() => setPage({ page: "history" })}
-        className={`flex flex-col gap-1 items-center w-full cursor-pointer hover:text-blue-500 !bg-opacity-5 ${
-          page === "history" && "text-blue-500"
-        }`}
-      >
-        <div className="w-fit h-fit flex justify-center flex-col items-center relative">
-          {calls > 0 && (
-            <div className="flex px-2 select-none items-center justify-center text-white text-xs rounded-full bg-red-500 absolute -right-1 -top-1">
-              {calls}
-            </div>
-          )}
+  const tabs = [
+    { id: "main", label: locales?.dial, Icon: FiGrid },
+    { id: "history", label: locales?.recentCalls, Icon: FiClock, badge: calls },
+  ];
 
-          <FaClock />
-          <p>{locales?.recentCalls}</p>
-        </div>
+  return (
+    <div className="absolute bottom-0 left-0 w-full px-4 pb-5 pt-2 select-none">
+      <div className="flex gap-1 rounded-2xl bg-black/5 dark:bg-white/5 backdrop-blur-md p-1">
+        {tabs.map(({ id, label, Icon, badge }) => {
+          const active = page === id;
+          return (
+            <button
+              key={id}
+              onClick={() => setPage({ page: id })}
+              className={`relative flex-1 flex flex-col items-center gap-0.5 rounded-xl py-2 cursor-pointer transition-all ${
+                active
+                  ? "bg-white dark:bg-zinc-800 text-blue-500 shadow"
+                  : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+              }`}
+            >
+              <div className="relative">
+                <Icon size={17} />
+                {!!badge && badge > 0 && (
+                  <span className="absolute -right-2.5 -top-1.5 flex min-w-[1rem] h-4 px-1 items-center justify-center text-white text-[10px] font-bold rounded-full bg-red-500">
+                    {badge}
+                  </span>
+                )}
+              </div>
+              <p className="text-[10px] font-medium">{label}</p>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
