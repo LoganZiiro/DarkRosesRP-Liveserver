@@ -113,6 +113,11 @@ Phone.API.RegisterServerEvent("loadPhone", function(source)
     -- Legacy-Spalte synchron halten (externe Ressourcen lesen ggf. homelands_phones)
     SyncPhoneNumberColumn(Phones[source])
 
+    -- Offline empfangene Nachrichten beim Absender als zugestellt markieren (✓✓)
+    if AckPendingDeliveries then
+      AckPendingDeliveries(Phones[source])
+    end
+
     print(('[^4Phone^7] Phone Loaded ^5"%s^7"'):format(tostring(Phones[source].number or 'Keine SIM')))
 
     -- Get and send balance if balance system is enabled

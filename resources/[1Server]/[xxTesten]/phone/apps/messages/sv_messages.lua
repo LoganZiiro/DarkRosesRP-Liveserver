@@ -11,6 +11,13 @@ Phone.API.RegisterServerEvent("messages:getNotifications", function(source)
     end
   end
 
+  -- Offene Zustell-Acks abarbeiten (Nachrichten, die ankamen, während man offline war)
+  AckPendingDeliveries(phone)
+
+  if CountGroupUnreadFor and phone.getNumber() then
+    notifications = notifications + CountGroupUnreadFor(tostring(phone.getNumber()))
+  end
+
   return notifications
 end)
 
@@ -18,7 +25,25 @@ Phone.API.RegisterServerEvent("messages:getChat", function(source, number)
   local phone = GetPlayerPhone(source)
   local messages = phone.getMessages(tostring(number))
   phone.markRead(tostring(number))
-  return { chat = messages.chat, contact = phone.findContact(tostring(number)) }
+
+  -- Lesebestätigung an den Absender (✓✓ blau)
+  if phone.getNumber() then
+    messages.needsDeliveryAck = nil
+    AckChat(tostring(number), tostring(phone.getNumber()), true)
+  end
+
+  return { chat = messages.chat, contact = phone.findContact(tostring(number)), wallpaper = messages.wallpaper }
+end)
+
+Phone.API.RegisterServerEvent("messages:setWallpaper", function(source, data)
+  local phone = GetPlayerPhone(source)
+  if not phone or not data.number then return false end
+
+  local wallpaper = data.wallpaper
+  if wallpaper == "" then wallpaper = nil end
+  phone.setChatWallpaper(tostring(data.number), wallpaper)
+  TriggerClientEvent("phone:refreshMessages", source, tostring(data.number))
+  return true
 end)
 
 Phone.API.RegisterServerEvent("messages:getMessages", function(source)
@@ -102,10 +127,12 @@ Phone.API.RegisterServerEvent("messages:sendMessage", function(source, msg)
     messageContent = "[Kontakt geteilt]"
   end
 
-  phone.addMessage(tostring(msg.number), phone.getNumber(), msg.id, messageContent, msg.gps, msg.images, true, os.time(), msg.contact)
+  local targetPhone = GetPlayerPhone(GetPlayerFromPhone(msg.number))
+
+  -- delivered = Empfänger ist online (✓✓), sonst erst beim nächsten Laden seiner SIM
+  phone.addMessage(tostring(msg.number), phone.getNumber(), msg.id, messageContent, msg.gps, msg.images, true, os.time(), msg.contact, targetPhone ~= nil)
   TriggerClientEvent("phone:refreshMessages", source, msg.number)
 
-  local targetPhone = GetPlayerPhone(GetPlayerFromPhone(msg.number))
   if not targetPhone then
     UpdateMessagesOffline(
       msg.number,
@@ -170,37 +197,124 @@ function FormatedMessages(phone)
   if not phone then return end
 
   local messages = phone.getMessages()
+  local myNumber = phone.getNumber() and tostring(phone.getNumber()) or nil
 
   local msgs = {}
 
   for k, v in pairs(messages) do
-    if not v.hide then
-      for k2, v2 in pairs(v.chat) do
-        local msg = v.chat[#v.chat]
-        if msg then
-          table.insert(msgs, {
-            id = msg.id,
-            msg = msg.msg,
-            contact = phone.findContact(k),
-            number = k,
-            hidden = v.hide,
-            read = msg.read,
-            date = msg.timestamp
-          })
+    if not v.hide and v.chat and #v.chat > 0 then
+      local msg = v.chat[#v.chat]
+
+      local unread = 0
+      for _, m in pairs(v.chat) do
+        if not m.read then
+          unread = unread + 1
         end
-        break
       end
+
+      local fromMe = myNumber ~= nil and tostring(msg.from) == myNumber
+
+      table.insert(msgs, {
+        type = "chat",
+        id = msg.id,
+        msg = msg.msg,
+        hasImages = msg.images and #msg.images > 0 or false,
+        contact = phone.findContact(k),
+        number = k,
+        hidden = v.hide,
+        read = msg.read,
+        unread = unread,
+        fromMe = fromMe,
+        delivered = msg.delivered or false,
+        seen = msg.seen or false,
+        date = msg.timestamp
+      })
+    end
+  end
+
+  -- Gruppenchats mit in die Liste mischen
+  if GetGroupConversationsFor and myNumber then
+    for _, g in pairs(GetGroupConversationsFor(phone)) do
+      table.insert(msgs, g)
     end
   end
 
   table.sort(msgs, function(a, b) return tonumber(a.date) > tonumber(b.date) end)
 
   local formated = {}
-  for i = 1, 10 do
+  for i = 1, 30 do
     table.insert(formated, msgs[i])
   end
 
   return formated
+end
+
+-- Zustell-/Lesebestätigung an den Absender schicken.
+-- senderNumber = Nummer, deren Nachrichten bestätigt werden
+-- receiverNumber = Nummer, die die Nachrichten erhalten/gelesen hat
+function AckChat(senderNumber, receiverNumber, seen)
+  if not senderNumber or not receiverNumber then return end
+  senderNumber = tostring(senderNumber)
+  receiverNumber = tostring(receiverNumber)
+
+  local senderSrc = GetPlayerFromPhone(senderNumber)
+  if senderSrc then
+    local senderPhone = GetPlayerPhone(senderSrc)
+    if senderPhone then
+      if seen then
+        senderPhone.markChatSeen(receiverNumber)
+      else
+        senderPhone.markChatDelivered(receiverNumber)
+      end
+      TriggerClientEvent("phone:refreshMessages", senderSrc, receiverNumber)
+      return
+    end
+  end
+
+  -- Absender offline (oder SIM nicht aktiv): direkt in der DB markieren
+  MySQL.Async.fetchAll("SELECT id, messages FROM homelands_phone_sims WHERE phone_number=@number", {
+    ["@number"] = senderNumber
+  }, function(result)
+    if not result[1] then return end
+
+    local messages = result[1].messages and json.decode(result[1].messages) or {}
+    local chatData = messages[receiverNumber]
+    if not chatData or not chatData.chat then return end
+
+    local changed = false
+    for _, m in pairs(chatData.chat) do
+      if tostring(m.from) == senderNumber then
+        if not m.delivered then
+          m.delivered = true
+          changed = true
+        end
+        if seen and not m.seen then
+          m.seen = true
+          changed = true
+        end
+      end
+    end
+
+    if changed then
+      MySQL.Async.execute("UPDATE homelands_phone_sims SET messages=@messages WHERE id=@id", {
+        ["@id"] = result[1].id,
+        ["@messages"] = json.encode(messages)
+      }, function() end)
+    end
+  end)
+end
+
+-- Chats, in die offline Nachrichten reingekommen sind, beim Absender als
+-- zugestellt markieren (wird beim SIM-Laden / Handy-Öffnen aufgerufen)
+function AckPendingDeliveries(phone)
+  if not phone or not phone.getNumber() then return end
+
+  for partnerNumber, chatData in pairs(phone.messages) do
+    if chatData.needsDeliveryAck then
+      chatData.needsDeliveryAck = nil
+      AckChat(tostring(partnerNumber), tostring(phone.getNumber()), false)
+    end
+  end
 end
 
 -- Nachrichten landen auf der SIM mit dieser Nummer
@@ -221,6 +335,8 @@ function UpdateMessagesOffline(number, from, msg)
     end
 
     messages[from].chat[#messages[from].chat + 1] = msg
+    -- Beim nächsten Laden dieser SIM bekommt der Absender sein ✓✓
+    messages[from].needsDeliveryAck = true
 
     MySQL.Async.execute("UPDATE homelands_phone_sims SET messages=@messages WHERE id=@id",
       {

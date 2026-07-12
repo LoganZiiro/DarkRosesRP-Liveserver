@@ -1,20 +1,17 @@
 import { Tooltip } from "@mui/material";
-import { differenceInDays, format } from "date-fns";
 import { FC, useEffect, useState } from "react";
-import { FaBook, FaPlus } from "react-icons/fa";
+import { FaBook, FaPen, FaSearch, FaUsers } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
-import { v4 } from "uuid";
-import AppTemplate, {
-  AppHeader,
-  Modal,
-  Splitter,
-} from "../../components/AppTemplate";
+import AppTemplate, { AppHeader, Modal } from "../../components/AppTemplate";
 import Avatar from "../../components/Avatar";
 import FlightModeActive from "../../components/FlightModeActive";
 import { IPageElement, Pages } from "../../components/Pages";
 import { post } from "../../lib/post";
 import { useCore } from "../../providers/CoreProvider";
 import ChatPage from "./Chat";
+import { GroupAvatar, listTime, Ticks } from "./components";
+import GroupInfoPage from "./GroupInfo";
+import NewGroupPage from "./NewGroup";
 
 const Messages = () => {
   const location: any = useLocation();
@@ -24,6 +21,7 @@ const Messages = () => {
           page: "chat",
           args: {
             number: location.state.data?.number,
+            group: location.state.data?.group,
           },
         }
       : { page: "main" }
@@ -33,6 +31,8 @@ const Messages = () => {
   const pages = [
     { name: "main", Element: MainPage },
     { name: "chat", Element: ChatPage },
+    { name: "groupInfo", Element: GroupInfoPage },
+    { name: "newGroup", Element: NewGroupPage },
   ];
 
   if (flightMode) return <FlightModeActive />;
@@ -45,267 +45,267 @@ const Messages = () => {
 };
 
 const MainPage: FC<IPageElement> = ({ setPage }) => {
-  const [messages, setMessages] = useState([]);
-  const [filtered, setFiltered]: any = useState<any>(null);
+  const [conversations, setConversations] = useState<any[]>([]);
+  const [search, setSearch] = useState("");
   const [closeChatModal, setCloseChat] = useState(false);
   const [deleteChatModal, setDeleteChat] = useState(false);
   const [newMsg, setNewMsg] = useState(false);
-  const [selectedChat, setSelectedChat] = useState<number | null>(null);
-  const [contextMenu, setContextMenu] = useState<{x: number, y: number, number: number} | null>(null);
-  const [showContextMenu, setShowContextMenu] = useState(false);
+  const [selectedChat, setSelectedChat] = useState<any>(null);
+  const [contextItem, setContextItem] = useState<any>(null);
   const { locales } = useCore();
 
-  const openMessage = (contact: any) => {
-    setPage("chat", { number: contact.number });
-  };
-
-  const handleSearch = (e: any) => {
-    const value = e.target.value.toLowerCase();
-    var results = messages.filter(
-      (data: any) =>
-        data.msg.toLowerCase().includes(value) |
-        data.contact.name.toLowerCase().includes(value)
-    );
-    setFiltered(results);
+  const refresh = () => {
+    post("getMessages").then((data: any) => {
+      setConversations(Array.isArray(data) ? data.filter(Boolean) : []);
+    });
   };
 
   useEffect(() => {
-    setFiltered(null);
-
-    post("getMessages").then((data: any) => {
-      setMessages(data);
-    });
+    refresh();
 
     const listener = (evt: any) => {
       if (evt.data.type.includes("refreshChat")) {
-        post("getMessages").then((data: any) => {
-          setMessages(data);
-        });
+        refresh();
       }
     };
 
-    const handleClickOutside = () => {
-      setContextMenu(null);
-    };
-
     window.addEventListener("message", listener);
-    window.addEventListener("click", handleClickOutside);
-
     return () => {
       window.removeEventListener("message", listener);
-      window.removeEventListener("click", handleClickOutside);
     };
   }, []);
 
-  const openCloseModal = (number: number) => {
-    setSelectedChat(number);
-    setCloseChat(true);
+  const openConversation = (item: any) => {
+    if (item.type === "group") {
+      setPage("chat", { group: item.group });
+    } else {
+      setPage("chat", { number: item.contact.number });
+    }
   };
 
   const handleCloseChat = () => {
     post("closeMessage", { number: selectedChat }).then(() => {
       setSelectedChat(null);
       setCloseChat(false);
+      refresh();
     });
-  };
-
-  const openDeleteModal = (number: number) => {
-    setSelectedChat(number);
-    setDeleteChat(true);
   };
 
   const handleDeleteChat = () => {
     post("deleteChat", { number: selectedChat }).then(() => {
       setSelectedChat(null);
       setDeleteChat(false);
+      refresh();
     });
   };
 
-  const handleContextMenu = (e: React.MouseEvent, number: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    console.log('Context menu triggered for number:', number);
-    setContextMenu({ x: e.clientX, y: e.clientY, number });
-    setShowContextMenu(true);
-  };
-
-  const closeContextMenu = () => {
-    setContextMenu(null);
-    setShowContextMenu(false);
-  };
+  const term = search.toLowerCase();
+  const filtered = term
+    ? conversations.filter((item: any) => {
+        const name = item.type === "group" ? item.name : item.contact?.name;
+        return (
+          (name || "").toLowerCase().includes(term) ||
+          (item.msg || "").toLowerCase().includes(term)
+        );
+      })
+    : conversations;
 
   return (
-    <AppTemplate className="pt-10 pb-10 flex flex-col px-5">
-      <AppHeader>{locales?.messagesTitle}</AppHeader>
-      <div className="flex gap-1">
-        <input
-          className="w-full rounded-sm !bg-opacity-5 bg-black dark:bg-white p-1 text-zinc-900 dark:text-white px-2 dark:placeholder:text-white placeholder:!text-opacity-30 focus:ring-2 focus:bg-opacity-10 hover:bg-opacity-10 transition-all ring-blue-400 outline-none font-medium"
-          placeholder={locales?.searchMessages}
-          onChange={handleSearch}
-        />
-        <button
-          onClick={() => setNewMsg(true)}
-          className="btn !w-fit !rounded-sm"
-        >
-          <FaPlus />
-        </button>
+    <AppTemplate className="pt-10 pb-10 flex flex-col px-4">
+      <div className="flex items-center justify-between mb-2">
+        <AppHeader className="!mb-0 font-bold">{locales?.messagesTitle}</AppHeader>
+        <div className="flex gap-1">
+          <Tooltip title="Neue Gruppe">
+            <button onClick={() => setPage("newGroup")} className="back-btn">
+              <FaUsers />
+            </button>
+          </Tooltip>
+          <Tooltip title={locales?.startMessage}>
+            <button onClick={() => setNewMsg(true)} className="back-btn">
+              <FaPen />
+            </button>
+          </Tooltip>
+        </div>
       </div>
 
-      <Splitter />
+      <div className="relative mb-2">
+        <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-xs opacity-40" />
+        <input
+          className="input !rounded-full !pl-8"
+          placeholder={locales?.searchMessages}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
 
-      <div className="flex gap-1 flex-col overflow-auto">
-        {messages.length > 0 ? (
-          filtered ? (
-            filtered.length > 0 &&
-            filtered.map((msg: any) => (
-              <Message
-                key={msg.id}
-                {...msg}
-                open={openMessage}
-                onContextMenu={handleContextMenu}
-              />
-            ))
-          ) : (
-            messages.map((msg: any) => (
-              <Message
-                key={msg.id}
-                {...msg}
-                open={openMessage}
-                onContextMenu={handleContextMenu}
-              />
-            ))
-          )
+      <div className="flex gap-0.5 flex-col overflow-auto scrollbar-hide">
+        {filtered.length > 0 ? (
+          filtered.map((item: any) => (
+            <ConversationRow
+              key={item.id}
+              item={item}
+              open={openConversation}
+              onContextMenu={(e: any) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setContextItem(item);
+              }}
+            />
+          ))
         ) : (
-          <div className="text-center mt-2">{locales?.noMessagesFound}</div>
+          <div className="text-center mt-8 opacity-50 text-sm">
+            {locales?.noMessagesFound}
+          </div>
         )}
       </div>
 
       <Modal isOpen={newMsg} close={() => setNewMsg(false)}>
         <NewMessage setPage={setPage} />
       </Modal>
+
       <Modal isOpen={closeChatModal} close={() => setCloseChat(false)}>
         <h1 className="text-lg mb-1">{locales?.closeChat}</h1>
         <div className="flex gap-1 mt-3">
           <button className="btn" onClick={() => setCloseChat(false)}>
             {locales?.no}
           </button>
-          <button onClick={handleCloseChat} className="btn-2 bg-red-500">
+          <button onClick={handleCloseChat} className="btn-2 bg-red-500 text-white">
             {locales?.yes}
           </button>
         </div>
       </Modal>
-      
+
       <Modal isOpen={deleteChatModal} close={() => setDeleteChat(false)}>
         <h1 className="text-lg mb-1">Chat löschen</h1>
-        <p className="text-sm text-gray-500 mb-3">Möchtest du diesen Chat wirklich dauerhaft löschen? Diese Aktion kann nicht rückgängig gemacht werden.</p>
+        <p className="text-sm opacity-60 mb-3">
+          Möchtest du diesen Chat wirklich dauerhaft löschen? Diese Aktion kann
+          nicht rückgängig gemacht werden.
+        </p>
         <div className="flex gap-1 mt-3">
           <button className="btn" onClick={() => setDeleteChat(false)}>
             Abbrechen
           </button>
-          <button onClick={handleDeleteChat} className="btn-2 bg-red-500">
+          <button onClick={handleDeleteChat} className="btn-2 bg-red-500 text-white">
             Löschen
           </button>
         </div>
       </Modal>
 
-      {/* Kontextmenü Modal */}
-      <Modal isOpen={showContextMenu} close={closeContextMenu}>
-        <div className="grid gap-2">
-          <h2 className="text-lg mb-2">Chat-Optionen</h2>
-          <button
-            className="btn flex items-center gap-2"
-            onClick={() => {
-              if (contextMenu) {
-                openCloseModal(contextMenu.number);
-                closeContextMenu();
-              }
-            }}
-          >
-            <span>📁</span>
-            Chat schließen
-          </button>
-          <button
-            className="btn-2 bg-red-500 flex items-center gap-2"
-            onClick={() => {
-              if (contextMenu) {
-                openDeleteModal(contextMenu.number);
-                closeContextMenu();
-              }
-            }}
-          >
-            <span>🗑️</span>
-            Chat löschen
-          </button>
-        </div>
+      {/* Kontextmenü (Rechtsklick / ⋯) */}
+      <Modal isOpen={!!contextItem} close={() => setContextItem(null)}>
+        {contextItem?.type === "group" ? (
+          <div className="grid gap-1">
+            <h2 className="text-lg mb-1 font-semibold">{contextItem?.name}</h2>
+            <button
+              className="btn"
+              onClick={() => {
+                setPage("groupInfo", { group: contextItem.group });
+                setContextItem(null);
+              }}
+            >
+              Gruppeninfo
+            </button>
+            <button
+              className="btn"
+              onClick={() => {
+                setPage("chat", { group: contextItem.group });
+                setContextItem(null);
+              }}
+            >
+              Öffnen
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-1">
+            <h2 className="text-lg mb-1 font-semibold">
+              {contextItem?.contact?.name}
+            </h2>
+            <button
+              className="btn"
+              onClick={() => {
+                setSelectedChat(contextItem.contact.number);
+                setCloseChat(true);
+                setContextItem(null);
+              }}
+            >
+              Chat schließen
+            </button>
+            <button
+              className="btn-2 bg-red-500 text-white"
+              onClick={() => {
+                setSelectedChat(contextItem.contact.number);
+                setDeleteChat(true);
+                setContextItem(null);
+              }}
+            >
+              Chat löschen
+            </button>
+          </div>
+        )}
       </Modal>
     </AppTemplate>
   );
 };
 
-interface IMessage {
-  contact: any;
-  date: number;
-  msg: string;
-  read: boolean;
-  onContextMenu: (e: React.MouseEvent, number: number) => void;
-  open: (number: number) => void;
-}
+const ConversationRow = ({ item, open, onContextMenu }: any) => {
+  const isGroup = item.type === "group";
+  const name = isGroup ? item.name : item.contact?.name;
+  const unread = item.unread || 0;
 
-const Message: FC<IMessage> = ({ read, open, contact, date, msg, onContextMenu }) => {
-  const handleContextMenu = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    console.log('Message context menu triggered');
-    onContextMenu(e, contact.number);
-  };
-
-  const handleClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    open(contact);
-  };
+  let preview = item.msg;
+  if ((!preview || preview === "") && item.hasImages) {
+    preview = "📷 Bild";
+  }
 
   return (
     <div
-      onContextMenu={handleContextMenu}
-      onClick={handleClick}
-      className="dark:bg-white select-none h-fit bg-black relative flex gap-3 hover:!bg-opacity-10 cursor-pointer items-center dark:text-white !bg-opacity-5 rounded-md p-2 w-full overflow-hidden"
+      onContextMenu={onContextMenu}
+      onClick={() => open(item)}
+      className="select-none flex gap-3 items-center cursor-pointer rounded-xl p-2 hover:bg-black hover:bg-opacity-5 dark:hover:bg-white dark:hover:bg-opacity-5 transition-colors"
     >
-      {!read && (
-        <div className="w-2 h-2 absolute bottom-3 left-9 ring-2 ring-black ring-opacity-10 rounded-full bg-blue-500" />
+      {isGroup ? (
+        <GroupAvatar avatar={item.avatar} className="w-12 h-12 text-lg" />
+      ) : (
+        <Avatar
+          className="flex-none !w-12 !h-12 !text-sm"
+          name={!parseInt(item.contact?.name) ? item.contact?.name : undefined}
+          avatar={item.contact?.avatar}
+        />
       )}
 
-      <Avatar
-        className="flex-none w-10 h-10 !text-sm"
-        name={!parseInt(contact.name) && contact.name}
-        avatar={contact.avatar}
-      />
-
       <div className="w-full overflow-hidden">
-        <div className="flex w-full gap-1 justify-between">
-          <h1 className="text-ellipsis overflow-hidden">{contact.name}</h1>
-          <div className="flex items-center gap-2">
-            <p className="text-xs opacity-60 font-normal right-2 capitalize">
-              {format(
-                new Date(date * 1000),
-                differenceInDays(new Date(), new Date(date * 1000)) < 1
-                  ? "HH:mm"
-                  : "dd/LL/yyyy"
-              )}
-            </p>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onContextMenu(e as any, contact.number);
-              }}
-              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1"
-            >
-              ⋯
-            </button>
-          </div>
+        <div className="flex w-full gap-1 justify-between items-center">
+          <h1 className="text-ellipsis overflow-hidden whitespace-nowrap font-semibold text-[15px]">
+            {name}
+          </h1>
+          <p
+            className={`text-[11px] flex-none font-medium ${
+              unread > 0 ? "text-emerald-500" : "opacity-50"
+            }`}
+          >
+            {item.date ? listTime(item.date) : ""}
+          </p>
         </div>
-        <p className="dark:text-slate-400 text-slate-500 text-sm font-normal text-ellipsis overflow-hidden whitespace-nowrap">
-          {msg}
-        </p>
+
+        <div className="flex w-full gap-2 justify-between items-center">
+          <p className="opacity-60 text-[13px] font-normal text-ellipsis overflow-hidden whitespace-nowrap flex items-center gap-1">
+            {item.fromMe && (
+              <Ticks delivered={item.delivered} seen={item.seen} />
+            )}
+            {isGroup && item.lastSender && (
+              <span className="font-medium flex-none">{item.lastSender}:</span>
+            )}
+            <span className="text-ellipsis overflow-hidden whitespace-nowrap">
+              {preview || (isGroup ? "Gruppe erstellt" : "")}
+            </span>
+          </p>
+
+          {unread > 0 && (
+            <span className="flex-none min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center">
+              {unread > 99 ? "99+" : unread}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -324,6 +324,7 @@ const NewMessage = ({ setPage }: any) => {
 
   return (
     <form onSubmit={startMessage} className="grid gap-2">
+      <h1 className="text-lg font-semibold">{locales?.startMessage}</h1>
       <div className="flex gap-1">
         <input
           name="number"

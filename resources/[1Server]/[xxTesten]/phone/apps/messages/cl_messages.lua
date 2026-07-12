@@ -68,3 +68,8 @@ RegisterNUICallback("deleteChat", function(data, cb)
   Phone.API.TriggerServerEvent("messages:deleteChat", data.number)
   cb("OK")
 end)
+
+RegisterNUICallback("setWallpaper", function(data, cb)
+  Phone.API.TriggerServerEvent("messages:setWallpaper", data)
+  cb("OK")
+end)

@@ -106,16 +106,46 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
     return self.messages
   end
 
-  self.addMessage = function(number, from, id, msg, gps, images, sent, timestamp, contact)
+  self.addMessage = function(number, from, id, msg, gps, images, sent, timestamp, contact, delivered)
     if not self.messages[number] then
       self.messages[number] = { chat = {} }
     end
 
     self.messages[number].hide = false;
-    table.insert(self.messages[number].chat, { from = from, id = id, msg = msg, gps = gps, images = images, read = sent, timestamp = timestamp, contact = contact })
+    table.insert(self.messages[number].chat, { from = from, id = id, msg = msg, gps = gps, images = images, read = sent, timestamp = timestamp, contact = contact, delivered = delivered, seen = false })
+  end
+
+  -- Eigene Nachrichten im Chat mit `number` als zugestellt markieren (✓✓)
+  self.markChatDelivered = function(number)
+    if not self.messages[number] then return end
+    for _, m in pairs(self.messages[number].chat) do
+      if m.from == self.number then
+        m.delivered = true
+      end
+    end
+  end
+
+  -- Eigene Nachrichten im Chat mit `number` als gelesen markieren (✓✓ blau)
+  self.markChatSeen = function(number)
+    if not self.messages[number] then return end
+    for _, m in pairs(self.messages[number].chat) do
+      if m.from == self.number then
+        m.delivered = true
+        m.seen = true
+      end
+    end
+  end
+
+  -- Chat-Hintergrund pro Kontakt (wird im messages-JSON der SIM mitgespeichert)
+  self.setChatWallpaper = function(number, wallpaper)
+    if not self.messages[number] then
+      self.messages[number] = { chat = {} }
+    end
+    self.messages[number].wallpaper = wallpaper
   end
 
   self.removeMessage = function(number, id)
+    if not self.messages[number] or not self.messages[number].chat then return end
     for k, v in pairs(self.messages[number].chat) do
       if v.id == id then
         table.remove(self.messages[number].chat, k)

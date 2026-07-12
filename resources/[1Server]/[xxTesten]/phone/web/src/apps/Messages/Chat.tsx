@@ -1,33 +1,52 @@
-import { TextareaAutosize, Tooltip } from "@mui/material";
-import { differenceInDays, format } from "date-fns";
-import { FC, useEffect, useRef, useState } from "react";
+import { TextareaAutosize } from "@mui/material";
+import { format } from "date-fns";
+import { FC, Fragment, useEffect, useRef, useState } from "react";
 import {
   FaArrowLeft,
   FaCamera,
+  FaEllipsisV,
+  FaImage,
   FaLocationArrow,
   FaPaperPlane,
-  FaTimes,
+  FaPlus,
   FaSmile,
+  FaTimes,
   FaUserPlus,
 } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import { v4 } from "uuid";
-import AppTemplate, { AppHeader, Modal } from "../../components/AppTemplate";
-import EmojiPicker from "../../components/EmojiPicker";
+import AppTemplate, { Modal } from "../../components/AppTemplate";
+import Avatar from "../../components/Avatar";
 import ContactPicker from "../../components/ContactPicker";
+import EmojiPicker from "../../components/EmojiPicker";
 import { IPageElement } from "../../components/Pages";
 import { post } from "../../lib/post";
 import { useCore } from "../../providers/CoreProvider";
 import { PicModal } from "../Twitter";
+import {
+  dayLabel,
+  GroupAvatar,
+  senderColor,
+  Ticks,
+  WallpaperModal,
+  wallpaperStyle,
+} from "./components";
 
 const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
   const location: any = useLocation();
   const navigate = useNavigate();
 
+  const isGroup = !!args?.group;
+
   const [chat, setChat] = useState<any>([]);
   const [contact, setContact] = useState<any>(null);
+  const [group, setGroup] = useState<any>(null);
+  const [wallpaper, setWallpaper] = useState<string | null>(null);
   const msgBox = useRef<any>(null);
   const [cameraModal, setCameraModal] = useState(false);
+  const [attachModal, setAttachModal] = useState(false);
+  const [menuModal, setMenuModal] = useState(false);
+  const [wallpaperModal, setWallpaperModal] = useState(false);
   const [options, setOptions] = useState(false);
   const [currentMsg, setCurrentMsg] = useState<any>(null);
   const [images, setImages] = useState(
@@ -40,34 +59,52 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [contactPickerOpen, setContactPickerOpen] = useState(false);
 
-  useEffect(() => {
-    post("getChat", { number: args?.number }).then((data: any) => {
-      setChat(data.chat);
-      setContact(data.contact);
-      setTimeout(() => {
-        if (chatRef.current) {
-          chatRef.current!.scrollTop = chatRef.current!.scrollHeight;
-        }
-      });
+  const scrollDown = () => {
+    setTimeout(() => {
+      if (chatRef.current) {
+        chatRef.current!.scrollTop = chatRef.current!.scrollHeight;
+      }
     });
-  }, [args, chatRef]);
+  };
+
+  const load = () => {
+    if (isGroup) {
+      post("getGroup", { group: args.group }).then((data: any) => {
+        if (!data || data.error) {
+          setPage("main");
+          return;
+        }
+        setChat(data.chat);
+        setGroup(data.group);
+        setWallpaper(data.group?.wallpaper || null);
+        scrollDown();
+      });
+    } else {
+      post("getChat", { number: args?.number }).then((data: any) => {
+        setChat(data.chat);
+        setContact(data.contact);
+        setWallpaper(data.wallpaper || null);
+        scrollDown();
+      });
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [args]);
 
   useEffect(() => {
     if (location?.state?.images) {
-      msgBox.current.value = location?.state?.data?.msg;
+      msgBox.current.value = location?.state?.data?.msg || "";
     }
 
+    const refreshKey = isGroup
+      ? `refreshChat:group:${args.group}`
+      : `refreshChat:${args.number}`;
+
     const listener = (evt: any) => {
-      if (evt.data.type === `refreshChat:${args.number}`) {
-        post("getChat", { number: args.number }).then((data: any) => {
-          setChat(data.chat);
-          setContact(data.contact);
-          setTimeout(() => {
-            if (chatRef.current) {
-              chatRef.current!.scrollTop = chatRef.current!.scrollHeight;
-            }
-          });
-        });
+      if (evt.data.type === refreshKey) {
+        load();
       }
     };
 
@@ -88,15 +125,26 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
 
   const sendMessage = () => {
     if (msgBox.current?.value.length > 0 || images.length > 0) {
-      post("sendMessage", {
-        id: v4(),
-        msg: msgBox.current?.value,
-        number: args.number,
-        gps,
-        images,
-      });
+      if (isGroup) {
+        post("sendGroupMessage", {
+          id: v4(),
+          group: args.group,
+          msg: msgBox.current?.value,
+          gps,
+          images,
+        });
+      } else {
+        post("sendMessage", {
+          id: v4(),
+          msg: msgBox.current?.value,
+          number: args.number,
+          gps,
+          images,
+        });
+      }
       msgBox.current.value = "";
       setImages([]);
+      setGps(false);
     }
   };
 
@@ -106,8 +154,9 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
         images,
         app: "messages",
         data: {
-          msg: msgBox.current.value,
+          msg: msgBox.current?.value,
           number: args.number,
+          group: args.group,
         },
       },
     });
@@ -132,14 +181,21 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
   };
 
   const delMessage = () => {
-    // Für gesendete Nachrichten: target = args.number, für empfangene: target = from
-    const target = currentMsg.from === args.number ? args.number : currentMsg.from;
-    post("delMessage", { id: currentMsg.id, target: target });
+    if (isGroup) {
+      post("delGroupMessage", { group: args.group, id: currentMsg.id });
+    } else {
+      post("delMessage", { id: currentMsg.id, target: args.number });
+    }
     setCurrentMsg(null);
     setOptions(false);
   };
 
   const goToContact = () => {
+    if (isGroup) {
+      setPage("groupInfo", { group: args.group });
+      return;
+    }
+
     if (!contact?.exists) {
       navigate("/contacts", { state: { adding: true, number: args.number } });
     } else {
@@ -154,71 +210,136 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
       const textAfter = msgBox.current.value.substring(cursorPosition);
       msgBox.current.value = textBefore + emoji + textAfter;
       msgBox.current.focus();
-      msgBox.current.setSelectionRange(cursorPosition + emoji.length, cursorPosition + emoji.length);
+      msgBox.current.setSelectionRange(
+        cursorPosition + emoji.length,
+        cursorPosition + emoji.length
+      );
     }
   };
 
-  const sendContact = (contact: any) => {
-    post("sendMessage", {
-      id: v4(),
-      msg: "",
-      number: args.number,
-      contact: contact,
+  const sendContact = (sharedContact: any) => {
+    if (isGroup) {
+      post("sendGroupMessage", {
+        id: v4(),
+        group: args.group,
+        msg: "",
+        contact: sharedContact,
+      });
+    } else {
+      post("sendMessage", {
+        id: v4(),
+        msg: "",
+        number: args.number,
+        contact: sharedContact,
+      });
+    }
+  };
+
+  const addContact = (sharedContact: any) => {
+    navigate("/contacts", {
+      state: {
+        adding: true,
+        number: sharedContact.number,
+        name: sharedContact.name,
+        profile: sharedContact.profile,
+      },
     });
   };
 
-  const addContact = (contact: any) => {
-    // Navigate to contacts app with pre-filled data
-    navigate("/contacts", { 
-      state: { 
-        adding: true, 
-        number: contact.number,
-        name: contact.name,
-        profile: contact.profile
-      } 
-    });
+  const changeWallpaper = (value: string | null) => {
+    setWallpaper(value);
+    if (isGroup) {
+      post("setGroupWallpaper", { group: args.group, wallpaper: value || "" });
+    } else {
+      post("setWallpaper", { number: args.number, wallpaper: value || "" });
+    }
   };
+
+  const canWrite = !isGroup || !group || group.canWrite;
+  const title = isGroup ? group?.name : contact?.name;
+  const subtitle = isGroup
+    ? group
+      ? `${group.memberCount} Mitglieder`
+      : ""
+    : contact && contact.name !== contact.number
+    ? contact.number
+    : "";
 
   return (
     <AppTemplate>
-      <AppHeader className="dark:bg-zinc-800 bg-slate-100 fixed w-full top-0 pt-10 mb-0 flex gap-2 px-5 pb-3 border-b dark:border-white border-black !border-opacity-10">
-        <button onClick={() => setPage("main")} className="back-btn">
+      <div className="dark:bg-zinc-800 bg-slate-100 fixed z-20 w-full top-0 pt-9 flex gap-2 items-center px-4 pb-2 border-b dark:border-white border-black !border-opacity-10">
+        <button onClick={() => setPage("main")} className="back-btn flex-none">
           <FaArrowLeft />
         </button>
-        <p
-          className="hover:text-blue-500 cursor-pointer text-ellipsis whitespace-nowrap overflow-hidden"
+
+        <div
+          className="flex gap-2 items-center cursor-pointer overflow-hidden flex-1"
           onClick={goToContact}
         >
-          {contact?.name}
-        </p>
-      </AppHeader>
+          {isGroup ? (
+            <GroupAvatar avatar={group?.avatar} className="w-9 h-9 text-sm" />
+          ) : (
+            <Avatar
+              className="flex-none !w-9 !h-9 !text-xs"
+              name={contact && !parseInt(contact.name) ? contact.name : undefined}
+              avatar={contact?.avatar}
+            />
+          )}
+          <div className="overflow-hidden">
+            <p className="text-ellipsis whitespace-nowrap overflow-hidden font-semibold leading-tight">
+              {title}
+            </p>
+            {subtitle && (
+              <p className="text-[11px] opacity-50 leading-tight text-ellipsis whitespace-nowrap overflow-hidden">
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
 
-      <div className="flex flex-col h-full w-full pt-[5.5rem]">
-        <div className="overflow-auto h-full px-1">
+        <button onClick={() => setMenuModal(true)} className="back-btn flex-none">
+          <FaEllipsisV />
+        </button>
+      </div>
+
+      <div className="flex flex-col h-full w-full pt-[5.2rem]">
+        <div className="overflow-hidden h-full" style={wallpaperStyle(wallpaper)}>
           <div
             ref={chatRef}
-            className="h-full px-4 flex gap-2 flex-col overflow-auto py-2"
+            className="h-full px-3 flex gap-[3px] flex-col overflow-auto scrollbar-hide py-2"
           >
-            {chat?.map((msg: any) => (
-              <Message
-                key={msg.id}
-                msg={msg.msg}
-                id={msg.id}
-                gps={msg.gps}
-                images={msg.images}
-                date={msg.timestamp}
-                sent={msg.from !== args.number}
-                from={msg.from}
-                contact={msg.contact}
-                click={openOptions}
-                onAddContact={addContact}
-              />
-            ))}
+            {chat?.map((msg: any, index: number) => {
+              const sent = isGroup ? msg.sent : msg.from !== args.number;
+              const prev = index > 0 ? chat[index - 1] : null;
+              const newDay =
+                !prev ||
+                dayLabel(prev.timestamp) !== dayLabel(msg.timestamp);
+              const showSender =
+                isGroup && !sent && (!prev || prev.from !== msg.from || newDay);
+
+              return (
+                <Fragment key={msg.id}>
+                  {newDay && (
+                    <div className="self-center my-2 px-3 py-1 rounded-full bg-black bg-opacity-10 dark:bg-white dark:bg-opacity-10 backdrop-blur-sm text-[11px] font-medium opacity-80 select-none">
+                      {dayLabel(msg.timestamp)}
+                    </div>
+                  )}
+                  <Message
+                    msg={msg}
+                    sent={sent}
+                    isGroup={isGroup}
+                    showSender={showSender}
+                    click={openOptions}
+                    onAddContact={addContact}
+                  />
+                </Fragment>
+              );
+            })}
           </div>
         </div>
 
         <div className="h-fit dark:bg-zinc-800 bg-slate-100 pb-11 border-t dark:border-white border-black !border-opacity-10">
-          <div className="h-full px-5 pt-3 flex-grow w-full">
+          <div className="h-full px-3 pt-2 flex-grow w-full">
             {images.length > 0 && (
               <div className="grid grid-cols-3 gap-1 mb-2">
                 {images.map((img: string, index: number) => (
@@ -238,59 +359,130 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
                 ))}
               </div>
             )}
-            <div className="flex gap-1">
-              <Tooltip title={locales?.location} placement="top">
+
+            {gps && (
+              <div
+                onClick={() => setGps(false)}
+                className="mb-1 w-fit cursor-pointer flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-emerald-500 bg-opacity-20 text-emerald-500 font-medium"
+              >
+                <FaLocationArrow /> Standort wird angehängt
+                <FaTimes className="opacity-70" />
+              </div>
+            )}
+
+            {canWrite ? (
+              <div className="flex gap-1.5 items-end">
                 <button
-                  onClick={() => setGps(!gps)}
-                  className={`btn-2 h-fit !w-fit ${
-                    gps
-                      ? "bg-blue-500 !bg-opacity-100"
-                      : "bg-white !bg-opacity-5"
-                  }`}
+                  onClick={() => setAttachModal(true)}
+                  className="back-btn flex-none"
                 >
-                  <FaLocationArrow />
+                  <FaPlus />
                 </button>
-              </Tooltip>
-              <Tooltip title={locales?.camera} placement="top">
-                <button
-                  onClick={() => setCameraModal(true)}
-                  className="btn h-fit !w-fit"
-                >
-                  <FaCamera />
-                </button>
-              </Tooltip>
-              <Tooltip title="Kontakt teilen" placement="top">
-                <button
-                  onClick={() => setContactPickerOpen(true)}
-                  className="btn h-fit !w-fit"
-                >
-                  <FaUserPlus />
-                </button>
-              </Tooltip>
-              <Tooltip title="Emoji" placement="top">
                 <button
                   onClick={() => setEmojiPickerOpen(!emojiPickerOpen)}
-                  className={`btn h-fit !w-fit ${
-                    emojiPickerOpen
-                      ? "bg-blue-500 !bg-opacity-100"
-                      : "bg-white !bg-opacity-5"
+                  className={`back-btn flex-none ${
+                    emojiPickerOpen ? "!bg-emerald-500 !bg-opacity-100 text-white" : ""
                   }`}
                 >
                   <FaSmile />
                 </button>
-              </Tooltip>
-              <TextareaAutosize
-                className="input resize-none !transition-shadow "
-                maxRows={5}
-                placeholder={locales?.enterMessage}
-                ref={msgBox}
-                onKeyDown={onPress}
-                maxLength={244}
-              />
-            </div>
+                <TextareaAutosize
+                  className="input resize-none !rounded-2xl !transition-shadow !py-1.5"
+                  maxRows={5}
+                  placeholder={locales?.enterMessage}
+                  ref={msgBox}
+                  onKeyDown={onPress}
+                  maxLength={244}
+                />
+                <button
+                  onClick={sendMessage}
+                  className="flex-none h-9 w-9 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center transition-colors"
+                >
+                  <FaPaperPlane className="text-sm -ml-0.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="text-center text-[13px] opacity-60 py-2">
+                Nur Admins können in dieser Gruppe schreiben
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Anhang-Menü */}
+      <Modal isOpen={attachModal} close={() => setAttachModal(false)}>
+        <div className="grid gap-1">
+          <h2 className="text-lg mb-1 font-semibold">Anhängen</h2>
+          <button
+            className="btn flex items-center gap-2 justify-center"
+            onClick={() => {
+              setAttachModal(false);
+              setCameraModal(true);
+            }}
+          >
+            <FaCamera /> Foto
+          </button>
+          <button
+            className="btn flex items-center gap-2 justify-center"
+            onClick={() => {
+              setAttachModal(false);
+              setContactPickerOpen(true);
+            }}
+          >
+            <FaUserPlus /> Kontakt teilen
+          </button>
+          <button
+            className={`flex items-center gap-2 justify-center ${
+              gps ? "btn-2 bg-emerald-500 text-white" : "btn"
+            }`}
+            onClick={() => {
+              setGps(!gps);
+              setAttachModal(false);
+            }}
+          >
+            <FaLocationArrow /> {gps ? "Standort entfernen" : "Standort senden"}
+          </button>
+        </div>
+      </Modal>
+
+      {/* Chat-Menü (⋮) */}
+      <Modal isOpen={menuModal} close={() => setMenuModal(false)}>
+        <div className="grid gap-1">
+          <h2 className="text-lg mb-1 font-semibold">{title}</h2>
+          {isGroup && (
+            <button
+              className="btn"
+              onClick={() => {
+                setMenuModal(false);
+                setPage("groupInfo", { group: args.group });
+              }}
+            >
+              Gruppeninfo
+            </button>
+          )}
+          {!isGroup && (
+            <button
+              className="btn"
+              onClick={() => {
+                setMenuModal(false);
+                goToContact();
+              }}
+            >
+              {contact?.exists ? "Kontakt anzeigen" : "Kontakt hinzufügen"}
+            </button>
+          )}
+          <button
+            className="btn flex items-center gap-2 justify-center"
+            onClick={() => {
+              setMenuModal(false);
+              setWallpaperModal(true);
+            }}
+          >
+            <FaImage /> Chat-Hintergrund
+          </button>
+        </div>
+      </Modal>
 
       <Modal isOpen={cameraModal} close={() => setCameraModal(false)}>
         <PicModal takePic={takePic} selectPic={selectPic} />
@@ -303,6 +495,13 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
           </button>
         </div>
       </Modal>
+
+      <WallpaperModal
+        isOpen={wallpaperModal}
+        close={() => setWallpaperModal(false)}
+        current={wallpaper}
+        onSelect={changeWallpaper}
+      />
 
       <EmojiPicker
         isOpen={emojiPickerOpen}
@@ -320,37 +519,33 @@ const ChatPage: FC<IPageElement> = ({ setPage, args }) => {
 };
 
 interface IMessage {
-  id: string;
-  msg: string;
+  msg: any;
   sent: boolean;
-  gps: any;
-  images: Array<string>;
+  isGroup: boolean;
+  showSender: boolean;
   click: any;
-  date: any;
-  from: string;
-  contact?: any;
   onAddContact?: (contact: any) => void;
 }
 
-const Message: FC<IMessage> = ({ id, sent, msg, gps, images, click, date, from, contact, onAddContact }) => {
+const Message: FC<IMessage> = ({
+  msg,
+  sent,
+  isGroup,
+  showSender,
+  click,
+  onAddContact,
+}) => {
   const { setBigView } = useCore();
 
   const setWaypoint = () => {
-    post("setWaypoint", { coords: gps });
+    post("setWaypoint", { coords: msg.gps });
   };
 
-  const addContact = () => {
-    if (contact && onAddContact) {
-      onAddContact(contact);
-    }
-  };
-
-  // Function to make phone numbers clickable
+  // Telefonnummern in Nachrichten anklickbar machen
   const formatMessage = (text: string) => {
-    // Regex to match phone numbers (3+ digits)
     const phoneRegex = /(\d{3,})/g;
     const parts = text.split(phoneRegex);
-    
+
     return parts.map((part, index) => {
       if (phoneRegex.test(part)) {
         return (
@@ -369,43 +564,51 @@ const Message: FC<IMessage> = ({ id, sent, msg, gps, images, click, date, from, 
 
   return (
     <div
-      className={`flex flex-col w-full ${
-        sent
-          ? "self-end items-end justify-end"
-          : "self-start items-start justify-start"
+      className={`flex flex-col max-w-[85%] ${
+        sent ? "self-end items-end" : "self-start items-start"
       }`}
     >
       <div
-        onContextMenu={(e) => click(e, { id, from })}
-        className={`rounded-md break-words max-w-full ${
+        onContextMenu={(e) => click(e, { id: msg.id, from: msg.from })}
+        className={`relative break-words max-w-full w-fit px-3 py-1.5 shadow-sm text-[14px] text-zinc-900 dark:text-white ${
           sent
-            ? "dark:bg-blue-500 bg-blue-400"
-            : "bg-black dark:bg-white !bg-opacity-5"
-        } w-fit p-2 px-3`}
+            ? "bg-[#d9fdd3] dark:bg-[#005c4b] rounded-2xl rounded-br-md"
+            : "bg-white dark:bg-[#202c33] rounded-2xl rounded-bl-md"
+        }`}
       >
-        {formatMessage(msg)}
-        {contact && (
-          <div className={`mt-2 p-3 rounded-lg border ${
-            sent 
-              ? "bg-white bg-opacity-20 border-white border-opacity-20" 
-              : "bg-black bg-opacity-10 border-white border-opacity-10"
-          }`}>
+        {showSender && (
+          <p
+            className="text-[12px] font-semibold leading-tight mb-0.5"
+            style={{ color: senderColor(msg.from) }}
+          >
+            {msg.senderName || msg.from}
+          </p>
+        )}
+
+        {msg.msg && <span>{formatMessage(msg.msg)}</span>}
+
+        {msg.contact && (
+          <div
+            className={`mt-1 p-2 rounded-xl border ${
+              sent
+                ? "bg-black bg-opacity-5 dark:bg-white dark:bg-opacity-10 border-black dark:border-white border-opacity-10 dark:border-opacity-10"
+                : "bg-black bg-opacity-5 dark:bg-white dark:bg-opacity-5 border-black dark:border-white border-opacity-10 dark:border-opacity-10"
+            }`}
+          >
             <div className="flex items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold mr-3 border ${
-                sent 
-                  ? "bg-white bg-opacity-30 border-white border-opacity-30" 
-                  : "bg-white bg-opacity-10 border-white border-opacity-10"
-              }`}>
-                {contact.name.charAt(0).toUpperCase()}
+              <div className="w-9 h-9 rounded-full flex flex-none items-center justify-center text-white font-semibold mr-2 bg-slate-500">
+                {msg.contact.name.charAt(0).toUpperCase()}
               </div>
-              <div className="flex-1 mr-4">
-                <p className="font-medium text-white">{contact.name}</p>
-                <p className="text-sm text-gray-300">{contact.number}</p>
+              <div className="flex-1 mr-2 overflow-hidden">
+                <p className="font-medium text-ellipsis overflow-hidden whitespace-nowrap">
+                  {msg.contact.name}
+                </p>
+                <p className="text-xs opacity-60">{msg.contact.number}</p>
               </div>
               {!sent && (
                 <button
-                  onClick={addContact}
-                  className="btn !w-fit !h-fit p-2 bg-white bg-opacity-10 hover:bg-opacity-20 border border-white border-opacity-10 rounded-full flex-shrink-0"
+                  onClick={() => onAddContact && onAddContact(msg.contact)}
+                  className="back-btn flex-none"
                 >
                   <FaUserPlus />
                 </button>
@@ -413,38 +616,42 @@ const Message: FC<IMessage> = ({ id, sent, msg, gps, images, click, date, from, 
             </div>
           </div>
         )}
-        {images && images.length > 0 && (
+
+        {msg.images && msg.images.length > 0 && (
           <div
-            className={`grid min-w-[200px] ${
-              images.length < 2 ? "grid-cols-1" : "grid-cols-2"
-            }  gap-1 mt-2`}
+            className={`grid min-w-[180px] ${
+              msg.images.length < 2 ? "grid-cols-1" : "grid-cols-2"
+            } gap-1 mt-1`}
           >
-            {images.map((img: string) => (
+            {msg.images.map((img: string) => (
               <div
                 key={v4()}
                 onClick={() => setBigView(img)}
                 className={`w-full ${
-                  images.length < 2 ? "h-[120px]" : "h-[50px]"
-                } relative rounded-md bg-cover bg-center`}
+                  msg.images.length < 2 ? "h-[130px]" : "h-[60px]"
+                } relative rounded-lg bg-cover bg-center cursor-pointer`}
                 style={{ backgroundImage: `url(${img})` }}
               />
             ))}
           </div>
         )}
-        {gps && (
-          <button className="btn mt-2 text-sm" onClick={setWaypoint}>
-            Set Waypoint
+
+        {msg.gps && (
+          <button
+            className="btn mt-1 !py-1 text-[12px] flex items-center gap-1 justify-center"
+            onClick={setWaypoint}
+          >
+            <FaLocationArrow /> Route setzen
           </button>
         )}
+
+        <span
+          className={`float-right flex items-center gap-0.5 ml-2 mt-2 -mr-1 -mb-0.5 text-[10px] leading-none opacity-60 select-none`}
+        >
+          {format(new Date(msg.timestamp * 1000), "HH:mm")}
+          {sent && <Ticks delivered={msg.delivered} seen={msg.seen} />}
+        </span>
       </div>
-      <p className="text-xs dark:text-gray-200 text-gray-500 mt-1">
-        {format(
-          new Date(date * 1000),
-          differenceInDays(new Date(), new Date(date * 1000)) < 1
-            ? "HH:mm"
-            : "dd/LL/yyyy"
-        )}
-      </p>
     </div>
   );
 };

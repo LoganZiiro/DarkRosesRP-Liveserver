@@ -324,6 +324,12 @@ function ActivateSim(phone, simId)
 
   phone.setActiveSimData(row)
   SyncPhoneNumberColumn(phone)
+
+  -- Offline empfangene Nachrichten beim Absender als zugestellt markieren (✓✓)
+  if AckPendingDeliveries then
+    AckPendingDeliveries(phone)
+  end
+
   return true
 end
 
