@@ -20,6 +20,8 @@ import Setup from "./apps/Setup";
 import VoicemailInterface from "./components/VoicemailInterface";
 import Hidden from "./apps/Hidden";
 import NullApp from "./apps/Null";
+import Wallet from "./apps/Wallet";
+import Blackmarket from "./apps/Blackmarket";
 import Payphone from "./components/Payphone";
 import SimTopup from "./components/SimTopup";
 
@@ -467,6 +469,14 @@ const App = () => {
                     <Route
                       path="/null"
                       element={<PrivateRoute element={<NullApp />} />}
+                    />
+                    <Route
+                      path="/wallet"
+                      element={<PrivateRoute element={<Wallet />} />}
+                    />
+                    <Route
+                      path="/blackmarket"
+                      element={<PrivateRoute element={<Blackmarket />} />}
                     />
 
                     {apps?.map(({ id }: any) => {

@@ -1,0 +1,27 @@
+<svg width="65" height="65" viewBox="0 0 65 65" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="65" height="65" rx="10" fill="url(#paint0_linear_blackmarket)"/>
+<rect x="0.75" y="0.75" width="63.5" height="63.5" rx="9.25" stroke="#FF4D5E" stroke-opacity="0.2" stroke-width="1.5"/>
+<g filter="url(#filter0_glow_blackmarket)">
+<path d="M32.5 15C25.0442 15 19 20.8203 19 28C19 32.1717 21.0417 35.883 24.2222 38.2609V43H29V39.5H31V43H34V39.5H36V43H40.7778V38.2609C43.9583 35.883 46 32.1717 46 28C46 20.8203 39.9558 15 32.5 15Z" stroke="#FF4D5E" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="27" cy="29" r="2.6" fill="#FF4D5E"/>
+<circle cx="38" cy="29" r="2.6" fill="#FF4D5E"/>
+<path d="M20 47L45 51" stroke="#FF4D5E" stroke-width="3" stroke-linecap="round"/>
+<path d="M20 51L45 47" stroke="#FF4D5E" stroke-width="3" stroke-linecap="round"/>
+</g>
+<defs>
+<filter id="filter0_glow_blackmarket" x="9" y="5" width="47" height="56" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="2.5" result="effect1_foregroundBlur"/>
+<feMerge>
+<feMergeNode in="effect1_foregroundBlur"/>
+<feMergeNode in="SourceGraphic"/>
+</feMerge>
+</filter>
+<linearGradient id="paint0_linear_blackmarket" x1="6" y1="61" x2="59" y2="4" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0A0506"/>
+<stop offset="0.55" stop-color="#150B0D"/>
+<stop offset="1" stop-color="#1F0F12"/>
+</linearGradient>
+</defs>
+</svg>

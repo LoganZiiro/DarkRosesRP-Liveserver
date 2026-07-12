@@ -8,6 +8,8 @@ import { useCore } from "../../providers/CoreProvider";
 // Hier landen alle "mysterioesen" Apps. Neue Apps einfach unten eintragen.
 const SECRET_APPS: { id: string; name: string; path: string }[] = [
   { id: "null", name: "Null", path: "/null" },
+  { id: "wallet", name: "Wallet", path: "/wallet" },
+  { id: "blackmarket", name: "Markt", path: "/blackmarket" },
 ];
 
 const Hidden = () => {
