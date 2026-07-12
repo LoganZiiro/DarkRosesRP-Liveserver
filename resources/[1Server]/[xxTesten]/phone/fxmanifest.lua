@@ -3,8 +3,8 @@ game { "gta5" }
 lua54 'yes'
 
 version "2.0.2"
-author "Chezza Studios"
-description "Phone for FiveM"
+author "Homelands"
+description "Homelands Phone for FiveM"
 
 -- escrow_ignore {
 --   'apps/**/*',

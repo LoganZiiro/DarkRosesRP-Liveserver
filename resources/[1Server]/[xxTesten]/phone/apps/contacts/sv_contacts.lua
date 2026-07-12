@@ -1,5 +1,5 @@
 -- Kontakt-Freigabe (AirDrop-Stil) --------------------------------------------
--- Handy-Namen liegen in homelands_phone_devicenames (contactshare_update.sql),
+-- Handy-Namen liegen in homelands_phone_devicenames (sql.sql),
 -- die Tabelle wird hier zusaetzlich idempotent angelegt.
 
 CreateThread(function()
