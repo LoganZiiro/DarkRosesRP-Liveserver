@@ -28,6 +28,18 @@ function GenerateNumber()
   end
 end
 
+-- Standard-Kontakte (Leitstelle/Gewerbe) duerfen nicht in Gruppen oder Freigaben landen
+function IsDefaultContactNumber(number)
+  if not number then return false end
+  number = tostring(number)
+  for _, contact in ipairs(Config.DefaultContacts or {}) do
+    if tostring(contact.number) == number then
+      return true
+    end
+  end
+  return false
+end
+
 function DoesNumberExist(number)
   local p = promise.new()
   MySQL.Async.fetchScalar("SELECT (SELECT COUNT(1) FROM homelands_phone_sims WHERE phone_number=@number) + (SELECT COUNT(1) FROM homelands_phones WHERE phone_number=@number)",

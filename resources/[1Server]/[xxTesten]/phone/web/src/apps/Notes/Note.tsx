@@ -242,7 +242,11 @@ const ShareModal: FC<{
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (isOpen) apiGetContacts().then(setContacts);
+    // Standard-Kontakte (Leitstelle/Gewerbe) sind bei Freigaben nicht erlaubt
+    if (isOpen)
+      apiGetContacts().then((result) =>
+        setContacts((result || []).filter((c) => !c.default))
+      );
   }, [isOpen]);
 
   const q = query.trim().toLowerCase();

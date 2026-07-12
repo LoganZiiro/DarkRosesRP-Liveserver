@@ -15,7 +15,10 @@ const NewGroupPage: FC<IPageElement> = ({ setPage }) => {
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    post("getContacts").then((contacts: any) => setContacts(contacts || []));
+    // Standard-Kontakte (Leitstelle/Gewerbe) sind in Gruppen nicht erlaubt
+    post("getContacts").then((contacts: any) =>
+      setContacts((contacts || []).filter((c: any) => !c.default))
+    );
   }, []);
 
   const isSelected = (number: string) =>

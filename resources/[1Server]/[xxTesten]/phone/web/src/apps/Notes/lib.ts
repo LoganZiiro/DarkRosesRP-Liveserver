@@ -38,6 +38,7 @@ export interface IContact {
   name: string;
   number: string;
   favourite?: boolean;
+  default?: boolean;
 }
 
 // Farbpalette der Notizen (volle Tailwind-Klassen, damit JIT sie erkennt)

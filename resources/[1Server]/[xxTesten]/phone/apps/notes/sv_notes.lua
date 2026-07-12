@@ -340,7 +340,7 @@ Phone.API.RegisterServerEvent("notes:share", function(source, data)
 
   for _, number in ipairs(data.numbers or {}) do
     number = tostring(number)
-    local targetIdent = ResolveIdentifierByNumber(number)
+    local targetIdent = not IsDefaultContactNumber(number) and ResolveIdentifierByNumber(number) or nil
     if targetIdent and targetIdent ~= identifier then
       local name = GetNameByIdentifier(targetIdent) or number
       execSync([[

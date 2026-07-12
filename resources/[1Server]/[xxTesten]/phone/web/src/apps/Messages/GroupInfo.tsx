@@ -322,6 +322,7 @@ const GroupInfoPage: FC<IPageElement> = ({ setPage, args }) => {
         isOpen={contactPickerOpen}
         onClose={() => setContactPickerOpen(false)}
         onContactSelect={(contact: any) => addMember(contact.number)}
+        excludeDefaults
       />
     </AppTemplate>
   );

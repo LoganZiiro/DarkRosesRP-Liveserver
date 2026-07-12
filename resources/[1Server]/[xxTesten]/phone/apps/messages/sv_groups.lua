@@ -221,7 +221,7 @@ Phone.API.RegisterServerEvent("groups:create", function(source, data)
       if m.number == number then alreadyIn = true end
     end
 
-    if not alreadyIn and #members < MAX_MEMBERS and DoesNumberExist(number) then
+    if not alreadyIn and #members < MAX_MEMBERS and not IsDefaultContactNumber(number) and DoesNumberExist(number) then
       table.insert(members, { number = number, role = "member", joinedAt = os.time(), lastRead = 0 })
     end
   end
@@ -463,6 +463,10 @@ Phone.API.RegisterServerEvent("groups:addMember", function(source, data)
   end
 
   local number = tostring(data.number)
+  if IsDefaultContactNumber(number) then
+    return { error = "Diese Nummer kann nicht zu Gruppen hinzugefügt werden" }
+  end
+
   if GetMember(group, number) then
     return { error = "Ist bereits in der Gruppe" }
   end

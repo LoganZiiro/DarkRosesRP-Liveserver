@@ -9,15 +9,17 @@ interface IContact {
   name: string;
   number: string;
   favourite?: boolean;
+  default?: boolean;
 }
 
 interface IContactPicker {
   isOpen: boolean;
   onClose: () => void;
   onContactSelect: (contact: IContact) => void;
+  excludeDefaults?: boolean;
 }
 
-const ContactPicker: FC<IContactPicker> = ({ isOpen, onClose, onContactSelect }) => {
+const ContactPicker: FC<IContactPicker> = ({ isOpen, onClose, onContactSelect, excludeDefaults }) => {
   const [contacts, setContacts] = useState<IContact[]>([]);
   const [filteredContacts, setFilteredContacts] = useState<IContact[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -25,9 +27,12 @@ const ContactPicker: FC<IContactPicker> = ({ isOpen, onClose, onContactSelect })
 
   useEffect(() => {
     if (isOpen) {
-      post("getContacts").then((contacts: IContact[]) => {
-        setContacts(contacts);
-        setFilteredContacts(contacts);
+      post("getContacts").then((result: IContact[]) => {
+        const list = excludeDefaults
+          ? (result || []).filter((c) => !c.default)
+          : result || [];
+        setContacts(list);
+        setFilteredContacts(list);
       });
     }
   }, [isOpen]);
