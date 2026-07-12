@@ -22,7 +22,9 @@ import Hidden from "./apps/Hidden";
 import NullApp from "./apps/Null";
 import Wallet from "./apps/Wallet";
 import Blackmarket from "./apps/Blackmarket";
+import Plug from "./apps/Plug";
 import Payphone from "./components/Payphone";
+import PlugInterrogation from "./components/PlugInterrogation";
 import NearbyRing from "./components/NearbyRing";
 import SimTopup from "./components/SimTopup";
 import ContactShare from "./components/ContactShare";
@@ -411,6 +413,9 @@ const App = () => {
 
         <Payphone />
 
+        {/* Polizei-Befragung der Plug-Kunden (Memory-Minispiel) */}
+        <PlugInterrogation />
+
         {/* Klingelnde Handys in der Naehe (Config.RingSound) */}
         <NearbyRing />
 
@@ -505,6 +510,10 @@ const App = () => {
                 <Route
                   path="/blackmarket"
                   element={<PrivateRoute element={<Blackmarket />} />}
+                />
+                <Route
+                  path="/plug"
+                  element={<PrivateRoute element={<Plug />} />}
                 />
 
                 {apps?.map(({ id }: any) => {

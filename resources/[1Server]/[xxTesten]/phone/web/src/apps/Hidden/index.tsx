@@ -11,6 +11,7 @@ export const SECRET_APPS: { id: string; name: string; path: string }[] = [
   { id: "null", name: "Null", path: "/null" },
   { id: "wallet", name: "Wallet", path: "/wallet" },
   { id: "blackmarket", name: "Markt", path: "/blackmarket" },
+  { id: "plug", name: "Plug", path: "/plug" },
 ];
 
 const Hidden = () => {

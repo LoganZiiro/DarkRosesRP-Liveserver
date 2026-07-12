@@ -906,6 +906,48 @@ CREATE TABLE IF NOT EXISTS `homelands_blackmarket_orders` (
   KEY `bm_due` (`status`, `deliver_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- --- Plug (Strassenverkauf an NPC-Kunden) -----------------------------
+-- Dealer: Reputation + Statistiken pro Handy-Identifier
+CREATE TABLE IF NOT EXISTS `homelands_plug_dealers` (
+  `identifier` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reputation` int(11) NOT NULL DEFAULT 10,
+  `sales` int(11) NOT NULL DEFAULT 0,
+  `failed` int(11) NOT NULL DEFAULT 0,
+  `earned` decimal(12,2) NOT NULL DEFAULT 0,
+  `created_at` timestamp DEFAULT current_timestamp(),
+  PRIMARY KEY (`identifier`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Auftraege / Kunden
+-- status: waiting   = Dienst gestartet, Kunde meldet sich (due_at)
+--         active    = Kunde steht am Standort (expires_at)
+--         sold      = verkauft
+--         expired   = Kunde ist abgehauen (Zeit abgelaufen, Minuspunkte)
+--         cancelled = Dienst beendet / abgebrochen
+CREATE TABLE IF NOT EXISTS `homelands_plug_orders` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `identifier` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone_number` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `item` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `label` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `amount` int(11) NOT NULL DEFAULT 1,
+  `price` int(11) NOT NULL DEFAULT 0,
+  `status` enum('waiting','active','sold','expired','cancelled') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'waiting',
+  `due_at` datetime DEFAULT NULL,
+  `expires_at` datetime DEFAULT NULL,
+  `x` double DEFAULT NULL,
+  `y` double DEFAULT NULL,
+  `z` double DEFAULT NULL,
+  `heading` double DEFAULT NULL,
+  `ped_model` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `interrogated` tinyint(1) NOT NULL DEFAULT 0,
+  `sold_at` datetime DEFAULT NULL,
+  `created_at` timestamp DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `plug_owner` (`identifier`, `status`),
+  KEY `plug_due` (`status`, `due_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- --- Null (anonymer Gruppenchat) --------------------------------------
 -- Nutzer / Aliase (pro Handy-Identifier eine anonyme Identitaet)
 -- Standard-Alias ist "Anonymous-<id>", kann in der App geaendert werden.
