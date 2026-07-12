@@ -1,8 +1,8 @@
 import { FC, useState } from "react";
-import { FaArrowLeft, FaInstagram } from "react-icons/fa";
+import { FaArrowLeft, FaStar } from "react-icons/fa";
 import AppTemplate from "../../components/AppTemplate";
 import { post } from "../../lib/post";
-import { useInstagram } from "./index";
+import { useSpotlight } from "./index";
 import { STORY_GRADIENT } from "./lib";
 
 const Auth = () => {
@@ -28,9 +28,9 @@ const Landing: FC<IAuthPage> = ({ setMode }) => {
         <div
           className={`w-24 h-24 rounded-3xl ${STORY_GRADIENT} flex items-center justify-center shadow-lg`}
         >
-          <FaInstagram className="text-white text-6xl" />
+          <FaStar className="text-white text-6xl" />
         </div>
-        <p className="font-['Pacifico'] text-4xl">Instagram</p>
+        <p className="font-['Pacifico'] text-4xl">Spotlight</p>
         <p className="text-sm opacity-60 text-center font-normal px-4">
           Melde dich an, um Fotos und Stories von deinen Freunden zu sehen.
         </p>
@@ -52,7 +52,7 @@ const Landing: FC<IAuthPage> = ({ setMode }) => {
 };
 
 const Login: FC<IAuthPage> = ({ setMode }) => {
-  const { setAccount, setPage } = useInstagram();
+  const { setAccount, setPage } = useSpotlight();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -61,7 +61,7 @@ const Login: FC<IAuthPage> = ({ setMode }) => {
     setLoading(true);
     setError("");
 
-    const result: any = await post("instagram:login", {
+    const result: any = await post("spotlight:login", {
       username: e.target.username.value,
       password: e.target.password.value,
     });
@@ -82,7 +82,7 @@ const Login: FC<IAuthPage> = ({ setMode }) => {
         <FaArrowLeft />
       </button>
 
-      <p className="font-['Pacifico'] text-3xl text-center mb-8">Instagram</p>
+      <p className="font-['Pacifico'] text-3xl text-center mb-8">Spotlight</p>
 
       <form onSubmit={handleSubmit} className="grid gap-2">
         <input
@@ -125,7 +125,7 @@ const Login: FC<IAuthPage> = ({ setMode }) => {
 };
 
 const Register: FC<IAuthPage> = ({ setMode }) => {
-  const { setAccount, setPage } = useInstagram();
+  const { setAccount, setPage } = useSpotlight();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -144,7 +144,7 @@ const Register: FC<IAuthPage> = ({ setMode }) => {
     setLoading(true);
     setError("");
 
-    const result: any = await post("instagram:create", {
+    const result: any = await post("spotlight:create", {
       username: e.target.username.value,
       password: e.target.password.value,
       displayName: e.target.displayName.value,
@@ -167,7 +167,7 @@ const Register: FC<IAuthPage> = ({ setMode }) => {
         <FaArrowLeft />
       </button>
 
-      <p className="font-['Pacifico'] text-3xl text-center mb-8">Instagram</p>
+      <p className="font-['Pacifico'] text-3xl text-center mb-8">Spotlight</p>
 
       <form onSubmit={handleSubmit} className="grid gap-2">
         <input

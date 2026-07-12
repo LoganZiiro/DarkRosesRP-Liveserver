@@ -55,7 +55,7 @@ const StoryViewer: FC<IStoryViewer> = ({ groups, startIndex, close }) => {
   // Als gesehen markieren
   useEffect(() => {
     if (story && !group.isOwn) {
-      post("instagram:viewStory", { storyId: story.id });
+      post("spotlight:viewStory", { storyId: story.id });
     }
   }, [story?.id]);
 
@@ -85,7 +85,7 @@ const StoryViewer: FC<IStoryViewer> = ({ groups, startIndex, close }) => {
   }, [viewersOpen]);
 
   const openViewers = async () => {
-    const result: any = await post("instagram:getStoryViewers", {
+    const result: any = await post("spotlight:getStoryViewers", {
       storyId: story.id,
     });
     setViewers(Array.isArray(result) ? result : []);
@@ -93,7 +93,7 @@ const StoryViewer: FC<IStoryViewer> = ({ groups, startIndex, close }) => {
   };
 
   const deleteStory = async () => {
-    await post("instagram:deleteStory", { storyId: story.id });
+    await post("spotlight:deleteStory", { storyId: story.id });
     close();
   };
 

@@ -12,7 +12,7 @@ import {
 import AppTemplate, { Modal, Splitter } from "../../components/AppTemplate";
 import Avatar from "../../components/Avatar";
 import { post } from "../../lib/post";
-import { useInstagram } from "./index";
+import { useSpotlight } from "./index";
 import { IGUser } from "./lib";
 
 interface ILinkedAccount extends IGUser {
@@ -20,7 +20,7 @@ interface ILinkedAccount extends IGUser {
 }
 
 const SettingsPage = () => {
-  const { account, setAccount, setPage, logout } = useInstagram();
+  const { account, setAccount, setPage, logout } = useSpotlight();
   const [accounts, setAccounts] = useState<ILinkedAccount[]>([]);
   const [blocked, setBlocked] = useState<IGUser[]>([]);
   const [addOpen, setAddOpen] = useState(false);
@@ -33,13 +33,13 @@ const SettingsPage = () => {
   const [avatar, setAvatar] = useState(account?.avatar || "");
 
   const loadAccounts = () => {
-    post("instagram:getUserAccounts").then((data: any) => {
+    post("spotlight:getUserAccounts").then((data: any) => {
       setAccounts(Array.isArray(data) ? data : []);
     });
   };
 
   const loadBlocked = () => {
-    post("instagram:getBlockedUsers").then((data: any) => {
+    post("spotlight:getBlockedUsers").then((data: any) => {
       setBlocked(Array.isArray(data) ? data : []);
     });
   };
@@ -53,7 +53,7 @@ const SettingsPage = () => {
     e.preventDefault();
     setSaving(true);
 
-    const updated: any = await post("instagram:updateProfile", {
+    const updated: any = await post("spotlight:updateProfile", {
       display_name: displayName,
       bio,
       avatar,
@@ -68,7 +68,7 @@ const SettingsPage = () => {
   };
 
   const switchAccount = async (accountId: number) => {
-    const newAccount: any = await post("instagram:switchAccount", {
+    const newAccount: any = await post("spotlight:switchAccount", {
       accountId,
     });
     if (newAccount) {
@@ -81,7 +81,7 @@ const SettingsPage = () => {
   };
 
   const removeLinked = async (accountId: number) => {
-    const result: any = await post("instagram:removeLinkedAccount", {
+    const result: any = await post("spotlight:removeLinkedAccount", {
       accountId,
     });
     if (result === "logout") {
@@ -93,7 +93,7 @@ const SettingsPage = () => {
   };
 
   const unblock = async (username: string) => {
-    await post("instagram:block", { username });
+    await post("spotlight:block", { username });
     loadBlocked();
   };
 
@@ -274,7 +274,7 @@ interface IAddAccountModal {
 }
 
 const AddAccountModal: FC<IAddAccountModal> = ({ onDone }) => {
-  const { setAccount } = useInstagram();
+  const { setAccount } = useSpotlight();
   const [tab, setTab] = useState<"login" | "create">("login");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -286,12 +286,12 @@ const AddAccountModal: FC<IAddAccountModal> = ({ onDone }) => {
 
     let result: any;
     if (tab === "login") {
-      result = await post("instagram:login", {
+      result = await post("spotlight:login", {
         username: e.target.username.value,
         password: e.target.password.value,
       });
     } else {
-      result = await post("instagram:create", {
+      result = await post("spotlight:create", {
         username: e.target.username.value,
         password: e.target.password.value,
         displayName: e.target.username.value,

@@ -55,11 +55,11 @@ export interface IGProfile extends IGUser {
   blockedMe?: boolean;
 }
 
-// Instagram Story-Ring Gradient
+// Spotlight Story-Ring Gradient
 export const STORY_GRADIENT =
   "bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600";
 
-// Instagram Akzentfarbe
+// Spotlight Akzentfarbe
 export const IG_BLUE = "#0095F6";
 
 export const timeAgo = (ts: number): string => {

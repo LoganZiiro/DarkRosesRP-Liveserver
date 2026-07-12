@@ -377,10 +377,10 @@ WHERE a.`creator` IS NOT NULL AND a.`creator` != ''
 UPDATE `homelands_twitter_accounts` SET `created_at` = NOW() WHERE `created_at` IS NULL;
 
 -- ============================================================
--- 11. Instagram App
+-- 11. Spotlight App (ehemals Instagram)
 -- ============================================================
 
-CREATE TABLE IF NOT EXISTS `homelands_instagram_accounts` (
+CREATE TABLE IF NOT EXISTS `homelands_spotlight_accounts` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `username` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -395,7 +395,7 @@ CREATE TABLE IF NOT EXISTS `homelands_instagram_accounts` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Multi-Account System
-CREATE TABLE IF NOT EXISTS `homelands_instagram_user_accounts` (
+CREATE TABLE IF NOT EXISTS `homelands_spotlight_user_accounts` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `identifier` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `account_id` int(11) NOT NULL,
@@ -405,10 +405,10 @@ CREATE TABLE IF NOT EXISTS `homelands_instagram_user_accounts` (
   UNIQUE KEY `unique_user_account` (`identifier`, `account_id`),
   KEY `identifier` (`identifier`),
   KEY `account_id` (`account_id`),
-  CONSTRAINT `fk_ig_user_accounts_account` FOREIGN KEY (`account_id`) REFERENCES `homelands_instagram_accounts`(`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_spot_user_accounts_account` FOREIGN KEY (`account_id`) REFERENCES `homelands_spotlight_accounts`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `homelands_instagram_posts` (
+CREATE TABLE IF NOT EXISTS `homelands_spotlight_posts` (
   `id` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,
   `user_id` int(11) NOT NULL,
   `caption` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -417,23 +417,23 @@ CREATE TABLE IF NOT EXISTS `homelands_instagram_posts` (
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`),
   KEY `created_at` (`created_at`),
-  CONSTRAINT `fk_ig_posts_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_instagram_accounts`(`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_spot_posts_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_spotlight_accounts`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `homelands_instagram_likes` (
+CREATE TABLE IF NOT EXISTS `homelands_spotlight_likes` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `post_id` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,
   `user_id` int(11) NOT NULL,
   `created_at` timestamp DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_ig_like` (`post_id`, `user_id`),
+  UNIQUE KEY `unique_spot_like` (`post_id`, `user_id`),
   KEY `post_id` (`post_id`),
   KEY `user_id` (`user_id`),
-  CONSTRAINT `fk_ig_likes_post` FOREIGN KEY (`post_id`) REFERENCES `homelands_instagram_posts`(`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_ig_likes_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_instagram_accounts`(`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_spot_likes_post` FOREIGN KEY (`post_id`) REFERENCES `homelands_spotlight_posts`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_spot_likes_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_spotlight_accounts`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `homelands_instagram_comments` (
+CREATE TABLE IF NOT EXISTS `homelands_spotlight_comments` (
   `id` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,
   `post_id` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,
   `user_id` int(11) NOT NULL,
@@ -442,51 +442,51 @@ CREATE TABLE IF NOT EXISTS `homelands_instagram_comments` (
   PRIMARY KEY (`id`),
   KEY `post_id` (`post_id`),
   KEY `user_id` (`user_id`),
-  CONSTRAINT `fk_ig_comments_post` FOREIGN KEY (`post_id`) REFERENCES `homelands_instagram_posts`(`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_ig_comments_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_instagram_accounts`(`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_spot_comments_post` FOREIGN KEY (`post_id`) REFERENCES `homelands_spotlight_posts`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_spot_comments_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_spotlight_accounts`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `homelands_instagram_comment_likes` (
+CREATE TABLE IF NOT EXISTS `homelands_spotlight_comment_likes` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `comment_id` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,
   `user_id` int(11) NOT NULL,
   `created_at` timestamp DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_ig_comment_like` (`comment_id`, `user_id`),
+  UNIQUE KEY `unique_spot_comment_like` (`comment_id`, `user_id`),
   KEY `comment_id` (`comment_id`),
   KEY `user_id` (`user_id`),
-  CONSTRAINT `fk_ig_comment_likes_comment` FOREIGN KEY (`comment_id`) REFERENCES `homelands_instagram_comments`(`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_ig_comment_likes_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_instagram_accounts`(`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_spot_comment_likes_comment` FOREIGN KEY (`comment_id`) REFERENCES `homelands_spotlight_comments`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_spot_comment_likes_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_spotlight_accounts`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `homelands_instagram_follows` (
+CREATE TABLE IF NOT EXISTS `homelands_spotlight_follows` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `follower_id` int(11) NOT NULL,
   `following_id` int(11) NOT NULL,
   `created_at` timestamp DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_ig_follow` (`follower_id`, `following_id`),
+  UNIQUE KEY `unique_spot_follow` (`follower_id`, `following_id`),
   KEY `follower_id` (`follower_id`),
   KEY `following_id` (`following_id`),
-  CONSTRAINT `fk_ig_follows_follower` FOREIGN KEY (`follower_id`) REFERENCES `homelands_instagram_accounts`(`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_ig_follows_following` FOREIGN KEY (`following_id`) REFERENCES `homelands_instagram_accounts`(`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_spot_follows_follower` FOREIGN KEY (`follower_id`) REFERENCES `homelands_spotlight_accounts`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_spot_follows_following` FOREIGN KEY (`following_id`) REFERENCES `homelands_spotlight_accounts`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `homelands_instagram_blocks` (
+CREATE TABLE IF NOT EXISTS `homelands_spotlight_blocks` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `blocker_id` int(11) NOT NULL,
   `blocked_id` int(11) NOT NULL,
   `created_at` timestamp DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_ig_block` (`blocker_id`, `blocked_id`),
+  UNIQUE KEY `unique_spot_block` (`blocker_id`, `blocked_id`),
   KEY `blocker_id` (`blocker_id`),
   KEY `blocked_id` (`blocked_id`),
-  CONSTRAINT `fk_ig_blocks_blocker` FOREIGN KEY (`blocker_id`) REFERENCES `homelands_instagram_accounts`(`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_ig_blocks_blocked` FOREIGN KEY (`blocked_id`) REFERENCES `homelands_instagram_accounts`(`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_spot_blocks_blocker` FOREIGN KEY (`blocker_id`) REFERENCES `homelands_spotlight_accounts`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_spot_blocks_blocked` FOREIGN KEY (`blocked_id`) REFERENCES `homelands_spotlight_accounts`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Stories (laufen nach 24 Stunden ab - Filterung passiert in den Queries)
-CREATE TABLE IF NOT EXISTS `homelands_instagram_stories` (
+CREATE TABLE IF NOT EXISTS `homelands_spotlight_stories` (
   `id` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,
   `user_id` int(11) NOT NULL,
   `image` text COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -495,21 +495,21 @@ CREATE TABLE IF NOT EXISTS `homelands_instagram_stories` (
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`),
   KEY `created_at` (`created_at`),
-  CONSTRAINT `fk_ig_stories_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_instagram_accounts`(`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_spot_stories_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_spotlight_accounts`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Story-Views (wer hat welche Story gesehen)
-CREATE TABLE IF NOT EXISTS `homelands_instagram_story_views` (
+CREATE TABLE IF NOT EXISTS `homelands_spotlight_story_views` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `story_id` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,
   `user_id` int(11) NOT NULL,
   `created_at` timestamp DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_ig_story_view` (`story_id`, `user_id`),
+  UNIQUE KEY `unique_spot_story_view` (`story_id`, `user_id`),
   KEY `story_id` (`story_id`),
   KEY `user_id` (`user_id`),
-  CONSTRAINT `fk_ig_story_views_story` FOREIGN KEY (`story_id`) REFERENCES `homelands_instagram_stories`(`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_ig_story_views_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_instagram_accounts`(`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_spot_story_views_story` FOREIGN KEY (`story_id`) REFERENCES `homelands_spotlight_stories`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_spot_story_views_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_spotlight_accounts`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================

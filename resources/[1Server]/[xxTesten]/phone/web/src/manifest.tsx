@@ -5,7 +5,7 @@ import Camera from "./apps/Camera";
 import Contacts from "./apps/Contacts";
 import Gallery from "./apps/Gallery";
 import GuessIt from "./apps/GuessIt";
-import Instagram from "./apps/Instagram";
+import Spotlight from "./apps/Spotlight";
 import Lovely from "./apps/Lovely";
 import Mail from "./apps/Mail";
 import Messages from "./apps/Messages";
@@ -16,7 +16,6 @@ import Settings from "./apps/Settings";
 import Sneaky from "./apps/Sneaky";
 import Stack from "./apps/Stack";
 import Threadly from "./apps/Threadly";
-import Twitter from "./apps/Twitter";
 import Voicemail from "./apps/Voicemail";
 
 export const elements: { [key: string]: ReactElement } = {
@@ -26,8 +25,7 @@ export const elements: { [key: string]: ReactElement } = {
   ["mail"]: <Mail />,
   ["camera"]: <Camera />,
   ["gallery"]: <Gallery />,
-  ["twitter"]: <Twitter />,
-  ["instagram"]: <Instagram />,
+  ["spotlight"]: <Spotlight />,
   ["threadly"]: <Threadly />,
   ["lovely"]: <Lovely />,
   ["notes"]: <Notes />,

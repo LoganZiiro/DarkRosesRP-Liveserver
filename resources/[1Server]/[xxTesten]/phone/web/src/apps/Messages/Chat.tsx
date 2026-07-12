@@ -22,7 +22,7 @@ import EmojiPicker from "../../components/EmojiPicker";
 import { IPageElement } from "../../components/Pages";
 import { post } from "../../lib/post";
 import { useCore } from "../../providers/CoreProvider";
-import { PicModal } from "../Twitter";
+import { PicModal } from "../../components/PicModal";
 import {
   dayLabel,
   GroupAvatar,

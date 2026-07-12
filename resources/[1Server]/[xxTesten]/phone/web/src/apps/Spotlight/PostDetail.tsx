@@ -2,7 +2,7 @@ import { FC } from "react";
 import { FaArrowLeft } from "react-icons/fa";
 import AppTemplate from "../../components/AppTemplate";
 import Post from "./Post";
-import { useInstagram } from "./index";
+import { useSpotlight } from "./index";
 import { IGPost } from "./lib";
 
 interface IPostDetail {
@@ -11,7 +11,7 @@ interface IPostDetail {
 }
 
 const PostDetail: FC<IPostDetail> = ({ post: p, back }) => {
-  const { setPage } = useInstagram();
+  const { setPage } = useSpotlight();
   const backTo = back || { page: "main" };
 
   return (

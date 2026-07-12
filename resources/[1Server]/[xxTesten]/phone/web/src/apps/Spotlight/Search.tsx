@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FaCheckCircle, FaSearch } from "react-icons/fa";
 import Avatar from "../../components/Avatar";
 import { post } from "../../lib/post";
-import { useInstagram } from "./index";
+import { useSpotlight } from "./index";
 import { IGUser } from "./lib";
 
 interface ISearchResult extends IGUser {
@@ -10,7 +10,7 @@ interface ISearchResult extends IGUser {
 }
 
 const Search = () => {
-  const { setPage } = useInstagram();
+  const { setPage } = useSpotlight();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ISearchResult[]>([]);
   const [searched, setSearched] = useState(false);
@@ -26,7 +26,7 @@ const Search = () => {
     }
 
     debounce.current = setTimeout(() => {
-      post("instagram:search", { query: query.trim() }).then((data: any) => {
+      post("spotlight:search", { query: query.trim() }).then((data: any) => {
         setResults(Array.isArray(data) ? data : []);
         setSearched(true);
       });
@@ -87,7 +87,7 @@ const Search = () => {
           <div className="text-center mt-16 opacity-60 font-normal px-6">
             {searched
               ? "Keine Nutzer gefunden"
-              : "Suche nach Nutzern auf Instagram"}
+              : "Suche nach Nutzern auf Spotlight"}
           </div>
         )}
       </div>

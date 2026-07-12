@@ -68,21 +68,12 @@ Config.Apps = {
 
   -- None Default Apps
   {
-    id = "twitter",
-    name = "Twitter",
+    id = "spotlight",
+    name = "Spotlight",
     default = false,
     category = "app",
     price = 0,
-    publisher = "Twitter Inc.",
-    description = "Was gibt's Neues in Los Santos? Folge den heißesten Themen, teile deine Gedanken und bleib immer auf dem Laufenden.",
-  },
-  {
-    id = "instagram",
-    name = "Instagram",
-    default = false,
-    category = "app",
-    price = 0,
-    publisher = "Meta",
+    publisher = "Spotlight Media",
     description = "Teile deine schönsten Momente mit Fotos und Stories. Folge Freunden und entdecke, was in der Stadt passiert.",
   },
   {

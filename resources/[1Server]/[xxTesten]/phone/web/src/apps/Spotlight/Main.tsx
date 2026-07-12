@@ -10,25 +10,25 @@ import { post } from "../../lib/post";
 import Feed from "./Feed";
 import { ProfileView } from "./Profile";
 import Search from "./Search";
-import { useInstagram } from "./index";
+import { useSpotlight } from "./index";
 
 interface IMain {
   tab?: string;
 }
 
 const Main: FC<IMain> = ({ tab }) => {
-  const { account, setPage } = useInstagram();
+  const { account, setPage } = useSpotlight();
   const [activeTab, setActiveTab] = useState(tab || "home");
 
   useEffect(() => {
-    post("instagram:markRead");
+    post("spotlight:markRead");
   }, []);
 
   return (
     <AppTemplate className="flex flex-col pt-10">
       {activeTab === "home" && (
         <header className="flex justify-between items-center px-4 pb-2">
-          <p className="font-['Pacifico'] text-2xl select-none">Instagram</p>
+          <p className="font-['Pacifico'] text-2xl select-none">Spotlight</p>
           <button
             onClick={() => setPage({ page: "new", mode: "post" })}
             className="text-2xl opacity-90 hover:opacity-100 transition-opacity"

@@ -10,7 +10,7 @@ import AppTemplate, {
 import { post } from "../lib/post";
 import { useCore } from "../providers/CoreProvider";
 import { MenuSwitch } from "./Settings";
-import { PicModal } from "./Twitter";
+import { PicModal } from "../components/PicModal";
 import FlightModeActive from "../components/FlightModeActive";
 
 const Ads = () => {

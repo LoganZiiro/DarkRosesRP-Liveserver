@@ -9,7 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { v4 } from "uuid";
 import AppTemplate, { Modal } from "../../components/AppTemplate";
 import { post } from "../../lib/post";
-import { useInstagram } from "./index";
+import { useSpotlight } from "./index";
 
 const MAX_POST_IMAGES = 5;
 
@@ -20,7 +20,7 @@ interface INewPost {
 }
 
 const NewPost: FC<INewPost> = ({ initialMode, initialImages, initialCaption }) => {
-  const { setPage } = useInstagram();
+  const { setPage } = useSpotlight();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"post" | "story">(initialMode || "post");
   const [images, setImages] = useState<string[]>(initialImages || []);
@@ -35,7 +35,7 @@ const NewPost: FC<INewPost> = ({ initialMode, initialImages, initialCaption }) =
     navigate("/camera", {
       state: {
         images,
-        app: "instagram",
+        app: "spotlight",
         data: { mode, caption },
       },
     });
@@ -62,13 +62,13 @@ const NewPost: FC<INewPost> = ({ initialMode, initialImages, initialCaption }) =
     setSharing(true);
 
     if (mode === "post") {
-      await post("instagram:createPost", {
+      await post("spotlight:createPost", {
         id: v4(),
         caption: caption.trim(),
         images,
       });
     } else {
-      await post("instagram:createStory", {
+      await post("spotlight:createStory", {
         image: images[0],
         caption: caption.trim(),
       });

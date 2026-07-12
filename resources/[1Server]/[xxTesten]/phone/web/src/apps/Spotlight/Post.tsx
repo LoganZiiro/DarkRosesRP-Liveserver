@@ -15,7 +15,7 @@ import {
 import { Modal } from "../../components/AppTemplate";
 import Avatar from "../../components/Avatar";
 import { post } from "../../lib/post";
-import { useInstagram } from "./index";
+import { useSpotlight } from "./index";
 import { IGPost, timeAgo } from "./lib";
 
 interface IPostProps {
@@ -25,7 +25,7 @@ interface IPostProps {
 }
 
 const Post: FC<IPostProps> = ({ post: p, origin, onDeleted }) => {
-  const { account, setPage } = useInstagram();
+  const { account, setPage } = useSpotlight();
   const [liked, setLiked] = useState(p.isLiked);
   const [likes, setLikes] = useState(p.likes);
   const [imgIndex, setImgIndex] = useState(0);
@@ -36,7 +36,7 @@ const Post: FC<IPostProps> = ({ post: p, origin, onDeleted }) => {
   const backTo = origin || { page: "main" };
 
   const toggleLike = async () => {
-    const result: any = await post("instagram:likePost", { postId: p.id });
+    const result: any = await post("spotlight:likePost", { postId: p.id });
     if (result) {
       setLiked(result.liked);
       setLikes(result.likes);
@@ -53,13 +53,13 @@ const Post: FC<IPostProps> = ({ post: p, origin, onDeleted }) => {
 
   const deletePost = async () => {
     setMenuOpen(false);
-    await post("instagram:deletePost", { postId: p.id });
+    await post("spotlight:deletePost", { postId: p.id });
     if (onDeleted) onDeleted();
   };
 
   const blockUser = async () => {
     setMenuOpen(false);
-    await post("instagram:block", { username: p.user.username });
+    await post("spotlight:block", { username: p.user.username });
     setPage({ page: "main" });
   };
 

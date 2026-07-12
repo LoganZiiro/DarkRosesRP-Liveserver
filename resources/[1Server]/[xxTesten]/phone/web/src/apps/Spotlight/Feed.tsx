@@ -3,24 +3,24 @@ import { FaCamera, FaPlus } from "react-icons/fa";
 import Avatar from "../../components/Avatar";
 import { post } from "../../lib/post";
 import Post from "./Post";
-import { useInstagram } from "./index";
+import { useSpotlight } from "./index";
 import { IGPost, IGStoryGroup, STORY_GRADIENT } from "./lib";
 
 const Feed = () => {
-  const { account } = useInstagram();
+  const { account } = useSpotlight();
   const [posts, setPosts] = useState<IGPost[]>([]);
   const [stories, setStories] = useState<IGStoryGroup[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadFeed = () => {
-    post("instagram:getFeed", { offset: 0 }).then((data: any) => {
+    post("spotlight:getFeed", { offset: 0 }).then((data: any) => {
       setPosts(Array.isArray(data) ? data : []);
       setLoading(false);
     });
   };
 
   const loadStories = () => {
-    post("instagram:getStories").then((data: any) => {
+    post("spotlight:getStories").then((data: any) => {
       setStories(Array.isArray(data) ? data : []);
     });
   };
@@ -30,7 +30,7 @@ const Feed = () => {
     loadStories();
 
     const listener = (e: any) => {
-      if (e.data.type === "instagramRefresh") {
+      if (e.data.type === "spotlightRefresh") {
         if (e.data.what === "stories") {
           loadStories();
         } else {
@@ -74,7 +74,7 @@ interface IStoryBar {
 }
 
 const StoryBar: FC<IStoryBar> = ({ stories }) => {
-  const { account, setPage, openStories } = useInstagram();
+  const { account, setPage, openStories } = useSpotlight();
 
   const ownGroup = stories.find((g) => g.isOwn);
   const otherGroups = stories.filter((g) => !g.isOwn);

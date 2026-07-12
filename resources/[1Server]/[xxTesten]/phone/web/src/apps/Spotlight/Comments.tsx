@@ -9,7 +9,7 @@ import {
 import AppTemplate from "../../components/AppTemplate";
 import Avatar from "../../components/Avatar";
 import { post } from "../../lib/post";
-import { useInstagram } from "./index";
+import { useSpotlight } from "./index";
 import { IGComment, IGPost, timeAgo } from "./lib";
 
 interface ICommentsProps {
@@ -18,13 +18,13 @@ interface ICommentsProps {
 }
 
 const Comments: FC<ICommentsProps> = ({ post: p, back }) => {
-  const { account, setPage } = useInstagram();
+  const { account, setPage } = useSpotlight();
   const [comments, setComments] = useState<IGComment[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
 
   const loadComments = () => {
-    post("instagram:getComments", { postId: p.id }).then((data: any) => {
+    post("spotlight:getComments", { postId: p.id }).then((data: any) => {
       setComments(Array.isArray(data) ? data : []);
     });
   };
@@ -33,7 +33,7 @@ const Comments: FC<ICommentsProps> = ({ post: p, back }) => {
     loadComments();
 
     const listener = (e: any) => {
-      if (e.data.type === "instagramRefresh" && e.data.what === "comments") {
+      if (e.data.type === "spotlightRefresh" && e.data.what === "comments") {
         loadComments();
       }
     };
@@ -49,7 +49,7 @@ const Comments: FC<ICommentsProps> = ({ post: p, back }) => {
     if (text.trim().length < 1 || sending) return;
 
     setSending(true);
-    await post("instagram:addComment", { postId: p.id, content: text.trim() });
+    await post("spotlight:addComment", { postId: p.id, content: text.trim() });
     setText("");
     setSending(false);
     loadComments();
@@ -147,12 +147,12 @@ interface ICommentProps {
 }
 
 const Comment: FC<ICommentProps> = ({ comment: c, canDelete, onDeleted }) => {
-  const { setPage } = useInstagram();
+  const { setPage } = useSpotlight();
   const [liked, setLiked] = useState(c.isLiked);
   const [likes, setLikes] = useState(c.likes);
 
   const toggleLike = async () => {
-    const result: any = await post("instagram:likeComment", {
+    const result: any = await post("spotlight:likeComment", {
       commentId: c.id,
     });
     if (result) {
@@ -162,7 +162,7 @@ const Comment: FC<ICommentProps> = ({ comment: c, canDelete, onDeleted }) => {
   };
 
   const remove = async () => {
-    await post("instagram:deleteComment", { commentId: c.id });
+    await post("spotlight:deleteComment", { commentId: c.id });
     onDeleted();
   };
 

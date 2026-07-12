@@ -11,7 +11,7 @@ import {
 import AppTemplate, { Modal } from "../../components/AppTemplate";
 import Avatar from "../../components/Avatar";
 import { post } from "../../lib/post";
-import { useInstagram } from "./index";
+import { useSpotlight } from "./index";
 import { IGPost, IGProfile } from "./lib";
 
 // Eigenstaendige Seite fuer fremde Profile (mit Zurueck-Button)
@@ -21,7 +21,7 @@ interface IProfilePage {
 }
 
 export const ProfilePage: FC<IProfilePage> = ({ username, back }) => {
-  const { setPage } = useInstagram();
+  const { setPage } = useSpotlight();
 
   return (
     <AppTemplate className="flex flex-col pt-10">
@@ -48,7 +48,7 @@ interface IProfileView {
 }
 
 export const ProfileView: FC<IProfileView> = ({ username, isTab }) => {
-  const { account, setPage } = useInstagram();
+  const { account, setPage } = useSpotlight();
   const [profile, setProfile] = useState<IGProfile | null>(null);
   const [posts, setPosts] = useState<IGPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,11 +57,11 @@ export const ProfileView: FC<IProfileView> = ({ username, isTab }) => {
   const load = () => {
     if (!username) return;
 
-    post("instagram:getProfile", { username }).then((data: any) => {
+    post("spotlight:getProfile", { username }).then((data: any) => {
       setProfile(data || null);
       setLoading(false);
     });
-    post("instagram:getUserPosts", { username }).then((data: any) => {
+    post("spotlight:getUserPosts", { username }).then((data: any) => {
       setPosts(Array.isArray(data) ? data : []);
     });
   };
@@ -70,7 +70,7 @@ export const ProfileView: FC<IProfileView> = ({ username, isTab }) => {
     load();
 
     const listener = (e: any) => {
-      if (e.data.type === "instagramRefresh") {
+      if (e.data.type === "spotlightRefresh") {
         load();
       }
     };
@@ -83,7 +83,7 @@ export const ProfileView: FC<IProfileView> = ({ username, isTab }) => {
 
   const toggleFollow = async () => {
     if (!profile) return;
-    const result: any = await post("instagram:follow", { username });
+    const result: any = await post("spotlight:follow", { username });
     if (result) {
       setProfile({
         ...profile,
@@ -95,7 +95,7 @@ export const ProfileView: FC<IProfileView> = ({ username, isTab }) => {
 
   const toggleBlock = async () => {
     setMenuOpen(false);
-    const result: any = await post("instagram:block", { username });
+    const result: any = await post("spotlight:block", { username });
     if (result) {
       load();
     }

@@ -15,11 +15,11 @@ import SettingsPage from "./Settings";
 import StoryViewer from "./StoryViewer";
 import { IGStoryGroup } from "./lib";
 
-const InstagramContext = createContext<any>(null);
+const SpotlightContext = createContext<any>(null);
 
-export const useInstagram = () => useContext(InstagramContext);
+export const useSpotlight = () => useContext(SpotlightContext);
 
-const Instagram = () => {
+const Spotlight = () => {
   const location: any = useLocation();
   const { flightMode } = useCore();
   const [page, setPage] = useState<any>({ page: "loading" });
@@ -27,7 +27,7 @@ const Instagram = () => {
   const [storyState, setStoryState] = useState<any>(null);
 
   useEffect(() => {
-    post("instagram:getAccount").then((acc: any) => {
+    post("spotlight:getAccount").then((acc: any) => {
       if (acc) {
         setAccount(acc);
 
@@ -51,7 +51,7 @@ const Instagram = () => {
   if (flightMode) return <FlightModeActive />;
 
   const logout = async () => {
-    await post("instagram:logout");
+    await post("spotlight:logout");
     setAccount(null);
     setPage({ page: "auth" });
   };
@@ -91,7 +91,7 @@ const Instagram = () => {
 
   return (
     <AppTemplate>
-      <InstagramContext.Provider
+      <SpotlightContext.Provider
         value={{ account, setAccount, page, setPage, logout, openStories }}
       >
         <Pages page={page} setPage={setPage} pages={pages} />
@@ -103,9 +103,9 @@ const Instagram = () => {
             close={() => setStoryState(null)}
           />
         )}
-      </InstagramContext.Provider>
+      </SpotlightContext.Provider>
     </AppTemplate>
   );
 };
 
-export default Instagram;
+export default Spotlight;
