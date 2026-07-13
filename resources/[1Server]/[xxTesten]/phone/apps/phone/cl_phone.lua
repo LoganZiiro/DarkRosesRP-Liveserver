@@ -148,7 +148,11 @@ RegisterNetEvent("phone:endCall", function(callid)
   end
 
   if cancel then
-    if Phone.Open then
+    if PhoneCallStowed then
+      -- Handy war waehrend des Anrufs weggesteckt (Lautsprecher-Modus) ->
+      -- es ist bereits verstaut, also keine weitere Animation abspielen
+      PhoneCallStowed = false
+    elseif Phone.Open then
       if IsPedInAnyVehicle(PlayerPedId(), true) then
         LoadAnimDict('anim@cellphone@in_car@ps', function()
           TaskPlayAnim(PlayerPedId(), 'anim@cellphone@in_car@ps', 'cellphone_call_to_text', 3.0, 3.0, -1, 50, 1.0, false, false, false)
@@ -345,7 +349,7 @@ end
 -- fix walking when call is started from vehicle
 CreateThread(function()
   while true do
-    if calling or onCall then
+    if (calling or onCall) and not PhoneCallStowed then
       Wait(100) -- Prüfe alle 100ms während eines Anrufs (ausreichend für Animation-Check)
       if GetIsTaskActive(PlayerPedId(), 160) then
         StopAnimTask(PlayerPedId(), 'cellphone@', 'cellphone_text_to_call', 3.0)
@@ -394,7 +398,8 @@ RegisterCommand('resetcall', function()
   calling = false
   onCall = nil
   gettingCalled = 0
-  
+  PhoneCallStowed = false
+
   -- Reset animations
   StopAnimTask(PlayerPedId(), 'cellphone@', 'cellphone_text_to_call', 3.0)
   StopAnimTask(PlayerPedId(), 'anim@cellphone@in_car@ps', 'cellphone_text_to_call', 3.0)

@@ -16,6 +16,9 @@ local weathers = {
   XMAS = -1429616491,
 }
 
+-- Handy waehrend eines Anrufs weggesteckt? (steuert den Lautsprecher-Modus)
+PhoneCallStowed = false
+
 function OpenPhone()
   if not Phone.Loaded then return end
   if Phone.Locked then return end
@@ -66,6 +69,9 @@ function OpenPhone()
 
   if not onCall and not calling then
     PhoneAnimation(true)
+  elseif onCall then
+    -- Handy waehrend eines Anrufs wieder in die Hand nehmen -> Lautsprecher aus
+    UnstowPhoneDuringCall()
   end
 
   local weather = nil
@@ -143,6 +149,10 @@ function ClosePhone(nui)
   if Phone.Open then
     if not onCall and not calling then
       PhoneAnimation(false)
+    elseif onCall then
+      -- Handy waehrend eines Anrufs wegstecken -> Lautsprecher an,
+      -- damit Umstehende mithoeren und mitreden koennen
+      StowPhoneDuringCall()
     end
   end
 
@@ -254,6 +264,68 @@ function PhoneAnimation(pullingOut)
       end)
     end
   end
+end
+
+-- Lautsprecher (Speaker) waehrend eines Anrufs an-/ausschalten und die
+-- Call-UI synchron halten. Nutzt denselben Weg wie der Speaker-Button.
+function SetCallSpeaker(on)
+  if not onCall then return end
+
+  Phone.API.TriggerServerEvent("phone:toggleSpeaker", onCall, on)
+
+  -- Call-Fenster ueber den neuen Zustand informieren (Button-Optik)
+  SendNUIMessage({
+    type = "setSpeakerState",
+    speaker = on
+  })
+end
+
+-- Handy waehrend eines Anrufs wegstecken: Wegsteck-Animation abspielen,
+-- Handy-Prop entfernen und den Lautsprecher aktivieren.
+function StowPhoneDuringCall()
+  if PhoneCallStowed then return end
+  PhoneCallStowed = true
+
+  if IsPedInAnyVehicle(PlayerPedId(), true) then
+    StopAnimTask(PlayerPedId(), 'anim@cellphone@in_car@ps', 'cellphone_text_to_call', 3.0)
+    LoadAnimDict('anim@cellphone@in_car@ps', function()
+      TaskPlayAnim(PlayerPedId(), 'anim@cellphone@in_car@ps', 'cellphone_text_out', 3.0, 3.0, 750, 50, 0, false, false, false)
+      Wait(800)
+      RemovePhone()
+    end)
+  else
+    StopAnimTask(PlayerPedId(), 'cellphone@', 'cellphone_text_to_call', 3.0)
+    LoadAnimDict('cellphone@', function()
+      TaskPlayAnim(PlayerPedId(), 'cellphone@', 'cellphone_text_out', 3.0, 3.0, 750, 50, 0, false, false, false)
+      Wait(400)
+      RemovePhone()
+    end)
+  end
+
+  SetCallSpeaker(true)
+end
+
+-- Handy waehrend eines Anrufs wieder in die Hand nehmen: Handy-Prop
+-- zurueckholen, Anruf-Animation abspielen und den Lautsprecher deaktivieren.
+function UnstowPhoneDuringCall()
+  if not PhoneCallStowed then return end
+  PhoneCallStowed = false
+
+  if not Phone.Model then
+    AddPhone()
+  end
+
+  if IsPedInAnyVehicle(PlayerPedId(), true) then
+    LoadAnimDict('anim@cellphone@in_car@ps', function()
+      TaskPlayAnim(PlayerPedId(), 'anim@cellphone@in_car@ps', 'cellphone_text_to_call', 3.0, 1.0, -1, 50, 0, false, false, false)
+    end)
+  else
+    LoadAnimDict('cellphone@', function()
+      TaskPlayAnim(PlayerPedId(), 'cellphone@', 'cellphone_text_to_call', 3.0, 1.0, -1, 50, 0, false, false, false)
+    end)
+  end
+
+  SetCallSpeaker(false)
 end
 
 function AddPhone()

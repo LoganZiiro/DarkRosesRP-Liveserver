@@ -161,6 +161,10 @@ const Call: FC<ICall> = ({ notify, incoming, callid }) => {
         }
       } else if (e.data.type === `participantAdded:${callid}`) {
         setParticipants([...participants, e.data.participant]);
+      } else if (e.data.type === "setSpeakerState") {
+        // Lautsprecher wird automatisch ueber die Handy-Animation gesteuert
+        // (Handy weggesteckt = an, Handy in der Hand = aus)
+        setIsSpeakerOn(!!e.data.speaker);
       } else if (e.data.type === "yaca:external:microphoneMuteStateChanged") {
         // Yaca mute state changed event
         setIsMuted(e.data.muted);
