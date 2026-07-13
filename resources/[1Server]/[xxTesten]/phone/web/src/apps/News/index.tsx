@@ -233,13 +233,13 @@ const WarningCard: FC<{ article: INewsArticle; onClick: () => void }> = ({ artic
   return (
     <button
       onClick={onClick}
-      className={`text-left w-full rounded-2xl p-3.5 shadow-sm ring-1 ${w.card} hover:-translate-y-0.5 transition-all flex flex-col gap-2 relative`}
+      className={`text-left w-full rounded-2xl p-3.5 pl-4 bg-white dark:bg-zinc-800 shadow-sm ring-1 ring-black/5 dark:ring-white/10 border-l-4 ${w.border} hover:ring-black/10 dark:hover:ring-white/20 hover:-translate-y-0.5 transition-all flex flex-col gap-2 relative`}
     >
       {article.pinned && (
         <FaThumbtack className={`absolute top-3.5 right-3.5 rotate-12 ${w.text} opacity-70`} size={11} />
       )}
 
-      <div className="flex items-center gap-2 pr-5">
+      <div className="flex items-center gap-2 pr-5 flex-wrap">
         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${w.chip}`}>
           <FiAlertTriangle size={10} /> {w.label.toUpperCase()}
         </span>
@@ -248,7 +248,7 @@ const WarningCard: FC<{ article: INewsArticle; onClick: () => void }> = ({ artic
         </span>
       </div>
 
-      <h3 className="font-bold text-sm leading-tight" style={clamp(2)}>
+      <h3 className="font-bold text-sm leading-tight text-zinc-900 dark:text-white" style={clamp(2)}>
         {article.title}
       </h3>
       <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-snug" style={clamp(3)}>

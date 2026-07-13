@@ -77,10 +77,13 @@ export const ACCENTS: Record<string, IAccent> = {
 export const accentOf = (c?: string | null): IAccent => ACCENTS[c || "blue"] || ACCENTS.blue;
 
 // Warnstufen-Design
+// Neutraler, gut lesbarer Karten-Hintergrund (wie die News-Karten) + kraeftiger
+// Farbbalken links als Warnhinweis -- so bleibt der Text in Hell- und Dunkelmodus
+// immer kontrastreich lesbar.
 export interface IWarnStyle {
   label: string;
   emoji: string;
-  card: string;
+  border: string;
   chip: string;
   text: string;
   bar: string;
@@ -88,17 +91,17 @@ export interface IWarnStyle {
 export const WARN_STYLES: Record<string, IWarnStyle> = {
   info: {
     label: "Hinweis", emoji: "ℹ️",
-    card: "bg-sky-50 dark:bg-sky-950/40 ring-sky-500/30",
+    border: "border-sky-500",
     chip: "bg-sky-500 text-white", text: "text-sky-600 dark:text-sky-400", bar: "bg-sky-500",
   },
   warning: {
     label: "Warnung", emoji: "⚠️",
-    card: "bg-amber-50 dark:bg-amber-950/40 ring-amber-500/40",
+    border: "border-amber-500",
     chip: "bg-amber-500 text-white", text: "text-amber-600 dark:text-amber-400", bar: "bg-amber-500",
   },
   critical: {
     label: "Katastrophe", emoji: "🚨",
-    card: "bg-red-50 dark:bg-red-950/40 ring-red-500/40",
+    border: "border-red-500",
     chip: "bg-red-500 text-white", text: "text-red-600 dark:text-red-400", bar: "bg-red-500",
   },
 };
