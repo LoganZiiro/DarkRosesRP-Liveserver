@@ -117,6 +117,16 @@ const Game: FC<IGame> = ({ onData, onExit, onBoard }) => {
     startGame();
   }, []);
 
+  // Solange das Spielfeld offen ist, die Spielsteuerung sperren, damit die
+  // Buchstaben-Eingabe den Charakter nicht laufen laesst (SetNuiFocusKeepInput(false)).
+  // Beim Verlassen wird ueber "unfocus" wieder freigegeben.
+  useEffect(() => {
+    post("focus").catch(() => {});
+    return () => {
+      post("unfocus").catch(() => {});
+    };
+  }, []);
+
   const applyResult = (word: string, res: any) => {
     updateRows([...rowsRef.current, { word, marks: res.marks }]);
     updateCurrent("");
