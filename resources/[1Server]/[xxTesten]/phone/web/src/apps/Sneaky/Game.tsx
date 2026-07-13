@@ -1,14 +1,8 @@
 import { motion } from "framer-motion";
 import { FC, useEffect, useRef, useState } from "react";
-import {
-  FiArrowDown,
-  FiArrowLeft,
-  FiArrowRight,
-  FiArrowUp,
-  FiAward,
-  FiRefreshCw,
-} from "react-icons/fi";
+import { FiAward, FiRefreshCw } from "react-icons/fi";
 import { useCore } from "../../providers/CoreProvider";
+import { post } from "../../lib/post";
 
 type Dir = "up" | "down" | "left" | "right";
 interface Cell {
@@ -348,13 +342,45 @@ const Game: FC<IGame> = ({ best, onGameOver, onExit }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Tastatur-Steuerung (Desktop-Test)
+  // In FiveM laeuft das Handy mit "WalkWhenOpen" (SetNuiFocusKeepInput(true)),
+  // dadurch gehen Tastendruecke normalerweise ans Spiel statt ans NUI. Waehrend
+  // Sneaky laeuft, holen wir den Tastatur-Fokus (wie ein Textfeld), damit die
+  // Pfeiltasten die Schlange steuern. Beim Verlassen wird er wieder freigegeben.
+  useEffect(() => {
+    post("focus").catch(() => {});
+    return () => {
+      post("unfocus").catch(() => {});
+    };
+  }, []);
+
+  // Tastatur-Steuerung (Pfeiltasten + WASD)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowUp" || e.key === "w") setDirection("up");
-      else if (e.key === "ArrowDown" || e.key === "s") setDirection("down");
-      else if (e.key === "ArrowLeft" || e.key === "a") setDirection("left");
-      else if (e.key === "ArrowRight" || e.key === "d") setDirection("right");
+      switch (e.key) {
+        case "ArrowUp":
+        case "w":
+        case "W":
+          setDirection("up");
+          break;
+        case "ArrowDown":
+        case "s":
+        case "S":
+          setDirection("down");
+          break;
+        case "ArrowLeft":
+        case "a":
+        case "A":
+          setDirection("left");
+          break;
+        case "ArrowRight":
+        case "d":
+        case "D":
+          setDirection("right");
+          break;
+        default:
+          return;
+      }
+      e.preventDefault(); // verhindert Scrollen der Seite durch die Pfeiltasten
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -391,56 +417,14 @@ const Game: FC<IGame> = ({ best, onGameOver, onExit }) => {
       </div>
 
       {!started && !over && (
-        <div className="absolute bottom-32 left-0 w-full flex justify-center pointer-events-none px-8">
+        <div className="absolute bottom-24 left-0 w-full flex justify-center pointer-events-none px-8">
           <motion.span
             animate={{ opacity: [0.4, 1, 0.4] }}
             transition={{ repeat: Infinity, duration: 1.6 }}
             className="text-white text-sm tracking-wide text-center"
           >
-            Wische oder nutze das Steuerkreuz
+            Steuere mit den Pfeiltasten
           </motion.span>
-        </div>
-      )}
-
-      {/* D-Pad */}
-      {!over && (
-        <div className="absolute bottom-4 right-4 grid grid-cols-3 grid-rows-3 gap-1 w-32 h-32">
-          <button
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              setDirection("up");
-            }}
-            className="col-start-2 row-start-1 bg-white bg-opacity-10 active:bg-opacity-30 rounded-lg flex items-center justify-center text-white"
-          >
-            <FiArrowUp />
-          </button>
-          <button
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              setDirection("left");
-            }}
-            className="col-start-1 row-start-2 bg-white bg-opacity-10 active:bg-opacity-30 rounded-lg flex items-center justify-center text-white"
-          >
-            <FiArrowLeft />
-          </button>
-          <button
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              setDirection("right");
-            }}
-            className="col-start-3 row-start-2 bg-white bg-opacity-10 active:bg-opacity-30 rounded-lg flex items-center justify-center text-white"
-          >
-            <FiArrowRight />
-          </button>
-          <button
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              setDirection("down");
-            }}
-            className="col-start-2 row-start-3 bg-white bg-opacity-10 active:bg-opacity-30 rounded-lg flex items-center justify-center text-white"
-          >
-            <FiArrowDown />
-          </button>
         </div>
       )}
 
