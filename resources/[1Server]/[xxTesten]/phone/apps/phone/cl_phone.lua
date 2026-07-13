@@ -184,7 +184,7 @@ RegisterNetEvent("phone:call", function(notify)
   -- Umstehende sollen das Klingeln hoeren - aber nur, wenn das Handy
   -- tatsaechlich klingelt (gleiche Bedingungen wie Notify in client/functions.lua)
   if notify.incoming and Config.RingSound and Config.RingSound.enabled then
-    if Phone.Loaded and Phone.Setup and not (IsBatteryEmpty and IsBatteryEmpty()) then
+    if Phone.Loaded and Phone.Setup and not (IsBatteryEmpty and IsBatteryEmpty()) and (IsPhonePoweredOn == nil or IsPhonePoweredOn()) then
       Phone.API.TriggerServerEvent("phone:ringingStarted", notify.CallID)
     end
   end

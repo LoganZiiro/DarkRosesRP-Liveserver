@@ -49,6 +49,7 @@ end)
 -- zusaetzlich eine Benachrichtigung (klappt das Handy halb auf)
 RegisterNetEvent("contactshare:receive", function(payload)
   if IsBatteryEmpty and IsBatteryEmpty() then return end
+  if IsPhonePoweredOn and not IsPhonePoweredOn() then return end -- Handy ausgeschaltet
 
   SendNUIMessage({
     type = "contactshare:incoming",

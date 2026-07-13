@@ -90,6 +90,11 @@ local function setLevel(level)
     end
   end
 
+  -- Erreichbarkeit (Ortung) aktualisieren, wenn sich der Leer-Zustand aendert
+  if (old <= 0) ~= (BatteryLevel <= 0) and PushPhoneReachability then
+    PushPhoneReachability()
+  end
+
   if math.floor(BatteryLevel + 0.5) ~= math.floor(old + 0.5) then
     pushBattery()
   end

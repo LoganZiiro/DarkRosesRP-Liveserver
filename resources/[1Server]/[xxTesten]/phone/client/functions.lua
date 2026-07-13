@@ -24,6 +24,11 @@ function OpenPhone()
   if Phone.Locked then return end
   if PayphoneActive then return end -- kein Handy, waehrend die Telefonzelle benutzt wird
 
+  -- Handy ausgeschaltet -> Handy faehrt trotzdem heraus, zeigt aber nur den
+  -- schwarzen Power-Screen mit Einschalt-Button (apps/power/cl_power.lua +
+  -- web/src/components/PowerScreen.tsx). Bei leerem Akku bleibt es ganz aus.
+  local poweredOff = (IsPhonePoweredOn ~= nil) and (not IsPhonePoweredOn()) or false
+
   -- Akku leer -> Handy laesst sich nicht oeffnen (apps/battery/cl_battery.lua)
   if IsBatteryEmpty and IsBatteryEmpty() then
     ShowBatteryEmptyHint()
@@ -88,7 +93,8 @@ function OpenPhone()
   SendNUIMessage({
     type = "open",
     weather = weather,
-    setup = Phone.SetupNeeded
+    setup = Phone.SetupNeeded,
+    poweredOff = poweredOff
   })
   Phone.Open = true
 
@@ -176,6 +182,7 @@ function Notify(notification)
   if not Phone.Loaded then return end
   if not Phone.Setup then return end
   if IsBatteryEmpty and IsBatteryEmpty() then return end -- Akku leer -> Handy ist "aus"
+  if IsPhonePoweredOn and not IsPhonePoweredOn() then return end -- Handy ausgeschaltet
 
   SendNUIMessage({
     type = "notify",

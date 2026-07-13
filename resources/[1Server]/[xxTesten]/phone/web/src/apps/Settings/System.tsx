@@ -1,5 +1,5 @@
 import { FC, useState } from "react";
-import { FaArrowLeft, FaCloud, FaEraser } from "react-icons/fa";
+import { FaArrowLeft, FaCloud, FaEraser, FaPowerOff } from "react-icons/fa";
 import { MenuButton } from ".";
 import AppTemplate, {
   AppHeader,
@@ -24,6 +24,11 @@ const System: FC<IPageElement> = ({ setPage }) => {
 
     setSyncing(true);
     post("syncPhone");
+  };
+
+  const powerOff = () => {
+    // Slide-to-Power-Off-Overlay in App.tsx anzeigen
+    window.dispatchEvent(new CustomEvent("phoneShowPowerOff"));
   };
 
   return (
@@ -60,6 +65,13 @@ const System: FC<IPageElement> = ({ setPage }) => {
             color="bg-red-500"
           >
             {locales?.factoryReset}
+          </MenuButton>
+          <MenuButton
+            onClick={powerOff}
+            icon={<FaPowerOff />}
+            color="bg-gray-600"
+          >
+            {locales?.powerOff}
           </MenuButton>
         </div>
       </div>

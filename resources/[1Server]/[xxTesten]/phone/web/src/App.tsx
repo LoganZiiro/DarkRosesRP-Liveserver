@@ -28,6 +28,9 @@ import PlugInterrogation from "./components/PlugInterrogation";
 import NearbyRing from "./components/NearbyRing";
 import SimTopup from "./components/SimTopup";
 import ContactShare from "./components/ContactShare";
+import PowerOff from "./components/PowerOff";
+import PowerBoot from "./components/PowerBoot";
+import PowerScreen from "./components/PowerScreen";
 
 const App = () => {
   const location = useLocation();
@@ -112,6 +115,11 @@ const App = () => {
   const [isDraggingPhone, setIsDraggingPhone] = useState(false);
   const [voicemailActive, setVoicemailActive] = useState(false);
   const [voicemailData, setVoicemailData] = useState<any>(null);
+
+  // Handy an/aus: Slide-to-Power-Off-Overlay, schwarzer Power-Screen + Boot-Overlay
+  const [showPowerOff, setShowPowerOff] = useState(false);
+  const [powerScreen, setPowerScreen] = useState(false);
+  const [powerBoot, setPowerBoot] = useState(false);
 
   // Resize handlers (Skalierung über Eck-Anfasser)
   const [isResizeModeEnabled, setIsResizeModeEnabled] = useState(false);
@@ -222,12 +230,16 @@ const App = () => {
       }
     };
 
+    const handleShowPowerOff = () => setShowPowerOff(true);
+
     window.addEventListener('phoneDragMode', handleDragMode as EventListener);
     window.addEventListener('phoneResizeMode', handleResizeMode as EventListener);
+    window.addEventListener('phoneShowPowerOff', handleShowPowerOff);
 
     return () => {
       window.removeEventListener('phoneDragMode', handleDragMode as EventListener);
       window.removeEventListener('phoneResizeMode', handleResizeMode as EventListener);
+      window.removeEventListener('phoneShowPowerOff', handleShowPowerOff);
     };
   }, []);
 
@@ -269,6 +281,14 @@ const App = () => {
       setBattery(data.battery || null);
     } else if (data.type === "updateBattery") {
       setBattery(data.data || null);
+    } else if (data.type === "powerScreen") {
+      setPowerScreen(!!data.state);
+    } else if (data.type === "powerBoot") {
+      setPowerBoot(!!data.state);
+      if (data.state) {
+        setShowPowerOff(false);
+        setPowerScreen(false);
+      }
     } else if (data.type === "sync") {
       setSyncing(data.toggle);
       if (!data.toggle) {
@@ -288,6 +308,9 @@ const App = () => {
       }
     } else if (data.type === "open") {
       setWeather(data.weather);
+      setShowPowerOff(false);
+      // Ausgeschaltetes Handy faehrt mit schwarzem Power-Screen heraus
+      setPowerScreen(!!data.poweredOff);
 
       if (open && half) {
         setHalf(false);
@@ -295,7 +318,7 @@ const App = () => {
         setOpen(true);
       }
 
-      if (data.setup) {
+      if (data.setup && !data.poweredOff) {
         setLocked(false);
         setTimeout(() => {
           navigate("/setup");
@@ -540,6 +563,12 @@ const App = () => {
 
             {/* Eingehende Kontakt-Freigabe (AirDrop-Stil) */}
             <ContactShare />
+
+            {/* Handy ausschalten (Slide-to-Power-Off), schwarzer Power-Screen +
+                Boot-Overlay beim Einschalten */}
+            <PowerOff show={showPowerOff} onClose={() => setShowPowerOff(false)} />
+            <PowerScreen show={powerScreen} />
+            <PowerBoot show={powerBoot} />
 
             {/* Voicemail Interface - innerhalb des Telefon-Bildschirms */}
             {voicemailActive && voicemailData && (

@@ -205,3 +205,29 @@ Config.MailboxSystem = {
   maxVoicemails = 50, -- maximum voicemails per player
   voicemailMaxDuration = 120, -- maximum voicemail duration in seconds
 }
+
+-- Polizei-Ortungssystem (Export)
+-- Andere Ressourcen (z.B. Polizei-MDT/Dispatch) koennen ein Handy per Nummer
+-- orten:  local loc = exports['phone']:locatePhone("555123456")
+-- Es wird NICHT der exakte Standort zurueckgegeben, sondern ein zufaellig
+-- versetzter Mittelpunkt + Umkreis. Der Spieler ist garantiert INNERHALB des
+-- Kreises, aber nie exakt in dessen Mitte. Ist das Handy ausgeschaltet oder der
+-- Akku leer, schlaegt die Ortung fehl (reason = "phoneOff").
+Config.PoliceTracking = {
+  enabled = true,
+  radius = 150.0,        -- Umkreis in Metern, den der Anfragende angezeigt bekommt
+  refreshInterval = 20,  -- Sekunden, bis der versetzte Mittelpunkt neu ausgewuerfelt wird
+                         -- (verhindert Triangulation durch schnelles Mehrfach-Abfragen)
+}
+
+-- Handy an-/ausschalten
+-- Spieler koennen ihr Handy komplett ausschalten (Einstellungen -> System ->
+-- "Ausschalten", per Slide-to-Power-Off). Ein ausgeschaltetes Handy empfaengt
+-- keine Anrufe/Benachrichtigungen und ist fuer die Polizei-Ortung nicht
+-- auffindbar. Drueckt man die Oeffnen-Taste, faehrt das Handy mit einem schwarzen
+-- Power-Screen heraus (Einschalt-Button in der Mitte) -> Klick startet die
+-- Boot-Animation.
+Config.PowerSystem = {
+  enabled = true,
+  persistOff = true, -- true = ausgeschaltetes Handy bleibt nach Relog/Neustart aus (KVP pro Geraet)
+}

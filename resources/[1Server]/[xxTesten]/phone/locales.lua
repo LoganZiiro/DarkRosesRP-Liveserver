@@ -205,6 +205,12 @@ Locales = {
     copyClipboard = 'Copied to Clipboard',
     factoryReset = 'Factory Reset',
     resetConfirmation = 'Sure you want to reset?',
+
+    -- handy an/aus (Power)
+    powerOff = 'Ausschalten',
+    powerOffTitle = 'Handy ausschalten?',
+    powerOffSlide = 'Zum Ausschalten schieben',
+    powerTurnOn = 'Einschalten',
     changePassword = 'Change Password',
     newPassword = 'New Password',
     currentPassword = 'Current Password',
