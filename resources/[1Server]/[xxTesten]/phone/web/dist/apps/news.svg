@@ -1,0 +1,26 @@
+<svg width="65" height="65" viewBox="0 0 65 65" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="65" height="65" rx="10" fill="url(#g_news)"/>
+<g filter="url(#f_news)">
+<path d="M17 18 H45 V47 C45 48.6569 43.6569 50 42 50 H20 C18.3431 50 17 48.6569 17 47 Z" fill="white"/>
+<path d="M45 24 H49 V47 C49 48.6569 47.6569 50 46 50 C46.5 49 46.5 48 46.5 47 V24 Z" fill="#DBEAFE"/>
+<rect x="21" y="22" width="20" height="6" rx="1.5" fill="#1D4ED8"/>
+<rect x="21" y="31" width="9" height="9" rx="1.5" fill="#93C5FD"/>
+<rect x="32.5" y="31" width="8.5" height="2.4" rx="1.2" fill="#60A5FA"/>
+<rect x="32.5" y="35.5" width="8.5" height="2.4" rx="1.2" fill="#60A5FA"/>
+<rect x="21" y="43" width="20" height="2.4" rx="1.2" fill="#BFDBFE"/>
+</g>
+<defs>
+<filter id="f_news" x="13" y="14" width="40" height="42" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="bg"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2"/><feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="bg" result="shadow"/>
+<feBlend mode="normal" in="SourceGraphic" in2="shadow" result="shape"/>
+</filter>
+<linearGradient id="g_news" x1="6" y1="61" x2="59" y2="4" gradientUnits="userSpaceOnUse">
+<stop stop-color="#1E40AF"/><stop offset="0.5" stop-color="#2563EB"/><stop offset="1" stop-color="#3B82F6"/>
+</linearGradient>
+</defs>
+</svg>

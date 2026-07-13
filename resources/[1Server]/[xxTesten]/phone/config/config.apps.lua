@@ -57,6 +57,11 @@ Config.Apps = {
     default = true,
   },
   {
+    id = "news",
+    name = "News",
+    default = true,
+  },
+  {
     id = "calculator",
     name = "Calculator",
     default = true,

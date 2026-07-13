@@ -10,6 +10,7 @@ import Lovely from "./apps/Lovely";
 import Mail from "./apps/Mail";
 import Messages from "./apps/Messages";
 import NeedIt from "./apps/NeedIt";
+import News from "./apps/News";
 import Notes from "./apps/Notes";
 import Phone from "./apps/Phone";
 import Settings from "./apps/Settings";
@@ -28,6 +29,7 @@ export const elements: { [key: string]: ReactElement } = {
   ["spotlight"]: <Spotlight />,
   ["threadly"]: <Threadly />,
   ["lovely"]: <Lovely />,
+  ["news"]: <News />,
   ["notes"]: <Notes />,
   ["calculator"]: <Calculator />,
   ["appstore"]: <AppStore />,
