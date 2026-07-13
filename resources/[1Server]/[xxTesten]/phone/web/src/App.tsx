@@ -125,7 +125,7 @@ const App = () => {
   const [isResizeModeEnabled, setIsResizeModeEnabled] = useState(false);
   const [isResizingPhone, setIsResizingPhone] = useState(false);
   const [resizeCorner, setResizeCorner] = useState<string | null>(null);
-  const [resizeStart, setResizeStart] = useState({ x: 0, y: 0, scale: 1 });
+  const [resizeStart, setResizeStart] = useState({ x: 0, y: 0, scale: 1, posX: 0, posY: 0 });
 
   const handleMouseMove = (e: MouseEvent) => {
     if (isDraggingPhone && isDragModeEnabled) {
@@ -184,7 +184,7 @@ const App = () => {
     e.stopPropagation();
     setIsResizingPhone(true);
     setResizeCorner(corner);
-    setResizeStart({ x: e.clientX, y: e.clientY, scale: uiScale });
+    setResizeStart({ x: e.clientX, y: e.clientY, scale: uiScale, posX: uiPosition.x, posY: uiPosition.y });
   };
 
   const handleResizeMouseMove = (e: MouseEvent) => {
@@ -202,8 +202,25 @@ const App = () => {
       (window.innerWidth - 12) / 315
     );
     const newScale = Math.min(maxScale, Math.max(0.5, resizeStart.scale + outward / 665));
+    const roundedScale = Math.round(newScale * 100) / 100;
 
-    setUIScale(Math.round(newScale * 100) / 100);
+    // Die gegenüberliegende Ecke bleibt verankert: Wer unten-rechts zieht, dessen Handy
+    // wächst nach unten-rechts (Position wird um den Größenzuwachs mitverschoben).
+    // Gerendert ist das Handy unten-rechts fixiert (transform-origin), daher:
+    //  - rechte Ecken gegriffen -> linke Kante fixieren -> x um Breitenzuwachs erhöhen
+    //  - untere Ecken gegriffen -> obere Kante fixieren -> y um Höhenzuwachs erhöhen
+    const ds = roundedScale - resizeStart.scale;
+    let newX = resizeStart.posX;
+    let newY = resizeStart.posY;
+    if (cx === 1) newX = resizeStart.posX + 315 * ds;
+    if (cy === 1) newY = resizeStart.posY + 665 * ds;
+
+    // Auf dem Bildschirm halten (gleiche Grenzen wie beim Verschieben)
+    newX = Math.max(-(window.innerWidth - 315 * roundedScale - 8), Math.min(0, newX));
+    newY = Math.max(-(window.innerHeight - 665 * roundedScale - 8), Math.min(0, newY));
+
+    setUIScale(roundedScale);
+    setUIPosition({ x: Math.round(newX), y: Math.round(newY) });
   };
 
   const handleResizeMouseUp = () => {
