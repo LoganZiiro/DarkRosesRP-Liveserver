@@ -58,6 +58,23 @@ export async function apiGetContacts(): Promise<IContact[]> {
   }
 }
 
+// SIM-Status: ohne aktive SIM lassen sich keine Kontakte speichern.
+export async function apiGetSimStatus(): Promise<{ hasSim: boolean; number?: string }> {
+  try {
+    const res = await post<{ hasSim: boolean; number?: string }>(
+      "contacts:getSimStatus"
+    );
+    return { hasSim: !!res?.hasSim, number: res?.number };
+  } catch {
+    if (DEV) {
+      // In der Vorschau ueber localStorage testbar: "contacts_dev_nosim" = "1"
+      const noSim = localStorage.getItem("contacts_dev_nosim") === "1";
+      return { hasSim: !noSim, number: noSim ? undefined : "555-0100" };
+    }
+    return { hasSim: true };
+  }
+}
+
 export async function apiGetDeviceName(): Promise<{ name: string; fallback: string }> {
   try {
     return await post("contactshare:getDeviceName");

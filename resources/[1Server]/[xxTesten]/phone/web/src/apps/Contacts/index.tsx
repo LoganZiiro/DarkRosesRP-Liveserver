@@ -1,5 +1,5 @@
 import { FC, useEffect, useMemo, useState } from "react";
-import { FaPhone, FaPlus, FaStar, FaUserFriends } from "react-icons/fa";
+import { FaPhone, FaPlus, FaSimCard, FaStar, FaUserFriends } from "react-icons/fa";
 import { FiMessageCircle, FiShare2 } from "react-icons/fi";
 import { useLocation, useNavigate } from "react-router-dom";
 import AppTemplate, { AppHeader } from "../../components/AppTemplate";
@@ -7,11 +7,12 @@ import Avatar from "../../components/Avatar";
 import { IPageElement, Pages } from "../../components/Pages";
 import { post } from "../../lib/post";
 import { useCore } from "../../providers/CoreProvider";
+import { useNuiEvent } from "../../lib/hooks/useNuiEvent";
 import FlightModeActive from "../../components/FlightModeActive";
 import AddContactPage from "./Add";
 import ContactPage from "./Contact";
 import SharePage from "./Share";
-import { apiGetContacts, IContact } from "./lib";
+import { apiGetContacts, apiGetSimStatus, IContact } from "./lib";
 
 const Contacts = () => {
   const location: any = useLocation();
@@ -53,11 +54,21 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
   const [activeTab, setActiveTab] = useState<"contacts" | "favorites">(
     "contacts"
   );
+  const [hasSim, setHasSim] = useState(true);
   const { locales } = useCore();
+  const navigate = useNavigate();
+
+  const loadSimStatus = () => {
+    apiGetSimStatus().then((res) => setHasSim(res.hasSim));
+  };
 
   useEffect(() => {
     apiGetContacts().then(setContacts);
+    loadSimStatus();
   }, []);
+
+  // SIM eingelegt/gewechselt -> Hinweis aktualisieren
+  useNuiEvent("simsUpdated", loadSimStatus);
 
   const toggleFavorite = async (contactId: string) => {
     try {
@@ -106,21 +117,46 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
         </div>
         <div className="flex gap-1.5">
           <button
-            onClick={() => setPage("share")}
+            onClick={() => hasSim && setPage("share")}
+            disabled={!hasSim}
             title={locales?.shareContact || "Kontakt teilen"}
-            className="h-10 w-10 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-blue-500 flex items-center justify-center transition-all active:scale-95"
+            className="h-10 w-10 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-blue-500 flex items-center justify-center transition-all active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
           >
             <FiShare2 size={16} />
           </button>
           <button
-            onClick={() => setPage("add")}
+            onClick={() => hasSim && setPage("add")}
+            disabled={!hasSim}
             title={locales?.add || "Hinzufügen"}
-            className="h-10 w-10 rounded-full bg-blue-500 hover:bg-blue-400 text-white flex items-center justify-center transition-all active:scale-95"
+            className="h-10 w-10 rounded-full bg-blue-500 hover:bg-blue-400 text-white flex items-center justify-center transition-all active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
           >
             <FaPlus size={14} />
           </button>
         </div>
       </AppHeader>
+
+      {!hasSim && (
+        <div className="mb-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 p-3 flex gap-3">
+          <div className="h-9 w-9 flex-none rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+            <FaSimCard size={16} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">
+              {locales?.noSimTitle || "Keine SIM-Karte"}
+            </p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">
+              {locales?.noSimContacts ||
+                "Ohne aktive SIM-Karte kannst du keine Kontakte speichern. Lege eine SIM ein: Einstellungen → SIM-Karten."}
+            </p>
+            <button
+              onClick={() => navigate("/settings")}
+              className="mt-2 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+            >
+              {locales?.noSimOpenSettings || "Zu den SIM-Karten"} →
+            </button>
+          </div>
+        </div>
+      )}
 
       <input
         className="w-full rounded-xl bg-black/5 dark:bg-white/5 p-2 px-3 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:ring-2 hover:bg-black/10 dark:hover:bg-white/10 transition-all ring-blue-400 outline-none font-medium"

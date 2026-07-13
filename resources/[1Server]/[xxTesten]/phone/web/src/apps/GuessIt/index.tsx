@@ -10,7 +10,8 @@ export interface Entry {
   name: string;
   points: number;
   wins: number;
-  avg: number | null;
+  // Kommt vom Lua-Server: bei 0 Siegen fehlt der Key komplett (undefined statt null)
+  avg?: number | null;
   me?: boolean;
 }
 
@@ -19,8 +20,8 @@ export interface GuessItData {
   wins: number;
   losses: number;
   best: number;
-  avg: number | null;
-  rank: number | null;
+  avg?: number | null;
+  rank?: number | null;
   leaderboard: Entry[];
 }
 
@@ -46,7 +47,8 @@ const DEV_MOCK: GuessItData = {
     { rank: 1, name: "Maria Lopez", points: 22, wins: 6, avg: 3.2 },
     { rank: 2, name: "Du Selbst", points: 14, wins: 4, avg: 3.5, me: true },
     { rank: 3, name: "Jack Miller", points: 9, wins: 3, avg: 4.0 },
-    { rank: 4, name: "Tommy Vercetti", points: 3, wins: 1, avg: 5.0 },
+    // Ohne avg-Key: so liefert es der Lua-Server bei 0 Siegen (nil verschwindet im JSON)
+    { rank: 4, name: "Tommy Vercetti", points: 0, wins: 0 },
   ],
 };
 
@@ -150,7 +152,7 @@ const Menu: FC<{ data: GuessItData; onPlay: () => void; onBoard: () => void }> =
       </div>
     </div>
 
-    {data.avg !== null && (
+    {data.avg != null && (
       <p className="text-xs opacity-50 mt-3">
         Ø {data.avg.toFixed(1)} Versuche pro Sieg
         {data.best > 0 && <> · Bestwert: {data.best}</>}
@@ -234,7 +236,7 @@ const Leaderboard: FC<{ data: GuessItData; onBack: () => void }> = ({ data, onBa
               </span>
               <span className="block text-[0.7rem] opacity-60">
                 {entry.wins} {entry.wins === 1 ? "Sieg" : "Siege"}
-                {entry.avg !== null && <> · Ø {entry.avg.toFixed(1)} Versuche</>}
+                {entry.avg != null && <> · Ø {entry.avg.toFixed(1)} Versuche</>}
               </span>
             </span>
             <span className="text-right shrink-0">
@@ -255,7 +257,7 @@ const Leaderboard: FC<{ data: GuessItData; onBack: () => void }> = ({ data, onBa
             <span className="block text-sm font-medium">Du</span>
             <span className="block text-[0.7rem] opacity-60">
               {data.wins} {data.wins === 1 ? "Sieg" : "Siege"}
-              {data.avg !== null && <> · Ø {data.avg.toFixed(1)} Versuche</>}
+              {data.avg != null && <> · Ø {data.avg.toFixed(1)} Versuche</>}
             </span>
           </span>
           <span className="text-right shrink-0">

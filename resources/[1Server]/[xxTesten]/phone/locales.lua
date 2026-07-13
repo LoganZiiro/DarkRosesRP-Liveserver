@@ -32,6 +32,11 @@ Locales = {
     contactImage = 'Contact Image',
     deleteContact = 'Sure you wanna do this?',
 
+    -- Keine SIM-Karte (Hinweis in der Kontakte-App)
+    noSimTitle = 'Keine SIM-Karte',
+    noSimContacts = 'Ohne aktive SIM-Karte kannst du keine Kontakte speichern. Lege eine SIM ein: Einstellungen → SIM-Karten.',
+    noSimOpenSettings = 'Zu den SIM-Karten',
+
     -- Kontakt-Freigabe (AirDrop-Stil)
     shareContact = 'Kontakt teilen',
     shareVisibleAs = 'Sichtbar als',

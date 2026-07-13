@@ -49,6 +49,18 @@ local function GetDeviceDisplayName(phone)
   return phone.number or "Unbekanntes Handy"
 end
 
+-- SIM-Status fuer die Kontakte-App: ohne aktive SIM lassen sich keine
+-- Kontakte speichern (siehe addContact-Guard). Die UI zeigt dann einen Hinweis.
+Phone.API.RegisterServerEvent("contacts:getSimStatus", function(source)
+  local phone = GetPlayerPhone(source)
+  if not phone then return { hasSim = false } end
+
+  return {
+    hasSim = phone.getActiveSimId() ~= nil,
+    number = phone.getNumber()
+  }
+end)
+
 Phone.API.RegisterServerEvent("contactshare:getDeviceName", function(source)
   local phone = GetPlayerPhone(source)
   if not phone then return { name = '' } end

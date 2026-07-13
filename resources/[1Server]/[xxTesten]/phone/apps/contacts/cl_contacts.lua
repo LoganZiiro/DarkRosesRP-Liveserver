@@ -23,6 +23,10 @@ RegisterNUICallback("toggleFavorite", function (data, cb)
   cb(result)
 end)
 
+RegisterNUICallback("contacts:getSimStatus", function (data, cb)
+  cb(Phone.API.TriggerServerEvent("contacts:getSimStatus"))
+end)
+
 -- Kontakt-Freigabe (AirDrop-Stil) --------------------------------------------
 
 RegisterNUICallback("contactshare:getDeviceName", function (data, cb)
