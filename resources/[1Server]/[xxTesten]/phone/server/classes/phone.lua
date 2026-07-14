@@ -378,17 +378,5 @@ function CreatePhone(src, identifier, number, avatar, contacts, messages, accoun
     end
   end
 
-  self.reset = function()
-    self.contacts = {}
-    self.messages = {}
-    self.callHistory = {}
-    self.accounts = {}
-    self.mail = {}
-    self.gallery = {}
-    self.settings = {}
-    self.notes = {}
-    self.voicemails = {}
-  end
-
   return self
 end

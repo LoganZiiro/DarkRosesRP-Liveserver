@@ -48,7 +48,7 @@ Config.Apps = {
     default = false,
     category = "app",
     price = 0,
-    publisher = "cOS",
+    publisher = "QuantumOS",
     description = "Behalte dein Postfach im Blick. Empfange und verwalte E-Mails direkt auf deinem Handy.",
   },
   {
@@ -107,7 +107,7 @@ Config.Apps = {
     default = false,
     category = "game",
     price = 0,
-    publisher = "cOS Games",
+    publisher = "QuantumOS Games",
     description = "Stapel die Kreise so hoch wie möglich! Klicke im richtigen Moment – der Überstand wird abgeschnitten und dein Kreis wird immer kleiner. Perfekte Treffer bringen ihn zurück. Miss dich im Leaderboard mit ganz Los Santos!",
   },
   {
@@ -116,7 +116,7 @@ Config.Apps = {
     default = false,
     category = "game",
     price = 0,
-    publisher = "cOS Games",
+    publisher = "QuantumOS Games",
     description = "Der Klassiker mit Biss! Steuere deine Schlange, sammle Futter und werde immer länger. Vorsicht vor den Kreissägeblättern – ein Treffer bedeutet Game Over. Miss dich im Leaderboard mit ganz Los Santos!",
   },
   {
@@ -125,7 +125,7 @@ Config.Apps = {
     default = false,
     category = "game",
     price = 0,
-    publisher = "cOS Games",
+    publisher = "QuantumOS Games",
     description = "Errate das geheime Wort mit 5 Buchstaben in nur sechs Versuchen! Grün bedeutet richtiger Buchstabe am richtigen Platz, Gelb bedeutet richtiger Buchstabe am falschen Platz. Je weniger Versuche, desto mehr Punkte – miss dich im Leaderboard mit ganz Los Santos!",
   },
   {

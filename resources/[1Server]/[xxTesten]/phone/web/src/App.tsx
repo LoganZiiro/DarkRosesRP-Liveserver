@@ -57,7 +57,6 @@ const App = () => {
     setBackgrounds,
     setPlayerId,
     setLocked,
-    setSyncing,
     setWeather,
     flightMode,
     setLocales,
@@ -305,15 +304,6 @@ const App = () => {
       if (data.state) {
         setShowPowerOff(false);
         setPowerScreen(false);
-      }
-    } else if (data.type === "sync") {
-      setSyncing(data.toggle);
-      if (!data.toggle) {
-        notify({
-          app: "settings",
-          title: locales?.syncing,
-          content: locales?.allDataSaved,
-        });
       }
     } else if (data.type === "settingsUpdated") {
       console.log("📲 Received settingsUpdated:", data.settings);

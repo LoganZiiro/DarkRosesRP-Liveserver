@@ -332,6 +332,17 @@ const Game: FC<IGame> = ({ best, onGameOver, onExit }) => {
     };
   }, []);
 
+  // Leertaste stapelt (statt auf das Display zu tippen)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "Space" && e.key !== " ") return;
+      e.preventDefault(); // verhindert Scrollen der Seite durch die Leertaste
+      if (!state.current.over) drop();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <div
       ref={wrapRef}
@@ -353,7 +364,7 @@ const Game: FC<IGame> = ({ best, onGameOver, onExit }) => {
             transition={{ repeat: Infinity, duration: 1.6 }}
             className="text-white text-sm tracking-wide"
           >
-            Tippen zum Stapeln
+            Leertaste zum Stapeln
           </motion.span>
         </div>
       )}

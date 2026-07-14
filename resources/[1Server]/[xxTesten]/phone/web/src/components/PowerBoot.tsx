@@ -33,7 +33,7 @@ const PowerBoot: FC<Props> = ({ show }) => {
       <div className="flex flex-col items-center gap-4">
         <FaPowerOff className="text-4xl text-white/90 animate-pulse" />
         <div className="text-4xl font-bold tracking-[0.3em]">
-          {locales?.operatingSystem || "cOS"}
+          {locales?.operatingSystem || "QuantumOS"}
         </div>
       </div>
 

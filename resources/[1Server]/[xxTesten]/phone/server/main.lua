@@ -281,11 +281,6 @@ Phone.API.RegisterServerEvent('phone:login', function(source, account)
   return account
 end)
 
-Phone.API.RegisterServerEvent('phone:reset', function(source)
-  local phone = GetPlayerPhone(source)
-  phone.reset()
-end)
-
 AddEventHandler('playerDropped', function()
   local src = source
   local phone = GetPlayerPhone(src)
@@ -295,17 +290,6 @@ AddEventHandler('playerDropped', function()
       Phones[src] = nil
     end)
   end
-end)
-
-Phone.API.RegisterServerEvent('phone:sync', function(src, settings)
-  local phone = GetPlayerPhone(src)
-  local saving = promise.new()
-  SavePhone(phone, function()
-    SetTimeout(1000, function()
-      saving:resolve()
-    end)
-  end)
-  return Citizen.Await(saving)
 end)
 
 Phone.API.RegisterServerEvent('phone:hasPhone', function(src)

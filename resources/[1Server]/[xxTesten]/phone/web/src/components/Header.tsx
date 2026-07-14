@@ -8,7 +8,6 @@ import {
   FaBatteryQuarter,
   FaBatteryThreeQuarters,
   FaBolt,
-  FaCloudUploadAlt,
   FaEyeSlash,
   FaLock,
   FaLockOpen,
@@ -24,7 +23,6 @@ const Header = () => {
   const {
     locked,
     setLocked,
-    syncing,
     flightMode,
     hideNumber,
     battery,
@@ -84,9 +82,6 @@ const Header = () => {
       <div className="flex gap-2 text-lg relative items-center justify-center">
         {hideNumber && <FaEyeSlash className="text-sm mt-[1px]" />}
         {flightMode ? <FaPlane /> : <FaSignal />}
-        {syncing && (
-          <FaCloudUploadAlt className="mb-[1px] text-blue-500 text-[16px]" />
-        )}
         {batteryConfig?.enabled && battery && (
           <div className="flex items-center gap-[5px]">
             {battery.canCharge && (

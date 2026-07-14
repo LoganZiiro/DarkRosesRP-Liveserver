@@ -205,11 +205,8 @@ Locales = {
     versionHeader = 'Version',
     version = GetResourceMetadata(GetCurrentResourceName(), 'version'),
     osHeader = 'Operating System',
-    operatingSystem = 'cOS',
-    syncPhone = 'Sync Phone',
+    operatingSystem = 'QuantumOS',
     copyClipboard = 'Copied to Clipboard',
-    factoryReset = 'Factory Reset',
-    resetConfirmation = 'Sure you want to reset?',
 
     -- handy an/aus (Power)
     powerOff = 'Ausschalten',
@@ -299,8 +296,6 @@ Locales = {
     goBack = 'Go back',
     repeatPassword = 'Repeat Password',
     create = 'Create',
-    syncing = 'Syncing',
-    allDataSaved = 'All data has been saved to the cloud.',
     connecting = 'Connecting',
     declined = 'Declined',
     disconnected = 'Disconnected',

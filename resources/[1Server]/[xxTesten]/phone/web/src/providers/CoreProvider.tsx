@@ -8,7 +8,6 @@ interface ICoreContext {
   locales: any;
   locked: boolean;
   weather: string;
-  syncing: boolean;
   animations: boolean;
   darkMode: boolean;
   notifications: boolean;
@@ -36,7 +35,6 @@ interface ICoreContext {
   setDarkMode: (toggle: boolean) => void;
   setAnimations: (toggle: boolean) => void;
   setNotifications: (toggle: boolean) => void;
-  setSyncing: (toggle: boolean) => void;
   setWeather: (weather: string) => void;
   setBrightness: (brightness: number) => void;
   changeBackground: (bg: string) => void;
@@ -70,7 +68,6 @@ const CoreProvider: FC = ({ children }) => {
   const [half, setHalf] = useState(false);
   const [locked, setLocked] = useState(true);
   const [bigView, setBigView] = useState<any>(false);
-  const [syncing, setSyncing] = useState(false);
   const [hideNumber, setHideNumber] = useState(false);
   const [flightMode, setFlightmode] = useState(false);
   const [brightness, setBrightness] = useState(100);
@@ -230,8 +227,6 @@ const CoreProvider: FC = ({ children }) => {
         setBackgrounds,
         playerId,
         setPlayerId,
-        syncing,
-        setSyncing,
         scale,
         setScale,
         weather,
