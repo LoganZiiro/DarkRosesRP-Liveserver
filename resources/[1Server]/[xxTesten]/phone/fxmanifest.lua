@@ -2,16 +2,19 @@ fx_version "cerulean"
 game { "gta5" }
 lua54 'yes'
 
-version "1.0.0"
+version "1.0.1"
 author "Homelands"
 description "Homelands Phone for FiveM"
 
--- escrow_ignore {
+escrow_ignore {
+  'config/*',
+  'locales.lua',
+  'framework.lua'
 --   'apps/**/*',
 --   'config/*',
 --   'locales.lua',
 --   'framework.lua'
--- }
+}
 
 ui_page "web/dist/index.html"
 -- ui_page "http://localhost:3000" -- dev mode
@@ -51,6 +54,5 @@ server_scripts {
 }
 
 dependencies {
-  '/server:5181',
   'mysql-async'
 }
