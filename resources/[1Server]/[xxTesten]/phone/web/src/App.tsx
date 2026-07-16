@@ -473,40 +473,52 @@ const App = () => {
             right: `${4 - uiPosition.x}px`,
             bottom: `${4 - uiPosition.y}px`,
             userSelect: 'none',
-            scale: uiScale,
-            transformOrigin: 'bottom right',
           }}
           onMouseDown={handlePhoneMouseDown}
         >
+          {/* Skalierung als eigenes, nicht von framer-motion verwaltetes Element:
+              framer-motion haengt an jeden von ihm animierten Transform automatisch
+              translateZ(0) an, was den Layer dauerhaft GPU-compositet und Chrome/CEF
+              daran hindert, den Text nach Abschluss des Resizes scharf neu zu
+              rastern (bleibt sonst dauerhaft verschwommen, nicht nur waehrend des
+              Ziehens). Ein normales (nicht von motion verwaltetes) style.transform
+              wird von Chrome nach dem letzten Aenderungsframe neu gerastert. */}
           <div
-            className="case"
-            style={{ backgroundImage: "url(./case.svg)" }}
-          />
+            className="relative w-full h-full"
+            style={{
+              transform: `scale(${uiScale})`,
+              transformOrigin: 'bottom right',
+            }}
+          >
+            <div
+              className="case"
+              style={{ backgroundImage: "url(./case.svg)" }}
+            />
 
-          {/* Skalierungs-Modus: Rahmen + Anfasser in allen vier Ecken (über der Case-Ebene, z-index 999) */}
-          {isResizeModeEnabled && (
-            <>
-              <div
-                className="absolute -inset-2 border-2 border-dashed border-blue-400 rounded-[2.5rem] pointer-events-none"
-                style={{ zIndex: 1000 }}
-              />
-              {[
-                { corner: 'topLeft', pos: { top: -10, left: -10 }, cursor: 'nwse-resize' },
-                { corner: 'topRight', pos: { top: -10, right: -10 }, cursor: 'nesw-resize' },
-                { corner: 'bottomLeft', pos: { bottom: -10, left: -10 }, cursor: 'nesw-resize' },
-                { corner: 'bottomRight', pos: { bottom: -10, right: -10 }, cursor: 'nwse-resize' },
-              ].map(({ corner, pos, cursor }) => (
+            {/* Skalierungs-Modus: Rahmen + Anfasser in allen vier Ecken (über der Case-Ebene, z-index 999) */}
+            {isResizeModeEnabled && (
+              <>
                 <div
-                  key={corner}
-                  className="absolute w-5 h-5 bg-blue-500 border-2 border-white rounded-full shadow-lg hover:bg-blue-400"
-                  style={{ ...pos, cursor, zIndex: 1001 }}
-                  onMouseDown={handleResizeMouseDown(corner)}
+                  className="absolute -inset-2 border-2 border-dashed border-blue-400 rounded-[2.5rem] pointer-events-none"
+                  style={{ zIndex: 1000 }}
                 />
-              ))}
-            </>
-          )}
-          <Screen background={background}>
-            <Header />
+                {[
+                  { corner: 'topLeft', pos: { top: -10, left: -10 }, cursor: 'nwse-resize' },
+                  { corner: 'topRight', pos: { top: -10, right: -10 }, cursor: 'nesw-resize' },
+                  { corner: 'bottomLeft', pos: { bottom: -10, left: -10 }, cursor: 'nesw-resize' },
+                  { corner: 'bottomRight', pos: { bottom: -10, right: -10 }, cursor: 'nwse-resize' },
+                ].map(({ corner, pos, cursor }) => (
+                  <div
+                    key={corner}
+                    className="absolute w-5 h-5 bg-blue-500 border-2 border-white rounded-full shadow-lg hover:bg-blue-400"
+                    style={{ ...pos, cursor, zIndex: 1001 }}
+                    onMouseDown={handleResizeMouseDown(corner)}
+                  />
+                ))}
+              </>
+            )}
+            <Screen background={background}>
+              <Header />
 
             <Notifications />
 
@@ -590,6 +602,7 @@ const App = () => {
               />
             )}
           </Screen>
+          </div>
         </motion.div>
       </div>
     </>

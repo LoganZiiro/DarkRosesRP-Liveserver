@@ -12,11 +12,11 @@ RegisterServerPlugin(pluginData, function(print)
         AddEventHandler('phone_plugin:setDeathStatus', function(isDead)
 	    if isDead then
             print("Phone gesperrt 1")
-            exports['phone']:onPlayerDied(source)
+            exports['Homelands_Phone']:onPlayerDied(source)
             print("Phone gesperrt 2")
         else
             print("Phone freigegeben 1")
-            exports['phone']:onPlayerRevived(source)
+            exports['Homelands_Phone']:onPlayerRevived(source)
             print("Phone freigegeben 2")
         end
     end)

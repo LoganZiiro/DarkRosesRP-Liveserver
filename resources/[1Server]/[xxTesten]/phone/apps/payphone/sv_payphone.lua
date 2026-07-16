@@ -563,7 +563,7 @@ Phone.API.RegisterServerEvent("payphone:toggleSpeaker", function(src, state)
   if not s then return end
 
   if Config.VOIP == 'yaca' then
-    TriggerEvent('server:yaca:enablePhoneSpeaker', src, state == true)
+    exports["yaca-voice"]:enablePhoneSpeaker(src, state == true)
   elseif Config.VOIP:match('salt') then
     if exports[Config.VOIP].SetPlayerSpeakerphone then
       exports[Config.VOIP]:SetPlayerSpeakerphone(src, state == true)

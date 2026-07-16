@@ -361,6 +361,18 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
 
   -- Handle group calls
   if GroupCalls[callid] then
+    -- Unlink the leaving participant from everyone else still in the call (full mesh teardown)
+    if Config.VOIP == 'yaca' then
+      for _, participant in ipairs(GroupCalls[callid]) do
+        if participant ~= source then
+          exports["yaca-voice"]:callPlayer(source, participant, false)
+          print(string.format("[YACA Integration] Unlinked participant %d from %d in group call %d", source, participant, callid))
+        end
+      end
+    elseif Config.VOIP:match('salt') then
+      exports[Config.VOIP]:RemovePlayerFromCall(callid, source)
+    end
+
     -- Remove this participant from the group
     local remainingParticipants = {}
     for _, participant in ipairs(GroupCalls[callid]) do
@@ -368,22 +380,13 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
         table.insert(remainingParticipants, participant)
       end
     end
-    
+
     -- Update the group
     GroupCalls[callid] = remainingParticipants
-    
-    -- Remove from VOIP
-    if Config.VOIP == 'yaca' then
-      -- End call for this player using YACA callPlayer export
-      exports["yaca-voice"]:callPlayer(source, source, false)
-      print(string.format("[YACA Integration] Ended call for player %d", source))
-    elseif Config.VOIP:match('salt') then
-      exports[Config.VOIP]:RemovePlayerFromCall(callid, source)
-    end
-    
+
     -- Notify the leaving participant
     TriggerClientEvent("phone:endCall", source, callid)
-    
+
     -- If more than one participant remains, just notify them
     if #remainingParticipants > 1 then
       for _, participant in ipairs(remainingParticipants) do
@@ -391,19 +394,15 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
       end
       return -- Don't end the entire call
     elseif #remainingParticipants == 1 then
-      -- End call for the last participant
+      -- Last participant has no one left to talk to (already unlinked above for yaca) - end their call too
       local lastParticipant = remainingParticipants[1]
-      
-      if Config.VOIP == 'yaca' then
-        -- End call for last participant using YACA callPlayer export
-        exports["yaca-voice"]:callPlayer(lastParticipant, lastParticipant, false)
-        print(string.format("[YACA Integration] Ended call for last participant %d", lastParticipant))
-      elseif Config.VOIP:match('salt') then
+
+      if Config.VOIP:match('salt') then
         exports[Config.VOIP]:RemovePlayerFromCall(callid, lastParticipant)
       end
-      
+
       TriggerClientEvent("phone:endCall", lastParticipant, callid)
-      
+
       -- Clean up
       GroupCalls[callid] = nil
       Calls[callid] = nil
@@ -415,14 +414,6 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
   end
 
   -- Normal call handling (non-group calls)
-  if Config.VOIP == 'yaca' then
-    -- End call using YACA callPlayer export
-    exports["yaca-voice"]:callPlayer(source, source, false)
-    print(string.format("[YACA Integration] Ended call for player %d", source))
-  elseif Config.VOIP:match('salt') then
-    exports[Config.VOIP]:RemovePlayerFromCall(callid, source)
-  end
-
   local phone = GetPlayerPhone(source)
   local target = GetPlayerPhone(GetPlayerFromPhone(call.started))
 
@@ -430,6 +421,19 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
   if call.started == phone.getNumber() then
     startedCall = true
     target = GetPlayerPhone(GetPlayerFromPhone(call.to))
+  end
+
+  -- Tear down the voice link between the two actual call participants (single call for the real pair, not a self-pair)
+  if target then
+    if Config.VOIP == 'yaca' then
+      exports["yaca-voice"]:callPlayer(source, target.source, false)
+      print(string.format("[YACA Integration] Ended call between players %d and %d", source, target.source))
+    elseif Config.VOIP:match('salt') then
+      exports[Config.VOIP]:RemovePlayerFromCall(callid, source)
+      exports[Config.VOIP]:RemovePlayerFromCall(callid, target.source)
+    end
+  elseif Config.VOIP:match('salt') then
+    exports[Config.VOIP]:RemovePlayerFromCall(callid, source)
   end
 
   -- Gespraechsdauer + Kosten (Anrufer) fuer die Anrufliste
@@ -456,13 +460,6 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
     phone.addToCallhistory(call.started, os.time(), missed, target and target.settings.hideNumber or false, not missed, duration, 0, false)
 
     if target then
-      if Config.VOIP == 'yaca' then
-        -- End call for target using YACA callPlayer export
-        exports["yaca-voice"]:callPlayer(target.source, target.source, false)
-        print(string.format("[YACA Integration] Ended call for target player %d", target.source))
-      elseif Config.VOIP:match('salt') then
-        exports[Config.VOIP]:RemovePlayerFromCall(callid, target.source)
-      end
       target.addToCallhistory(call.to, os.time(), false, false, true, duration, callerCost, true)
     end
   end
@@ -527,7 +524,7 @@ end)
 Phone.API.RegisterServerEvent("phone:toggleSpeaker", function(source, callid, speaker)
   if Config.VOIP == 'yaca' then
     -- Yaca Voice Integration for speaker
-    TriggerEvent('server:yaca:enablePhoneSpeaker', source, speaker)
+    exports["yaca-voice"]:enablePhoneSpeaker(source, speaker == true)
   elseif Config.VOIP:match('salt') then
     -- Salt Voice Integration (if available)
     if exports[Config.VOIP].SetPlayerSpeakerphone then
@@ -557,18 +554,20 @@ Phone.API.RegisterServerEvent("phone:addParticipant", function(source, callid, p
   
   local targetPlayer = GetPlayerFromPhone(participant)
   if targetPlayer then
-    -- Add to group call
-    table.insert(GroupCalls[callid], targetPlayer)
-    
-    -- Add to VOIP channel
+    -- Link the new participant with EVERYONE already in the call (full mesh),
+    -- not just with whoever tapped "add" - otherwise only that one pair can hear the newcomer.
     if Config.VOIP == 'yaca' then
-      -- Add participant to group call using YACA callPlayer export
-      exports["yaca-voice"]:callPlayer(source, targetPlayer, true)
-      print(string.format("[YACA Integration] Added participant %d to group call %d", targetPlayer, callid))
+      for _, existingParticipant in ipairs(GroupCalls[callid]) do
+        exports["yaca-voice"]:callPlayer(existingParticipant, targetPlayer, true)
+        print(string.format("[YACA Integration] Linked participant %d with %d in group call %d", targetPlayer, existingParticipant, callid))
+      end
     elseif Config.VOIP:match('salt') then
       exports[Config.VOIP]:AddPlayerToCall(callid, targetPlayer)
     end
-    
+
+    -- Add to group call
+    table.insert(GroupCalls[callid], targetPlayer)
+
     -- Notify the new participant
     local targetPhone = GetPlayerPhone(targetPlayer)
     TriggerClientEvent("phone:call", targetPlayer, { 

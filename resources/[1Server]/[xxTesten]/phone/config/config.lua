@@ -77,10 +77,6 @@ Config.Ringtones = {
 -- Add backgrounds in dist/backgrounds & public/backgrounds
 Config.DefaultBackgrounds = { "default.jpg", "city.gif", "landschaft.jpg", "ride.gif", "landschaft_2.jpg", "maple_leaves.gif" }
 
--- Saving (server cache)
-Config.SaveAds = false
-Config.SaveTweets = false -- saves last 30 tweets
-Config.SaveTor = true
 
 -- Balance System
 Config.BalanceSystem = {
@@ -174,6 +170,7 @@ Config.Payphone = {
     "prop_phonebox_02",
     "prop_phonebox_01a",
     "prop_phonebox_01c",
+    "prop_phonebox_01b",
   },
 
   startingDigits = "444",       -- Vorwahl der Telefonzellen-Nummern (Rest wird zufaellig generiert)
