@@ -205,7 +205,7 @@ Config.MailboxSystem = {
 
 -- Polizei-Ortungssystem (Export)
 -- Andere Ressourcen (z.B. Polizei-MDT/Dispatch) koennen ein Handy per Nummer
--- orten:  local loc = exports['phone']:locatePhone("555123456")
+-- orten:  local loc = exports['Homelands_Phone']:locatePhone("555123456")
 -- Es wird NICHT der exakte Standort zurueckgegeben, sondern ein zufaellig
 -- versetzter Mittelpunkt + Umkreis. Der Spieler ist garantiert INNERHALB des
 -- Kreises, aber nie exakt in dessen Mitte. Ist das Handy ausgeschaltet oder der

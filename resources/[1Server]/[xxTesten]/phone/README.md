@@ -16,12 +16,12 @@ Einstellungen, Threads/Performance).
 
 ## Installation
 
-1. Den `phone` Ordner in den `resources` Ordner ziehen.
+1. Den `Homelands_Phone` Ordner in den `resources` Ordner ziehen.
 2. Die **`sql.sql`** in der Datenbank ausführen.
    - Diese eine Datei enthält die komplette Installation **und alle Updates** (ersetzt alle früheren `*_update.sql` Dateien).
    - Sie ist **idempotent**: mehrfach ausführbar, funktioniert für Neuinstallation und Update auf dem Liveserver gleichermaßen. **Bestehende Daten werden nicht gelöscht.**
-3. `phone/config/config.lua` (und die `config/config.*.lua` der einzelnen Apps) nach Wunsch anpassen.
-4. `ensure phone` in die `server.cfg` eintragen — **unterhalb** von Voice-Resource, oxmysql/mysql-async und Framework.
+3. `Homelands_Phone/config/config.lua` (und die `config/config.*.lua` der einzelnen Apps) nach Wunsch anpassen.
+4. `ensure Homelands_Phone` in die `server.cfg` eintragen — **unterhalb** von Voice-Resource, oxmysql/mysql-async und Framework.
 
 ---
 
@@ -108,26 +108,26 @@ Der frühere Death-Check-Thread wurde durch Exports ersetzt — das Medicsystem 
 
 **Serverseitig (empfohlen):**
 ```lua
-exports['phone']:onPlayerDied(source)     -- Spieler stirbt
-exports['phone']:onPlayerRevived(source)  -- Spieler wird wiederbelebt
+exports['Homelands_Phone']:onPlayerDied(source)     -- Spieler stirbt
+exports['Homelands_Phone']:onPlayerRevived(source)  -- Spieler wird wiederbelebt
 ```
 
 **Clientseitig (Alternative):**
 ```lua
-exports['phone']:onPlayerDied()
-exports['phone']:onPlayerRevived()
+exports['Homelands_Phone']:onPlayerDied()
+exports['Homelands_Phone']:onPlayerRevived()
 ```
 
 Beispiel-Integration (serverseitig im Medicsystem):
 ```lua
 RegisterNetEvent('medic:playerDied')
 AddEventHandler('medic:playerDied', function(source)
-    exports['phone']:onPlayerDied(source)
+    exports['Homelands_Phone']:onPlayerDied(source)
 end)
 
 RegisterNetEvent('medic:playerRevived')
 AddEventHandler('medic:playerRevived', function(source)
-    exports['phone']:onPlayerRevived(source)
+    exports['Homelands_Phone']:onPlayerRevived(source)
 end)
 ```
 
@@ -148,7 +148,7 @@ Config.VOIP = "yaca" -- pma-voice / mumblevoip / saltychat / yaca
 
 ### YACA einrichten
 
-1. [yaca-voice](https://github.com/yaca-systems/fivem-yaca-typescript) installieren und `start yaca-voice` in die `server.cfg` (vor `phone` starten!)
+1. [yaca-voice](https://github.com/yaca-systems/fivem-yaca-typescript) installieren und `start yaca-voice` in die `server.cfg` (vor `Homelands_Phone` starten!)
 2. `Config.VOIP = "yaca"` setzen
 3. Server neu starten — Anrufe nutzen dann automatisch YACA (Voice-Kanäle werden automatisch erstellt/verwaltet)
 
@@ -157,11 +157,11 @@ Die Integration nutzt die nativen YACA-Exports direkt (mit pcall-Absicherung und
 - Server: `AddPlayerToCall(callId, playerId)`, `RemovePlayerFromCall(callId, playerId)`, `MutePlayer(playerId, state)`
 - Client (optional): `JoinCall(callId)`, `LeaveCall(callId)`
 
-Verwendet deine YACA-Version andere Export-/Event-Namen, kann `yaca-adapter-example.lua` als Vorlage für eine kleine Adapter-Resource dienen (nach `yaca-voice` und `phone` starten). Die vollständige YACA-Doku (alle Exports/Events) gibt es im [yaca-systems Repository](https://github.com/yaca-systems/fivem-yaca-typescript).
+Verwendet deine YACA-Version andere Export-/Event-Namen, kann `yaca-adapter-example.lua` als Vorlage für eine kleine Adapter-Resource dienen (nach `yaca-voice` und `Homelands_Phone` starten). Die vollständige YACA-Doku (alle Exports/Events) gibt es im [yaca-systems Repository](https://github.com/yaca-systems/fivem-yaca-typescript).
 
 ### YACA-Troubleshooting (Spieler hören sich nicht)
 
-1. `restart phone` (und `restart yaca-voice`)
+1. `restart Homelands_Phone` (und `restart yaca-voice`)
 2. Server-Konsole auf `[YACA Integration]` Meldungen prüfen (Kanal erstellt, Spieler hinzugefügt), F8-Konsole auf `[YACA Client]`
 3. TeamSpeak-Verbindung prüfen: beide Spieler verbunden, YACA-Plugin aktiv, Channel-Rechte korrekt
 4. Die Integration sendet u.a. `yaca:createChannel`, `yaca:addPlayerToChannel`, `yaca:joinChannel` — YACA muss mindestens eines dieser Events verarbeiten (sonst Adapter verwenden, siehe oben)

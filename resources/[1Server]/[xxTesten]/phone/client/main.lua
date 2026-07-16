@@ -104,7 +104,7 @@ RegisterNetEvent("phone:updateBalance", function(newBalance)
 end)
 
 -- Player Death Check Thread wurde entfernt - wird jetzt über Export vom Medicsystem gesteuert
--- Export: exports['phone']:onPlayerDied() oder exports['phone']:onPlayerRevived()
+-- Export: exports['Homelands_Phone']:onPlayerDied() oder exports['Homelands_Phone']:onPlayerRevived()
 
 -- Export-Funktion für andere Resources (z.B. Medicsystem) um Tod/Wiederbelebung zu melden
 function OnPlayerDied()

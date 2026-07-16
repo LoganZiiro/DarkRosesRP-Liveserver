@@ -1,5 +1,5 @@
 -- Polizei-Ortungssystem (Server-Export)
--- Stellt exports['phone']:locatePhone(number) / :locatePlayer(src) bereit.
+-- Stellt exports['Homelands_Phone']:locatePhone(number) / :locatePlayer(src) bereit.
 -- Gibt einen zufaellig versetzten Umkreis statt des exakten Standorts zurueck.
 -- Ausgeschaltete Handys (oder leerer Akku) sind nicht auffindbar.
 --

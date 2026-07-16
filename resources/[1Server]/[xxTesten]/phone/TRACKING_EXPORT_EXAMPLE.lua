@@ -13,9 +13,9 @@
     Alle Exports laufen SERVERSEITIG.
 
     ============================================================================
-    exports['phone']:locatePhone(number)   -- per Telefonnummer (aktive SIM)
-    exports['phone']:locatePlayer(src)      -- per Spieler-ID (source)
-    exports['phone']:isPhoneReachable(number) -- boolean: an + Akku ok?
+    exports['Homelands_Phone']:locatePhone(number)   -- per Telefonnummer (aktive SIM)
+    exports['Homelands_Phone']:locatePlayer(src)      -- per Spieler-ID (source)
+    exports['Homelands_Phone']:isPhoneReachable(number) -- boolean: an + Akku ok?
 
     Rueckgabe von locatePhone / locatePlayer:
       { success = true,  x = .., y = .., z = .., radius = 150.0, number = ".." }
@@ -34,7 +34,7 @@ AddEventHandler("police:trackPhone", function(number)
 
     -- TODO: hier pruefen, ob copSrc wirklich Polizist / berechtigt ist!
 
-    local loc = exports['phone']:locatePhone(number)
+    local loc = exports['Homelands_Phone']:locatePhone(number)
 
     if loc.success then
         -- Kreis (x/y/radius) an den Cop schicken -> dort als Blip zeichnen
@@ -75,7 +75,7 @@ end)
 -- ---------------------------------------------------------------------------
 -- Beispiel 3 (SERVER): direkter, synchroner Aufruf aus eigenem Code
 -- ---------------------------------------------------------------------------
-local loc = exports['phone']:locatePhone("555123456")
+local loc = exports['Homelands_Phone']:locatePhone("555123456")
 if loc.success then
     print(("Ziel ist im Umkreis von %sm um X:%.1f Y:%.1f"):format(loc.radius, loc.x, loc.y))
 else
