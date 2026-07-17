@@ -244,6 +244,27 @@ AddEventHandler('yaca:external:isRadioReceiving', function(state, channel)
 end)
 
 -- =========================================================
+-- Diagnose
+-- =========================================================
+
+RegisterCommand('funkdiag', function()
+    local okActive, speakerActive = pcall(function()
+        return exports['yaca-voice']:isRadioSpeakerActive()
+    end)
+
+    print(('[Funk-Diag] Client: isRadioSpeakerActive=%s (Export vorhanden: %s)'):format(
+        tostring(speakerActive), tostring(okActive)))
+    print(('[Funk-Diag] Client: eigener Statebag yacaRadioSpeaker=%s'):format(
+        json.encode(LocalPlayer.state.yacaRadioSpeaker)))
+    print(('[Funk-Diag] Client: radioEnabled=%s | Freq CH1=%s | Freq CH2=%s'):format(
+        tostring(exports['yaca-voice']:isRadioEnabled()),
+        tostring(exports['yaca-voice']:getRadioFrequency(1)),
+        tostring(exports['yaca-voice']:getRadioFrequency(2))))
+
+    TriggerServerEvent('homelands_funk:diag')
+end, false)
+
+-- =========================================================
 -- Aufraeumen
 -- =========================================================
 
