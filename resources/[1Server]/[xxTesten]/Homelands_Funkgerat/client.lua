@@ -7,7 +7,8 @@ local uiOpen = false
 -- Frequenz in eine kanonische Form bringen, damit "444.40" und "444.4"
 -- nicht als unterschiedliche Frequenzen behandelt werden (YaCA vergleicht Strings).
 local function normalizeFrequency(value)
-    local num = tonumber(tostring(value):gsub(',', '.'))
+    -- Klammern wichtig: gsub gibt zwei Werte zurueck, tonumber darf nur den String bekommen.
+    local num = tonumber((tostring(value):gsub(',', '.')))
     if not num then
         return nil
     end
