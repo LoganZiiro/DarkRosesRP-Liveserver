@@ -64,6 +64,11 @@ local function openUI()
         exports['yaca-voice']:enableRadio(true)
     end
 
+    -- Sicherheitshalber den Server-Status syncen: Wenn yaca-voice mitten in der Session
+    -- neugestartet wurde, haelt der Client "aktiviert" fuer wahr, der Server aber nicht -
+    -- dann wuerde jede Frequenzaenderung serverseitig abgelehnt.
+    TriggerServerEvent('server:yaca:enableRadio', true)
+
     uiOpen = true
     SetNuiFocus(true, true)
     SendNUIMessage({ action = 'open' })
@@ -138,12 +143,23 @@ RegisterNUICallback('setFrequency', function(data, cb)
     local channel = tonumber(data.channel)
     local frequency = normalizeFrequency(data.frequency)
 
+    print(('[Funk-Debug] setFrequency: Kanal=%s Frequenz=%s (roh: %s)'):format(
+        tostring(channel), tostring(frequency), tostring(data.frequency)))
+
     if channel and channel >= 1 and channel <= Config.ChannelCount and frequency then
         exports['yaca-voice']:changeRadioFrequencyRaw(channel, frequency)
+    else
+        print('[Funk-Debug] setFrequency: Eingabe ungueltig, nichts gesendet')
     end
 
     -- YaCA setzt die Frequenz asynchron ueber den Server - kurz warten, dann Status schicken.
-    SetTimeout(250, pushState)
+    SetTimeout(400, function()
+        print(('[Funk-Debug] Frequenz laut YaCA jetzt: Kanal %s = %s | radioEnabled=%s'):format(
+            tostring(channel),
+            tostring(exports['yaca-voice']:getRadioFrequency(channel)),
+            tostring(exports['yaca-voice']:isRadioEnabled())))
+        pushState()
+    end)
     cb('ok')
 end)
 
