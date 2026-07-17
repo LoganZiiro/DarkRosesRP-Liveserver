@@ -6443,6 +6443,7 @@ function loadConfig(filePath, defaultValues) {
 // ../../packages/common/src/constants.ts
 var MEGAPHONE_STATE_NAME = "yacaMegaphone";
 var PHONE_SPEAKER_STATE_NAME = "yacaPhoneSpeaker";
+var RADIO_SPEAKER_STATE_NAME = "yacaRadioSpeaker";
 var VOICE_RANGE_STATE_NAME = "yacaVoiceRange";
 var GLOBAL_ERROR_LEVEL_STATE_NAME = "yacaGlobalErrorLevel";
 
@@ -6551,7 +6552,12 @@ var defaultSharedConfig = {
     },
     channelCount: 9,
     mode: "None",
-    maxDistance: 1e3
+    maxDistance: 1e3,
+    speaker: {
+      enabled: false,
+      defaultState: false,
+      range: 5
+    }
   },
   voiceRange: {
     defaultIndex: 1,
@@ -8134,8 +8140,8 @@ var YaCAServerSaltyChatBridge = class {
     saltyChatExport("SetPhoneSpeaker", (playerHandle, toggle) => {
       this.serverModule.phoneModule.enablePhoneSpeaker(playerHandle, toggle);
     });
-    saltyChatExport("SetPlayerRadioSpeaker", () => {
-      console.warn("SetPlayerRadioSpeaker is not implemented in YaCA");
+    saltyChatExport("SetPlayerRadioSpeaker", (playerHandle, toggle) => {
+      this.serverModule.radioModule.enableRadioSpeaker(playerHandle, toggle);
     });
     saltyChatExport("GetPlayersInRadioChannel", (radioChannelName) => this.serverModule.radioModule.getPlayersInRadioFrequency(radioChannelName));
     saltyChatExport("SetPlayerRadioChannel", (netId, radioChannelName, primary = true) => {
@@ -8469,6 +8475,14 @@ var YaCAServerRadioModule = class {
   serverConfig;
   radioFrequencyMap = /* @__PURE__ */ new Map();
   securedRadioFrequencies = [];
+  // Radio speaker: frequency -> players currently transmitting on it
+  transmittingPlayers = /* @__PURE__ */ new Map();
+  // Radio speaker: receiver -> nearby players reported by his client (whisper mode)
+  radioSpeakerListeners = /* @__PURE__ */ new Map();
+  // Radio speaker: sender -> players he currently whispers to via nearby speakers
+  senderSpeakerTargets = /* @__PURE__ */ new Map();
+  // Radio speaker: receiver -> senders currently written to his state bag
+  receiverSpeakerSenders = /* @__PURE__ */ new Map();
   /**
    * Creates an instance of the radio module.
    *
@@ -8497,6 +8511,38 @@ var YaCAServerRadioModule = class {
     onNet("server:yaca:radioTalking", (state, channel, distanceToTower = -1) => {
       this.radioTalkingState(source, state, channel, distanceToTower);
     });
+    onNet("server:yaca:radioSpeakerEmit", (enableForTargets, disableForTargets) => {
+      if (!this.sharedConfig.radioSettings.speaker.enabled) {
+        return;
+      }
+      const src = source;
+      const player = this.serverModule.getPlayer(src);
+      if (!player) {
+        return;
+      }
+      let listeners = this.radioSpeakerListeners.get(src);
+      if (enableForTargets?.length) {
+        if (!listeners) {
+          listeners = /* @__PURE__ */ new Set();
+          this.radioSpeakerListeners.set(src, listeners);
+        }
+        for (const target of enableForTargets) {
+          if (target === src || !this.serverModule.getPlayer(target)) {
+            continue;
+          }
+          listeners.add(target);
+        }
+      }
+      if (disableForTargets?.length && listeners) {
+        for (const target of disableForTargets) {
+          listeners.delete(target);
+        }
+        if (!listeners.size) {
+          this.radioSpeakerListeners.delete(src);
+        }
+      }
+      this.updateSendersHeardBy(src);
+    });
   }
   /**
    * Register server exports.
@@ -8510,6 +8556,301 @@ var YaCAServerRadioModule = class {
     exports("getSecuredRadioFrequencies", () => this.getSecuredRadioFrequencies());
     exports("setPermitRadioFrequency", (src, state, start, end) => this.setPermitRadioFrequency(src, state, start, end));
     exports("getPermittedRadioFrequencies", (src) => this.getPermittedRadioFrequencies(src));
+    exports("enableRadioSpeaker", (src, state) => this.enableRadioSpeaker(src, state));
+    exports("isRadioSpeakerEnabled", (src) => this.serverModule.getPlayer(src)?.radioSettings.speakerEnabled ?? false);
+  }
+  /**
+   * Enable or disable the radio speaker for a player.
+   *
+   * @param {number} src - The player to enable the radio speaker for.
+   * @param {boolean} state - The new state of the radio speaker.
+   */
+  enableRadioSpeaker(src, state) {
+    if (!this.sharedConfig.radioSettings.speaker.enabled) {
+      return;
+    }
+    const player = this.serverModule.getPlayer(src);
+    if (!player || player.radioSettings.speakerEnabled === state) {
+      return;
+    }
+    player.radioSettings.speakerEnabled = state;
+    this.updateReceiverSpeakerStatebag(src);
+    this.updateSendersHeardBy(src);
+    emit("yaca:external:changedRadioSpeaker", src, state);
+  }
+  /**
+   * Checks if a receiver hears a sender on a given frequency.
+   * Mirrors the conditions used in {@link radioTalkingState}.
+   *
+   * @param {number} receiver - The receiving player.
+   * @param {number} sender - The sending player.
+   * @param {string} frequency - The frequency to check.
+   */
+  playerHearsSender(receiver, sender, frequency) {
+    const receiverPlayer = this.serverModule.getPlayer(receiver);
+    const senderPlayer = this.serverModule.getPlayer(sender);
+    if (!receiverPlayer?.radioSettings.activated || !senderPlayer) {
+      return false;
+    }
+    const frequencyMembers = this.radioFrequencyMap.get(frequency);
+    const receiverMember = frequencyMembers?.get(receiver);
+    const senderMember = frequencyMembers?.get(sender);
+    if (!receiverMember || !senderMember || receiverMember.muted || senderMember.muted) {
+      return false;
+    }
+    const shortRange = !senderPlayer.radioSettings.hasLong && !receiverPlayer.radioSettings.hasLong;
+    return senderPlayer.radioSettings.hasLong && receiverPlayer.radioSettings.hasLong || shortRange;
+  }
+  /**
+   * Checks if a player directly hears a sender on any frequency the sender is transmitting on.
+   *
+   * @param {number} listener - The player to check.
+   * @param {number} sender - The sending player.
+   */
+  listenerHearsSenderDirectly(listener, sender) {
+    for (const [frequency, senders] of this.transmittingPlayers) {
+      if (!senders.has(sender)) {
+        continue;
+      }
+      if (this.playerHearsSender(listener, sender, frequency)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  /**
+   * Computes all nearby-listener targets a sender should whisper to via radio speakers.
+   *
+   * @param {number} sender - The sending player.
+   */
+  computeSenderSpeakerTargets(sender) {
+    const targets = /* @__PURE__ */ new Set();
+    for (const [frequency, senders] of this.transmittingPlayers) {
+      if (!senders.has(sender)) {
+        continue;
+      }
+      const members = this.radioFrequencyMap.get(frequency);
+      if (!members) {
+        continue;
+      }
+      for (const [receiver] of members) {
+        if (receiver === sender) {
+          continue;
+        }
+        const receiverPlayer = this.serverModule.getPlayer(receiver);
+        if (!receiverPlayer?.radioSettings.speakerEnabled || !this.playerHearsSender(receiver, sender, frequency)) {
+          continue;
+        }
+        const listeners = this.radioSpeakerListeners.get(receiver);
+        if (!listeners) {
+          continue;
+        }
+        for (const listener of listeners) {
+          if (listener === sender || this.listenerHearsSenderDirectly(listener, sender)) {
+            continue;
+          }
+          targets.add(listener);
+        }
+      }
+    }
+    return targets;
+  }
+  /**
+   * Recomputes and syncs the speaker whisper targets of a sender (whisper mode only).
+   *
+   * @param {number} sender - The sending player.
+   */
+  updateSenderSpeakerTargets(sender) {
+    if (!this.serverConfig.useWhisper) {
+      return;
+    }
+    const featureEnabled = this.sharedConfig.radioSettings.speaker.enabled;
+    const player = this.serverModule.getPlayer(sender);
+    const newTargets = featureEnabled && player ? this.computeSenderSpeakerTargets(sender) : /* @__PURE__ */ new Set();
+    const oldTargets = this.senderSpeakerTargets.get(sender) ?? /* @__PURE__ */ new Set();
+    const toAdd = [...newTargets].filter((target) => !oldTargets.has(target));
+    const toRemove = [...oldTargets].filter((target) => !newTargets.has(target));
+    if (newTargets.size) {
+      this.senderSpeakerTargets.set(sender, newTargets);
+    } else {
+      this.senderSpeakerTargets.delete(sender);
+    }
+    if (toAdd.length) {
+      triggerClientEvent("client:yaca:radioSpeakerEmitWhisper", sender, toAdd, true);
+    }
+    if (toRemove.length) {
+      triggerClientEvent("client:yaca:radioSpeakerEmitWhisper", sender, toRemove, false);
+    }
+  }
+  /**
+   * Computes the senders which are currently audible via the radio speaker of a receiver.
+   * Returns null if the speaker state bag should be cleared.
+   *
+   * @param {number} receiver - The receiving player.
+   */
+  computeReceiverSpeakerSenders(receiver) {
+    if (!this.sharedConfig.radioSettings.speaker.enabled) {
+      return null;
+    }
+    const player = this.serverModule.getPlayer(receiver);
+    if (!player?.radioSettings.speakerEnabled || !player.radioSettings.activated) {
+      return null;
+    }
+    let hasFrequency = false;
+    const senders = /* @__PURE__ */ new Set();
+    for (const frequency of Object.values(player.radioSettings.frequencies)) {
+      if (frequency === "0") {
+        continue;
+      }
+      hasFrequency = true;
+      const transmitting = this.transmittingPlayers.get(frequency);
+      if (!transmitting) {
+        continue;
+      }
+      for (const sender of transmitting) {
+        if (sender === receiver || !this.playerHearsSender(receiver, sender, frequency)) {
+          continue;
+        }
+        senders.add(sender);
+      }
+    }
+    if (!hasFrequency) {
+      return null;
+    }
+    return [...senders].sort((a, b) => a - b);
+  }
+  /**
+   * Recomputes and syncs the radio speaker state bag of a receiver.
+   *
+   * @param {number} receiver - The receiving player.
+   */
+  updateReceiverSpeakerStatebag(receiver) {
+    const senders = this.computeReceiverSpeakerSenders(receiver);
+    const oldSenders = this.receiverSpeakerSenders.get(receiver);
+    if (senders === null) {
+      if (typeof oldSenders === "undefined") {
+        return;
+      }
+      this.receiverSpeakerSenders.delete(receiver);
+      Player(receiver).state.set(RADIO_SPEAKER_STATE_NAME, null, true);
+      return;
+    }
+    if (oldSenders && oldSenders.size === senders.length && senders.every((sender) => oldSenders.has(sender))) {
+      return;
+    }
+    this.receiverSpeakerSenders.set(receiver, new Set(senders));
+    Player(receiver).state.set(RADIO_SPEAKER_STATE_NAME, senders, true);
+  }
+  /**
+   * Refreshes the speaker state bags of all receivers on a frequency.
+   *
+   * @param {string} frequency - The frequency to refresh.
+   */
+  refreshFrequencySpeakers(frequency) {
+    const members = this.radioFrequencyMap.get(frequency);
+    if (!members) {
+      return;
+    }
+    for (const [receiver] of members) {
+      this.updateReceiverSpeakerStatebag(receiver);
+    }
+  }
+  /**
+   * Recomputes the speaker whisper targets of all senders currently audible to a player.
+   *
+   * @param {number} src - The player whose hearable senders should be updated.
+   */
+  updateSendersHeardBy(src) {
+    const player = this.serverModule.getPlayer(src);
+    if (!player) {
+      return;
+    }
+    for (const frequency of Object.values(player.radioSettings.frequencies)) {
+      if (frequency === "0") {
+        continue;
+      }
+      for (const sender of this.transmittingPlayers.get(frequency) ?? []) {
+        if (sender === src) {
+          continue;
+        }
+        this.updateSenderSpeakerTargets(sender);
+      }
+    }
+  }
+  /**
+   * Updates the transmitting bookkeeping of the radio speaker feature.
+   *
+   * @param {number} src - The sending player.
+   * @param {string} frequency - The frequency the player is transmitting on.
+   * @param {boolean} state - Whether the player is transmitting.
+   */
+  setTransmittingState(src, frequency, state) {
+    if (!this.sharedConfig.radioSettings.speaker.enabled) {
+      return;
+    }
+    let senders = this.transmittingPlayers.get(frequency);
+    const currentlyTransmitting = senders?.has(src) ?? false;
+    if (state === currentlyTransmitting) {
+      if (state) {
+        this.refreshFrequencySpeakers(frequency);
+        this.updateSenderSpeakerTargets(src);
+      }
+      return;
+    }
+    if (state) {
+      if (!senders) {
+        senders = /* @__PURE__ */ new Set();
+        this.transmittingPlayers.set(frequency, senders);
+      }
+      senders.add(src);
+    } else if (senders) {
+      senders.delete(src);
+      if (!senders.size) {
+        this.transmittingPlayers.delete(frequency);
+      }
+    }
+    this.refreshFrequencySpeakers(frequency);
+    this.updateSenderSpeakerTargets(src);
+  }
+  /**
+   * Removes a player from the transmitting bookkeeping of all frequencies.
+   *
+   * @param {number} src - The player to remove.
+   */
+  stopTransmittingEverywhere(src) {
+    for (const [frequency, senders] of this.transmittingPlayers) {
+      if (!senders.delete(src)) {
+        continue;
+      }
+      if (!senders.size) {
+        this.transmittingPlayers.delete(frequency);
+      }
+      this.refreshFrequencySpeakers(frequency);
+    }
+    this.updateSenderSpeakerTargets(src);
+  }
+  /**
+   * Cleans up all radio speaker state of a disconnecting player.
+   *
+   * @param {number} src - The player who disconnected.
+   */
+  handleSpeakerDisconnect(src) {
+    this.stopTransmittingEverywhere(src);
+    for (const [receiver, listeners] of this.radioSpeakerListeners) {
+      if (receiver === src) {
+        continue;
+      }
+      if (listeners.delete(src)) {
+        if (!listeners.size) {
+          this.radioSpeakerListeners.delete(receiver);
+        }
+        this.updateSendersHeardBy(receiver);
+      }
+    }
+    this.radioSpeakerListeners.delete(src);
+    this.updateSendersHeardBy(src);
+    this.senderSpeakerTargets.delete(src);
+    this.receiverSpeakerSenders.delete(src);
   }
   /**
    * Get all players in a radio frequency.
@@ -8568,6 +8909,13 @@ var YaCAServerRadioModule = class {
       return;
     }
     player.radioSettings.activated = state;
+    if (this.sharedConfig.radioSettings.speaker.enabled) {
+      if (!state) {
+        this.stopTransmittingEverywhere(src);
+      }
+      this.updateReceiverSpeakerStatebag(src);
+      this.updateSendersHeardBy(src);
+    }
     emit("yaca:export:enabledRadio", src, state);
   }
   /**
@@ -8608,6 +8956,15 @@ var YaCAServerRadioModule = class {
     player.radioSettings.frequencies[channel] = frequency;
     emitNet("client:yaca:setRadioFreq", src, channel, frequency);
     emit("yaca:external:changedRadioFrequency", src, channel, frequency);
+    if (this.sharedConfig.radioSettings.speaker.enabled) {
+      this.updateReceiverSpeakerStatebag(src);
+      for (const sender of this.transmittingPlayers.get(frequency) ?? []) {
+        if (sender === src) {
+          continue;
+        }
+        this.updateSenderSpeakerTargets(sender);
+      }
+    }
   }
   /**
    * Make a player leave a radio frequency.
@@ -8649,6 +9006,18 @@ var YaCAServerRadioModule = class {
     if (!allPlayersInChannel.size) {
       this.radioFrequencyMap.delete(frequency);
     }
+    if (this.sharedConfig.radioSettings.speaker.enabled) {
+      const transmitting = this.transmittingPlayers.get(frequency);
+      if (transmitting?.delete(src) && !transmitting.size) {
+        this.transmittingPlayers.delete(frequency);
+      }
+      this.updateReceiverSpeakerStatebag(src);
+      this.refreshFrequencySpeakers(frequency);
+      this.updateSenderSpeakerTargets(src);
+      for (const sender of this.transmittingPlayers.get(frequency) ?? []) {
+        this.updateSenderSpeakerTargets(sender);
+      }
+    }
   }
   /**
    * Mute a radio channel for a player.
@@ -8669,6 +9038,13 @@ var YaCAServerRadioModule = class {
     foundPlayer.muted = typeof state !== "undefined" ? state : !foundPlayer.muted;
     emitNet("client:yaca:setRadioMuteState", src, channel, foundPlayer.muted);
     emit("yaca:external:changedRadioMuteState", src, channel, foundPlayer.muted);
+    if (this.sharedConfig.radioSettings.speaker.enabled) {
+      this.refreshFrequencySpeakers(radioFrequency);
+      this.updateSenderSpeakerTargets(src);
+      for (const sender of this.transmittingPlayers.get(radioFrequency) ?? []) {
+        this.updateSenderSpeakerTargets(sender);
+      }
+    }
   }
   /**
    * Change the talking state of a player on the radio.
@@ -8735,6 +9111,7 @@ var YaCAServerRadioModule = class {
     if (this.serverConfig.useWhisper) {
       emitNet("client:yaca:radioTalkingWhisper", src, targetsToSender, radioFrequency, state, GetEntityCoords(GetPlayerPed(src.toString())));
     }
+    this.setTransmittingState(src, radioFrequency, state);
   }
   /**
    * Sets or removes a secured radio frequency range.
@@ -8973,6 +9350,7 @@ var YaCAServerModule = class {
       radioSettings: {
         activated: false,
         hasLong: true,
+        speakerEnabled: this.sharedConfig.radioSettings.speaker.enabled && this.sharedConfig.radioSettings.speaker.defaultState,
         frequencies: {},
         permittedRadioFrequencies: []
       }
@@ -9035,6 +9413,7 @@ var YaCAServerModule = class {
       return;
     }
     this.nameSet.delete(player.voiceSettings?.ingameName);
+    this.radioModule.handleSpeakerDisconnect(src);
     const allFrequencies = this.radioModule.radioFrequencyMap;
     for (const [key, value] of allFrequencies) {
       value.delete(src);

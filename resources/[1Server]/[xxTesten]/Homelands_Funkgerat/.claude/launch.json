@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "funk-ui",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["-y", "http-server", "html", "-p", "8123", "-c-1"],
+      "port": 8123
+    }
+  ]
+}

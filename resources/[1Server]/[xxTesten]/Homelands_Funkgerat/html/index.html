@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Funkgerät</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="radio-container" class="hidden">
+        <div id="radio-antenna"></div>
+        <div id="radio-knob"></div>
+
+        <div id="radio-header">
+            <span id="radio-brand">DARKROSES</span>
+            <span id="radio-model">FUNK RF-9</span>
+        </div>
+
+        <div id="radio-display">
+            <div class="display-row">
+                <span class="display-label">PRIM</span>
+                <span class="display-value" id="display-primary">CH 1 · ---</span>
+                <span class="signal-dot" id="tx-dot" title="Sendet"></span>
+            </div>
+            <div class="display-row">
+                <span class="display-label">SEK</span>
+                <span class="display-value" id="display-secondary">aus</span>
+                <span class="signal-dot" id="rx-dot" title="Empfängt"></span>
+            </div>
+            <div class="display-status">
+                <span id="status-power">● AUS</span>
+                <span id="status-speaker">🔊 Lautsprecher</span>
+            </div>
+        </div>
+
+        <div id="speaker-grille">
+            <div></div><div></div><div></div><div></div><div></div><div></div>
+        </div>
+
+        <div id="channel-grid"></div>
+
+        <div id="channel-panel">
+            <div class="panel-title">Kanal <span id="panel-channel">1</span></div>
+
+            <div class="freq-row">
+                <input type="text" id="freq-input" placeholder="z.B. 444.4" maxlength="6" autocomplete="off">
+                <button id="freq-set" class="btn btn-red" title="Frequenz setzen">OK</button>
+                <button id="freq-leave" class="btn btn-dark" title="Kanal verlassen">✕</button>
+            </div>
+
+            <div class="control-row">
+                <span class="control-label">Lautstärke</span>
+                <input type="range" id="volume-slider" min="0" max="100" value="100">
+                <span id="volume-value">100%</span>
+            </div>
+
+            <div class="control-row">
+                <span class="control-label">Ohr</span>
+                <div class="segment" id="stereo-segment">
+                    <button data-mode="MONO_LEFT">Links</button>
+                    <button data-mode="STEREO" class="active">Beide</button>
+                    <button data-mode="MONO_RIGHT">Rechts</button>
+                </div>
+            </div>
+
+            <div class="assign-row">
+                <button id="btn-primary" class="btn btn-dark">Als Primär</button>
+                <button id="btn-secondary" class="btn btn-dark">Als Sekundär</button>
+                <button id="btn-mute" class="btn btn-dark" title="Kanal stummschalten">🔇</button>
+            </div>
+
+            <div id="panel-hint"></div>
+        </div>
+
+        <div id="radio-footer">
+            <button id="btn-power" class="btn-round" title="Funk an/aus">⏻</button>
+            <button id="btn-earpiece" class="btn-wide btn-dark">🎧 Ohrhörer: raus</button>
+        </div>
+
+        <div id="esc-hint">ESC zum Schließen</div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
