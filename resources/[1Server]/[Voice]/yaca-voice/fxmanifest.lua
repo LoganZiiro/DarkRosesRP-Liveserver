@@ -3,13 +3,13 @@ games { 'gta5', 'rdr3' }
 rdr3_warning 'I acknowledge that this is a prerelease build of RedM, and I am aware my resources *will* become incompatible once RedM ships.'
 
 name 'yaca-voice'
-author 'MineMalox & LuftigerLuca'
-version '3.0.1'
+author 'MineMalox, LuftigerLuca & C0kkie'
+version '3.2.0'
 repository 'https://github.com/yaca-systems/fivem-yaca-typescript'
 description 'YACA Voice Integration for FiveM & RedM'
 
 dependencies {
-    '/server:7290',
+    '/server:27092',
     '/onesync',
 }
 

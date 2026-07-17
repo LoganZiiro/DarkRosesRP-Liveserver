@@ -23,9 +23,17 @@ Before you start, make sure you have OneSync enabled and your server artifacts a
 
 ### General
 
-#### `getVoiceRange(): int`
+#### `isEnabled(): boolean`
+
+Get the enabled status of the voice system as `boolean`.
+
+#### `getVoiceRange(serverId: number): int`
 
 Get the current voice range of the player as `int`.
+
+| Parameter | Type     | Description                                                                |
+|-----------|----------|----------------------------------------------------------------------------|
+| serverId  | `number` | The ID of the remote player, if not provided the local player will be used |
 
 #### `getVoiceRanges(): int[]`
 
@@ -38,6 +46,38 @@ Change the voice range of the player to the next range.
 #### `setVoiceRange(range: number): void`
 
 Set the voice range of the player.
+
+#### `isPlayerTalking(serverId: number): boolean`
+
+Check if a player is currently talking.
+
+| Parameter | Type     | Description                          |
+|-----------|----------|--------------------------------------|
+| serverId  | `number` | The ID of the remote player to check |
+
+#### `setVoiceRangeChangeAllowedState(state: boolean): void`
+
+Enable or disable the possibility to change the voice range.
+
+| Parameter | Type      | Description                                                |
+|-----------|-----------|------------------------------------------------------------|
+| state     | `boolean` | `true` to allow the voice range change, `false` to disable |
+
+#### `getVoiceRangeChangeAllowedState(): boolean`
+
+Get the voice range change allowed state of the player as `boolean`.
+
+#### `setMaxVoiceRange(range: number): void`
+
+Set the maximum allowed voice range of the player in meters to limit the voice range temporarily.
+
+| Parameter | Type     | Description                                                       |
+|-----------|----------|-------------------------------------------------------------------|
+| range     | `number` | `-1` to disable the limit, or a number in meters to set the limit |
+
+#### `getMaxVoiceRange(): number`
+
+Get the maximum allowed voice range of the player in meters.
 
 #### `getMicrophoneMuteState(): boolean`
 
@@ -84,6 +124,18 @@ Set the player to spectate.
 
 Get the player the user is spectating as `number`.
 
+#### `setVoiceRangeMarkerColor(red: number, green: number, blue: number, alpha: number)`
+
+Set the voice range marker color.
+
+#### `getVoiceRangeMarkerColor(): [number, number, number, number]`
+
+Get the voice range marker color as `[red, green, blue, alpha]`.
+
+#### `resetVoiceRangeMarkerColor()`
+
+Reset the voice range marker color to the default color defined in the config.
+
 ### Radio
 
 #### `enableRadio(state: boolean)`
@@ -123,17 +175,22 @@ Returns the frequency of a radio channel as `string`.
 |-----------|----------|---------------------------------------------------------------------------------------|
 | channel?  | `number` | the channel number. Defaults to the current active channel when no channel is passed. |
 
-#### `muteRadioChannel()`
+#### `muteRadioChannel(state?: boolean)`
 
 Mutes the current active radio channel.
 
-#### `muteRadioChannelRaw(channel: number):ol`
+| Parameter | Type      | Description                                                                      |
+|-----------|-----------|----------------------------------------------------------------------------------|
+| state?    | `boolean` | `true` to mute the channel, `false` to unmute. Defaults to switch if not defined |
+
+#### `muteRadioChannelRaw(channel: number, state?: boolean)`
 
 Mutes a radio channel.
 
-| Parameter | Type     | Description                                                                            |
-|-----------|----------|----------------------------------------------------------------------------------------|
-| channel?  | `number` | the channel to mute. Defaults to the current active channel when no channel is passed. |
+| Parameter | Type      | Description                                                                            |
+|-----------|-----------|----------------------------------------------------------------------------------------|
+| channel?  | `number`  | the channel to mute. Defaults to the current active channel when no channel is passed. |
+| state?    | `boolean` | `true` to mute the channel, `false` to unmute. Defaults to switch if not defined       |
 
 #### `isRadioChannelMuted(channel: number): boolean`
 
@@ -179,10 +236,10 @@ Changes the volume of the active radio channel. Returns whether the operation wa
 
 Changes the volume of a radio channel. Returns whether the operation was successful as `bool`.
 
-| Parameter | Type     | Description        |
-|-----------|----------|--------------------|
-| channel   | `number` | the channel number |
-| volume    | `number` | the volume to set  |
+| Parameter | Type     | Description                                   |
+|-----------|----------|-----------------------------------------------|
+| channel   | `number` | the channel number                            |
+| volume    | `number` | the volume to set (float between 0.0 and 1.0) |
 
 #### `getRadioChannelVolume(channel: number): number`
 
@@ -222,6 +279,18 @@ Starts or stops talking on the radio.
 | state     | `boolean` | `true` to start talking, `false` to stop |
 | channel   | `number`  | the channel to talk on                   |
 
+#### `setRadioMode(mode: string)`
+
+Sets the radio mode.
+
+| Parameter | Type     | Description                                                      |
+|-----------|-----------------------------------------------------------------------------|
+| mode      | `string` | the radio mode to set. Can be either `None`, `Direct` or `Tower` |
+
+#### `getRadioMode(): string`
+
+Returns the radio mode as `string`.
+
 ### Phone
 
 #### `isInCall(): boolean`
@@ -256,6 +325,17 @@ Starts or stops using the megaphone.
 <summary style="font-size: x-large">Server</summary>
 
 ### General
+
+#### `isEnabled(): boolean`
+
+Get the enabled status of the voice system as `boolean`.
+
+#### `connectToVoice(source: number)`
+Connects a player to the voice system.
+
+| Parameter | Type     | Description       |
+|-----------|----------|-------------------|
+| source    | `number` | the player source |
 
 #### `getPlayerAliveStatus(source: number): bool`
 
@@ -328,6 +408,36 @@ Sets the long range state of a player.
 | source    | `number`  | the player source    |
 | state     | `boolean` | the long range state |
 
+#### `setSecuredRadioFrequency(state: bool, start: string, end?: string): boolean`
+
+Sets a frequency or a range as secured.
+
+| Parameter | Type      | Description          |
+|-----------|-----------|----------------------|
+| state     | `boolean` | the secured state    |
+| start     | `string`  | the start frequency  |
+| end       | `string`  | the end frequency    |
+
+#### `getSecuredRadioFrequencies(): Array<{ start: string, end?: string }>`
+
+Returns all secured radio frequencies as an array of objects.
+
+#### `setPermitRadioFrequency(src: number, state: boolean, start: string, end?: string): boolean`
+
+Sets a frequency or a range as permitted for a specific player.
+
+| Parameter | Type      | Description          |
+|-----------|-----------|----------------------|
+| src       | `number`  | the player source    |
+| state     | `boolean` | the permitted state  |
+| start     | `string`  | the start frequency  |
+| end       | `string`  | the end frequency    |
+
+
+#### `getPermittedRadioFrequencies(src: number): Array<{ start: string, end?: string }>`
+
+Returns all permitted radio frequencies for a specific player as an array of objects.
+
 ### Phone
 
 #### `callPlayer(source: number, target: number, state: bool)`
@@ -387,6 +497,14 @@ Sets the global error level.
 #### `getGlobalErrorLevel(): number`
 
 Returns the global error level as `number`.
+
+#### `getPlayerIngameName(playerId: number): string`
+
+Returns the Teamspeak name of a player by their player ID. If the player or the name is not found, an empty string is returned and an error is logged in Console.
+
+| Parameter | Type     | Description        |
+|-----------|----------|--------------------|
+| playerId  | `number` | The player source  |
 
 </details>
 
@@ -563,6 +681,7 @@ The event is triggered when a player starts or stops receiving on the radio.
 |-----------|-----------|------------------------------------------------|
 | state     | `boolean` | the new receiver state                         |
 | channel   | `number`  | the channel from which the player is receiving |
+| playerId  | `number`  | the server ID of the player who is talking     |
 
 ### yaca:external:notification
 
@@ -590,7 +709,6 @@ The event is triggered when the player changes the channel to the ingame or excl
 | channelType | `string` | `INGAME_CHANNEL` when moving into the ingame channel and `EXCLUDED_CHANNEL` when moving into a excluded channel. |
 
 </details>
-
 <details>
 <summary style="font-size: x-large">Server</summary>
 

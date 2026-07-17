@@ -1143,9 +1143,9 @@ var require_lib = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/boolean@3.2.0/node_modules/boolean/build/lib/boolean.js
+// ../../node_modules/.pnpm/fast-printf@1.6.10/node_modules/fast-printf/dist/src/boolean.js
 var require_boolean = __commonJS({
-  "../../node_modules/.pnpm/boolean@3.2.0/node_modules/boolean/build/lib/boolean.js"(exports2) {
+  "../../node_modules/.pnpm/fast-printf@1.6.10/node_modules/fast-printf/dist/src/boolean.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.boolean = void 0;
@@ -1165,61 +1165,9 @@ var require_boolean = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/boolean@3.2.0/node_modules/boolean/build/lib/isBooleanable.js
-var require_isBooleanable = __commonJS({
-  "../../node_modules/.pnpm/boolean@3.2.0/node_modules/boolean/build/lib/isBooleanable.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.isBooleanable = void 0;
-    var isBooleanable = function(value) {
-      switch (Object.prototype.toString.call(value)) {
-        case "[object String]":
-          return [
-            "true",
-            "t",
-            "yes",
-            "y",
-            "on",
-            "1",
-            "false",
-            "f",
-            "no",
-            "n",
-            "off",
-            "0"
-          ].includes(value.trim().toLowerCase());
-        case "[object Number]":
-          return [0, 1].includes(value.valueOf());
-        case "[object Boolean]":
-          return true;
-        default:
-          return false;
-      }
-    };
-    exports2.isBooleanable = isBooleanable;
-  }
-});
-
-// ../../node_modules/.pnpm/boolean@3.2.0/node_modules/boolean/build/lib/index.js
-var require_lib2 = __commonJS({
-  "../../node_modules/.pnpm/boolean@3.2.0/node_modules/boolean/build/lib/index.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.isBooleanable = exports2.boolean = void 0;
-    var boolean_1 = require_boolean();
-    Object.defineProperty(exports2, "boolean", { enumerable: true, get: function() {
-      return boolean_1.boolean;
-    } });
-    var isBooleanable_1 = require_isBooleanable();
-    Object.defineProperty(exports2, "isBooleanable", { enumerable: true, get: function() {
-      return isBooleanable_1.isBooleanable;
-    } });
-  }
-});
-
-// ../../node_modules/.pnpm/fast-printf@1.6.9/node_modules/fast-printf/dist/src/tokenize.js
+// ../../node_modules/.pnpm/fast-printf@1.6.10/node_modules/fast-printf/dist/src/tokenize.js
 var require_tokenize = __commonJS({
-  "../../node_modules/.pnpm/fast-printf@1.6.9/node_modules/fast-printf/dist/src/tokenize.js"(exports2) {
+  "../../node_modules/.pnpm/fast-printf@1.6.10/node_modules/fast-printf/dist/src/tokenize.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.tokenize = void 0;
@@ -1253,6 +1201,7 @@ var require_tokenize = __commonJS({
         } else if (matchResult.groups) {
           lastToken = {
             conversion: matchResult.groups.conversion,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- intentional per @gajus
             flag: matchResult.groups.flag || null,
             placeholder: match,
             position: matchResult.groups.position ? Number.parseInt(matchResult.groups.position, 10) - 1 : argumentIndex++,
@@ -1279,15 +1228,15 @@ var require_tokenize = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/fast-printf@1.6.9/node_modules/fast-printf/dist/src/createPrintf.js
+// ../../node_modules/.pnpm/fast-printf@1.6.10/node_modules/fast-printf/dist/src/createPrintf.js
 var require_createPrintf = __commonJS({
-  "../../node_modules/.pnpm/fast-printf@1.6.9/node_modules/fast-printf/dist/src/createPrintf.js"(exports2) {
+  "../../node_modules/.pnpm/fast-printf@1.6.10/node_modules/fast-printf/dist/src/createPrintf.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.createPrintf = void 0;
-    var boolean_1 = require_lib2();
+    var boolean_1 = require_boolean();
     var tokenize_1 = require_tokenize();
-    var formatDefaultUnboundExpression = (subject, token) => {
+    var formatDefaultUnboundExpression = (_subject, token) => {
       return token.placeholder;
     };
     var createPrintf = (configuration) => {
@@ -1310,7 +1259,7 @@ var require_createPrintf = __commonJS({
       return (subject, ...boundValues) => {
         let tokens = cache2[subject];
         if (!tokens) {
-          tokens = cache2[subject] = tokenize_1.tokenize(subject);
+          tokens = cache2[subject] = (0, tokenize_1.tokenize)(subject);
         }
         let result = "";
         for (const token of tokens) {
@@ -1321,9 +1270,9 @@ var require_createPrintf = __commonJS({
             if (boundValue === void 0) {
               result += formatUnboundExpression(subject, token, boundValues);
             } else if (token.conversion === "b") {
-              result += boolean_1.boolean(boundValue) ? "true" : "false";
+              result += (0, boolean_1.boolean)(boundValue) ? "true" : "false";
             } else if (token.conversion === "B") {
-              result += boolean_1.boolean(boundValue) ? "TRUE" : "FALSE";
+              result += (0, boolean_1.boolean)(boundValue) ? "TRUE" : "FALSE";
             } else if (token.conversion === "c") {
               result += boundValue;
             } else if (token.conversion === "C") {
@@ -1378,9 +1327,9 @@ var require_createPrintf = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/fast-printf@1.6.9/node_modules/fast-printf/dist/src/printf.js
+// ../../node_modules/.pnpm/fast-printf@1.6.10/node_modules/fast-printf/dist/src/printf.js
 var require_printf = __commonJS({
-  "../../node_modules/.pnpm/fast-printf@1.6.9/node_modules/fast-printf/dist/src/printf.js"(exports2) {
+  "../../node_modules/.pnpm/fast-printf@1.6.10/node_modules/fast-printf/dist/src/printf.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.printf = exports2.createPrintf = void 0;
@@ -1388,7 +1337,7 @@ var require_printf = __commonJS({
     Object.defineProperty(exports2, "createPrintf", { enumerable: true, get: function() {
       return createPrintf_1.createPrintf;
     } });
-    exports2.printf = createPrintf_1.createPrintf();
+    exports2.printf = (0, createPrintf_1.createPrintf)();
   }
 });
 
@@ -1397,7 +1346,7 @@ var require_ponyfill_es2018 = __commonJS({
   "../../node_modules/.pnpm/web-streams-polyfill@3.3.3/node_modules/web-streams-polyfill/dist/ponyfill.es2018.js"(exports2, module2) {
     (function(global2, factory) {
       typeof exports2 === "object" && typeof module2 !== "undefined" ? factory(exports2) : typeof define === "function" && define.amd ? define(["exports"], factory) : (global2 = typeof globalThis !== "undefined" ? globalThis : global2 || self, factory(global2.WebStreamsPolyfill = {}));
-    })(exports2, function(exports3) {
+    })(exports2, (function(exports3) {
       "use strict";
       function noop2() {
         return void 0;
@@ -1557,11 +1506,11 @@ var require_ponyfill_es2018 = __commonJS({
           return front._elements[cursor];
         }
       }
-      const AbortSteps = Symbol("[[AbortSteps]]");
-      const ErrorSteps = Symbol("[[ErrorSteps]]");
-      const CancelSteps = Symbol("[[CancelSteps]]");
-      const PullSteps = Symbol("[[PullSteps]]");
-      const ReleaseSteps = Symbol("[[ReleaseSteps]]");
+      const AbortSteps = /* @__PURE__ */ Symbol("[[AbortSteps]]");
+      const ErrorSteps = /* @__PURE__ */ Symbol("[[ErrorSteps]]");
+      const CancelSteps = /* @__PURE__ */ Symbol("[[CancelSteps]]");
+      const PullSteps = /* @__PURE__ */ Symbol("[[PullSteps]]");
+      const ReleaseSteps = /* @__PURE__ */ Symbol("[[ReleaseSteps]]");
       function ReadableStreamReaderGenericInitialize(reader, stream) {
         reader._ownerReadableStream = stream;
         stream._reader = reader;
@@ -2002,9 +1951,9 @@ var require_ponyfill_es2018 = __commonJS({
         const syncIterable = {
           [Symbol.iterator]: () => syncIteratorRecord.iterator
         };
-        const asyncIterator = async function* () {
+        const asyncIterator = (async function* () {
           return yield* syncIterable;
-        }();
+        })();
         const nextMethod = asyncIterator.next;
         return { iterator: asyncIterator, nextMethod, done: false };
       }
@@ -5663,7 +5612,7 @@ var require_ponyfill_es2018 = __commonJS({
       exports3.WritableStream = WritableStream;
       exports3.WritableStreamDefaultController = WritableStreamDefaultController;
       exports3.WritableStreamDefaultWriter = WritableStreamDefaultWriter;
-    });
+    }));
   }
 });
 
@@ -6459,7 +6408,7 @@ var import_json5 = __toESM(require_lib());
 function mergeAndValidate(defaultObj, parsedObj, path = []) {
   const result = { ...defaultObj };
   for (const key in defaultObj) {
-    if (Object.prototype.hasOwnProperty.call(defaultObj, key) === false) {
+    if (Object.hasOwn(defaultObj, key) === false) {
       continue;
     }
     const currentPath = [...path, key].join(".");
@@ -6566,6 +6515,7 @@ function clamp(value, min = 0, max = 1) {
 // ../../packages/types/src/config.ts
 var defaultSharedConfig = {
   versionCheck: true,
+  autoConnectOnJoin: true,
   buildType: 0 /* RELEASE */,
   locale: "en",
   unmuteDelay: 400,
@@ -6593,6 +6543,7 @@ var defaultSharedConfig = {
       flag: 49
     },
     propWhileTalking: {
+      createMode: "stateBag",
       prop: false,
       boneId: 28422,
       position: [0, 0, 0],
@@ -6612,7 +6563,10 @@ var defaultSharedConfig = {
       g: 255,
       b: 0,
       a: 50,
-      duration: 1e3
+      duration: 1e3,
+      type: 1,
+      rotate: true,
+      zOffset: 0
     }
   },
   megaphone: {
@@ -6624,6 +6578,7 @@ var defaultSharedConfig = {
   saltyChatBridge: false,
   mufflingSettings: {
     mufflingRange: -1,
+    whitelistedRoomIds: [],
     vehicleMuffling: {
       enabled: true,
       vehicleWhitelist: [
@@ -6638,7 +6593,8 @@ var defaultSharedConfig = {
         "sm722",
         "tornado4",
         "swinger",
-        "locust"
+        "locust",
+        "hotring"
       ]
     },
     intensities: {
@@ -6768,6 +6724,11 @@ var defaultTowerConfig = {
   ]
 };
 
+// src/utils/cache.ts
+var cache = {
+  resource: GetCurrentResourceName()
+};
+
 // src/utils/events.ts
 var triggerClientEvent = (eventName, targetIds, ...args) => {
   if (!Array.isArray(targetIds)) {
@@ -6780,11 +6741,6 @@ var triggerClientEvent = (eventName, targetIds, ...args) => {
   for (const targetId of targetIds) {
     TriggerClientEventInternal(eventName, targetId.toString(), dataSerialized, dataSerialized.length);
   }
-};
-
-// src/utils/cache.ts
-var cache = {
-  resource: GetCurrentResourceName()
 };
 
 // src/utils/generator.ts
@@ -6918,7 +6874,7 @@ var isSameProtocol = (destination, original) => {
 
 // ../../node_modules/.pnpm/node-fetch@3.3.2/node_modules/node-fetch/src/body.js
 var pipeline = (0, import_node_util.promisify)(import_node_stream.default.pipeline);
-var INTERNALS = Symbol("Body internals");
+var INTERNALS = /* @__PURE__ */ Symbol("Body internals");
 var Body = class {
   constructor(body, {
     size = 0
@@ -7309,7 +7265,7 @@ var Headers = class _Headers extends URLSearchParams {
   /**
    * For better console.log(headers) and also to convert Headers into Node.js Request compatible format
    */
-  [Symbol.for("nodejs.util.inspect.custom")]() {
+  [/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")]() {
     return [...this.keys()].reduce((result, key) => {
       const values = this.getAll(key);
       if (key === "host") {
@@ -7354,7 +7310,7 @@ var isRedirect = (code) => {
 };
 
 // ../../node_modules/.pnpm/node-fetch@3.3.2/node_modules/node-fetch/src/response.js
-var INTERNALS2 = Symbol("Response internals");
+var INTERNALS2 = /* @__PURE__ */ Symbol("Response internals");
 var Response = class _Response extends Body {
   constructor(body = null, options = {}) {
     super(body, options);
@@ -7626,7 +7582,7 @@ function parseReferrerPolicyFromHeader(headers) {
 }
 
 // ../../node_modules/.pnpm/node-fetch@3.3.2/node_modules/node-fetch/src/request.js
-var INTERNALS3 = Symbol("Request internals");
+var INTERNALS3 = /* @__PURE__ */ Symbol("Request internals");
 var isRequest = (object) => {
   return typeof object === "object" && typeof object[INTERNALS3] === "object";
 };
@@ -7807,7 +7763,7 @@ var getNodeRequestOptions = (request) => {
     path: parsedURL.pathname + search,
     // The following options are not expressed in the URL
     method: request.method,
-    headers: headers[Symbol.for("nodejs.util.inspect.custom")](),
+    headers: headers[/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")](),
     insecureHTTPParser: request.insecureHTTPParser,
     agent
   };
@@ -8120,8 +8076,8 @@ var checkVersion = async () => {
     return;
   }
   for (let i2 = 0; i2 < parsedVersion.length; i2++) {
-    const current = Number.parseInt(parsedVersion[i2]);
-    const latest = Number.parseInt(parsedLatestVersion[i2]);
+    const current = Number.parseInt(parsedVersion[i2], 10);
+    const latest = Number.parseInt(parsedLatestVersion[i2], 10);
     if (current !== latest) {
       if (current < latest) {
         console.error(
@@ -8137,13 +8093,14 @@ var checkVersion = async () => {
 
 // src/bridge/saltychat.ts
 var YaCAServerSaltyChatBridge = class {
+  serverModule;
+  callMap = /* @__PURE__ */ new Map();
   /**
    * Creates an instance of the SaltyChat bridge.
    *
    * @param {YaCAServerModule} serverModule - The server module.
    */
   constructor(serverModule) {
-    this.callMap = /* @__PURE__ */ new Map();
     this.serverModule = serverModule;
     this.registerSaltyChatEvents();
     console.log("[YaCA] SaltyChat bridge loaded");
@@ -8262,6 +8219,8 @@ var YaCAServerSaltyChatBridge = class {
 
 // src/yaca/megaphone.ts
 var YaCAServerMegaphoneModule = class {
+  serverModule;
+  sharedConfig;
   /**
    * Creates an instance of the megaphone module.
    *
@@ -8323,6 +8282,7 @@ var YaCAServerMegaphoneModule = class {
 
 // src/yaca/phone.ts
 var YaCAServerPhoneModle = class {
+  serverModule;
   /**
    * Creates an instance of the phone module.
    *
@@ -8350,10 +8310,10 @@ var YaCAServerPhoneModle = class {
         }
         targets.add(callTarget);
       }
-      if (targets.size && (enableForTargets == null ? void 0 : enableForTargets.length)) {
+      if (targets.size && enableForTargets?.length) {
         triggerClientEvent("client:yaca:playersToPhoneSpeakerEmitWhisper", Array.from(targets), enableForTargets, true);
       }
-      if (targets.size && (disableForTargets == null ? void 0 : disableForTargets.length)) {
+      if (targets.size && disableForTargets?.length) {
         triggerClientEvent("client:yaca:playersToPhoneSpeakerEmitWhisper", Array.from(targets), disableForTargets, false);
       }
     });
@@ -8365,7 +8325,7 @@ var YaCAServerPhoneModle = class {
       }
       const enableReceive = /* @__PURE__ */ new Set();
       const disableReceive = /* @__PURE__ */ new Set();
-      if (enableForTargets == null ? void 0 : enableForTargets.length) {
+      if (enableForTargets?.length) {
         for (const callTarget of player.voiceSettings.inCallWith) {
           const target = this.serverModule.players.get(callTarget);
           if (!target) continue;
@@ -8378,7 +8338,7 @@ var YaCAServerPhoneModle = class {
           }
         }
       }
-      if (disableForTargets == null ? void 0 : disableForTargets.length) {
+      if (disableForTargets?.length) {
         for (const targetID of disableForTargets) {
           const emittedFor = player.voiceSettings.emittedPhoneSpeaker.get(targetID);
           if (!emittedFor) continue;
@@ -8390,20 +8350,20 @@ var YaCAServerPhoneModle = class {
           player.voiceSettings.emittedPhoneSpeaker.delete(targetID);
         }
       }
-      if (enableReceive.size && (enableForTargets == null ? void 0 : enableForTargets.length)) {
+      if (enableReceive.size && enableForTargets?.length) {
         const enableForTargetsData = /* @__PURE__ */ new Set();
         for (const enableTarget of enableForTargets) {
           const target = this.serverModule.players.get(enableTarget);
-          if (!target || !target.voicePlugin) continue;
+          if (!target?.voicePlugin) continue;
           enableForTargetsData.add(target.voicePlugin.clientId);
         }
         triggerClientEvent("client:yaca:phoneHearAround", Array.from(enableReceive), Array.from(enableForTargetsData), true);
       }
-      if (disableReceive.size && (disableForTargets == null ? void 0 : disableForTargets.length)) {
+      if (disableReceive.size && disableForTargets?.length) {
         const disableForTargetsData = /* @__PURE__ */ new Set();
         for (const disableTarget of disableForTargets) {
           const target = this.serverModule.players.get(disableTarget);
-          if (!target || !target.voicePlugin) continue;
+          if (!target?.voicePlugin) continue;
           disableForTargetsData.add(target.voicePlugin.clientId);
         }
         triggerClientEvent("client:yaca:phoneHearAround", Array.from(disableReceive), Array.from(disableForTargetsData), false);
@@ -8504,13 +8464,17 @@ var YaCAServerPhoneModle = class {
 
 // src/yaca/radio.ts
 var YaCAServerRadioModule = class {
+  serverModule;
+  sharedConfig;
+  serverConfig;
+  radioFrequencyMap = /* @__PURE__ */ new Map();
+  securedRadioFrequencies = [];
   /**
    * Creates an instance of the radio module.
    *
    * @param {YaCAServerModule} serverModule - The server module.
    */
   constructor(serverModule) {
-    this.radioFrequencyMap = /* @__PURE__ */ new Map();
     this.serverModule = serverModule;
     this.sharedConfig = serverModule.sharedConfig;
     this.serverConfig = serverModule.serverConfig;
@@ -8527,8 +8491,8 @@ var YaCAServerRadioModule = class {
     onNet("server:yaca:changeRadioFrequency", (channel, frequency) => {
       this.changeRadioFrequency(source, channel, frequency);
     });
-    onNet("server:yaca:muteRadioChannel", (channel) => {
-      this.radioChannelMute(source, channel);
+    onNet("server:yaca:muteRadioChannel", (channel, state) => {
+      this.radioChannelMute(source, channel, state);
     });
     onNet("server:yaca:radioTalking", (state, channel, distanceToTower = -1) => {
       this.radioTalkingState(source, state, channel, distanceToTower);
@@ -8542,6 +8506,10 @@ var YaCAServerRadioModule = class {
     exports("setPlayerRadioChannel", (src, channel, frequency) => this.changeRadioFrequency(src, channel, frequency));
     exports("getPlayerHasLongRange", (src) => this.getPlayerHasLongRange(src));
     exports("setPlayerHasLongRange", (src, state) => this.setPlayerHasLongRange(src, state));
+    exports("setSecuredRadioFrequency", (state, start, end) => this.setSecuredRadioFrequency(state, start, end));
+    exports("getSecuredRadioFrequencies", () => this.getSecuredRadioFrequencies());
+    exports("setPermitRadioFrequency", (src, state, start, end) => this.setPermitRadioFrequency(src, state, start, end));
+    exports("getPermittedRadioFrequencies", (src) => this.getPermittedRadioFrequencies(src));
   }
   /**
    * Get all players in a radio frequency.
@@ -8600,9 +8568,6 @@ var YaCAServerRadioModule = class {
       return;
     }
     player.radioSettings.activated = state;
-    if (this.serverModule.sharedConfig.saltyChatBridge) {
-      player.radioSettings.hasLong = true;
-    }
     emit("yaca:export:enabledRadio", src, state);
   }
   /**
@@ -8613,7 +8578,6 @@ var YaCAServerRadioModule = class {
    * @param {string} frequency - The new frequency.
    */
   changeRadioFrequency(src, channel, frequency) {
-    var _a;
     const player = this.serverModule.getPlayer(src);
     if (!player) {
       return;
@@ -8634,10 +8598,13 @@ var YaCAServerRadioModule = class {
     if (oldFrequency !== frequency) {
       this.leaveRadioFrequency(src, channel, oldFrequency);
     }
+    if (!this.hasAccessToRadioFrequency(src, frequency)) {
+      return;
+    }
     if (!this.radioFrequencyMap.has(frequency)) {
       this.radioFrequencyMap.set(frequency, /* @__PURE__ */ new Map());
     }
-    (_a = this.radioFrequencyMap.get(frequency)) == null ? void 0 : _a.set(src, { muted: false });
+    this.radioFrequencyMap.get(frequency)?.set(src, { muted: false });
     player.radioSettings.frequencies[channel] = frequency;
     emitNet("client:yaca:setRadioFreq", src, channel, frequency);
     emit("yaca:external:changedRadioFrequency", src, channel, frequency);
@@ -8673,8 +8640,9 @@ var YaCAServerRadioModule = class {
       allTargets.push(key);
     }
     if (this.serverConfig.useWhisper) {
-      emitNet("client:yaca:radioTalking", src, allTargets, frequency, false, null, true);
-    } else if (player.voicePlugin) {
+      emitNet("client:yaca:radioTalkingWhisper", src, allTargets, frequency, false, null);
+    }
+    if (player.voicePlugin) {
       triggerClientEvent("client:yaca:leaveRadioChannel", playersArray, player.voicePlugin.clientId, frequency);
     }
     allPlayersInChannel.delete(src);
@@ -8688,18 +8656,17 @@ var YaCAServerRadioModule = class {
    * @param {number} src - The player to mute the radio channel for.
    * @param {number} channel - The channel to mute.
    */
-  radioChannelMute(src, channel) {
-    var _a;
+  radioChannelMute(src, channel, state) {
     const player = this.serverModule.getPlayer(src);
     if (!player) {
       return;
     }
     const radioFrequency = player.radioSettings.frequencies[channel];
-    const foundPlayer = (_a = this.radioFrequencyMap.get(radioFrequency)) == null ? void 0 : _a.get(src);
+    const foundPlayer = this.radioFrequencyMap.get(radioFrequency)?.get(src);
     if (!foundPlayer) {
       return;
     }
-    foundPlayer.muted = !foundPlayer.muted;
+    foundPlayer.muted = typeof state !== "undefined" ? state : !foundPlayer.muted;
     emitNet("client:yaca:setRadioMuteState", src, channel, foundPlayer.muted);
     emit("yaca:external:changedRadioMuteState", src, channel, foundPlayer.muted);
   }
@@ -8713,7 +8680,7 @@ var YaCAServerRadioModule = class {
    */
   radioTalkingState(src, state, channel, distanceToTower) {
     const player = this.serverModule.getPlayer(src);
-    if (!player || !player.radioSettings.activated) {
+    if (!player?.radioSettings.activated) {
       return;
     }
     const radioFrequency = player.radioSettings.frequencies[channel];
@@ -8722,6 +8689,10 @@ var YaCAServerRadioModule = class {
     }
     const getPlayers2 = this.radioFrequencyMap.get(radioFrequency);
     if (!getPlayers2) {
+      return;
+    }
+    if (!this.hasAccessToRadioFrequency(src, radioFrequency)) {
+      this.leaveRadioFrequency(src, channel, radioFrequency);
       return;
     }
     let targets = [];
@@ -8739,7 +8710,7 @@ var YaCAServerRadioModule = class {
         continue;
       }
       const target = this.serverModule.getPlayer(key);
-      if (!target || !target.radioSettings.activated) {
+      if (!target?.radioSettings.activated) {
         continue;
       }
       const shortRange = !player.radioSettings.hasLong && !target.radioSettings.hasLong;
@@ -8765,16 +8736,187 @@ var YaCAServerRadioModule = class {
       emitNet("client:yaca:radioTalkingWhisper", src, targetsToSender, radioFrequency, state, GetEntityCoords(GetPlayerPed(src.toString())));
     }
   }
+  /**
+   * Sets or removes a secured radio frequency range.
+   *
+   * When enabling (`state` is `true`), adds the specified frequency range (`start` to `end`)
+   * Then, removes all players from secured frequencies for which they do not have access.
+   *
+   * When disabling (`state` is `false`), removes the specified frequency range from the list
+   * of secured radio frequencies.
+   *
+   * @param state - Whether to enable `true` or disable `false` the secured frequency range.
+   * @param start - The start of the frequency range to secure.
+   * @param end - The end of the frequency range to secure (optional).
+   *
+   * @returns A boolean indicating whether the operation was successful.
+   */
+  setSecuredRadioFrequency(state, start, end) {
+    const index = this.securedRadioFrequencies.findIndex((freq) => freq.start === start && freq.end === end);
+    if (state && index === -1) {
+      this.securedRadioFrequencies.push({ start, end });
+      for (const [frequency, players] of this.radioFrequencyMap) {
+        if (!this.isSecuredRadioFrequency(frequency)) continue;
+        for (const [src] of players) {
+          const player = this.serverModule.getPlayer(src);
+          if (!player) continue;
+          if (!this.hasAccessToRadioFrequency(src, frequency, false)) {
+            const channel = Object.keys(player.radioSettings.frequencies).find((key) => player.radioSettings.frequencies[Number(key)] === frequency);
+            if (typeof channel === "undefined") continue;
+            this.leaveRadioFrequency(src, Number(channel), frequency);
+          }
+        }
+      }
+      return true;
+    } else if (!state && index !== -1) {
+      this.securedRadioFrequencies.splice(index, 1);
+      return true;
+    }
+    return false;
+  }
+  /**
+   * Returns the list of secured radio frequencies.
+   *
+   * @returns An array containing the secured radio frequencies.
+   */
+  getSecuredRadioFrequencies() {
+    return this.securedRadioFrequencies;
+  }
+  /**
+   * Grants or revokes a player's permission to access a specific radio frequency range.
+   *
+   * @param src - The player identifier.
+   * @param state - If `true`, grants permission; if `false`, revokes permission.
+   * @param start - The starting frequency of the range.
+   * @param end - The ending frequency of the range (optional).
+   *
+   * @returns A boolean indicating whether the operation was successful.
+   */
+  setPermitRadioFrequency(src, state, start, end) {
+    const player = this.serverModule.getPlayer(src);
+    if (!player) {
+      return false;
+    }
+    const index = player.radioSettings.permittedRadioFrequencies.findIndex((freq) => freq.start === start && freq.end === end);
+    if (state && index === -1) {
+      player.radioSettings.permittedRadioFrequencies.push({ start, end });
+      return true;
+    } else if (!state && index !== -1) {
+      player.radioSettings.permittedRadioFrequencies.splice(index, 1);
+      for (const [channel, frequency] of Object.entries(player.radioSettings.frequencies)) {
+        if (!this.hasAccessToRadioFrequency(src, frequency, false)) {
+          this.leaveRadioFrequency(src, Number(channel), frequency);
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+  /**
+   * Retrieves the list of radio frequencies that the specified player is permitted to use.
+   *
+   * @param src - The source identifier of the player.
+   * @returns An array of permitted radio frequencies for the player, or an empty array if none are set.
+   */
+  getPermittedRadioFrequencies(src) {
+    const player = this.serverModule.getPlayer(src);
+    return player?.radioSettings?.permittedRadioFrequencies ?? [];
+  }
+  /**
+   * Determines whether a given radio frequency is secured.
+   *
+   * Checks if the provided frequency matches any of the secured radio frequencies,
+   * either as an exact value or within a specified range.
+   *
+   * @param frequency - The radio frequency to check, represented as a string.
+   * @returns `true` if the frequency is secured; otherwise, `false`.
+   */
+  isSecuredRadioFrequency(frequency) {
+    return this.securedRadioFrequencies.some((freq) => {
+      const testFreq = this.parseRadioFrequencyAsFloat(frequency);
+      const startFreq = this.parseRadioFrequencyAsFloat(freq.start);
+      if (!freq.end) {
+        return testFreq === startFreq;
+      }
+      const endFreq = this.parseRadioFrequencyAsFloat(freq.end);
+      const minFreq = Math.min(startFreq, endFreq);
+      const maxFreq = Math.max(startFreq, endFreq);
+      return testFreq >= minFreq && testFreq <= maxFreq;
+    });
+  }
+  /**
+   * Parses a radio frequency string and returns its float representation.
+   * Converts a comma (`,`) decimal separator to a dot (`.`) before parsing.
+   *
+   * @param frequency - The radio frequency as a string, which may use a comma or dot as the decimal separator.
+   * @returns The parsed frequency as a number.
+   */
+  parseRadioFrequencyAsFloat(frequency) {
+    return parseFloat(frequency.replace(",", "."));
+  }
+  /**
+   * Checks whether a user has access to a specific radio frequency.
+   *
+   * If the frequency is not secured, access is always granted.
+   * If the frequency is secured, verifies if the user is permitted to access it,
+   * either as an exact match or within a permitted frequency range.
+   *
+   * @param src - The source identifier of the user requesting access.
+   * @param frequency - The radio frequency to check access for.
+   * @param notification - Whether to send a notification to the client if access is denied (default: true).
+   * @returns `true` if the user has access to the frequency, otherwise `false`.
+   */
+  hasAccessToRadioFrequency(src, frequency, notification = true) {
+    if (!this.isSecuredRadioFrequency(frequency)) {
+      return true;
+    }
+    const permittedFrequencies = this.getPermittedRadioFrequencies(src);
+    if (permittedFrequencies.length === 0) {
+      if (notification) {
+        emitNet("client:yaca:notification", src, locale("radio_secured_channel"), "error" /* ERROR */);
+      }
+      return false;
+    }
+    const testFreq = this.parseRadioFrequencyAsFloat(frequency);
+    for (const { start, end } of permittedFrequencies) {
+      const startFreq = this.parseRadioFrequencyAsFloat(start);
+      if (!end) {
+        if (testFreq === startFreq) {
+          return true;
+        }
+      } else {
+        const endFreq = this.parseRadioFrequencyAsFloat(end);
+        const minFreq = Math.min(startFreq, endFreq);
+        const maxFreq = Math.max(startFreq, endFreq);
+        if (testFreq >= minFreq && testFreq <= maxFreq) {
+          return true;
+        }
+      }
+    }
+    if (notification) {
+      emitNet("client:yaca:notification", src, locale("radio_secured_channel"), "error" /* ERROR */);
+    }
+    return false;
+  }
 };
 
 // src/yaca/main.ts
 var YaCAServerModule = class {
+  cache;
+  nameSet = /* @__PURE__ */ new Set();
+  players = /* @__PURE__ */ new Map();
+  defaultVoiceRange;
+  serverConfig;
+  sharedConfig;
+  towerConfig;
+  phoneModule;
+  radioModule;
+  megaphoneModule;
+  saltChatBridge;
   /**
    * Creates an instance of the server module.
    */
   constructor() {
-    this.nameSet = /* @__PURE__ */ new Set();
-    this.players = /* @__PURE__ */ new Map();
     console.log("~g~ --> YaCA: Server loaded");
     this.serverConfig = loadConfig("config/server.json5", defaultServerConfig);
     this.sharedConfig = loadConfig("config/shared.json5", defaultSharedConfig);
@@ -8830,8 +8972,9 @@ var YaCAServerModule = class {
       },
       radioSettings: {
         activated: false,
-        hasLong: false,
-        frequencies: {}
+        hasLong: true,
+        frequencies: {},
+        permittedRadioFrequencies: []
       }
     });
     this.connect(src);
@@ -8840,12 +8983,25 @@ var YaCAServerModule = class {
    * Register all exports for the YaCA module.
    */
   registerExports() {
+    exports("connectToVoice", (src) => this.connectToVoice(src));
     exports("getPlayerAliveStatus", (playerId) => this.getPlayerAliveStatus(playerId));
     exports("setPlayerAliveStatus", (playerId, state) => this.changePlayerAliveStatus(playerId, state));
     exports("getPlayerVoiceRange", (playerId) => this.getPlayerVoiceRange(playerId));
     exports("setPlayerVoiceRange", (playerId, range) => this.changeVoiceRange(playerId, range));
     exports("setGlobalErrorLevel", (errorLevel) => setGlobalErrorLevel(errorLevel));
     exports("getGlobalErrorLevel", () => getGlobalErrorLevel());
+    exports("getPlayerIngameName", (playerId) => {
+      const player = this.getPlayer(playerId);
+      if (!player) {
+        console.error(locale("player_not_found", playerId));
+        return "";
+      }
+      if (!player.voiceSettings?.ingameName) {
+        console.error(locale("ingamename_not_set", playerId));
+        return "";
+      }
+      return player.voiceSettings.ingameName;
+    });
   }
   /**
    * Register all events for the YaCA module.
@@ -8855,6 +9011,7 @@ var YaCAServerModule = class {
       this.handlePlayerDisconnect(source);
     });
     onNet("server:yaca:nuiReady", () => {
+      if (!this.sharedConfig.autoConnectOnJoin) return;
       this.connectToVoice(source);
     });
     onNet("server:yaca:addPlayer", (clientId) => {
@@ -8873,12 +9030,11 @@ var YaCAServerModule = class {
    * @param {number} src - The source-id of the player who disconnected.
    */
   handlePlayerDisconnect(src) {
-    var _a;
     const player = this.players.get(src);
     if (!player) {
       return;
     }
-    this.nameSet.delete((_a = player.voiceSettings) == null ? void 0 : _a.ingameName);
+    this.nameSet.delete(player.voiceSettings?.ingameName);
     const allFrequencies = this.radioModule.radioFrequencyMap;
     for (const [key, value] of allFrequencies) {
       value.delete(src);
@@ -8888,12 +9044,13 @@ var YaCAServerModule = class {
     }
     for (const [targetId, emitterTargets] of player.voiceSettings.emittedPhoneSpeaker) {
       const target = this.players.get(targetId);
-      if (!target || !target.voicePlugin) {
+      if (!target?.voicePlugin) {
         continue;
       }
       triggerClientEvent("client:yaca:phoneHearAround", Array.from(emitterTargets), [target.voicePlugin.clientId], false);
     }
     emitNet("client:yaca:disconnect", -1, src);
+    this.players.delete(src);
   }
   /**
    * Syncs player alive status and mute him if he is dead or whatever.
@@ -8918,8 +9075,7 @@ var YaCAServerModule = class {
    * @param playerId - The ID of the player to get the alive status for.
    */
   getPlayerAliveStatus(playerId) {
-    var _a;
-    return ((_a = this.players.get(playerId)) == null ? void 0 : _a.voiceSettings.forceMuted) ?? false;
+    return this.players.get(playerId)?.voiceSettings.forceMuted ?? false;
   }
   /**
    * Used if a player reconnects to the server.
@@ -8999,7 +9155,7 @@ var YaCAServerModule = class {
     emitNet("client:yaca:addPlayers", -1, player.voicePlugin);
     const allPlayersData = [];
     for (const playerSource of getPlayers()) {
-      const intPlayerSource = Number.parseInt(playerSource);
+      const intPlayerSource = Number.parseInt(playerSource, 10);
       const playerServer = this.players.get(intPlayerSource);
       if (!playerServer) {
         continue;
@@ -9014,7 +9170,12 @@ var YaCAServerModule = class {
 };
 
 // src/index.ts
-new YaCAServerModule();
+exports("isEnabled", () => GetConvarBool("yaca_enabled", true));
+if (GetConvarBool("yaca_enabled", true)) {
+  new YaCAServerModule();
+} else {
+  console.log("YaCA is disabled. Exiting...");
+}
 /*! Bundled license information:
 
 web-streams-polyfill/dist/ponyfill.es2018.js:
