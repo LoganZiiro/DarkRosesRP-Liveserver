@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { FC, useState } from "react";
+import { FC, useEffect } from "react";
 import { useCore } from "../providers/CoreProvider";
 
 interface IPages {
@@ -20,13 +20,29 @@ export interface IPageElement {
 }
 
 export const Pages: FC<IPages> = ({ pages, page, setPage }) => {
-  const { animations } = useCore();
+  const { animations, uiScale, setUIScale } = useCore();
 
   const handlePageChange = (page: string, args: any) => {
     setTimeout(() => {
       setPage({ page, args });
     }, 50);
   };
+
+  // CEF (FiveM NUI) rastert neu gemountete Seiten innerhalb eines bereits
+  // skalierten Vorfahren teils nicht scharf nach (nur die Seite, die waehrend
+  // des Ziehens selbst aktiv war, bleibt scharf). Ein winziger, unsichtbarer
+  // Scale-Ruck auf uiScale nach dem Seitenwechsel zwingt Chrome zu einem
+  // frischen Rasterungs-Durchlauf der gesamten Handy-Flaeche. Kein SetSetting/
+  // Persistenz, nur transientes React-State fuer 2 Frames.
+  useEffect(() => {
+    if (uiScale === 1) return;
+    const raf1 = requestAnimationFrame(() => {
+      setUIScale(uiScale + 0.0001);
+      requestAnimationFrame(() => setUIScale(uiScale));
+    });
+    return () => cancelAnimationFrame(raf1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page.page]);
 
   return pages.map(({ name, Element, args }: IPage, index: number) => (
     <AnimatePresence key={name} initial={false}>

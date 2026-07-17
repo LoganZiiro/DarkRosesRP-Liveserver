@@ -1,0 +1,28 @@
+<svg width="65" height="65" viewBox="0 0 65 65" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="65" height="65" rx="10" fill="url(#g_weazelnews)"/>
+<g filter="url(#f_weazelnews)">
+<rect x="16" y="19" width="33" height="27" rx="3" fill="white"/>
+<rect x="20" y="23" width="14" height="10" rx="1.5" fill="#B91C1C"/>
+<rect x="36" y="23" width="9" height="2.4" rx="1.2" fill="#EF4444"/>
+<rect x="36" y="27" width="9" height="2.4" rx="1.2" fill="#FCA5A5"/>
+<rect x="36" y="31" width="6" height="2.4" rx="1.2" fill="#FCA5A5"/>
+<rect x="20" y="37" width="25" height="2" rx="1" fill="#FCA5A5"/>
+<rect x="20" y="41" width="18" height="2" rx="1" fill="#FCA5A5"/>
+<circle cx="43.5" cy="20.5" r="3.2" fill="#EF4444"/>
+<circle cx="43.5" cy="20.5" r="1.3" fill="white"/>
+</g>
+<defs>
+<filter id="f_weazelnews" x="12" y="15" width="41" height="35" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="bg"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2"/><feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="bg" result="shadow"/>
+<feBlend mode="normal" in="SourceGraphic" in2="shadow" result="shape"/>
+</filter>
+<linearGradient id="g_weazelnews" x1="6" y1="61" x2="59" y2="4" gradientUnits="userSpaceOnUse">
+<stop stop-color="#000000"/><stop offset="0.55" stop-color="#1F1315"/><stop offset="1" stop-color="#7F1D1D"/>
+</linearGradient>
+</defs>
+</svg>

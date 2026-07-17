@@ -18,6 +18,7 @@ import Sneaky from "./apps/Sneaky";
 import Stack from "./apps/Stack";
 import Threadly from "./apps/Threadly";
 import Voicemail from "./apps/Voicemail";
+import WeazelNews from "./apps/WeazelNews";
 
 export const elements: { [key: string]: ReactElement } = {
   ["phone"]: <Phone />,
@@ -39,4 +40,5 @@ export const elements: { [key: string]: ReactElement } = {
   ["needit"]: <NeedIt />,
   ["settings"]: <Settings />,
   ["voicemail"]: <Voicemail setPage={() => {}} args={{}} />,
+  ["weazelnews"]: <WeazelNews />,
 };

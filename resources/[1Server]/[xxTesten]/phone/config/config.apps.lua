@@ -102,6 +102,15 @@ Config.Apps = {
     default = true,
   },
   {
+    id = "weazelnews",
+    name = "Weazel News",
+    default = false,
+    category = "app",
+    price = 0,
+    publisher = "Weazel News",
+    description = "Los Santos' führender Nachrichtensender. Eilmeldungen, Politik, Alltag und Unterhaltung direkt aus der Stadt. Verfasse eigene Artikel im Baukasten-Editor und diskutiere mit in den Kommentaren.",
+  },
+  {
     id = "stack",
     name = "Stack",
     default = false,
