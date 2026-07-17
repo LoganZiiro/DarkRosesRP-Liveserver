@@ -23,9 +23,10 @@ local function normalizeFrequency(value)
 end
 
 local function collectState()
+    -- String-Keys, damit die Tabelle als JSON-Objekt (nicht als 0-basiertes Array) bei der NUI ankommt.
     local channels = {}
     for i = 1, Config.ChannelCount do
-        channels[i] = {
+        channels[tostring(i)] = {
             frequency = exports['yaca-voice']:getRadioFrequency(i),
             volume = exports['yaca-voice']:getRadioChannelVolume(i),
             stereo = exports['yaca-voice']:getRadioChannelStereo(i),
@@ -143,23 +144,12 @@ RegisterNUICallback('setFrequency', function(data, cb)
     local channel = tonumber(data.channel)
     local frequency = normalizeFrequency(data.frequency)
 
-    print(('[Funk-Debug] setFrequency: Kanal=%s Frequenz=%s (roh: %s)'):format(
-        tostring(channel), tostring(frequency), tostring(data.frequency)))
-
     if channel and channel >= 1 and channel <= Config.ChannelCount and frequency then
         exports['yaca-voice']:changeRadioFrequencyRaw(channel, frequency)
-    else
-        print('[Funk-Debug] setFrequency: Eingabe ungueltig, nichts gesendet')
     end
 
     -- YaCA setzt die Frequenz asynchron ueber den Server - kurz warten, dann Status schicken.
-    SetTimeout(400, function()
-        print(('[Funk-Debug] Frequenz laut YaCA jetzt: Kanal %s = %s | radioEnabled=%s'):format(
-            tostring(channel),
-            tostring(exports['yaca-voice']:getRadioFrequency(channel)),
-            tostring(exports['yaca-voice']:isRadioEnabled())))
-        pushState()
-    end)
+    SetTimeout(400, pushState)
     cb('ok')
 end)
 
