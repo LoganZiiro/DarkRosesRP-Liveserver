@@ -6,7 +6,26 @@ import { post } from "../../lib/post";
 import { useCore } from "../../providers/CoreProvider";
 
 const Position: FC<IPageElement> = ({ setPage }) => {
-  const { locales, uiPosition, setUIPosition, uiScale, setUIScale } = useCore();
+  const {
+    locales,
+    uiPosition,
+    setUIPosition,
+    uiScale,
+    setUIScale,
+    device,
+    tabletUiPosition,
+    setTabletUiPosition,
+    tabletUiScale,
+    setTabletUiScale,
+  } = useCore();
+
+  // Aktives Geraet: das Tablet hat eigene Position/Groesse (eigene KVP-Keys)
+  const isTablet = device === "tablet";
+  const actPosition = isTablet ? tabletUiPosition : uiPosition;
+  const actScale = isTablet ? tabletUiScale : uiScale;
+  const setActPosition = isTablet ? setTabletUiPosition : setUIPosition;
+  const setActScale = isTablet ? setTabletUiScale : setUIScale;
+
   const [isDragMode, setIsDragMode] = useState(false);
   const [isResizeMode, setIsResizeMode] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -48,22 +67,27 @@ const Position: FC<IPageElement> = ({ setPage }) => {
   };
 
   const resetPosition = () => {
-    setUIPosition({ x: 0, y: 0 });
+    setActPosition({ x: 0, y: 0 });
     setHasUnsavedChanges(true);
 
     if (isDragMode) setDragMode(false);
   };
 
   const resetScale = () => {
-    setUIScale(1);
+    setActScale(isTablet ? 1.2 : 1);
     setHasUnsavedChanges(true);
 
     if (isResizeMode) setResizeMode(false);
   };
 
   const saveLayout = () => {
-    post("setSetting", { key: "uiPosition", value: uiPosition });
-    post("setSetting", { key: "uiScale", value: uiScale });
+    if (isTablet) {
+      post("setSetting", { key: "tabletUiPosition", value: tabletUiPosition });
+      post("setSetting", { key: "tabletUiScale", value: tabletUiScale });
+    } else {
+      post("setSetting", { key: "uiPosition", value: uiPosition });
+      post("setSetting", { key: "uiScale", value: uiScale });
+    }
     setHasUnsavedChanges(false);
 
     if (isDragMode) setDragMode(false);
@@ -76,7 +100,11 @@ const Position: FC<IPageElement> = ({ setPage }) => {
         <button onClick={() => setPage("main")} className="back-btn">
           <FaArrowLeft />
         </button>
-        <p>{locales?.phonePosition || "Handy Position"}</p>
+        <p>
+          {isTablet
+            ? locales?.tabletPosition || "Tablet Position"
+            : locales?.phonePosition || "Handy Position"}
+        </p>
       </AppHeader>
 
       <div className="flex gap-1 flex-col mb-6">
@@ -85,9 +113,17 @@ const Position: FC<IPageElement> = ({ setPage }) => {
             <FaMobile />
           </div>
           <div>
-            <h1 className="text-lg font-semibold">{locales?.adjustPhonePosition || "Handy Position anpassen"}</h1>
+            <h1 className="text-lg font-semibold">
+              {isTablet
+                ? locales?.adjustTabletPosition || "Tablet Position anpassen"
+                : locales?.adjustPhonePosition || "Handy Position anpassen"}
+            </h1>
             <p className="opacity-60 text-sm font-normal">
-              {locales?.adjustPhonePositionDesc || "Position und Größe des Handy-UI auf dem Bildschirm individuell einstellen"}
+              {isTablet
+                ? locales?.adjustTabletPositionDesc ||
+                  "Position und Größe des Tablet-UI auf dem Bildschirm individuell einstellen"
+                : locales?.adjustPhonePositionDesc ||
+                  "Position und Größe des Handy-UI auf dem Bildschirm individuell einstellen"}
             </p>
           </div>
         </div>
@@ -106,7 +142,7 @@ const Position: FC<IPageElement> = ({ setPage }) => {
                 </p>
               </div>
               <div className="text-blue-200 text-xs font-mono">
-                X: {uiPosition.x}px, Y: {uiPosition.y}px
+                X: {actPosition.x}px, Y: {actPosition.y}px
               </div>
             </div>
           </div>
@@ -122,7 +158,7 @@ const Position: FC<IPageElement> = ({ setPage }) => {
                 </p>
               </div>
               <div className="text-blue-200 text-xs font-mono">
-                {Math.round(uiScale * 100)}%
+                {Math.round(actScale * 100)}%
               </div>
             </div>
           </div>

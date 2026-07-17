@@ -64,7 +64,11 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
     flightMode,
     setFlightmode,
     locales,
+    device,
   } = useCore();
+  // SIM-Karten, Handy-Name (Kontakt-Freigabe) und Flugmodus/Nummer
+  // unterdruecken sind SIM-gebunden -> gibt es auf dem Tablet nicht
+  const isTablet = device === "tablet";
 
   const [profile, setProfile] = useState<any>(null);
 
@@ -145,20 +149,24 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
         <Splitter />
 
         <div className="flex gap-1 flex-col">
-          <MenuSwitch
-            icon={<FaPlane />}
-            color={"bg-orange-400"}
-            label={locales?.airplaneMode}
-            onChange={handleFlightChange}
-            checked={flightMode}
-          />
-          <MenuSwitch
-            icon={<FaEyeSlash />}
-            color={"bg-blue-500"}
-            label={locales?.noCallerId}
-            checked={hideNumber}
-            onChange={handleHideNumChange}
-          />
+          {!isTablet && (
+            <MenuSwitch
+              icon={<FaPlane />}
+              color={"bg-orange-400"}
+              label={locales?.airplaneMode}
+              onChange={handleFlightChange}
+              checked={flightMode}
+            />
+          )}
+          {!isTablet && (
+            <MenuSwitch
+              icon={<FaEyeSlash />}
+              color={"bg-blue-500"}
+              label={locales?.noCallerId}
+              checked={hideNumber}
+              onChange={handleHideNumChange}
+            />
+          )}
           <MenuSwitch
             icon={<FaMoon />}
             color={"bg-indigo-500"}
@@ -197,22 +205,26 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
               {locales?.balance || "Guthaben"}
             </MenuButton>
           )}
-          <MenuButton
-            icon={<FaSimCard />}
-            onClick={() => setPage("sims")}
-            color={"bg-emerald-500"}
-            isMenu={true}
-          >
-            {locales?.simCards || "SIM-Karten"}
-          </MenuButton>
-          <MenuButton
-            icon={<FaMobileAlt />}
-            onClick={openDeviceName}
-            color={"bg-sky-500"}
-            isMenu={true}
-          >
-            {locales?.deviceName || "Handy-Name"}
-          </MenuButton>
+          {!isTablet && (
+            <MenuButton
+              icon={<FaSimCard />}
+              onClick={() => setPage("sims")}
+              color={"bg-emerald-500"}
+              isMenu={true}
+            >
+              {locales?.simCards || "SIM-Karten"}
+            </MenuButton>
+          )}
+          {!isTablet && (
+            <MenuButton
+              icon={<FaMobileAlt />}
+              onClick={openDeviceName}
+              color={"bg-sky-500"}
+              isMenu={true}
+            >
+              {locales?.deviceName || "Handy-Name"}
+            </MenuButton>
+          )}
           <MenuButton
             icon={<FaBell />}
             onClick={() => setPage("notifications")}
@@ -235,7 +247,9 @@ const MainPage: FC<IPageElement> = ({ setPage }) => {
             color="bg-indigo-500"
             isMenu={true}
           >
-            {locales?.phonePosition || "Handy Position"}
+            {isTablet
+              ? locales?.tabletPosition || "Tablet Position"
+              : locales?.phonePosition || "Handy Position"}
           </MenuButton>
         </div>
 

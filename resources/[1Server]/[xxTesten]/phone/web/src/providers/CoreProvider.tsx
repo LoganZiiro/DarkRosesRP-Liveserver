@@ -30,6 +30,14 @@ interface ICoreContext {
     y: number;
   };
   uiScale: number;
+  // Aktives Geraet: das Tablet nutzt dieselbe UI, aber eigenen Rahmen,
+  // eigene Position/Groesse und ein eigenes Homescreen-Layout
+  device: "phone" | "tablet";
+  tabletUiPosition: {
+    x: number;
+    y: number;
+  };
+  tabletUiScale: number;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
   startDownload: (dl: any) => void;
   setDarkMode: (toggle: boolean) => void;
@@ -54,6 +62,9 @@ interface ICoreContext {
   setDownloads: (downloads: any) => void;
   setUIPosition: (position: { x: number; y: number }) => void;
   setUIScale: (scale: number) => void;
+  setDevice: (device: "phone" | "tablet") => void;
+  setTabletUiPosition: (position: { x: number; y: number }) => void;
+  setTabletUiScale: (scale: number) => void;
   setBattery: (battery: any) => void;
   setBatteryConfig: (config: any) => void;
 }
@@ -87,6 +98,9 @@ const CoreProvider: FC = ({ children }) => {
   const [downloads, setDownloads] = useState<any>([]);
   const [uiPosition, setUIPosition] = useState({ x: 0, y: 0 });
   const [uiScale, setUIScale] = useState(1);
+  const [device, setDevice] = useState<"phone" | "tablet">("phone");
+  const [tabletUiPosition, setTabletUiPosition] = useState({ x: 0, y: 0 });
+  const [tabletUiScale, setTabletUiScale] = useState(1.2);
   const [battery, setBattery] = useState<any>(null);
   const [batteryConfig, setBatteryConfig] = useState<any>(null);
 
@@ -240,6 +254,12 @@ const CoreProvider: FC = ({ children }) => {
         setUIPosition,
         uiScale,
         setUIScale,
+        device,
+        setDevice,
+        tabletUiPosition,
+        setTabletUiPosition,
+        tabletUiScale,
+        setTabletUiScale,
         battery,
         setBattery,
         batteryConfig,

@@ -1,5 +1,6 @@
 RegisterNUICallback('getHomeLayout', function(data, cb)
-  local layout = Phone.API.TriggerServerEvent('homelayout:get')
+  -- data.device = "phone" | "tablet" (eigenes Layout pro Geraet)
+  local layout = Phone.API.TriggerServerEvent('homelayout:get', data)
   cb(layout or {})
 end)
 

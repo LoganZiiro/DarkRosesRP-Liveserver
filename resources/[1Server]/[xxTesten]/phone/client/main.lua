@@ -1,4 +1,5 @@
 Phone.Open = false
+Phone.Device = "phone" -- aktuell ausgefahrenes Geraet: "phone" | "tablet"
 Phone.Loaded = false
 Phone.Setup = false
 Phone.SetupNeeded = true

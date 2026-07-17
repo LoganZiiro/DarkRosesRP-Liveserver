@@ -344,6 +344,12 @@ Locales = {
     resizeModeActive = 'Skalierungs-Modus aktiv - Ziehe an einer Ecke des Handys',
     unsavedChanges = 'Ungespeicherte Änderungen vorhanden',
 
+    -- tablet
+    tabletPosition = 'Tablet Position',
+    adjustTabletPosition = 'Tablet Position anpassen',
+    adjustTabletPositionDesc = 'Position und Größe des Tablet-UI auf dem Bildschirm individuell einstellen',
+    tabletIncomingCall = 'Eingehender Anruf auf deinem Handy',
+
     -- payphone (Telefonzelle)
     payphoneUse = 'Telefonzelle benutzen',
     payphoneInUse = 'Diese Telefonzelle wird gerade benutzt.',

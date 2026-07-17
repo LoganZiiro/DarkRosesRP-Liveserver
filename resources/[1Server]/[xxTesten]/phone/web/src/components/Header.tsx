@@ -13,6 +13,7 @@ import {
   FaLockOpen,
   FaPlane,
   FaSignal,
+  FaWifi,
 } from "react-icons/fa";
 import { useLocation } from "react-router-dom";
 import { useCore } from "../providers/CoreProvider";
@@ -28,7 +29,10 @@ const Header = () => {
     battery,
     batteryConfig,
     locales,
+    device,
   } = useCore();
+  // Tablet: kein SIM-Empfang und kein Handy-Akku in der Statusleiste
+  const isTablet = device === "tablet";
   const [date, setDate] = useState<any>(new Date());
   const [intervalId, setIntervalId] = useState<any>(null);
 
@@ -80,9 +84,9 @@ const Header = () => {
         {date && format(date, "HH:mm")}
       </div>
       <div className="flex gap-2 text-lg relative items-center justify-center">
-        {hideNumber && <FaEyeSlash className="text-sm mt-[1px]" />}
-        {flightMode ? <FaPlane /> : <FaSignal />}
-        {batteryConfig?.enabled && battery && (
+        {hideNumber && !isTablet && <FaEyeSlash className="text-sm mt-[1px]" />}
+        {isTablet ? <FaWifi /> : flightMode ? <FaPlane /> : <FaSignal />}
+        {!isTablet && batteryConfig?.enabled && battery && (
           <div className="flex items-center gap-[5px]">
             {battery.canCharge && (
               <Tooltip

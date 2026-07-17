@@ -66,10 +66,36 @@ const App = () => {
     setUIPosition,
     uiScale,
     setUIScale,
+    device,
+    setDevice,
+    tabletUiPosition,
+    setTabletUiPosition,
+    tabletUiScale,
+    setTabletUiScale,
     setBattery,
     setBatteryConfig,
   } = useCore();
   const { notifications, notify } = useNotifications();
+
+  // Tablet: gleiche UI in groesserem Rahmen, aber ohne Telefonie-Apps.
+  // Die Liste kommt aus Config.Tablet.excludedApps (open-Message), der
+  // Fallback greift nur im Dev-Preview.
+  const [tabletExcluded, setTabletExcluded] = useState<string[]>([
+    "phone",
+    "contacts",
+    "messages",
+    "voicemail",
+  ]);
+  const isTablet = device === "tablet";
+  const dims = isTablet ? { w: 520, h: 800 } : { w: 315, h: 665 };
+  const actScale = isTablet ? tabletUiScale : uiScale;
+  const actPosition = isTablet ? tabletUiPosition : uiPosition;
+  const setActScale = isTablet ? setTabletUiScale : setUIScale;
+  const setActPosition = isTablet ? setTabletUiPosition : setUIPosition;
+
+  const visibleApps = isTablet
+    ? (apps || []).filter((a: any) => !tabletExcluded.includes(a.id))
+    : apps;
 
   const keyListener = (e: any) => {
     if (e.key === "Escape") {
@@ -96,7 +122,11 @@ const App = () => {
     }
 
     if (open) {
-      if (half) {
+      if (isTablet) {
+        // Tablet kennt kein "halb geoeffnet" — Benachrichtigungen zeigt
+        // danach wieder das Handy an
+        setOpen(false);
+      } else if (half) {
         setHalf(false);
       } else {
         if (notifications.length < 1) {
@@ -135,9 +165,9 @@ const App = () => {
       // Get screen dimensions
       const screenWidth = window.innerWidth;
       const screenHeight = window.innerHeight;
-      const phoneWidth = 315 * uiScale;
-      const phoneHeight = 665 * uiScale;
-      
+      const phoneWidth = dims.w * actScale;
+      const phoneHeight = dims.h * actScale;
+
       // Calculate new position
       // Positive X moves phone to the right (away from right edge)
       // Positive Y moves phone up (away from bottom edge)
@@ -150,7 +180,7 @@ const App = () => {
         Math.min(0, tempPosition.y + deltaY) // Bottom boundary (phone stays on bottom edge)
       );
       
-      setUIPosition({ x: newX, y: newY });
+      setActPosition({ x: newX, y: newY });
     }
   };
 
@@ -165,7 +195,7 @@ const App = () => {
       e.preventDefault();
       setIsDraggingPhone(true);
       setDragStart({ x: e.clientX, y: e.clientY });
-      setTempPosition(uiPosition);
+      setTempPosition(actPosition);
     }
   };
 
@@ -183,7 +213,7 @@ const App = () => {
     e.stopPropagation();
     setIsResizingPhone(true);
     setResizeCorner(corner);
-    setResizeStart({ x: e.clientX, y: e.clientY, scale: uiScale, posX: uiPosition.x, posY: uiPosition.y });
+    setResizeStart({ x: e.clientX, y: e.clientY, scale: actScale, posX: actPosition.x, posY: actPosition.y });
   };
 
   const handleResizeMouseMove = (e: MouseEvent) => {
@@ -194,32 +224,32 @@ const App = () => {
     // Bewegung entlang der Ecken-Diagonale: nach außen = größer, nach innen = kleiner
     const outward = ((e.clientX - resizeStart.x) * cx + (e.clientY - resizeStart.y) * cy) / 2;
 
-    // Handy darf nicht größer werden als der Bildschirm
+    // Geraet darf nicht größer werden als der Bildschirm
     const maxScale = Math.min(
       1.5,
-      (window.innerHeight - 12) / 665,
-      (window.innerWidth - 12) / 315
+      (window.innerHeight - 12) / dims.h,
+      (window.innerWidth - 12) / dims.w
     );
-    const newScale = Math.min(maxScale, Math.max(0.5, resizeStart.scale + outward / 665));
+    const newScale = Math.min(maxScale, Math.max(0.5, resizeStart.scale + outward / dims.h));
     const roundedScale = Math.round(newScale * 100) / 100;
 
-    // Die gegenüberliegende Ecke bleibt verankert: Wer unten-rechts zieht, dessen Handy
+    // Die gegenüberliegende Ecke bleibt verankert: Wer unten-rechts zieht, dessen Gerät
     // wächst nach unten-rechts (Position wird um den Größenzuwachs mitverschoben).
-    // Gerendert ist das Handy unten-rechts fixiert (transform-origin), daher:
+    // Gerendert ist das Gerät unten-rechts fixiert (transform-origin), daher:
     //  - rechte Ecken gegriffen -> linke Kante fixieren -> x um Breitenzuwachs erhöhen
     //  - untere Ecken gegriffen -> obere Kante fixieren -> y um Höhenzuwachs erhöhen
     const ds = roundedScale - resizeStart.scale;
     let newX = resizeStart.posX;
     let newY = resizeStart.posY;
-    if (cx === 1) newX = resizeStart.posX + 315 * ds;
-    if (cy === 1) newY = resizeStart.posY + 665 * ds;
+    if (cx === 1) newX = resizeStart.posX + dims.w * ds;
+    if (cy === 1) newY = resizeStart.posY + dims.h * ds;
 
     // Auf dem Bildschirm halten (gleiche Grenzen wie beim Verschieben)
-    newX = Math.max(-(window.innerWidth - 315 * roundedScale - 8), Math.min(0, newX));
-    newY = Math.max(-(window.innerHeight - 665 * roundedScale - 8), Math.min(0, newY));
+    newX = Math.max(-(window.innerWidth - dims.w * roundedScale - 8), Math.min(0, newX));
+    newY = Math.max(-(window.innerHeight - dims.h * roundedScale - 8), Math.min(0, newY));
 
-    setUIScale(roundedScale);
-    setUIPosition({ x: Math.round(newX), y: Math.round(newY) });
+    setActScale(roundedScale);
+    setActPosition({ x: Math.round(newX), y: Math.round(newY) });
   };
 
   const handleResizeMouseUp = () => {
@@ -270,7 +300,7 @@ const App = () => {
         document.removeEventListener('mouseup', handleMouseUp);
       };
     }
-  }, [isDraggingPhone, uiPosition, uiScale]);
+  }, [isDraggingPhone, actPosition, actScale, device]);
 
   // Global mouse events for resizing
   useEffect(() => {
@@ -283,7 +313,7 @@ const App = () => {
         document.removeEventListener('mouseup', handleResizeMouseUp);
       };
     }
-  }, [isResizingPhone, resizeCorner, resizeStart]);
+  }, [isResizingPhone, resizeCorner, resizeStart, device]);
 
   const listener = ({ data }: any) => {
     if (data.type === "boot") {
@@ -314,6 +344,30 @@ const App = () => {
         setSettings(data.settings, data.ringtones || ringtones);
       }
     } else if (data.type === "open") {
+      // Welches Geraet faehrt heraus? (Handy schickt "phone", Tablet "tablet")
+      const dev = data.device === "tablet" ? "tablet" : "phone";
+      if (dev !== device) {
+        // Geraetewechsel: immer auf dem Homescreen starten, damit keine
+        // Route einer App offen bleibt, die es auf dem Geraet nicht gibt
+        setHalf(false);
+        navigate("/");
+      }
+      setDevice(dev);
+
+      if (dev === "tablet") {
+        if (Array.isArray(data.excludedApps) && data.excludedApps.length > 0) {
+          setTabletExcluded(data.excludedApps);
+        }
+        if (data.tabletUi) {
+          const p = data.tabletUi.position;
+          if (p && typeof p.x === "number" && typeof p.y === "number") {
+            setTabletUiPosition({ x: p.x, y: p.y });
+          }
+          const s = Number(data.tabletUi.scale);
+          if (s > 0) setTabletUiScale(s);
+        }
+      }
+
       setWeather(data.weather);
       setShowPowerOff(false);
       // Ausgeschaltetes Handy faehrt mit schwarzem Power-Screen heraus
@@ -340,6 +394,40 @@ const App = () => {
     } else if (data.type === "notify") {
       const notification = data.notification;
       if (!notification || !notification.app) return;
+
+      // Ist die NUI zu, uebernimmt immer das Handy die Benachrichtigung
+      // (halb herausfahren) — auch wenn zuletzt das Tablet offen war
+      const activeDevice = open ? device : "phone";
+      if (!open && device === "tablet") {
+        setDevice("phone");
+      }
+
+      // Tablet: Anrufe laufen weiterhin nur auf dem Handy — hier gibt es
+      // keine Call-UI, nur einen Hinweis; Benachrichtigungen von
+      // Telefonie-Apps werden angezeigt, sind aber nicht anklickbar
+      if (activeDevice === "tablet") {
+        if (notification.app === "phone" && notification.CallID) {
+          if (notification.incoming) {
+            notify({
+              ...notification,
+              CallID: undefined,
+              data: undefined,
+              canClose: true,
+              duration: 6000,
+              content:
+                locales?.tabletIncomingCall ||
+                "Eingehender Anruf auf deinem Handy",
+            });
+          }
+          return;
+        }
+        if (tabletExcluded.includes(notification.app)) {
+          if (!flightMode && notifyEnabled) {
+            notify({ ...notification, data: undefined });
+          }
+          return;
+        }
+      }
 
       // Ein-/ausgehende Anrufe: Call-UI (Annehmen/Auflegen) als Notification-Inhalt rendern
       if (notification.app === "phone" && notification.CallID) {
@@ -429,7 +517,7 @@ const App = () => {
     return () => {
       window.removeEventListener("message", listener);
     };
-  }, [half, notifyEnabled, open, notifications, bigView, location]);
+  }, [half, notifyEnabled, open, notifications, bigView, location, device, tabletExcluded, flightMode]);
 
   return (
     <>
@@ -457,21 +545,26 @@ const App = () => {
           initial={{ y: 800, visibility: "hidden" }}
           animate={
             open
-              ? { y: !half ? 0 : 550 * uiScale, visibility: "visible" }
-              : { y: 800, transitionEnd: { visibility: "hidden" } }
+              ? { y: !half ? 0 : 550 * actScale, visibility: "visible" }
+              : {
+                  y: dims.h * actScale + 100,
+                  transitionEnd: { visibility: "hidden" },
+                }
           }
           transition={{
             type: "keyframes",
             duration: animations ? 0.25 : 0,
           }}
-          className={`absolute bg-cover w-[315px] h-[665px] ${
+          className={`absolute bg-cover ${
             isDragModeEnabled
               ? (isDraggingPhone ? 'cursor-grabbing' : 'cursor-grab')
               : 'cursor-default'
           }`}
           style={{
-            right: `${4 - uiPosition.x}px`,
-            bottom: `${4 - uiPosition.y}px`,
+            width: `${dims.w}px`,
+            height: `${dims.h}px`,
+            right: `${4 - actPosition.x}px`,
+            bottom: `${4 - actPosition.y}px`,
             userSelect: 'none',
           }}
           onMouseDown={handlePhoneMouseDown}
@@ -486,13 +579,17 @@ const App = () => {
           <div
             className="relative w-full h-full"
             style={{
-              transform: `scale(${uiScale})`,
+              transform: `scale(${actScale})`,
               transformOrigin: 'bottom right',
             }}
           >
             <div
               className="case"
-              style={{ backgroundImage: "url(./case.svg)" }}
+              style={{
+                backgroundImage: isTablet
+                  ? "url(./tabletcase.svg)"
+                  : "url(./case.svg)",
+              }}
             />
 
             {/* Skalierungs-Modus: Rahmen + Anfasser in allen vier Ecken (über der Case-Ebene, z-index 999) */}
@@ -528,7 +625,7 @@ const App = () => {
 
                 <Route
                   path="/"
-                  element={<PrivateRoute element={<Home apps={apps} />} />}
+                  element={<PrivateRoute element={<Home apps={visibleApps} />} />}
                 />
 
                 <Route
@@ -558,7 +655,7 @@ const App = () => {
                   element={<PrivateRoute element={<Plug />} />}
                 />
 
-                {apps?.map(({ id }: any) => {
+                {visibleApps?.map(({ id }: any) => {
                   const Element = elements[id];
                   return (
                     <Route

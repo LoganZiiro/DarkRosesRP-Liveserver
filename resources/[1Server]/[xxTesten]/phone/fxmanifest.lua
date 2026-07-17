@@ -22,6 +22,7 @@ ui_page "web/dist/index.html"
 files {
   "web/dist/index.html",
   "web/dist/case.svg",
+  "web/dist/tabletcase.svg",
   "web/dist/loader.svg",
   "web/dist/apps/*.svg",
   "web/dist/assets/**",

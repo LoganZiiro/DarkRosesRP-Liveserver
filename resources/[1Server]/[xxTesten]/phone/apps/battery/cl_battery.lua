@@ -127,7 +127,8 @@ CreateThread(function()
       setLevel(BatteryLevel + (vehicleCfg.percentPerMinute or 20.0) * minutes)
     elseif BatteryLevel > 0 then
       local perMinute = 100.0 / math.max(1, cfg.fullBatteryMinutes or 600)
-      local mult = Phone.Open and (cfg.openDrainMultiplier or 1.0) or 1.0
+      -- Offenes Tablet zieht nicht am Handy-Akku
+      local mult = (Phone.Open and Phone.Device ~= "tablet") and (cfg.openDrainMultiplier or 1.0) or 1.0
       setLevel(BatteryLevel - perMinute * minutes * mult)
     end
   end

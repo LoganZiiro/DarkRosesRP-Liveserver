@@ -122,14 +122,26 @@ const normalizeLayout = (
 
 // Layout ueber App-Wechsel hinweg merken, damit der Homescreen beim
 // erneuten Mounten nicht kurz in der Standard-Reihenfolge aufblitzt
-let cachedLayout: LayoutItem[] | null = null;
+// (pro Geraet — Handy und Tablet haben getrennte Layouts)
+const cachedLayouts: { [device: string]: LayoutItem[] | null } = {
+  phone: null,
+  tablet: null,
+};
 
 const Home: FC<IHome> = ({ apps }) => {
   const navigate = useNavigate();
-  const { locales } = useCore();
+  const { locales, device } = useCore();
 
-  const [layout, setLayout] = useState<LayoutItem[] | null>(cachedLayout);
-  const [loadedSaved, setLoadedSaved] = useState(cachedLayout !== null);
+  // Tablet: breiterer Screen -> 5 Spalten und mehr Apps pro Seite
+  const cols = device === "tablet" ? 5 : GRID_COLS;
+  const perPage = device === "tablet" ? 40 : APPS_PER_PAGE;
+
+  const [layout, setLayout] = useState<LayoutItem[] | null>(
+    cachedLayouts[device]
+  );
+  const [loadedSaved, setLoadedSaved] = useState(
+    cachedLayouts[device] !== null
+  );
   const [editMode, setEditMode] = useState(false);
   const [pageIdx, setPageIdx] = useState(0);
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
@@ -146,8 +158,9 @@ const Home: FC<IHome> = ({ apps }) => {
   const ghostRef = useRef<HTMLDivElement | null>(null);
   const ghostPosRef = useRef({ x: 0, y: 0 });
 
-  const savedRef = useRef<LayoutItem[]>(cachedLayout || []);
-  const layoutRef = useRef<LayoutItem[]>(cachedLayout || []);
+  const savedRef = useRef<LayoutItem[]>(cachedLayouts[device] || []);
+  const layoutRef = useRef<LayoutItem[]>(cachedLayouts[device] || []);
+  const deviceRef = useRef(device);
   const pressRef = useRef<any>(null);
   const dragRef = useRef<any>(null);
   const combineRef = useRef<string | null>(null);
@@ -173,7 +186,7 @@ const Home: FC<IHome> = ({ apps }) => {
   // Render) und liesse den Drag mit veralteten Positionen rechnen
   const applyLayout = (next: LayoutItem[]) => {
     layoutRef.current = next;
-    cachedLayout = next;
+    cachedLayouts[deviceRef.current] = next;
     setLayout(next);
   };
 
@@ -183,11 +196,31 @@ const Home: FC<IHome> = ({ apps }) => {
     if (rootRef.current) setGridW(rootRef.current.offsetWidth);
   }, []);
 
+  // Geraetewechsel (Handy <-> Tablet): ausstehende Speicherung gehoert noch
+  // zum alten Geraet, danach das Layout des neuen Geraets laden
+  useEffect(() => {
+    if (deviceRef.current === device) return;
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      persistFor(layoutRef.current, deviceRef.current);
+    }
+    deviceRef.current = device;
+    const cached = cachedLayouts[device] || null;
+    savedRef.current = cached || [];
+    layoutRef.current = cached || [];
+    setLayout(cached);
+    setLoadedSaved(cached !== null);
+    setPageIdx(0);
+    setEditMode(false);
+    setOpenFolderId(null);
+  }, [device]);
+
   // Gespeichertes Layout laden (im Dev-Preview ohne NUI: localStorage)
   useEffect(() => {
     if (loadedSaved) return;
     let cancelled = false;
-    post("getHomeLayout")
+    post("getHomeLayout", { device })
       .then((saved) => {
         if (cancelled) return;
         savedRef.current = Array.isArray(saved) ? saved : [];
@@ -196,7 +229,9 @@ const Home: FC<IHome> = ({ apps }) => {
       .catch(() => {
         if (cancelled) return;
         try {
-          const raw = localStorage.getItem("homeLayout");
+          const raw = localStorage.getItem(
+            device === "tablet" ? "homeLayout_tablet" : "homeLayout"
+          );
           savedRef.current = raw ? JSON.parse(raw) : [];
         } catch {
           savedRef.current = [];
@@ -206,7 +241,7 @@ const Home: FC<IHome> = ({ apps }) => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadedSaved, device]);
 
   // Layout mit der App-Liste abgleichen (neue/entfernte/versteckte Apps)
   useEffect(() => {
@@ -219,13 +254,18 @@ const Home: FC<IHome> = ({ apps }) => {
     }
   }, [apps, loadedSaved]);
 
-  const persist = (l: LayoutItem[]) => {
-    post("saveHomeLayout", { layout: l }).catch(() => {
+  const persistFor = (l: LayoutItem[], dev: string) => {
+    post("saveHomeLayout", { layout: l, device: dev }).catch(() => {
       try {
-        localStorage.setItem("homeLayout", JSON.stringify(l));
+        localStorage.setItem(
+          dev === "tablet" ? "homeLayout_tablet" : "homeLayout",
+          JSON.stringify(l)
+        );
       } catch {}
     });
   };
+
+  const persist = (l: LayoutItem[]) => persistFor(l, deviceRef.current);
 
   const scheduleSave = () => {
     clearTimeout(saveTimer.current);
@@ -253,10 +293,10 @@ const Home: FC<IHome> = ({ apps }) => {
   }, [apps]);
 
   const items = layout || [];
-  const pageCount = Math.max(1, Math.ceil(items.length / APPS_PER_PAGE));
+  const pageCount = Math.max(1, Math.ceil(items.length / perPage));
   const pages: LayoutItem[][] = [];
   for (let i = 0; i < pageCount; i++) {
-    pages.push(items.slice(i * APPS_PER_PAGE, (i + 1) * APPS_PER_PAGE));
+    pages.push(items.slice(i * perPage, (i + 1) * perPage));
   }
 
   useEffect(() => {
@@ -269,12 +309,12 @@ const Home: FC<IHome> = ({ apps }) => {
 
   const trackW =
     gridW > 0
-      ? (gridW - GRID_PAD_X * 2 - (GRID_COLS - 1) * GRID_GAP_X) / GRID_COLS
+      ? (gridW - GRID_PAD_X * 2 - (cols - 1) * GRID_GAP_X) / cols
       : TILE;
   const tileX = (idx: number) =>
-    GRID_PAD_X + (idx % GRID_COLS) * (trackW + GRID_GAP_X) + (trackW - TILE) / 2;
+    GRID_PAD_X + (idx % cols) * (trackW + GRID_GAP_X) + (trackW - TILE) / 2;
   const tileY = (idx: number) =>
-    GRID_PAD_T + Math.floor(idx / GRID_COLS) * ROW_PITCH;
+    GRID_PAD_T + Math.floor(idx / cols) * ROW_PITCH;
 
   const getScale = () => {
     const el = rootRef.current;
@@ -297,21 +337,21 @@ const Home: FC<IHome> = ({ apps }) => {
     if (!grid) return null;
     const { x, y, w } = toLocal(grid, clientX, clientY);
     const tw =
-      (w - GRID_PAD_X * 2 - (GRID_COLS - 1) * GRID_GAP_X) / GRID_COLS;
+      (w - GRID_PAD_X * 2 - (cols - 1) * GRID_GAP_X) / cols;
     const col = clamp(
       Math.floor((x - GRID_PAD_X) / (tw + GRID_GAP_X)),
       0,
-      GRID_COLS - 1
+      cols - 1
     );
     const row = clamp(
       Math.floor((y - GRID_PAD_T) / ROW_PITCH),
       0,
-      Math.ceil(APPS_PER_PAGE / GRID_COLS) - 1
+      Math.ceil(perPage / cols) - 1
     );
     const cx = GRID_PAD_X + col * (tw + GRID_GAP_X) + tw / 2;
     const cy = GRID_PAD_T + row * ROW_PITCH + TILE / 2;
     return {
-      idx: row * GRID_COLS + col,
+      idx: row * cols + col,
       dist: Math.hypot(x - cx, y - cy),
       x,
       w,
@@ -354,7 +394,7 @@ const Home: FC<IHome> = ({ apps }) => {
   const handleEdgeFlip = (cell: { x: number; w: number }, session: any) => {
     const totalPages = Math.max(
       1,
-      Math.ceil(layoutRef.current.length / APPS_PER_PAGE)
+      Math.ceil(layoutRef.current.length / perPage)
     );
     const atLeft = cell.x < PAGE_FLIP_ZONE && pageIdxRef.current > 0;
     const atRight =
@@ -376,7 +416,7 @@ const Home: FC<IHome> = ({ apps }) => {
       session.flipDir = 0;
       const pagesNow = Math.max(
         1,
-        Math.ceil(layoutRef.current.length / APPS_PER_PAGE)
+        Math.ceil(layoutRef.current.length / perPage)
       );
       const newPage = clamp(pageIdxRef.current + dir, 0, pagesNow - 1);
       if (newPage === pageIdxRef.current) return;
@@ -387,8 +427,8 @@ const Home: FC<IHome> = ({ apps }) => {
       if (from < 0) return;
       const to =
         dir > 0
-          ? Math.min(newPage * APPS_PER_PAGE, cur.length - 1)
-          : Math.min((newPage + 1) * APPS_PER_PAGE - 1, cur.length - 1);
+          ? Math.min(newPage * perPage, cur.length - 1)
+          : Math.min((newPage + 1) * perPage - 1, cur.length - 1);
       applyLayout(arrayMove(cur, from, to));
     }, PAGE_FLIP_DELAY);
   };
@@ -411,8 +451,8 @@ const Home: FC<IHome> = ({ apps }) => {
     const fromIdx = l.findIndex((i) => i.id === session.itemId);
     if (fromIdx < 0) return;
 
-    const pageStart = pageIdxRef.current * APPS_PER_PAGE;
-    const pageItems = Math.min(APPS_PER_PAGE, l.length - pageStart);
+    const pageStart = pageIdxRef.current * perPage;
+    const pageItems = Math.min(perPage, l.length - pageStart);
     if (pageItems <= 0) return;
     const targetIdx = pageStart + Math.min(cell.idx, pageItems - 1);
     const target = l[targetIdx];
@@ -556,7 +596,7 @@ const Home: FC<IHome> = ({ apps }) => {
         ) {
           const cell = homeCellAt(s.lastX, s.lastY);
           const cur = layoutRef.current;
-          const pageStart = pageIdxRef.current * APPS_PER_PAGE;
+          const pageStart = pageIdxRef.current * perPage;
           combineValid =
             !!cell &&
             cell.dist < COMBINE_RADIUS &&
@@ -609,7 +649,8 @@ const Home: FC<IHome> = ({ apps }) => {
       window.addEventListener("mousemove", onMove);
       window.addEventListener("mouseup", onUp);
     },
-    [locales]
+    // device: Spaltenzahl/Seitengroesse stecken in den Drag-Closures
+    [locales, device]
   );
 
   // ---- Aktionen -------------------------------------------------------

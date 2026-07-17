@@ -6,7 +6,7 @@ import { useCore } from "../providers/CoreProvider";
 
 // Aufladekarte benutzt: Overlay zum Auswaehlen der SIM, die Guthaben bekommt
 const SimTopup = () => {
-  const { locales } = useCore();
+  const { locales, device } = useCore();
   const [topup, setTopup] = useState<any>(null); // { label, credit }
   const [sims, setSims] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
@@ -40,7 +40,8 @@ const SimTopup = () => {
     setTopup(null);
   };
 
-  if (!topup) return null;
+  // SIM-Aufladung ist Handy-Sache — nicht im Tablet-Rahmen anzeigen
+  if (!topup || device === "tablet") return null;
 
   return (
     <div className="absolute inset-0 z-[90] flex items-center justify-center bg-black !bg-opacity-60 p-5">

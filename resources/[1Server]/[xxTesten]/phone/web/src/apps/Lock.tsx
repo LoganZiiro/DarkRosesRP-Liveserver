@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { useCore } from "../providers/CoreProvider";
 
 const Lock = () => {
-  const { animations, setLocked } = useCore();
+  const { animations, setLocked, device } = useCore();
   const [date, setDate] = useState<any>(new Date());
   const [intervalId, setIntervalId] = useState<any>(null);
   const navigate = useNavigate();
@@ -49,10 +49,17 @@ const Lock = () => {
           {date && format(date, "EEEE d MMMM")}
         </div>
       </div>
-      <div className="bottom-12 flex justify-between items-center w-full px-5 absolute">
-        <button onClick={openDial} className="back-btn !w-12 !h-12 !text-xl">
-          <FaPhone />
-        </button>
+      <div
+        className={`bottom-12 flex items-center w-full px-5 absolute ${
+          device === "tablet" ? "justify-end" : "justify-between"
+        }`}
+      >
+        {/* Tablet hat keine Telefon-App */}
+        {device !== "tablet" && (
+          <button onClick={openDial} className="back-btn !w-12 !h-12 !text-xl">
+            <FaPhone />
+          </button>
+        )}
         <button onClick={openCam} className="back-btn !w-12 !h-12 !text-xl">
           <FaCamera />
         </button>

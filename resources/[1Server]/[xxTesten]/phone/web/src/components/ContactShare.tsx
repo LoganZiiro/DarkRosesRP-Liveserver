@@ -17,7 +17,7 @@ interface IIncomingShare {
 // geschlossenem Handy an, bleibt sie bis zum Ablauf gespeichert und erscheint
 // beim naechsten Oeffnen.
 const ContactShare = () => {
-  const { locales, open, half } = useCore();
+  const { locales, open, half, device } = useCore();
   const [request, setRequest] = useState<IIncomingShare | null>(null);
   const [expiresAt, setExpiresAt] = useState(0);
   const [progress, setProgress] = useState(1);
@@ -77,8 +77,10 @@ const ContactShare = () => {
     }
   };
 
-  // Nur anzeigen, wenn das Handy komplett offen ist (nicht halb/geschlossen)
-  if (!request || !open || half) return null;
+  // Nur anzeigen, wenn das Handy komplett offen ist (nicht halb/geschlossen).
+  // Kontakt-Freigabe ist SIM-gebunden -> nicht auf dem Tablet (Anfrage
+  // bleibt gespeichert und erscheint beim naechsten Handy-Oeffnen).
+  if (!request || !open || half || device === "tablet") return null;
 
   return (
     <div className="absolute inset-0 z-[95] flex items-center justify-center bg-black !bg-opacity-60 p-5">

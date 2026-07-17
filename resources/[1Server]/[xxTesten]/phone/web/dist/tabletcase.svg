@@ -1,0 +1,11 @@
+<svg width="520" height="800" viewBox="0 0 520 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="0.5" y="90" width="3" height="70" fill="#C4C4C4" stroke="#373737"/>
+<rect x="0.5" y="184" width="3" height="70" fill="#C4C4C4" stroke="#373737"/>
+<rect x="516.5" y="120" width="3" height="90" fill="#C4C4C4" stroke="#373737"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M36 2H484C502.778 2 518 17.2223 518 36V764C518 782.778 502.778 798 484 798H36C17.2223 798 2 782.778 2 764V36C2 17.2223 17.2223 2 36 2ZM32 14H488C499.046 14 508 22.9543 508 34V768C508 779.046 499.046 788 488 788H32C20.9543 788 12 779.046 12 768V34C12 22.9543 20.9543 14 32 14Z" fill="#8E8E8E"/>
+<rect x="2" y="2" width="516" height="796" rx="34" stroke="#373737" stroke-width="2"/>
+<rect x="12" y="14" width="496" height="774" rx="20" stroke="#373737" stroke-width="2"/>
+<circle cx="260" cy="8" r="2.5" fill="#2F2F2F" stroke="#1C1C1C"/>
+<path opacity="0.39" d="M470 2L488 8H32L50 2H470Z" fill="white"/>
+<path opacity="0.39" d="M50 798L32 792H488L470 798H50Z" fill="white"/>
+</svg>

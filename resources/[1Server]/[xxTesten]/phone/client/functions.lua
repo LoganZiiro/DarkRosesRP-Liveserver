@@ -92,11 +92,13 @@ function OpenPhone()
   SetNuiFocusKeepInput(Config.WalkWhenOpen)
   SendNUIMessage({
     type = "open",
+    device = "phone",
     weather = weather,
     setup = Phone.SetupNeeded,
     poweredOff = poweredOff
   })
   Phone.Open = true
+  Phone.Device = "phone"
 
   local installedApps = Phone.API.TriggerServerEvent('phone:getInstalledApps')
   local formattedApps = {}
@@ -153,7 +155,10 @@ function ClosePhone(nui)
   SetNuiFocus(false, false)
 
   if Phone.Open then
-    if not onCall and not calling then
+    if Phone.Device == "tablet" then
+      -- Tablet wegstecken (eigene Animation + Prop, apps/tablet/cl_tablet.lua)
+      TabletAnimation(false)
+    elseif not onCall and not calling then
       PhoneAnimation(false)
     elseif onCall then
       -- Handy waehrend eines Anrufs wegstecken -> Lautsprecher an,
@@ -168,6 +173,7 @@ function ClosePhone(nui)
   end)
 
   Phone.Open = false
+  Phone.Device = "phone"
 
   if nui then
     SendNUIMessage({
@@ -452,6 +458,7 @@ end
 
 function Reset()
   Phone.Open = false
+  Phone.Device = "phone"
   Phone.Loaded = false
   Phone.Setup = false
   Phone.SetupNeeded = true

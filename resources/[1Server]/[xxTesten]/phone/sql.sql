@@ -247,9 +247,10 @@ CREATE TABLE IF NOT EXISTS `homelands_phone_note_shares` (
 
 CREATE TABLE IF NOT EXISTS `homelands_phone_layouts` (
   `identifier` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `device` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'phone',
   `layout` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`identifier`)
+  PRIMARY KEY (`identifier`, `device`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
