@@ -32,7 +32,7 @@ itemsData = {
     prepaid_sim_150           = { name = 'prepaid_sim_150', label = 'Prepaid Sim 150$', weight = 10, type = 'item', image = 'prepaid_sim_150.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
     phone_charger          = { name = 'phone_charger', label = 'Ladekabel', weight = 10, type = 'item', image = 'phone_charger.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
     powerbank           = { name = 'powerbank', label = 'Powerbank', weight = 10, type = 'item', image = 'powerbank.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
-    tablet           = { name = 'tablet', label = 'Tablet', weight = 10, type = 'item', image = 'tablet.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
+    tablet           = { name = 'tablet', label = 'Tablet 2', weight = 10, type = 'item', image = 'tablet.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
 
     test_1           = { name = 'test_1', label = 'test_1', weight = 10, type = 'item', image = 'test_1.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen
     test_2           = { name = 'test_2', label = 'test_2', weight = 10, type = 'item', image = 'test_2.webp', rareName = "common", unique = false, useable = true, shouldClose = true, description = '' }, -- Bild einfuegen

@@ -1,7 +1,7 @@
 fx_version "cerulean"
 game "gta5"
 lua54 "yes"
-version '1.44.0'
+version '1.44.187'
 
 dependencies {
 	"/server:10488",
