@@ -1,5 +1,6 @@
 import { ReactElement } from "react";
 import AppStore from "./apps/AppStore";
+import Business from "./apps/Business";
 import Calculator from "./apps/Calculator";
 import Camera from "./apps/Camera";
 import Contacts from "./apps/Contacts";
@@ -31,6 +32,7 @@ export const elements: { [key: string]: ReactElement } = {
   ["threadly"]: <Threadly />,
   ["lovely"]: <Lovely />,
   ["news"]: <News />,
+  ["business"]: <Business />,
   ["notes"]: <Notes />,
   ["calculator"]: <Calculator />,
   ["appstore"]: <AppStore />,

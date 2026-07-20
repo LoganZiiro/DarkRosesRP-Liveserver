@@ -66,6 +66,11 @@ Config.Apps = {
     name = "Calculator",
     default = true,
   },
+  {
+    id = "business",
+    name = "Business",
+    default = true,
+  },
 
   -- None Default Apps
   {

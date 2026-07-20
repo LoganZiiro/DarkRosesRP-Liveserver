@@ -132,14 +132,36 @@ Phone.API.RegisterServerEvent("phone:call", function(source, number)
     return
   end
 
-  CallID = CallID + 1
-  Calls[CallID] = { started = phone.getNumber(), to = number }
+  -- Business-App: Standard-Kontakte umleiten (apps/business, config.business.lua)
+  -- false = Anruf uebernommen (EmergencyDispatch), table = besetzte Leitstelle
+  local routeLabel = nil
+  local routeLogAs = nil
+  local routeFree = false
+  if BusinessRouteCall then
+    local route = BusinessRouteCall(source, phone, number)
+    if route == false then
+      return false
+    elseif type(route) == "table" and route.number then
+      routeLabel = route.label
+      routeLogAs = number -- Anrufliste zeigt weiterhin den Firmen-Kontakt
+      routeFree = IsNumberFree(number) -- kostenloser Standard-Kontakt bleibt kostenlos
+      number = route.number
+    end
+  end
 
-  TriggerClientEvent("phone:call", source, { app = "phone", title = phone.findContact(number).name, incoming = false, CallID = CallID })
+  CallID = CallID + 1
+  Calls[CallID] = { started = phone.getNumber(), to = number, logAs = routeLogAs, freeCall = routeFree }
+
+  TriggerClientEvent("phone:call", source, { app = "phone", title = routeLabel or phone.findContact(number).name, incoming = false, CallID = CallID })
 
   local target = GetPlayerPhone(GetPlayerFromPhone(number))
   if target then
-    TriggerClientEvent("phone:call", target.source, { app = "phone", title = phone.settings.hideNumber and 'Unknown Number' or target.findContact(phone.getNumber()).name, incoming = true, CallID = CallID })
+    local calleeTitle = phone.settings.hideNumber and 'Unknown Number' or target.findContact(phone.getNumber()).name
+    if routeLabel then
+      -- Leitstellen-Mitarbeiter sieht, dass der Anruf ueber die Firmen-Nummer kommt
+      calleeTitle = routeLabel .. " · " .. calleeTitle
+    end
+    TriggerClientEvent("phone:call", target.source, { app = "phone", title = calleeTitle, incoming = true, CallID = CallID })
     
     -- Start voicemail timer if enabled
     if Config.MailboxSystem.enabled and Config.MailboxSystem.voicemailEnabled then
@@ -286,6 +308,11 @@ end)
 -- Minutenabrechnung fuer den Anrufer starten (auch von apps/payphone genutzt)
 function StartCallBilling(callid, call)
   if not Config.BalanceSystem.enabled then
+    return
+  end
+
+  -- Umgeleitete Anrufe auf kostenlose Standard-Kontakte (Business-App) bleiben kostenlos
+  if call.freeCall then
     return
   end
 
@@ -445,7 +472,7 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
   local callerCost = duration > 0 and GetCallCost(callid) or 0
 
   if startedCall then
-    phone.addToCallhistory(call.to, os.time(), false, false, true, duration, callerCost, true)
+    phone.addToCallhistory(call.logAs or call.to, os.time(), false, false, true, duration, callerCost, true)
 
     if target then
       target.addToCallhistory(call.started, os.time(), missed, phone and phone.settings.hideNumber or false, not missed, duration, 0, false)
@@ -460,7 +487,7 @@ Phone.API.RegisterServerEvent("phone:endCall", function(source, callid, missed)
     phone.addToCallhistory(call.started, os.time(), missed, target and target.settings.hideNumber or false, not missed, duration, 0, false)
 
     if target then
-      target.addToCallhistory(call.to, os.time(), false, false, true, duration, callerCost, true)
+      target.addToCallhistory(call.logAs or call.to, os.time(), false, false, true, duration, callerCost, true)
     end
   end
 

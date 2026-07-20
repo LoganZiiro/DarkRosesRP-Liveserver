@@ -10,6 +10,14 @@
       "autoPort": true
     },
     {
+      "name": "phone-web-portable",
+      "runtimeExecutable": "C:\\Users\\yvesk\\AppData\\Local\\Temp\\claude\\D--Gitrhub-DarkRosesRP-Liveserver-resources--1Server---xxTesten--Homelands-Phone\\cd325eab-8e03-442a-905d-030223990bad\\scratchpad\\node-v20.18.1-win-x64\\node.exe",
+      "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "3010"],
+      "cwd": "web",
+      "port": 3010,
+      "autoPort": true
+    },
+    {
       "name": "phone-ui-preview",
       "runtimeExecutable": "node",
       "runtimeArgs": ["node_modules/vite/bin/vite.js", "preview", "--port", "5000"],
@@ -18,7 +26,7 @@
     },
     {
       "name": "phone-ui-preview-portable",
-      "runtimeExecutable": "C:\\Users\\yvesk\\AppData\\Local\\Temp\\claude\\C--Users-yvesk-Documents-GitHub-DarkRosesRP-Liveserver-resources--1Server---xxTesten--phone\\0af8efaf-e8f5-4516-83af-3dc6b8d53180\\scratchpad\\node-v20.18.1-win-x64\\node.exe",
+      "runtimeExecutable": "C:\\Users\\yvesk\\AppData\\Local\\Temp\\claude\\D--Gitrhub-DarkRosesRP-Liveserver-resources--1Server---xxTesten--Homelands-Phone\\cd325eab-8e03-442a-905d-030223990bad\\scratchpad\\node-v20.18.1-win-x64\\node.exe",
       "runtimeArgs": ["node_modules/vite/bin/vite.js", "preview", "--port", "5000"],
       "cwd": "web",
       "port": 5000
