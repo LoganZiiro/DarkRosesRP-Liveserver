@@ -1,8 +1,8 @@
 Phones = {}
 
 CreateThread(function()
-  if GetCurrentResourceName() ~= 'phone' then
-    print(('[^4Phone^7] ^1Please rename resource ^7%s^1 to ^7phone^7'):format(GetCurrentResourceName()))
+  if GetCurrentResourceName() ~= 'Homelands_Phone' then
+    print(('[^4Phone^7] ^1Please rename resource ^7%s^1 to ^7Homelands_Phone^7'):format(GetCurrentResourceName()))
   end
 end)
 

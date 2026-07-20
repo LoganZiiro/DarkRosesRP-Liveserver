@@ -5,8 +5,8 @@
 -- Telefonie-Apps (Anrufe/SMS/Kontakte/Voicemail) gibt es auf dem Tablet
 -- nicht — alle anderen Apps (Spiele, Threadly, Lovely, ...) schon.
 --
--- WICHTIG: tablet_update.sql importieren (Layout-Tabelle bekommt eine
--- device-Spalte). Das Item aus Config.Tablet.item muss im Inventar
+-- WICHTIG: 2_handy_komplett_install.sql importieren (Layout-Tabelle bekommt
+-- eine device-Spalte). Das Item aus Config.Tablet.item muss im Inventar
 -- existieren, wenn requireItem = true.
 Config.Tablet = {
   enabled = true,

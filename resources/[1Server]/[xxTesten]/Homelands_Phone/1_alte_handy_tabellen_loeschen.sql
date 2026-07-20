@@ -17,9 +17,10 @@
 -- BEWUSST NICHT ANGEFASST:
 --   Die `phone_*`-Tabellen (phone_calls, phone_contacts, phone_messages,
 --   phone_settings, phone_players, phone_recents, ...) gehoeren zu den
---   anderen Handy-Resources `Homelands_Phone` (V1) und `DarkRoses_Phone`
---   (letztere ist in der server.cfg noch aktiv). Diese werden hier NICHT
---   geloescht.
+--   anderen Handy-Resources `Homelands_Phone` (V1) und `DarkRoses_Phone`.
+--   Beide sind in der server.cfg deaktiviert, ihre Tabellen bleiben aber
+--   unberuehrt, falls noch Altdaten gebraucht werden. Diese werden hier
+--   NICHT geloescht.
 -- ============================================================
 
 SET @OLD_FOREIGN_KEY_CHECKS = @@FOREIGN_KEY_CHECKS;
@@ -65,6 +66,11 @@ DROP TABLE IF EXISTS `homelands_phone_settings`;
 DROP TABLE IF EXISTS `homelands_phone_accounts`;
 DROP TABLE IF EXISTS `homelands_payphones`;
 DROP TABLE IF EXISTS `homelands_phones`;
+DROP TABLE IF EXISTS `homelands_phone_news`;
+
+-- --- Weazel News App ------------------------------------------
+DROP TABLE IF EXISTS `homelands_weazelnews_comments`;
+DROP TABLE IF EXISTS `homelands_weazelnews_articles`;
 
 -- --- Twitter-App --------------------------------------------
 DROP TABLE IF EXISTS `homelands_twitter_likes`;

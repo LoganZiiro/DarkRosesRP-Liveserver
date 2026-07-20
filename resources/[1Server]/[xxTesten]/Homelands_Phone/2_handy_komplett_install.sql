@@ -2,9 +2,9 @@
 -- Homelands Phone (V2) - KOMPLETTE Neuinstallation (eine Datei)
 -- ============================================================
 -- Diese eine Datei legt ALLE Tabellen des aktuellen Handys an
--- (homelands_* + needit_*, 57 Tabellen). Sie ersetzt die alte
--- sql.sql UND die spotlight_update.sql - beide werden nicht mehr
--- gebraucht.
+-- (homelands_* + needit_*, 59 Tabellen). Sie ersetzt die alte
+-- sql.sql, spotlight_update.sql, news_update.sql, tablet_update.sql
+-- UND weazelnews_update.sql - keine davon wird mehr gebraucht.
 --
 -- REIHENFOLGE fuer eine cleane Neuinstallation:
 --   1) Zuerst  1_alte_handy_tabellen_loeschen.sql  ausfuehren
@@ -240,6 +240,30 @@ CREATE TABLE IF NOT EXISTS `homelands_phone_layouts` (
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`identifier`, `device`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Migration fuer Bestandsinstallationen: Homescreen-Layouts wurden frueher
+-- ohne `device`-Spalte gespeichert (ein gemeinsames Layout fuer Handy +
+-- Tablet). Legt die Spalte nachtraeglich an und erweitert den Primary Key.
+DELIMITER $$
+DROP PROCEDURE IF EXISTS `tablet_migrate` $$
+CREATE PROCEDURE `tablet_migrate`()
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'homelands_phone_layouts'
+      AND COLUMN_NAME = 'device'
+  ) THEN
+    ALTER TABLE `homelands_phone_layouts`
+      ADD COLUMN `device` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'phone';
+    ALTER TABLE `homelands_phone_layouts`
+      DROP PRIMARY KEY,
+      ADD PRIMARY KEY (`identifier`, `device`);
+  END IF;
+END $$
+CALL `tablet_migrate`() $$
+DROP PROCEDURE `tablet_migrate` $$
+DELIMITER ;
 
 -- ============================================================
 -- 9b. News App (staatliche News + Warnungen)
@@ -1001,6 +1025,47 @@ CREATE TABLE IF NOT EXISTS `homelands_null_messages` (
   KEY `user_id` (`user_id`),
   CONSTRAINT `fk_null_messages_group` FOREIGN KEY (`group_id`) REFERENCES `homelands_null_groups`(`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_null_messages_user` FOREIGN KEY (`user_id`) REFERENCES `homelands_null_users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 18. Weazel News App (Redaktion + Kommentare)
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS `homelands_weazelnews_articles` (
+  `id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `category` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `excerpt` varchar(280) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `cover_image` varchar(512) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `blocks` longtext COLLATE utf8mb4_unicode_ci,
+  `featured` tinyint(1) NOT NULL DEFAULT 0,
+  `author_identifier` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `author_name` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `author_job` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `author_label` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `views` int(11) NOT NULL DEFAULT 0,
+  `created_at` bigint(20) NOT NULL DEFAULT 0,
+  `updated_at` bigint(20) NOT NULL DEFAULT 0,
+  `updated_by` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `published_at` bigint(20) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `status` (`status`),
+  KEY `category` (`category`),
+  KEY `created_at` (`created_at`),
+  KEY `author_identifier` (`author_identifier`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `homelands_weazelnews_comments` (
+  `id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `article_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `author_identifier` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `author_name` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `content` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` bigint(20) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `article_id` (`article_id`),
+  KEY `created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;

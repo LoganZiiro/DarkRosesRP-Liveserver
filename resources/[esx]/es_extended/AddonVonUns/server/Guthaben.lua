@@ -19,7 +19,7 @@ RegisterCommand("aufladentelefon", function(source, args)
     end
     
     xPlayer.removeMoney(amount)
-    exports['DarkRoses_Phone']:addPhoneBalance(source, amount)
+    exports['Homelands_Phone']:addPhoneBalance(source, amount)
     TriggerClientEvent('esx:showNotification', source, "Du hast dein Telefon mit " .. amount .. "$ aufgeladen!")
 end, false)
 
@@ -46,6 +46,6 @@ AddEventHandler('telefon:aufladen', function(amount)
     end
     
     xPlayer.removeMoney(amount)
-    exports['DarkRoses_Phone']:addPhoneBalance(source, amount)
+    exports['Homelands_Phone']:addPhoneBalance(source, amount)
     TriggerClientEvent('esx:showNotification', source, "Du hast dein Telefon mit " .. amount .. "$ aufgeladen!")
 end)

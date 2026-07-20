@@ -10,8 +10,8 @@ local function normalizeDevice(data)
   return "phone"
 end
 
--- Migration: device-Spalte anlegen, falls tablet_update.sql noch nicht
--- importiert wurde (bestehende Zeilen bleiben als 'phone' erhalten)
+-- Migration: device-Spalte anlegen, falls 2_handy_komplett_install.sql noch
+-- nicht importiert wurde (bestehende Zeilen bleiben als 'phone' erhalten)
 CreateThread(function()
   local checked = promise.new()
   MySQL.Async.fetchScalar([[

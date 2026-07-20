@@ -17,17 +17,20 @@ Einstellungen, Threads/Performance).
 ## Installation
 
 1. Den `Homelands_Phone` Ordner in den `resources` Ordner ziehen.
-2. Die **`sql.sql`** in der Datenbank ausführen.
-   - Diese eine Datei enthält die komplette Installation **und alle Updates** (ersetzt alle früheren `*_update.sql` Dateien).
+2. Bei einer **Update-Installation** (Altdaten sollen weg) zuerst `1_alte_handy_tabellen_loeschen.sql` ausführen.
+3. Danach **`2_handy_komplett_install.sql`** in der Datenbank ausführen.
+   - Diese eine Datei enthält die komplette Installation **und alle Updates** (ersetzt `sql.sql` sowie alle früheren `*_update.sql` Dateien).
    - Sie ist **idempotent**: mehrfach ausführbar, funktioniert für Neuinstallation und Update auf dem Liveserver gleichermaßen. **Bestehende Daten werden nicht gelöscht.**
-3. `Homelands_Phone/config/config.lua` (und die `config/config.*.lua` der einzelnen Apps) nach Wunsch anpassen.
-4. `ensure Homelands_Phone` in die `server.cfg` eintragen — **unterhalb** von Voice-Resource, oxmysql/mysql-async und Framework.
+4. `Homelands_Phone/config/config.lua` (und die `config/config.*.lua` der einzelnen Apps) nach Wunsch anpassen.
+5. `ensure Homelands_Phone` in die `server.cfg` eintragen — **unterhalb** von Voice-Resource, oxmysql/mysql-async und Framework.
 
 ---
 
 ## Datenbank
 
-Alles liegt in **einer Datei: `sql.sql`**. Sie legt die Tabellen für folgende Bereiche an bzw. aktualisiert sie:
+Aufgeteilt in **zwei Dateien**:
+- **`1_alte_handy_tabellen_loeschen.sql`** — räumt tote Alt-Tabellen auf (optional, nur für eine cleane Neuinstallation).
+- **`2_handy_komplett_install.sql`** — legt alle aktuellen Tabellen an bzw. aktualisiert sie:
 
 | Bereich | Tabellen (Präfix `homelands_`) |
 |---|---|
@@ -41,13 +44,15 @@ Alles liegt in **einer Datei: `sql.sql`**. Sie legt die Tabellen für folgende B
 | Notizen + Freigabe | `phone_notes`, `phone_note_shares` |
 | Homescreen-Layout | `phone_layouts` |
 | Twitter | `twitter_accounts`, `twitter_tweets`, `twitter_likes`, `twitter_follows`, `twitter_blocks`, `twitter_user_accounts` |
-| Instagram | `instagram_*` (Accounts, Posts, Likes, Kommentare, Follows, Blocks, Stories, Story-Views, Multi-Account) |
+| Spotlight (ehemals Instagram) | `spotlight_*` (Accounts, Posts, Likes, Kommentare, Follows, Blocks, Stories, Story-Views, Multi-Account) |
 | Threadly | `threadly_*` (Accounts, Posts, Likes, Follows, Blocks, Multi-Account) |
 | Lovely (Dating) | `lovely_profiles`, `lovely_swipes`, `lovely_matches`, `lovely_messages` |
 | Need it ? (Kleinanzeigen) | `needit_listings`, `needit_bids`, `needit_conversations`, `needit_messages`, `needit_wallet`, `needit_wallet_log` |
 | App Store | `appstore_purchases`, `appstore_reviews` |
 | Spiele | `guessit_scores`, `sneaky_scores`, `stack_scores` |
-| Geheime Apps (#06#) | `crypto_wallets`, `crypto_transactions`, `blackmarket_orders`, `null_users`, `null_groups`, `null_members`, `null_messages` |
+| Geheime Apps (#06#) | `crypto_wallets`, `crypto_transactions`, `blackmarket_orders`, `plug_dealers`, `plug_orders`, `null_users`, `null_groups`, `null_members`, `null_messages` |
+| News | `phone_news` |
+| Weazel News | `weazelnews_articles`, `weazelnews_comments` |
 
 Außerdem enthalten:
 - **Voicemail-Update**: `voicemails` Spalte in `homelands_phones`
@@ -59,7 +64,7 @@ Außerdem enthalten:
 ## Apps & Features (Kurzüberblick)
 
 - **Twitter**: Tweets mit Bildern, Likes, Replies, Follow/Block, Verifiziert-Haken, Multi-Account (bis 4), Following-Feed
-- **Instagram**: Posts mit mehreren Bildern, Likes, Kommentare (inkl. Likes), Stories mit 24h-Ablauf + Gesehen-Liste, Follow/Block, Multi-Account
+- **Spotlight**: Posts mit mehreren Bildern, Likes, Kommentare (inkl. Likes), Stories mit 24h-Ablauf + Gesehen-Liste, Follow/Block, Multi-Account
 - **Threadly**: Posts mit bis zu 4 Bildern und @Markierungen, Likes, Reposts, Antworten, Follow/Block, Multi-Account (max. 5)
 - **Lovely** (Dating): Swipe-Deck mit Like/Nope/Super-Like (3 pro Tag) + Rewind, Matches mit Chat, Likes-Tab, Suchfilter, Pause-Modus
 - **Need it ?** (Kleinanzeigen): Anzeigen, Direktverkauf und Auktionen (mit Anti-Snipe); Escrow über Handelspunkt; Preisvorschläge mit Gegenangeboten; App-Guthaben auszahlbar aufs Bankkonto
@@ -87,7 +92,7 @@ Spieler können die Position/Rotation ihres Handys individuell anpassen:
 2. Mit den Slidern Position (X/Y/Z) und Rotation (X/Y/Z) live anpassen
 3. **"Position speichern"** — wird in `homelands_phones.phone_position` (JSON) gespeichert
 
-Standard-Position ist `0.0` auf allen Achsen. Bei Problemen: Datenbank-Update prüfen (in `sql.sql` enthalten) und Server neu starten.
+Standard-Position ist `0.0` auf allen Achsen. Bei Problemen: Datenbank-Update prüfen (in `2_handy_komplett_install.sql` enthalten) und Server neu starten.
 
 ---
 
@@ -98,7 +103,7 @@ Alle Handy-Einstellungen (Dark Mode, Animationen, Helligkeit, Flugmodus, Nummer 
 - Beim ersten Abruf werden automatisch Standard-Einstellungen in der DB angelegt
 - Änderungen werden über KVP + `settings:saveSettings` in der DB persistiert
 - Beim Öffnen des Handys werden die Einstellungen aus der DB neu geladen (`settingsUpdated` an die NUI), damit immer die aktuellen Werte angezeigt werden
-- Das alte `ui_position` Feld wurde entfernt (jetzt `phone_position` in `homelands_phones`; Migration in `sql.sql` enthalten)
+- Das alte `ui_position` Feld wurde entfernt (jetzt `phone_position` in `homelands_phones`; Migration in `2_handy_komplett_install.sql` enthalten)
 
 ---
 
