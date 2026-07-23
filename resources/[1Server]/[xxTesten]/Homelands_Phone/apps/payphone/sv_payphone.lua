@@ -308,7 +308,7 @@ function PayphoneStartIncoming(callerSrc, callerPhone, number)
   -- Zelle besetzt oder klingelt bereits
   if boxUser[box.id] or boxRinging[box.id] then
     TriggerClientEvent("phone:notify", callerSrc, {
-      title = "Phone",
+      title = "Handy",
       description = Locales.payphoneBusy or "Besetzt.",
       type = "error"
     })

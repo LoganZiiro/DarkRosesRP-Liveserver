@@ -40,37 +40,39 @@ Config.Business = {
   --   minGradeManage = ab diesem Dienstgrad duerfen News gepostet und
   --                    Oeffnungszeiten angepasst werden
   --   dispatchLabel  = Bezeichnung der Leitstelle (Anzeige in der App)
+  --
+  --   Anruf-Verhalten PRO BUSINESS (nur relevant, wenn number gesetzt ist):
+  --   useEmergencyDispatch = true  -> Anrufe auf die Firmen-Nummer gehen direkt an
+  --                                   das EmergencyDispatch-Script (braucht zusaetzlich
+  --                                   Config.Business.emergencyDispatch.enabled = true)
+  --                        = false -> Anrufe klingeln bei besetzter Leitstelle in der
+  --                                   Business-App (Standard)
+  --   dispatchJob          = EmergencyDispatch-Jobname (Standard: der job der Firma)
+  -- HINWEIS: Polizei & Medic sind hier bewusst NICHT als Business eingetragen.
+  -- Sie bleiben reine Standard-Kontakte (Config.DefaultContacts) und ihre
+  -- Anrufe gehen ueber emergencyDispatch.contacts (unten) direkt an das
+  -- EmergencyDispatch-Script. Will man sie stattdessen in der Business-App
+  -- haben (mit Leitstellen-Anruf), einfach als Business eintragen - siehe
+  -- auskommentiertes Fraktions-Beispiel.
   businesses = {
-    {
-      id = "police",
-      job = "police",
-      label = "Police Department",
-      category = "fraktion",
-      color = "blue",
-      description = "Das Police Department von Los Santos. Wir sind rund um die Uhr für eure Sicherheit im Einsatz.",
-      number = "police",
-      email = "leitstelle@police.ls",
-      address = "Mission Row, Los Santos",
-      listEmployees = false,
-      minGradeDuty = 0,
-      minGradeManage = 2,
-      dispatchLabel = "Leitstelle",
-    },
-    {
-      id = "medic",
-      job = "medic",
-      label = "Medical Department",
-      category = "fraktion",
-      color = "red",
-      description = "Das Medical Department kümmert sich um alle medizinischen Notfälle in Los Santos.",
-      number = "medic",
-      email = "leitstelle@medic.ls",
-      address = "Pillbox Hill Medical Center",
-      listEmployees = false,
-      minGradeDuty = 0,
-      minGradeManage = 2,
-      dispatchLabel = "Leitstelle",
-    },
+    -- Beispiel Fraktion mit Leitstellen-Anruf in der App:
+    -- {
+    --   id = "medic",
+    --   job = "medic",
+    --   label = "Medical Department",
+    --   category = "fraktion",
+    --   color = "red",
+    --   description = "Das Medical Department kümmert sich um alle medizinischen Notfälle in Los Santos.",
+    --   number = "medic", -- Nummer des Standard-Kontakts -> Anrufe klingeln bei besetzter Leitstelle
+    --   email = "leitstelle@medic.ls",
+    --   address = "Pillbox Hill Medical Center",
+    --   listEmployees = false,
+    --   minGradeDuty = 0,
+    --   minGradeManage = 2,
+    --   dispatchLabel = "Leitstelle",
+    --   useEmergencyDispatch = false, -- true = Anrufe gehen an EmergencyDispatch statt in die App
+    --   dispatchJob = "ambulance",
+    -- },
     -- Beispiel Kanzlei mit automatischer Mitarbeiter-Liste:
     -- {
     --   id = "kanzlei_smith",
@@ -108,13 +110,26 @@ Config.Business = {
 
   -- EmergencyDispatch-Integration
   -- (https://docs.loverp-scripts.de/love-rp-de/emergencydispatch/home)
-  -- Ist enabled = true, gehen Anrufe auf die unten gelisteten Standard-Kontakte
-  -- NICHT mehr in die Business-App, sondern direkt an das EmergencyDispatch-Script.
+  --
+  -- enabled = Hauptschalter fuer die EmergencyDispatch-Weiterleitung.
+  --   true  -> Anrufe auf die unten gelisteten Standard-Kontakte (contacts)
+  --            gehen automatisch an das EmergencyDispatch-Script. Zusaetzlich
+  --            greifen die useEmergencyDispatch-Einstellungen einzelner
+  --            Businesses (siehe oben).
+  --   false -> kein EmergencyDispatch: Kontakte MIT Business-Profil laufen
+  --            ueber die App-Leitstelle, Kontakte ohne Profil verhalten sich
+  --            wie bisher (Mailbox). Auf false lassen, wenn das
+  --            EmergencyDispatch-Script nicht auf dem Server laeuft!
   emergencyDispatch = {
-    enabled = false,
+    enabled = true,
     openTablet = true,  -- Notruf-Tablet beim Anrufer oeffnen (emergencydispatch:tablet:open)
     createCall = false, -- zusaetzlich sofort einen Notruf mit Position absetzen (emergencydispatch:emergencycall:new)
     message = "Telefonischer Notruf von %s", -- Meldungstext (%s = Handynummer des Anrufers)
+
+    -- Standard-Kontakte (Config.DefaultContacts), deren Anrufe direkt an
+    -- EmergencyDispatch gehen. Polizei & Medic sind hier verbunden - sie
+    -- brauchen KEIN Business-Profil in der App. (Fuer Kontakte mit
+    -- Business-Profil stattdessen dort useEmergencyDispatch = true setzen.)
     contacts = {
       -- [Standard-Kontakt-Nummer] = EmergencyDispatch-Jobname
       ["police"] = "police",

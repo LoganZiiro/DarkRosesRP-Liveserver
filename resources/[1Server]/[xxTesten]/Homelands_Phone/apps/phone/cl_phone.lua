@@ -273,9 +273,9 @@ RegisterCommand('muteCall', function()
   end
 end)
 
-RegisterKeyMapping('answerCall', 'Answer Call', 'keyboard', Config.AnswerCallKey)
-RegisterKeyMapping('declineCall', 'Decline Call', 'keyboard', Config.StopCallKey)
-RegisterKeyMapping('muteCall', 'Mute/Unmute Call', 'keyboard', Config.MuteCallKey)
+RegisterKeyMapping('answerCall', 'Anruf annehmen', 'keyboard', Config.AnswerCallKey)
+RegisterKeyMapping('declineCall', 'Anruf ablehnen', 'keyboard', Config.StopCallKey)
+RegisterKeyMapping('muteCall', 'Anruf stumm/laut schalten', 'keyboard', Config.MuteCallKey)
 
 -- Mute/Unmute handler
 RegisterNUICallback("phone:toggleMute", function(data, cb)

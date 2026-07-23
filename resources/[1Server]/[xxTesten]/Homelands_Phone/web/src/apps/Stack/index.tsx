@@ -142,7 +142,7 @@ const Menu: FC<{ data: StackData; onPlay: () => void; onBoard: () => void }> = (
       onClick={onBoard}
       className="w-full py-3 mt-3 rounded-2xl bg-white bg-opacity-10 hover:bg-opacity-20 transition-colors font-semibold flex items-center justify-center gap-2"
     >
-      <FiAward /> Leaderboard
+      <FiAward /> Bestenliste
     </button>
   </div>
 );
@@ -168,7 +168,7 @@ const Leaderboard: FC<{ data: StackData; onBack: () => void }> = ({ data, onBack
           <FiChevronLeft />
         </button>
         <h2 className="text-xl font-bold flex items-center gap-2">
-          <FiAward className="text-yellow-400" /> Leaderboard
+          <FiAward className="text-yellow-400" /> Bestenliste
         </h2>
       </div>
 

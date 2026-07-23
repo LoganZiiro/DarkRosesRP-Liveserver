@@ -37,7 +37,7 @@ const DEV_CALLS: ICall[] = [
   { id: 1, contact: { name: "Mia Weber", number: "555123456" }, date: Math.floor(Date.now() / 1000) - 1800, missed: false, hidden: false, duration: 245, cost: 20, outgoing: true },
   { id: 2, contact: { name: "555987321", number: "555987321" }, date: Math.floor(Date.now() / 1000) - 7200, missed: true, hidden: false, duration: 0, cost: 0, outgoing: false },
   { id: 3, contact: { name: "Leon Fischer", number: "555444555" }, date: Math.floor(Date.now() / 1000) - 90000, missed: false, hidden: false, duration: 61, cost: 10, outgoing: false },
-  { id: 4, contact: { name: "Unknown Number", number: "hidden" }, date: Math.floor(Date.now() / 1000) - 176400, missed: true, hidden: true, duration: 0, cost: 0, outgoing: false },
+  { id: 4, contact: { name: "Unbekannte Nummer", number: "hidden" }, date: Math.floor(Date.now() / 1000) - 176400, missed: true, hidden: true, duration: 0, cost: 0, outgoing: false },
   { id: 5, contact: { name: "Mia Weber", number: "555123456" }, date: Math.floor(Date.now() / 1000) - 260000, missed: false, hidden: false, duration: 0, cost: 0, outgoing: true },
 ];
 

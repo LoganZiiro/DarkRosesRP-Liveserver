@@ -85,7 +85,7 @@ Phone.API.RegisterServerEvent("messages:sendMessage", function(source, msg)
   -- Ohne aktive SIM keine SMS
   if not phone.getNumber() then
     TriggerClientEvent("phone:notify", source, {
-      title = "Messages",
+      title = "Nachrichten",
       description = Locales.simNoSim or "Keine aktive SIM-Karte",
       type = "error"
     })
@@ -97,7 +97,7 @@ Phone.API.RegisterServerEvent("messages:sendMessage", function(source, msg)
     local success, newBalance = DeductSimBalance(phone.getActiveSimId(), Config.BalanceSystem.smsCost)
     if not success then
       TriggerClientEvent("phone:notify", source, {
-        title = "Messages",
+        title = "Nachrichten",
         description = Config.BalanceSystem.insufficientBalanceMessage,
         type = "error"
       })
@@ -106,7 +106,7 @@ Phone.API.RegisterServerEvent("messages:sendMessage", function(source, msg)
     
     -- Notify about cost
     TriggerClientEvent("phone:notify", source, {
-      title = "Messages",
+      title = "Nachrichten",
       description = string.format(Config.BalanceSystem.balanceDeductedMessage, Config.BalanceSystem.smsCost),
       type = "info"
     })
@@ -114,8 +114,8 @@ Phone.API.RegisterServerEvent("messages:sendMessage", function(source, msg)
     -- Check if balance is low
     if newBalance < Config.BalanceSystem.lowBalanceWarning then
       TriggerClientEvent("phone:notify", source, {
-        title = "Phone",
-        description = "Low balance warning",
+        title = "Handy",
+        description = "Guthaben ist bald aufgebraucht",
         type = "warning"
       })
     end
@@ -154,7 +154,7 @@ Phone.API.RegisterServerEvent("messages:sendMessage", function(source, msg)
   TriggerClientEvent("phone:refreshMessages", targetPhone.source, phone.number)
 
   if #messageContent < 1 and #msg.images > 0 then
-    messageContent = 'Image'
+    messageContent = 'Bild'
   end
 
   TriggerClientEvent("phone:notify", targetPhone.source, { app = "messages", title = targetPhone.findContact(phone.getNumber()).name, content = messageContent, sound = "notify.mp3", data = { number = phone.getNumber() } })
@@ -165,7 +165,7 @@ Phone.API.RegisterServerEvent("messages:addSharedContact", function(source, cont
   
   if not contactData or not contactData.name or not contactData.number then
     TriggerClientEvent("phone:notify", source, {
-      title = "Messages",
+      title = "Nachrichten",
       description = "Ungültige Kontaktdaten",
       type = "error"
     })
@@ -176,7 +176,7 @@ Phone.API.RegisterServerEvent("messages:addSharedContact", function(source, cont
   local existingContact = phone.findContact(contactData.number)
   if existingContact then
     TriggerClientEvent("phone:notify", source, {
-      title = "Messages",
+      title = "Nachrichten",
       description = "Kontakt existiert bereits",
       type = "warning"
     })
@@ -187,7 +187,7 @@ Phone.API.RegisterServerEvent("messages:addSharedContact", function(source, cont
   phone.addContact(nil, contactData.name, contactData.number, contactData.profile or nil)
   
   TriggerClientEvent("phone:notify", source, {
-    title = "Messages",
+    title = "Nachrichten",
     description = string.format("Kontakt '%s' wurde hinzugefügt", contactData.name),
     type = "success"
   })

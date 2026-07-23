@@ -371,7 +371,7 @@ Phone.API.RegisterServerEvent("groups:sendMessage", function(source, data)
     local success = DeductSimBalance(phone.getActiveSimId(), Config.BalanceSystem.smsCost)
     if not success then
       TriggerClientEvent("phone:notify", source, {
-        title = "Messages",
+        title = "Nachrichten",
         description = Config.BalanceSystem.insufficientBalanceMessage,
         type = "error"
       })

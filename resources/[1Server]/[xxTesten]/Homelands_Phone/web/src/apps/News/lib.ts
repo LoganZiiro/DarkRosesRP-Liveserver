@@ -158,7 +158,7 @@ const devSeed = (): INewsArticle[] => {
       title: "Großbrand im Industriegebiet – Gebiet weiträumig meiden",
       body: "Im Industriegebiet von El Burro Heights ist ein Großbrand ausgebrochen. Der Rettungsdienst und die Feuerwehr sind im Einsatz. Bitte meiden Sie das gesamte Areal und lassen Sie die Zufahrtsstraßen für Einsatzkräfte frei.",
       image: null, pinned: true,
-      authorName: "Dr. Sarah Klein", authorLabel: "Medical Center", authorColor: "rose",
+      authorName: "Dr. Sarah Klein", authorLabel: "Gesundheitszentrum", authorColor: "rose",
       createdAt: t - 1800, updatedAt: t - 1800, updatedBy: "Dr. Sarah Klein",
     },
     {
@@ -174,7 +174,7 @@ const devSeed = (): INewsArticle[] => {
       title: "Vollsperrung der Del Perro Freeway am Wochenende",
       body: "Aufgrund von Bauarbeiten wird die Del Perro Freeway zwischen Samstag und Sonntag voll gesperrt. Der Verkehr wird umgeleitet. Bitte planen Sie zusätzliche Fahrzeit ein.",
       image: null, pinned: false,
-      authorName: "Officer Reyes", authorLabel: "Los Santos Police Dept.", authorColor: "sky",
+      authorName: "Officer Reyes", authorLabel: "Polizei Los Santos", authorColor: "sky",
       createdAt: t - 40000, updatedAt: t - 40000, updatedBy: "Officer Reyes",
     },
   ];

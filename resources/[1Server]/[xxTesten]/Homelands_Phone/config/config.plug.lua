@@ -75,7 +75,7 @@ Config.Plug = {
   -- minAmount = kleinste Menge, die ein Kunde anfragt
   -- maxAmount = groesste Menge, die ein Kunde anfragt
   items = {
-    { name = "weed",         label = "Weed",         price = 120, minAmount = 1, maxAmount = 5 },
+    { name = "weed",         label = "Gras",         price = 120, minAmount = 1, maxAmount = 5 },
     { name = "coke",         label = "Koks",         price = 350, minAmount = 1, maxAmount = 3 },
     { name = "meth",         label = "Meth",         price = 280, minAmount = 1, maxAmount = 3 },
     { name = "opium",        label = "Opium",        price = 200, minAmount = 1, maxAmount = 4 },

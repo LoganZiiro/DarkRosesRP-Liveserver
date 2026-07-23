@@ -14,10 +14,10 @@ const FlightModeActive = () => {
     <AppTemplate className="px-10 py-10 flex gap-3 flex-col items-center justify-center">
       <FaPlane className="text-4xl" />
       <p className="text-center text-gray-300">
-        This app is disabled whilst <b>Flight Mode</b> is active.
+        Diese App ist deaktiviert, solange der <b>Flugmodus</b> aktiv ist.
       </p>
       <button onClick={disableFlightMode} className="btn-2 bg-orange-400">
-        Disable Flight Mode
+        Flugmodus deaktivieren
       </button>
     </AppTemplate>
   );

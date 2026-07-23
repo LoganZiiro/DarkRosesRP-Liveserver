@@ -36,7 +36,7 @@ Phone.API.RegisterServerEvent("phone:changePassword", function(source, oldPass, 
   if not account then return end
 
   if account.password ~= oldPass then
-    return 'Incorrect Password'
+    return Locales.incorrectPassword or 'Falsches Passwort'
   end
 
   account.password = newPass

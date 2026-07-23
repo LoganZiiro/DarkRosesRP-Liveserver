@@ -55,7 +55,7 @@ const MatchOverlay: FC<IMatchOverlay> = ({ match, onClose }) => {
             className="text-white text-5xl mb-8 select-none"
             style={{ fontFamily: "Pacifico, cursive" }}
           >
-            It's a Match!
+            Es ist ein Match!
           </motion.p>
 
           {/* Beide Profilbilder */}

@@ -101,7 +101,7 @@ Phone.API.RegisterServerEvent("phone:call", function(source, number)
   -- Ohne aktive SIM keine Anrufe
   if not phone.getNumber() then
     TriggerClientEvent("phone:notify", source, {
-      title = "Phone",
+      title = "Handy",
       description = Locales.simNoSim or "Keine aktive SIM-Karte",
       type = "error"
     })
@@ -118,7 +118,7 @@ Phone.API.RegisterServerEvent("phone:call", function(source, number)
     local balance = tonumber(phone.getSimBalance()) or 0
     if balance < Config.BalanceSystem.callCostPerMinute then
       TriggerClientEvent("phone:notify", source, {
-        title = "Phone",
+        title = "Handy",
         description = Config.BalanceSystem.insufficientBalanceMessage,
         type = "error"
       })
@@ -156,7 +156,7 @@ Phone.API.RegisterServerEvent("phone:call", function(source, number)
 
   local target = GetPlayerPhone(GetPlayerFromPhone(number))
   if target then
-    local calleeTitle = phone.settings.hideNumber and 'Unknown Number' or target.findContact(phone.getNumber()).name
+    local calleeTitle = phone.settings.hideNumber and 'Unbekannte Nummer' or target.findContact(phone.getNumber()).name
     if routeLabel then
       -- Leitstellen-Mitarbeiter sieht, dass der Anruf ueber die Firmen-Nummer kommt
       calleeTitle = routeLabel .. " · " .. calleeTitle
@@ -339,7 +339,7 @@ function StartCallBilling(callid, call)
             local callerSrc = GetPlayerFromIdentifier(CallTimers[callid].callerIdentifier)
             if callerSrc then
               TriggerClientEvent("phone:notify", callerSrc, {
-                title = "Phone",
+                title = "Handy",
                 description = string.format(Config.BalanceSystem.balanceDeductedMessage, cost),
                 type = "info"
               })
@@ -347,8 +347,8 @@ function StartCallBilling(callid, call)
               -- Check if balance is low
               if newBalance < Config.BalanceSystem.lowBalanceWarning then
                 TriggerClientEvent("phone:notify", callerSrc, {
-                  title = "Phone",
-                  description = "Low balance warning",
+                  title = "Handy",
+                  description = "Guthaben ist bald aufgebraucht",
                   type = "warning"
                 })
               end
@@ -358,7 +358,7 @@ function StartCallBilling(callid, call)
             local callerSrc = GetPlayerFromIdentifier(CallTimers[callid].callerIdentifier)
             if callerSrc then
               TriggerClientEvent("phone:notify", callerSrc, {
-                title = "Phone",
+                title = "Handy",
                 description = Config.BalanceSystem.callEndedDueToBalanceMessage,
                 type = "error"
               })
@@ -599,7 +599,7 @@ Phone.API.RegisterServerEvent("phone:addParticipant", function(source, callid, p
     local targetPhone = GetPlayerPhone(targetPlayer)
     TriggerClientEvent("phone:call", targetPlayer, { 
       app = "phone", 
-      title = "Group Call", 
+      title = "Gruppenanruf",
       incoming = true, 
       CallID = callid,
       isGroupCall = true 
@@ -631,8 +631,8 @@ function FinishCallBilling(callid)
     local callerSrc = GetPlayerFromIdentifier(timer.callerIdentifier)
     if callerSrc then
       TriggerClientEvent("phone:notify", callerSrc, {
-        title = "Phone",
-        description = string.format("Call ended. Total cost: $%.2f (%d minutes)", minutes * Config.BalanceSystem.callCostPerMinute, minutes),
+        title = "Handy",
+        description = string.format("Anruf beendet. Gesamtkosten: $%.2f (%d Minuten)", minutes * Config.BalanceSystem.callCostPerMinute, minutes),
         type = "info"
       })
     end
@@ -648,7 +648,7 @@ function GetCallHistory(phone)
   for k, v in pairs(callHistory) do
     local contact = phone.findContact(v.number)
     if v.hidden then
-      contact.name = 'Unknown Number'
+      contact.name = 'Unbekannte Nummer'
     end
     formattedCalls[#formattedCalls + 1] = {
       id = v.id,

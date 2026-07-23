@@ -193,7 +193,7 @@ const Editor: FC<IPageElement> = ({ setPage, args }) => {
           onClick={() => setFeatured((f) => !f)}
           className="w-full flex items-center justify-between rounded-xl bg-black/5 dark:bg-white/5 px-4 py-3"
         >
-          <span className="text-sm font-medium">🔴 Als Breaking News markieren</span>
+          <span className="text-sm font-medium">🔴 Als Eilmeldung markieren</span>
           <span
             className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
               featured ? "bg-red-500" : "bg-black/20 dark:bg-white/20"

@@ -33,7 +33,7 @@ const Notification = ({
   data,
 }: INotification) => {
   const { removeNotification } = useNotifications();
-  const { animations, volume, locked } = useCore();
+  const { animations, volume, locked, locales } = useCore();
   const navigate = useNavigate();
 
   const onClick = () => {
@@ -83,7 +83,7 @@ const Notification = ({
             <p className="text-ellipsis w-full overflow-hidden">{title}</p>
           </div>
           <p className="text-sm absolute right-0 top-0 opacity-80 font-normal">
-            just now
+            {locales?.justNow || "gerade eben"}
           </p>
         </div>
         <div className="w-full relative overflow-hidden">

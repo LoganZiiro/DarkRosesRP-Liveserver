@@ -77,7 +77,7 @@ const HomePage: FC<IPageElement> = ({ setPage }) => {
     <AppTemplate className="px-4 pt-10 pb-6 flex flex-col">
       <AppHeader className="flex justify-between items-start mb-3">
         <div>
-          <h1 className="text-3xl font-bold leading-none">News</h1>
+          <h1 className="text-3xl font-bold leading-none">Meldungen</h1>
           <p className="text-xs text-zinc-400 font-normal mt-1">
             {state.canEdit && state.editorLabel ? (
               <span className={`inline-flex items-center gap-1 ${accentOf(state.editorColor).text}`}>
@@ -104,7 +104,7 @@ const HomePage: FC<IPageElement> = ({ setPage }) => {
           Alle
         </TabButton>
         <TabButton active={tab === "news"} onClick={() => setTab("news")}>
-          News
+          Meldungen
         </TabButton>
         <TabButton active={tab === "warning"} onClick={() => setTab("warning")}>
           <span className="inline-flex items-center gap-1">

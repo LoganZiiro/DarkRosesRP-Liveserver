@@ -135,7 +135,7 @@ const Wallet = () => {
               &#9670;
             </span>
             <span className="font-mono text-lg tracking-[0.3em] text-white">
-              WALLET
+              GELDBÖRSE
             </span>
           </div>
           {cfg && (

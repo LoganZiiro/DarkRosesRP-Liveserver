@@ -25,19 +25,19 @@ export const PicModal: FC<IPicModal> = ({ takePic, selectPic }) => {
   return (
     <div>
       <button className="btn mb-2" onClick={takePic}>
-        Take Picture
+        Foto aufnehmen
       </button>
 
       <form onSubmit={handleCustomImg} className="flex gap-1">
         <input
           name="img"
           className="w-full rounded-sm !bg-opacity-5 bg-black dark:bg-white p-1 text-zinc-900 dark:text-white px-2 dark:placeholder:text-white placeholder:!text-opacity-30 focus:ring-2 focus:bg-opacity-10 hover:bg-opacity-10 transition-all ring-blue-400 outline-none font-medium"
-          placeholder="Custom Image .(png|jpeg|gif)"
+          placeholder="Eigenes Bild .(png|jpeg|gif)"
           type="url"
           required
         />
         <button className="btn !w-fit" type="submit">
-          Use
+          Verwenden
         </button>
       </form>
 
@@ -59,7 +59,7 @@ export const PicModal: FC<IPicModal> = ({ takePic, selectPic }) => {
           </div>
         </>
       ) : (
-        <div className="text-center mt-2">No Photos Found</div>
+        <div className="text-center mt-2">Keine Fotos gefunden</div>
       )}
     </div>
   );

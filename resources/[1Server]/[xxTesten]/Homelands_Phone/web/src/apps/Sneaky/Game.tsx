@@ -437,7 +437,7 @@ const Game: FC<IGame> = ({ best, onGameOver, onExit }) => {
         >
           <div className="w-full bg-zinc-900 bg-opacity-90 rounded-2xl p-5 text-white text-center shadow-xl">
             <span className="text-lg font-semibold opacity-80">
-              {deathBySaw ? "🪚 Vom Sägeblatt erwischt!" : "Game Over"}
+              {deathBySaw ? "🪚 Vom Sägeblatt erwischt!" : "Spiel vorbei"}
             </span>
             <div className="text-6xl font-bold my-3">{score}</div>
             {score > best ? (
@@ -456,7 +456,7 @@ const Game: FC<IGame> = ({ best, onGameOver, onExit }) => {
               onClick={() => onExit()}
               className="w-full py-3 rounded-xl bg-white bg-opacity-10 hover:bg-opacity-20 transition-colors font-semibold flex items-center justify-center gap-2"
             >
-              <FiAward /> Leaderboard
+              <FiAward /> Bestenliste
             </button>
           </div>
         </motion.div>

@@ -168,8 +168,8 @@ Phone.API.RegisterServerEvent('phone:updateScale', function(source, scale)
 end)
 
 function GetPlayerName(source)
-  local firstName = "Unknown"
-  local lastName = "Player"
+  local firstName = "Unbekannt"
+  local lastName = "Spieler"
   
   if Config.UsingESX then
     local xPlayer = ESX.GetPlayerFromId(source)
@@ -182,8 +182,8 @@ function GetPlayerName(source)
         ["@identifier"] = identifier
       }, function(result)
         if result[1] then
-          firstName = result[1].firstname or "Unknown"
-          lastName = result[1].lastname or "Player"
+          firstName = result[1].firstname or "Unbekannt"
+          lastName = result[1].lastname or "Spieler"
         end
         p:resolve()
       end)

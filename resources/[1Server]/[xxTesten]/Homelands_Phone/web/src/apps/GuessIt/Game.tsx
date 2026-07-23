@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { FC, useEffect, useRef, useState } from "react";
-import { FiAward, FiChevronLeft, FiDelete, FiRefreshCw } from "react-icons/fi";
+import { FiAward, FiChevronLeft, FiCornerDownLeft, FiDelete, FiRefreshCw } from "react-icons/fi";
 import { post } from "../../lib/post";
 import { GuessItData } from ".";
 
@@ -305,7 +305,7 @@ const Game: FC<IGame> = ({ onData, onExit, onBoard }) => {
                   className={`${special ? "flex-[1.6]" : "flex-1"} h-11 rounded-md font-bold text-sm flex items-center justify-center transition-colors active:bg-opacity-30 ${color}`}
                 >
                   {key === "ENTER" ? (
-                    <span className="text-[0.6rem]">ENTER</span>
+                    <FiCornerDownLeft />
                   ) : key === "BACK" ? (
                     <FiDelete />
                   ) : (
@@ -377,7 +377,7 @@ const Game: FC<IGame> = ({ onData, onExit, onBoard }) => {
                 onClick={onBoard}
                 className="w-full py-2.5 mt-2 rounded-xl bg-white bg-opacity-10 hover:bg-opacity-20 transition-colors font-semibold flex items-center justify-center gap-2"
               >
-                <FiAward /> Leaderboard
+                <FiAward /> Bestenliste
               </button>
             </motion.div>
           </motion.div>

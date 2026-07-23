@@ -161,4 +161,4 @@ end
 -- Oeffnen-Taste: Handy oeffnen. Ist das Handy ausgeschaltet (Config.PowerSystem),
 -- faehrt es mit schwarzem Power-Screen heraus (Einschalt-Button, siehe OpenPhone
 -- + apps/power/cl_power.lua + web/src/components/PowerScreen.tsx).
-RegisterKeyMapping("phone", "Phone", "keyboard", Config.OpenKey)
+RegisterKeyMapping("phone", "Handy", "keyboard", Config.OpenKey)

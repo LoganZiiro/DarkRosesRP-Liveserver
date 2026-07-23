@@ -225,10 +225,10 @@ const DEV_CATEGORIES: ICategory[] = [
 const DEV_BUSINESSES: (IBusinessSummary & Partial<IBusinessDetail>)[] = [
   {
     id: "police",
-    label: "Police Department",
+    label: "Polizei",
     category: "fraktion",
     color: "blue",
-    description: "Das Police Department von Los Santos. Wir sind rund um die Uhr für eure Sicherheit im Einsatz.",
+    description: "Die Polizei von Los Santos. Wir sind rund um die Uhr für eure Sicherheit im Einsatz.",
     number: "police",
     email: "leitstelle@police.ls",
     address: "Mission Row, Los Santos",
@@ -240,10 +240,10 @@ const DEV_BUSINESSES: (IBusinessSummary & Partial<IBusinessDetail>)[] = [
   },
   {
     id: "medic",
-    label: "Medical Department",
+    label: "Rettungsdienst",
     category: "fraktion",
     color: "red",
-    description: "Das Medical Department kümmert sich um alle medizinischen Notfälle in Los Santos.",
+    description: "Der Rettungsdienst kümmert sich um alle medizinischen Notfälle in Los Santos.",
     number: "medic",
     email: "leitstelle@medic.ls",
     address: "Pillbox Hill Medical Center",

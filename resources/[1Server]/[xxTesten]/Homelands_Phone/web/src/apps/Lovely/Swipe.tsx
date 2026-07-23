@@ -271,19 +271,19 @@ const Card: FC<ICard> = ({
         style={{ opacity: likeOpacity }}
         className="absolute top-6 left-4 border-4 border-emerald-400 text-emerald-400 text-3xl font-bold px-3 py-1 rounded-lg -rotate-[15deg] select-none"
       >
-        LIKE
+        MAG ICH
       </motion.div>
       <motion.div
         style={{ opacity: nopeOpacity }}
         className="absolute top-6 right-4 border-4 border-red-500 text-red-500 text-3xl font-bold px-3 py-1 rounded-lg rotate-[15deg] select-none"
       >
-        NOPE
+        NEIN
       </motion.div>
       <motion.div
         style={{ opacity: superOpacity }}
         className="absolute bottom-24 left-1/2 -translate-x-1/2 border-4 border-sky-400 text-sky-400 text-2xl font-bold px-3 py-1 rounded-lg -rotate-[10deg] select-none whitespace-nowrap"
       >
-        SUPER LIKE
+        SUPER-LIKE
       </motion.div>
     </motion.div>
   );

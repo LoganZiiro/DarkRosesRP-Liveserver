@@ -708,44 +708,60 @@ local function PickFreeDutyMember(bizId, callerSource)
   return nil
 end
 
+-- Anruf an das EmergencyDispatch-Script uebergeben (Tablet oeffnen / Notruf absetzen)
+local function DispatchToEmergency(source, callerPhone, dispatchJob)
+  local ED = CFG.emergencyDispatch or {}
+  local callerNumber = callerPhone.getNumber() or "Unbekannt"
+
+  if ED.createCall and dispatchJob then
+    local ped = GetPlayerPed(source)
+    local coords = ped and GetEntityCoords(ped) or nil
+    local message = string.format(ED.message or "Telefonischer Notruf von %s", callerNumber)
+    TriggerEvent('emergencydispatch:emergencycall:new', dispatchJob, message, coords, true)
+  end
+
+  if ED.openTablet then
+    TriggerClientEvent("business:openDispatchTablet", source)
+  else
+    TriggerClientEvent("phone:notify", source, {
+      title = "Notruf",
+      description = "Dein Notruf wurde an die Leitstelle übermittelt.",
+      type = "success"
+    })
+  end
+end
+
 function BusinessRouteCall(source, callerPhone, number)
   if not CFG.enabled then return nil end
 
-  -- 1) EmergencyDispatch: Anruf geht direkt an das Dispatch-Script
   local ED = CFG.emergencyDispatch
-  if ED and ED.enabled and ED.contacts and ED.contacts[tostring(number)] then
-    local dispatchJob = ED.contacts[tostring(number)]
-    local callerNumber = callerPhone.getNumber() or "Unbekannt"
+  local edEnabled = ED and ED.enabled
 
-    if ED.createCall then
-      local ped = GetPlayerPed(source)
-      local coords = ped and GetEntityCoords(ped) or nil
-      local message = string.format(ED.message or "Telefonischer Notruf von %s", callerNumber)
-      TriggerEvent('emergencydispatch:emergencycall:new', dispatchJob, message, coords, true)
+  -- Nummer gehoert zu einem Business: PRO BUSINESS entscheiden
+  local biz = findBusinessByNumber(number)
+  if biz then
+    -- a) Dieses Business nutzt EmergencyDispatch (useEmergencyDispatch = true)
+    if edEnabled and biz.useEmergencyDispatch then
+      local dispatchJob = biz.dispatchJob or (ED.contacts and ED.contacts[tostring(number)]) or biz.job
+      DispatchToEmergency(source, callerPhone, dispatchJob)
+      return false
     end
 
-    if ED.openTablet then
-      TriggerClientEvent("business:openDispatchTablet", source)
-    else
-      TriggerClientEvent("phone:notify", source, {
-        title = "Notruf",
-        description = "Dein Notruf wurde an die Leitstelle übermittelt.",
-        type = "success"
-      })
-    end
-
-    return false
-  end
-
-  -- 2) Besetzte Leitstelle: Anruf klingelt beim Leitstellen-Mitarbeiter
-  if CFG.callRouting and CFG.callRouting.enabled then
-    local biz = findBusinessByNumber(number)
-    if biz then
+    -- b) Standard: besetzte Leitstelle klingelt in der Business-App
+    if CFG.callRouting and CFG.callRouting.enabled then
       local targetNumber = PickFreeDutyMember(biz.id, source)
       if targetNumber then
         return { number = targetNumber, label = biz.label }
       end
     end
+
+    return nil
+  end
+
+  -- Standard-Kontakt ohne Business-Profil: optional an EmergencyDispatch
+  if edEnabled and ED.contacts and ED.contacts[tostring(number)] then
+    DispatchToEmergency(source, callerPhone, ED.contacts[tostring(number)])
+    return false
   end
 
   return nil

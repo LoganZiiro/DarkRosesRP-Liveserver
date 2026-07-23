@@ -460,7 +460,7 @@ const OrderModal: FC<{
               </span>
             </div>
             <div className="flex justify-between font-mono text-[11px] mb-3">
-              <span className="text-zinc-500">Wallet</span>
+              <span className="text-zinc-500">Guthaben</span>
               <span className={total > balance ? "text-red-400" : "text-zinc-300"}>
                 {fmtCoins(balance)} {cfg.coinSymbol}
               </span>

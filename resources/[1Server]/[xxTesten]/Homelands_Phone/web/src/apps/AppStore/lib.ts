@@ -27,7 +27,7 @@ export const getPrice = (app: IStoreApp) => Number(app.price) || 0;
 export const isGame = (app: IStoreApp) => app.category === "game";
 
 export const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat("en-US", {
+  new Intl.NumberFormat("de-DE", {
     style: "currency",
     currency: "USD",
   }).format(amount);

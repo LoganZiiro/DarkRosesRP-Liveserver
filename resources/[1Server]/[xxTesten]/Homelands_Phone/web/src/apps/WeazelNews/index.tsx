@@ -178,7 +178,7 @@ const HeroCard: FC<{
     <div className="absolute inset-x-0 bottom-0 p-3.5 flex flex-col gap-1.5">
       <div className="flex items-center gap-1.5">
         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white inline-flex items-center gap-1">
-          🔴 BREAKING
+          🔴 EILMELDUNG
         </span>
         {categoryLabel && (
           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-sm">

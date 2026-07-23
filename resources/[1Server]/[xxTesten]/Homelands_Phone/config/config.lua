@@ -41,8 +41,8 @@ Config.VoicemailZiplineFolderId = "cmg2chroj001901mtc48brlek"
 -- number = QB/ESX Job Name
 Config.DefaultContacts = {
   { name = "Mailbox", number = "mailbox" },
-  { name = "Police", number = "police" },
-  { name = "Medic", number = "medic" }
+  { name = "Polizei", number = "police" },
+  { name = "Rettungsdienst", number = "medic" }
 }
 
 -- Kontakt-Freigabe (AirDrop-Stil)
@@ -99,9 +99,9 @@ Config.BalanceSystem = {
   
   -- Notifications
   lowBalanceWarning = 20.0, -- warn when balance is below this amount
-  insufficientBalanceMessage = "Insufficient balance",
-  callEndedDueToBalanceMessage = "Call ended - insufficient balance",
-  balanceDeductedMessage = "Balance deducted: $%s"
+  insufficientBalanceMessage = "Nicht genug Guthaben",
+  callEndedDueToBalanceMessage = "Anruf beendet - nicht genug Guthaben",
+  balanceDeductedMessage = "Guthaben abgebucht: $%s"
 }
 
 -- Prepaid-SIM-System

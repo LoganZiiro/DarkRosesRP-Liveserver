@@ -283,7 +283,7 @@ Phone.API.RegisterServerEvent("wallet:send", function(src, toAddress, coins)
   if targetSrc then
     TriggerClientEvent("phone:notify", targetSrc, {
       app = "wallet",
-      title = "Wallet",
+      title = "Geldbörse",
       content = ("%s %s erhalten"):format(CryptoFormat(coins), CFG.coinSymbol),
       sound = "notify.mp3"
     })

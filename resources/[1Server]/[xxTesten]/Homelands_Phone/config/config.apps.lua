@@ -9,32 +9,32 @@
 Config.Apps = {
   {
     id = "phone",
-    name = "Phone",
+    name = "Handy",
     default = true
   },
   {
     id = "contacts",
-    name = "Contacts",
+    name = "Kontakte",
     default = true
   },
   {
     id = "messages",
-    name = "Messages",
+    name = "Nachrichten",
     default = true
   },
   {
     id = "settings",
-    name = "Settings",
+    name = "Einstellungen",
     default = true
   },
   {
     id = "camera",
-    name = "Camera",
+    name = "Kamera",
     default = true
   },
   {
     id = "gallery",
-    name = "Gallery",
+    name = "Galerie",
     default = true
   },
   {
@@ -53,22 +53,22 @@ Config.Apps = {
   },
   {
     id = "notes",
-    name = "Notes",
+    name = "Notizen",
     default = true,
   },
   {
     id = "news",
-    name = "News",
+    name = "Meldungen",
     default = true,
   },
   {
     id = "calculator",
-    name = "Calculator",
+    name = "Taschenrechner",
     default = true,
   },
   {
     id = "business",
-    name = "Business",
+    name = "Unternehmen",
     default = true,
   },
 
@@ -122,7 +122,7 @@ Config.Apps = {
     category = "game",
     price = 0,
     publisher = "QuantumOS Games",
-    description = "Stapel die Kreise so hoch wie möglich! Klicke im richtigen Moment – der Überstand wird abgeschnitten und dein Kreis wird immer kleiner. Perfekte Treffer bringen ihn zurück. Miss dich im Leaderboard mit ganz Los Santos!",
+    description = "Stapel die Kreise so hoch wie möglich! Klicke im richtigen Moment – der Überstand wird abgeschnitten und dein Kreis wird immer kleiner. Perfekte Treffer bringen ihn zurück. Miss dich in der Bestenliste mit ganz Los Santos!",
   },
   {
     id = "sneaky",
@@ -131,7 +131,7 @@ Config.Apps = {
     category = "game",
     price = 0,
     publisher = "QuantumOS Games",
-    description = "Der Klassiker mit Biss! Steuere deine Schlange, sammle Futter und werde immer länger. Vorsicht vor den Kreissägeblättern – ein Treffer bedeutet Game Over. Miss dich im Leaderboard mit ganz Los Santos!",
+    description = "Der Klassiker mit Biss! Steuere deine Schlange, sammle Futter und werde immer länger. Vorsicht vor den Kreissägeblättern – ein Treffer beendet das Spiel. Miss dich in der Bestenliste mit ganz Los Santos!",
   },
   {
     id = "guessit",
@@ -140,7 +140,7 @@ Config.Apps = {
     category = "game",
     price = 0,
     publisher = "QuantumOS Games",
-    description = "Errate das geheime Wort mit 5 Buchstaben in nur sechs Versuchen! Grün bedeutet richtiger Buchstabe am richtigen Platz, Gelb bedeutet richtiger Buchstabe am falschen Platz. Je weniger Versuche, desto mehr Punkte – miss dich im Leaderboard mit ganz Los Santos!",
+    description = "Errate das geheime Wort mit 5 Buchstaben in nur sechs Versuchen! Grün bedeutet richtiger Buchstabe am richtigen Platz, Gelb bedeutet richtiger Buchstabe am falschen Platz. Je weniger Versuche, desto mehr Punkte – miss dich in der Bestenliste mit ganz Los Santos!",
   },
   {
     id = "needit",

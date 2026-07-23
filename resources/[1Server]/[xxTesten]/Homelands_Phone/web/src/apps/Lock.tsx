@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { de } from "date-fns/locale";
 import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 import { FaCamera, FaPhone } from "react-icons/fa";
@@ -46,7 +47,7 @@ const Lock = () => {
       <div className="text-center">
         <div className="text-[75px]">{date && format(date, "HH:mm")}</div>
         <div className="text-xl font-normal">
-          {date && format(date, "EEEE d MMMM")}
+          {date && format(date, "EEEE, d. MMMM", { locale: de })}
         </div>
       </div>
       <div

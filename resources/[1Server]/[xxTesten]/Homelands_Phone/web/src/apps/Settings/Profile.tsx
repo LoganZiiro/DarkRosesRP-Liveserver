@@ -152,17 +152,17 @@ const Profile: FC<IPageElement> = ({ setPage }) => {
             <Splitter className="w-full my-1" />
             
             <div className="flex justify-between w-full py-1 px-3">
-              <p>{locales?.balance || "Balance"}</p>
+              <p>{locales?.balance || "Guthaben"}</p>
               <p className="font-normal opacity-80">${profile?.balance?.toFixed(2) || "0.00"}</p>
             </div>
 
             <div className="flex justify-between w-full py-1 px-3 text-sm opacity-60">
-              <p>{locales?.callCost || "Call cost"}</p>
+              <p>{locales?.callCost || "Anrufkosten"}</p>
               <p className="font-normal">${profile?.balanceConfig?.callCostPerMinute?.toFixed(2) || "0.00"}/min</p>
             </div>
 
             <div className="flex justify-between w-full py-1 px-3 text-sm opacity-60">
-              <p>{locales?.smsCost || "SMS cost"}</p>
+              <p>{locales?.smsCost || "SMS Kosten"}</p>
               <p className="font-normal">${profile?.balanceConfig?.smsCost?.toFixed(2) || "0.00"}</p>
             </div>
           </>

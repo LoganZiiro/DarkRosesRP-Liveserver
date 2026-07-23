@@ -66,7 +66,7 @@ export function timeAgo(ts?: number, justNow = "gerade eben"): string {
   if (diff < 3600) return `vor ${Math.floor(diff / 60)} Min.`;
   if (diff < 86400) return `vor ${Math.floor(diff / 3600)} Std.`;
   if (diff < 604800) return `vor ${Math.floor(diff / 86400)} T.`;
-  return new Date(ts * 1000).toLocaleDateString();
+  return new Date(ts * 1000).toLocaleDateString("de-DE");
 }
 
 /* -------------------------------------------------------------------------- */

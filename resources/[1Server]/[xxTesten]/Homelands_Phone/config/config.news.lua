@@ -15,8 +15,8 @@ Config.News = {
   --   color    = Akzentfarbe des Beitrags (blue|red|amber|emerald|violet|sky|rose|zinc)
   editors = {
     { job = "government", minGrade = 0, label = "Regierung Los Santos", color = "blue" },
-    { job = "police",     minGrade = 3, label = "Los Santos Police Dept.", color = "sky" },
-    { job = "ambulance",  minGrade = 4, label = "Medical Center", color = "rose" },
+    { job = "police",     minGrade = 3, label = "Polizei Los Santos", color = "sky" },
+    { job = "ambulance",  minGrade = 4, label = "Rettungsdienst", color = "rose" },
     { job = "doj",        minGrade = 0, label = "Justizministerium", color = "violet" },
   },
 

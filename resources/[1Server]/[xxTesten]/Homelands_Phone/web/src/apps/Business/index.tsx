@@ -68,7 +68,7 @@ const HomePage: FC<IPageElement> = ({ setPage }) => {
     <AppTemplate className="px-4 pt-10 pb-6 flex flex-col">
       <AppHeader className="flex justify-between items-start mb-3">
         <div>
-          <h1 className="text-3xl font-bold leading-none">Business</h1>
+          <h1 className="text-3xl font-bold leading-none">Unternehmen</h1>
           <p className="text-xs text-zinc-400 font-normal mt-1">
             {state.businesses.length} Unternehmen in Los Santos
           </p>
