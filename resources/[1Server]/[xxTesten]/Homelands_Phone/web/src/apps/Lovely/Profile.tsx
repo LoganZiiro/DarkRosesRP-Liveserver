@@ -8,7 +8,10 @@ import { useLovely } from "./index";
 const Profile = () => {
   const { profile, setProfile, setPage } = useLovely();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [toast, setToast] = useState("");
 
   if (!profile) return null;
 
@@ -29,6 +32,20 @@ const Profile = () => {
     await post("lovely:deleteProfile").catch(() => {});
     setProfile(null);
     setPage({ page: "onboarding" });
+  };
+
+  const resetSwipes = async () => {
+    if (resetting) return;
+    setResetting(true);
+
+    const result = await post("lovely:resetSwipes").catch(() => false);
+
+    setResetting(false);
+    setConfirmReset(false);
+    if (result) {
+      setToast("Swipes zurückgesetzt ✅");
+      setTimeout(() => setToast(""), 2500);
+    }
   };
 
   return (
@@ -139,12 +156,40 @@ const Profile = () => {
 
       <Splitter className="!my-4" />
 
+      <button onClick={() => setConfirmReset(true)} className="btn">
+        Swipes zurücksetzen
+      </button>
+      <p className="text-[0.65rem] opacity-40 font-normal mt-1.5 px-1 text-center">
+        Bereits gelikte oder abgelehnte Profile erscheinen wieder in deinem
+        Stapel. Matches & Chats bleiben erhalten.
+      </p>
+
       <button
         onClick={() => setConfirmDelete(true)}
-        className="btn !text-red-500"
+        className="btn !text-red-500 mt-3"
       >
         Profil löschen
       </button>
+
+      <Modal isOpen={confirmReset} close={() => setConfirmReset(false)}>
+        <div className="grid gap-2">
+          <p className="text-sm font-normal text-center">
+            Alle deine bisherigen Likes & Ablehnungen (außer bei bestehenden
+            Matches) werden gelöscht. Die Profile erscheinen danach wieder in
+            deinem Stapel. Fortfahren?
+          </p>
+          <button
+            onClick={resetSwipes}
+            disabled={resetting}
+            className={`btn-2 ${GRADIENT} text-white disabled:opacity-50`}
+          >
+            Ja, zurücksetzen
+          </button>
+          <button onClick={() => setConfirmReset(false)} className="btn">
+            Abbrechen
+          </button>
+        </div>
+      </Modal>
 
       <Modal isOpen={confirmDelete} close={() => setConfirmDelete(false)}>
         <div className="grid gap-2">
@@ -163,6 +208,12 @@ const Profile = () => {
           </button>
         </div>
       </Modal>
+
+      {toast && (
+        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-full bg-black bg-opacity-80 text-white text-xs whitespace-nowrap">
+          {toast}
+        </div>
+      )}
     </div>
   );
 };

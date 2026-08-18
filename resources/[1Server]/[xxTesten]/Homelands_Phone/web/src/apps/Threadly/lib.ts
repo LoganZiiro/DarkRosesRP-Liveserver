@@ -6,7 +6,9 @@ export interface TUser {
   display_name?: string;
   avatar?: string;
   banner?: string;
+  bio?: string;
   verified: boolean;
+  notify_new_posts?: boolean;
 }
 
 export interface TPost {

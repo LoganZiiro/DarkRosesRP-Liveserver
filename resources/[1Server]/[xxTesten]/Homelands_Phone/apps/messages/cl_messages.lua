@@ -73,3 +73,11 @@ RegisterNUICallback("setWallpaper", function(data, cb)
   Phone.API.TriggerServerEvent("messages:setWallpaper", data)
   cb("OK")
 end)
+
+-- GPS-Marker auf einen per SMS geteilten Standort setzen
+RegisterNUICallback("setWaypoint", function(data, cb)
+  if data.coords and data.coords.x and data.coords.y then
+    SetNewWaypoint(data.coords.x + 0.0, data.coords.y + 0.0)
+  end
+  cb(true)
+end)

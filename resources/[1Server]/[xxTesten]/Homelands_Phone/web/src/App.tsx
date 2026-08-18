@@ -464,6 +464,23 @@ const App = () => {
       }
   };
 
+  // CEF hinkt beim Geraete-Wechsel (Tablet <-> Handy) manchmal einen Frame
+  // hinterher: Breite/Hoehe und right/bottom springen ohne Animation auf die
+  // neuen Werte, aber der gerenderte Rahmen bleibt bis zur naechsten Interaktion
+  // an der alten Position stehen ("verschoben", bis man z.B. wischt). Erzwingt
+  // hier sofort einen Reflow, damit CEF den Rahmen direkt neu positioniert.
+  useEffect(() => {
+    const el = phoneRef.current;
+    if (!el) return;
+    void el.offsetHeight;
+    // Zweiter Reflow im naechsten Frame als Absicherung, falls der erste zu
+    // frueh kam (z.B. bevor framer-motion seine eigenen Styles im selben
+    // Tick angewendet hat)
+    requestAnimationFrame(() => {
+      void el.offsetHeight;
+    });
+  }, [device]);
+
   useEffect(() => {
     window.addEventListener("keyup", keyListener);
     return () => {

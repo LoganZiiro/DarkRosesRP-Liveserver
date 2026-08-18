@@ -47,6 +47,10 @@ RegisterNUICallback("lovely:deleteProfile", function(data, cb)
   cb(Phone.API.TriggerServerEvent("lovely:deleteProfile"))
 end)
 
+RegisterNUICallback("lovely:resetSwipes", function(data, cb)
+  cb(Phone.API.TriggerServerEvent("lovely:resetSwipes"))
+end)
+
 -- Swipe-Deck
 RegisterNUICallback("lovely:getDeck", function(data, cb)
   cb(Phone.API.TriggerServerEvent("lovely:getDeck"))

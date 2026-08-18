@@ -11,7 +11,7 @@
     },
     {
       "name": "phone-web-portable",
-      "runtimeExecutable": "C:\\Users\\yvesk\\AppData\\Local\\Temp\\claude\\D--Gitrhub-DarkRosesRP-Liveserver-resources--1Server---xxTesten--Homelands-Phone\\352131c7-cd61-423a-8eb6-986425e853b9\\scratchpad\\node-v20.18.1-win-x64\\node.exe",
+      "runtimeExecutable": "C:\\Users\\yvesk\\AppData\\Local\\Temp\\claude\\D--Gitrhub-DarkRosesRP-Liveserver-resources--1Server---xxTesten--Homelands-Phone\\566358b0-5bfe-451d-983a-e886a5be069b\\scratchpad\\node-v20.18.1-win-x64\\node.exe",
       "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "3010"],
       "cwd": "web",
       "port": 3010,

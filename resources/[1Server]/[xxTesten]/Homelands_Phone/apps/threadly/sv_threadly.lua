@@ -65,7 +65,8 @@ local function formatAccount(dbAccount)
     avatar = dbAccount.avatar,
     banner = dbAccount.banner,
     bio = dbAccount.bio,
-    verified = dbAccount.verified == 1
+    verified = dbAccount.verified == 1,
+    notify_new_posts = dbAccount.notify_new_posts ~= 0
   }
 end
 
@@ -357,11 +358,19 @@ Phone.API.RegisterServerEvent("threadly:updateProfile", function(src, data)
   if banner == "" then banner = nil end
   local bio = data.bio
 
-  dbExecute("UPDATE homelands_threadly_accounts SET display_name = @display_name, avatar = @avatar, banner = @banner, bio = @bio WHERE id = @id", {
+  -- Nur aendern, wenn explizit mitgeschickt (verhindert versehentliches
+  -- Zuruecksetzen beim normalen Profil-Speichern, das dieses Feld nicht kennt)
+  local notifyPosts = dbAccount.notify_new_posts
+  if data.notify_new_posts ~= nil then
+    notifyPosts = (data.notify_new_posts == true or data.notify_new_posts == 1) and 1 or 0
+  end
+
+  dbExecute("UPDATE homelands_threadly_accounts SET display_name = @display_name, avatar = @avatar, banner = @banner, bio = @bio, notify_new_posts = @notify_new_posts WHERE id = @id", {
     ["@display_name"] = displayName,
     ["@avatar"] = avatar,
     ["@banner"] = banner,
     ["@bio"] = bio,
+    ["@notify_new_posts"] = notifyPosts,
     ["@id"] = dbAccount.id
   })
 
@@ -370,6 +379,7 @@ Phone.API.RegisterServerEvent("threadly:updateProfile", function(src, data)
   account.avatar = avatar
   account.banner = banner
   account.bio = bio
+  account.notify_new_posts = notifyPosts ~= 0
   phone.setAccount("threadly", account)
 
   broadcastRefresh("feed")
@@ -558,6 +568,17 @@ Phone.API.RegisterServerEvent("threadly:createPost", function(src, data)
     ["@content"] = content,
     ["@images"] = json.encode(images)
   })
+
+  -- Follower benachrichtigen (nur die, die neue Beitraege nicht deaktiviert haben)
+  local followers = dbFetchAll([[
+    SELECT a.username FROM homelands_threadly_follows f
+    JOIN homelands_threadly_accounts a ON f.follower_id = a.id
+    WHERE f.following_id = @user_id AND a.notify_new_posts = 1
+  ]], { ["@user_id"] = dbAccount.id })
+
+  for _, follower in ipairs(followers) do
+    notifyAccount(follower.username, "@" .. dbAccount.username, "hat einen neuen Beitrag veröffentlicht", true)
+  end
 
   notifyMentions(content, dbAccount.username)
   broadcastRefresh("feed")

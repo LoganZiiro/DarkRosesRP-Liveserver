@@ -2,7 +2,7 @@ fx_version "cerulean"
 game { "gta5" }
 lua54 'yes'
 
-version "1.0.1"
+version "1.0.3"
 author "Homelands"
 description "Homelands Phone for FiveM"
 

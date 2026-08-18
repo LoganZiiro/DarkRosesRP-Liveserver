@@ -64,7 +64,8 @@ local function formatAccount(dbAccount)
     display_name = dbAccount.display_name,
     avatar = dbAccount.avatar,
     bio = dbAccount.bio,
-    verified = dbAccount.verified == 1
+    verified = dbAccount.verified == 1,
+    notify_new_posts = dbAccount.notify_new_posts ~= 0
   }
 end
 
@@ -337,10 +338,18 @@ Phone.API.RegisterServerEvent("spotlight:updateProfile", function(src, data)
   if avatar == "" then avatar = nil end
   local bio = data.bio
 
-  dbExecute("UPDATE homelands_spotlight_accounts SET display_name = @display_name, avatar = @avatar, bio = @bio WHERE id = @id", {
+  -- Nur aendern, wenn explizit mitgeschickt (verhindert versehentliches
+  -- Zuruecksetzen beim normalen Profil-Speichern, das dieses Feld nicht kennt)
+  local notifyPosts = dbAccount.notify_new_posts
+  if data.notify_new_posts ~= nil then
+    notifyPosts = (data.notify_new_posts == true or data.notify_new_posts == 1) and 1 or 0
+  end
+
+  dbExecute("UPDATE homelands_spotlight_accounts SET display_name = @display_name, avatar = @avatar, bio = @bio, notify_new_posts = @notify_new_posts WHERE id = @id", {
     ["@display_name"] = displayName,
     ["@avatar"] = avatar,
     ["@bio"] = bio,
+    ["@notify_new_posts"] = notifyPosts,
     ["@id"] = dbAccount.id
   })
 
@@ -348,6 +357,7 @@ Phone.API.RegisterServerEvent("spotlight:updateProfile", function(src, data)
   account.display_name = displayName
   account.avatar = avatar
   account.bio = bio
+  account.notify_new_posts = notifyPosts ~= 0
   phone.setAccount("spotlight", account)
 
   return account
@@ -471,11 +481,11 @@ Phone.API.RegisterServerEvent("spotlight:createPost", function(src, data)
     ["@images"] = json.encode(data.images)
   })
 
-  -- Follower benachrichtigen
+  -- Follower benachrichtigen (nur die, die neue Beitraege nicht deaktiviert haben)
   local followers = dbFetchAll([[
     SELECT a.username FROM homelands_spotlight_follows f
     JOIN homelands_spotlight_accounts a ON f.follower_id = a.id
-    WHERE f.following_id = @user_id
+    WHERE f.following_id = @user_id AND a.notify_new_posts = 1
   ]], { ["@user_id"] = dbAccount.id })
 
   for _, follower in ipairs(followers) do

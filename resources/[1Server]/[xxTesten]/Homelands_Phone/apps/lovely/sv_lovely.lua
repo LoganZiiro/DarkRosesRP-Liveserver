@@ -291,6 +291,27 @@ Phone.API.RegisterServerEvent("lovely:deleteProfile", function(src)
   return true
 end)
 
+-- Loescht die eigenen Swipes (Like/Nope/Superlike), damit die Profile wieder im
+-- Deck auftauchen. Swipes zu bestehenden Matches bleiben erhalten, damit
+-- Match-Partner nicht erneut im Stapel auftauchen und keine falsche
+-- "wurdest geliked"-Benachrichtigung bei ihnen ausgeloest wird.
+Phone.API.RegisterServerEvent("lovely:resetSwipes", function(src)
+  local profile = getViewerProfile(src)
+  if not profile then return false end
+
+  dbExecute([[
+    DELETE s FROM homelands_lovely_swipes s
+    WHERE s.swiper_id = @me
+      AND NOT EXISTS (
+        SELECT 1 FROM homelands_lovely_matches m
+        WHERE (m.profile_a = @me AND m.profile_b = s.target_id)
+           OR (m.profile_a = s.target_id AND m.profile_b = @me)
+      )
+  ]], { ["@me"] = profile.id })
+
+  return true
+end)
+
 -- Swipe-Deck ------------------------------------------------------------------------
 
 Phone.API.RegisterServerEvent("lovely:getDeck", function(src)

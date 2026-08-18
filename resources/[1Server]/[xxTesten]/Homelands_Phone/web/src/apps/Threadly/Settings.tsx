@@ -2,6 +2,7 @@ import { FC, useEffect, useState } from "react";
 import {
   FaArrowLeft,
   FaBan,
+  FaBell,
   FaCheck,
   FaCheckCircle,
   FaPlus,
@@ -26,6 +27,9 @@ const SettingsPage = () => {
   const [addOpen, setAddOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [notifyPosts, setNotifyPosts] = useState(
+    account?.notify_new_posts !== false
+  );
 
   // Profil-Formular
   const [displayName, setDisplayName] = useState(account?.display_name || "");
@@ -73,6 +77,18 @@ const SettingsPage = () => {
     setSaving(false);
   };
 
+  const toggleNotifyPosts = async () => {
+    const next = !notifyPosts;
+    setNotifyPosts(next);
+
+    const updated: any = await post("threadly:updateProfile", {
+      ...account,
+      notify_new_posts: next,
+    }).catch(() => null);
+
+    if (updated) setAccount(updated);
+  };
+
   const switchAccount = async (accountId: number) => {
     const newAccount: any = await post("threadly:switchAccount", {
       accountId,
@@ -83,6 +99,7 @@ const SettingsPage = () => {
       setBio(newAccount.bio || "");
       setAvatar(newAccount.avatar || "");
       setBanner(newAccount.banner || "");
+      setNotifyPosts(newAccount.notify_new_posts !== false);
       loadAccounts();
       loadBlocked();
     }
@@ -239,6 +256,23 @@ const SettingsPage = () => {
 
           <Splitter className="!my-4" />
 
+          {/* Benachrichtigungen */}
+          <SectionTitle>Benachrichtigungen</SectionTitle>
+          <div className="flex items-center justify-between px-1 py-1 mb-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <FaBell className="opacity-50 flex-none" />
+              <div className="min-w-0">
+                <p className="text-sm">Neue Beiträge</p>
+                <p className="text-xs opacity-50 font-normal">
+                  Push-Benachrichtigung, wenn Accounts, denen du folgst, posten
+                </p>
+              </div>
+            </div>
+            <Toggle active={notifyPosts} onToggle={toggleNotifyPosts} />
+          </div>
+
+          <Splitter className="!my-4" />
+
           {/* Blockierliste */}
           <SectionTitle>Blockierte Konten</SectionTitle>
           {blocked.length > 0 ? (
@@ -299,6 +333,24 @@ const SettingsPage = () => {
 
 const SectionTitle: FC = ({ children }) => (
   <p className="text-xs uppercase tracking-wide opacity-50 mb-2">{children}</p>
+);
+
+const Toggle: FC<{ active: boolean; onToggle: () => void }> = ({
+  active,
+  onToggle,
+}) => (
+  <div
+    onClick={onToggle}
+    className={`w-11 h-6 rounded-full cursor-pointer transition-colors flex items-center px-0.5 flex-none ${
+      active ? "bg-violet-600" : "bg-black dark:bg-white !bg-opacity-20"
+    }`}
+  >
+    <div
+      className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${
+        active ? "translate-x-5" : ""
+      }`}
+    />
+  </div>
 );
 
 interface IAddAccountModal {

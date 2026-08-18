@@ -5,7 +5,9 @@ export interface IGUser {
   username: string;
   display_name?: string;
   avatar?: string;
+  bio?: string;
   verified: boolean;
+  notify_new_posts?: boolean;
 }
 
 export interface IGPost {
